@@ -1,0 +1,12 @@
+"DepotBuild"
+{
+	"DepotID" "DEPOT_ID_HERE"
+	"FileMapping"
+	{
+		"LocalPath" "*"
+		"DepotPath" "."
+		"Recursive" "1"
+	}
+	"FileExclusion" "*.pdb"
+	"FileExclusion" "*DoNotShip*"
+}
