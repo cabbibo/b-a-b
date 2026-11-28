@@ -8,6 +8,8 @@ Shader "AcrossUniverse/PortalShader"
         _PortalFadeNormalizer ("Portal Fade Normalizer", float) = 0.5
         _PortalAmountShown ("Portal Amount Shown", float) = 0.5
         _PortalNoiseSize ("Portal Noise Size", float ) = 0.5
+        _Color ("Color", Color) = (1,1,1,1)
+        _Multiplier ("Multiplier", float) = 1
     }
     SubShader
     {
@@ -195,18 +197,16 @@ Shader "AcrossUniverse/PortalShader"
                 float distToEdge = ( length( v.world - _BasePosition ) + length( norOffset ) * 10 ) - _PortalAmountShown * _PortalFadeNormalizer;
 
 
-                /* if ( distToEdge > 0 )
-                 {
-                     discard; //
-                     //col = float3( 1 , 0 , 0 );
-                 }
-                 else
-                 {
-                     if ( distToEdge > -1 )
-                     {
-                         // col *= col * ( 100 * ( 2 - ( -distToEdge / 1 ) ) );
-                     }
-                 }*/
+                // the reveal : outside the shown radius is cut away, and the last metre
+                // inside it burns bright as the edge
+                if ( distToEdge > 0 )
+                {
+                    discard;
+                }
+                else if ( distToEdge > -1 )
+                {
+                    col *= col * ( 100 * ( 2 - ( -distToEdge / 1 ) ) );
+                }
 
                 if ( v.uv.y < 0 )
                 {

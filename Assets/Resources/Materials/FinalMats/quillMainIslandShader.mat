@@ -89,6 +89,7 @@ Material:
     - _Mode: 0
     - _OcclusionStrength: 1
     - _OutlineAmount: 0
+    - _OverallMultiplier: 1
     - _PainterlyLightImportance: 0.65
     - _Parallax: 0.02
     - _ShadowStrength: 1

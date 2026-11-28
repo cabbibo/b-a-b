@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using MagicCurve;
@@ -32,18 +32,26 @@ public class TubeAlongCurve : MonoBehaviour
     public int totalTriCount;
 
     MeshFilter filter;
+    Mesh builtMesh;
+
+    void OnDestroy()
+    {
+        Curve.DestroyMesh(ref builtMesh);
+    }
 
     public void OnEnable()
     {
         filter = GetComponent<MeshFilter>();
         curve = GetComponent<Curve>();
+        curve.BakeChanged.RemoveListener(BuildMesh);
         curve.BakeChanged.AddListener(BuildMesh);
+        if (curve.bakedPoints != null && curve.bakedPoints.Length > 0) BuildMesh(curve);
 
     }
 
     public void OnDisable()
     {
-        curve.BakeChanged.AddListener(BuildMesh);
+        if (curve != null) curve.BakeChanged.RemoveListener(BuildMesh);
     }
 
 
@@ -122,7 +130,7 @@ public class TubeAlongCurve : MonoBehaviour
         }
 
 
-        Mesh m = new Mesh();
+        Mesh m = Curve.ReuseMesh(ref builtMesh, name + " (curve mesh)");
 
 
         m.Clear();
@@ -134,7 +142,7 @@ public class TubeAlongCurve : MonoBehaviour
         m.uv2 = uvs2;
         m.triangles = triangles;
 
-        filter.mesh = m;
+        filter.sharedMesh = m;
 
 
 

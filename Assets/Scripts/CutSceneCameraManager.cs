@@ -83,8 +83,18 @@ public class CutSceneCameraManager : BaseCameraManager
         startPos = Camera.main.transform.position;
         startRot = Camera.main.transform.rotation;
         
-        targetPos = God.wren.cameraWork.camTarget.position;
-        targetRot = God.wren.cameraWork.camTarget.rotation;
+        // no bird (yet) : just stay where the cut scene left us instead of throwing
+        if ( God.wren != null && God.wren.cameraWork != null ) {
+            targetPos = God.wren.cameraWork.camTarget.position;
+            targetRot = God.wren.cameraWork.camTarget.rotation;
+        } else {
+            targetPos = startPos;
+            targetRot = startRot;
+        }
+
+        if ( cutScene == null ) {
+            return;
+        }
 
         StartCoroutine( TransitionOut() );
     }

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using MagicCurve;
@@ -14,6 +14,9 @@ public class CurvesOnCurve : MonoBehaviour
     public Curve curve;
 
     public int numTubes = 8;
+
+    [Tooltip("Same seed = same spirals every rebuild. Change it to reroll the look.")]
+    public int seed = 1;
     public int lengthSegments = 50;
     public int radialSegments = 6;
     public float radius = 1;
@@ -59,17 +62,25 @@ public class CurvesOnCurve : MonoBehaviour
     public int totalTriCount;
 
     MeshFilter filter;
+    Mesh builtMesh;
+
+    void OnDestroy()
+    {
+        Curve.DestroyMesh(ref builtMesh);
+    }
 
     public void OnEnable()
     {
         filter = GetComponent<MeshFilter>();
         curve = GetComponent<Curve>();
+        curve.BakeChanged.RemoveListener(BuildMesh);
         curve.BakeChanged.AddListener(BuildMesh);
+        if (curve.bakedPoints != null && curve.bakedPoints.Length > 0) BuildMesh(curve);
     }
 
     public void OnDisable()
     {
-        curve.BakeChanged.AddListener(BuildMesh);
+        if (curve != null) curve.BakeChanged.RemoveListener(BuildMesh);
     }
 
 
@@ -118,12 +129,17 @@ public class CurvesOnCurve : MonoBehaviour
         index = 0;
 
         float3 pos; float3 fwd; float3 up; float3 rit; float scale;
+
+        // seeded, so the tubes keep the same spirals every rebuild (the curve rebuilds while
+        // you move or rotate it) instead of reshuffling. change seed for a different look
+        var rng = new System.Random(seed);
+
         for (int i = 0; i < numTubes; i++)
         {
 
-            float randomVal1 = UnityEngine.Random.Range(0, .99f);
-            float randomVal2 = UnityEngine.Random.Range(0, .99f);
-            float randomVal3 = UnityEngine.Random.Range(0, .99f);
+            float randomVal1 = (float)rng.NextDouble() * .99f;
+            float randomVal2 = (float)rng.NextDouble() * .99f;
+            float randomVal3 = (float)rng.NextDouble() * .99f;
 
 
 
@@ -174,7 +190,7 @@ public class CurvesOnCurve : MonoBehaviour
         }
 
 
-        Mesh m = new Mesh();
+        Mesh m = Curve.ReuseMesh(ref builtMesh, name + " (curve mesh)");
 
 
         m.Clear();
@@ -186,7 +202,7 @@ public class CurvesOnCurve : MonoBehaviour
         m.uv2 = uvs2;
         m.triangles = triangles;
 
-        filter.mesh = m;
+        filter.sharedMesh = m;
 
 
 

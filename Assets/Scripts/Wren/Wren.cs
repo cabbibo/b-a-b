@@ -442,7 +442,8 @@ public class Wren : MonoBehaviour
 
                     }
 
-                    if ( input.o_dUp < .5 && input.dUp > .5 ) {
+                    // D-Up belongs to the CaptureRig while the Capture window is open
+                    if ( input.o_dUp < .5 && input.dUp > .5 && !CaptureRig.ClaimsDUp ) {
 
                         if ( state.beaconOn == true ) {
 

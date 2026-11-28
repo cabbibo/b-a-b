@@ -82,9 +82,25 @@ namespace MagicCurve
 
         public Matrix4x4[] pointMatrices;
 
+        // WORLD space, derived from the local lists below whenever the transform moves.
+        // Everything that reads the curve (and the editor handles) uses these.
         public List<Vector3> positions;
         public List<Quaternion> rotations;
         public List<Vector3> powers;
+
+        /*
+         * LOCAL space, relative to this transform : the real shape of the curve. Because the
+         * points live here, moving, rotating or scaling the object (or anything above it)
+         * carries the whole curve with it, and a prefab dropped somewhere new brings its
+         * curve along instead of leaving the points where the prefab was first made.
+         */
+        [HideInInspector] public List<Vector3> localPositions = new List<Vector3>();
+        [HideInInspector] public List<Quaternion> localRotations = new List<Quaternion>();
+        [HideInInspector] public List<Vector3> localPowers = new List<Vector3>();
+        [SerializeField, HideInInspector] bool localSpace;
+
+        [System.NonSerialized] Matrix4x4 syncedMatrix;
+        [System.NonSerialized] bool deriving;
 
 
         public Bounds bounds;
@@ -136,6 +152,18 @@ namespace MagicCurve
             audioSource = GetComponent<AudioSource>();
 
             ResetValues();
+            MigrateToLocalSpace();
+
+            // put the world points wherever THIS instance is. only re-bake when that actually
+            // moved something (a fresh prefab drop, a migration) or there is nothing baked yet,
+            // so loading a scene behaves exactly as it used to
+            deriving = true;
+            bool moved = DeriveWorld(transform.localToWorldMatrix);
+            if (moved || bakedPoints == null || bakedPoints.Length == 0)
+            {
+                FullBake();
+            }
+            deriving = false;
 
             if (moveClip == null) moveClip = (AudioClip)Resources.Load("tongueClick");
             if (scaleClip == null) scaleClip = (AudioClip)Resources.Load("tongueClick");
@@ -151,7 +179,6 @@ namespace MagicCurve
         void ResetValues()
         {
 
-            oWorldMatrix = transform.worldToLocalMatrix;
             if (positions == null)
             {
                 positions = new List<Vector3>();
@@ -366,9 +393,16 @@ namespace MagicCurve
         public void UpdateMatrices()
         {
 
+            // the world points were just edited (handles, add, delete) : remember the new shape
+            // relative to the transform. skipped when the world points were themselves just
+            // derived from the local ones, so the two never drift by round tripping
+            if (!deriving)
+            {
+                CaptureLocal(transform.localToWorldMatrix);
+            }
 
             CurveChanged.Invoke(this);
-            if (pointMatrices.Length != positions.Count)
+            if (pointMatrices == null || pointMatrices.Length != positions.Count)
             {
                 pointMatrices = new Matrix4x4[positions.Count];
             }
@@ -380,11 +414,6 @@ namespace MagicCurve
         }
 
 
-        Matrix4x4 oWorldMatrix;
-        Transform oTransform;
-
-
-        Vector3 oScale;
         // Update is called once per frame
         void Update()
         {
@@ -394,32 +423,213 @@ namespace MagicCurve
                 FullBake();
             }
 
-            if (oWorldMatrix != transform.worldToLocalMatrix)
+            if (positions == null || localPositions == null)
             {
+                return;
+            }
 
-                for (int i = 0; i < powers.Count; i++)
-                {
-                    powers[i] = transform.localScale * ((1f / (float3)oScale) * powers[i]);//mul(transform.localToWorldMatrix,mul(oWorldMatrix ,float4(powers[i],0))).xyz; 
-                }
+            // points were added or removed without a bake (shouldn't happen, but cheap to catch)
+            if (localPositions.Count != positions.Count)
+            {
+                CaptureLocal(transform.localToWorldMatrix);
+            }
 
-
-                for (int i = 0; i < powers.Count; i++)
-                {
-                    Matrix4x4 m = mul(transform.localToWorldMatrix, mul(oWorldMatrix, pointMatrices[i]));
-                    positions[i] = float3(m[0, 3], m[1, 3], m[2, 3]);
-                    rotations[i] = m.rotation;
-                }
-
+            // the transform, or something above it, moved / rotated / scaled : the curve follows
+            Matrix4x4 m = transform.localToWorldMatrix;
+            if (m != syncedMatrix)
+            {
+                deriving = true;
+                DeriveWorld(m);
                 FullBake();
-
+                deriving = false;
             }
 
             oStepLength = stepLength;
             oStepResolution = stepResolution;
+        }
 
-            oWorldMatrix = transform.worldToLocalMatrix;
-            oTransform = transform;
-            oScale = transform.localScale;
+
+        /*
+         * LOCAL <-> WORLD
+         *
+         * Rotations go through the matrix as a forward and an up vector rather than as a
+         * quaternion, so a squashed or stretched parent bends the handles the way it bends
+         * everything else. Powers are lengths along the handles (x forward, y back) and across
+         * them (z width), so they scale by how much the matrix stretches those directions.
+         */
+        bool DeriveWorld(Matrix4x4 m)
+        {
+            syncedMatrix = m;
+
+            if (localPositions == null)
+            {
+                return false;
+            }
+
+            int n = localPositions.Count;
+            bool moved = positions.Count != n;
+
+            while (positions.Count < n) positions.Add(Vector3.zero);
+            while (rotations.Count < n) rotations.Add(Quaternion.identity);
+            while (powers.Count < n) powers.Add(Vector3.one);
+            if (positions.Count > n) positions.RemoveRange(n, positions.Count - n);
+            if (rotations.Count > n) rotations.RemoveRange(n, rotations.Count - n);
+            if (powers.Count > n) powers.RemoveRange(n, powers.Count - n);
+
+            for (int i = 0; i < n; i++)
+            {
+                Quaternion lr = localRotations[i];
+                Vector3 f = m.MultiplyVector(lr * Vector3.forward);
+                Vector3 u = m.MultiplyVector(lr * Vector3.up);
+                Vector3 s = m.MultiplyVector(lr * Vector3.right);
+
+                Vector3 p = m.MultiplyPoint3x4(localPositions[i]);
+                Quaternion r = Look(f, u, rotations[i]);
+                Vector3 pw = new Vector3(localPowers[i].x * f.magnitude, localPowers[i].y * f.magnitude, localPowers[i].z * s.magnitude);
+
+                if (!moved && ((positions[i] - p).sqrMagnitude > 1e-8f || Quaternion.Angle(rotations[i], r) > .01f || (powers[i] - pw).sqrMagnitude > 1e-8f))
+                {
+                    moved = true;
+                }
+
+                positions[i] = p;
+                rotations[i] = r;
+                powers[i] = pw;
+            }
+
+            return moved;
+        }
+
+
+        void CaptureLocal(Matrix4x4 m)
+        {
+            if (positions == null || Mathf.Abs(m.determinant) < 1e-12f)
+            {
+                return;
+            }
+
+            Matrix4x4 inv = m.inverse;
+            int n = positions.Count;
+
+            localPositions.Clear();
+            localRotations.Clear();
+            localPowers.Clear();
+
+            for (int i = 0; i < n; i++)
+            {
+                Quaternion wr = i < rotations.Count ? rotations[i] : Quaternion.identity;
+                Vector3 wp = i < powers.Count ? powers[i] : Vector3.one;
+
+                Quaternion lr = Look(inv.MultiplyVector(wr * Vector3.forward), inv.MultiplyVector(wr * Vector3.up), Quaternion.identity);
+
+                float fs = m.MultiplyVector(lr * Vector3.forward).magnitude;
+                float ss = m.MultiplyVector(lr * Vector3.right).magnitude;
+
+                localPositions.Add(inv.MultiplyPoint3x4(positions[i]));
+                localRotations.Add(lr);
+                localPowers.Add(new Vector3(
+                    fs > 1e-6f ? wp.x / fs : wp.x,
+                    fs > 1e-6f ? wp.y / fs : wp.y,
+                    ss > 1e-6f ? wp.z / ss : wp.z));
+            }
+
+            localSpace = true;
+            syncedMatrix = m;
+        }
+
+
+        static Quaternion Look(Vector3 forward, Vector3 up, Quaternion fallback)
+        {
+            if (forward.sqrMagnitude < 1e-12f || up.sqrMagnitude < 1e-12f)
+            {
+                return fallback;
+            }
+
+            return Quaternion.LookRotation(forward, up);
+        }
+
+
+        /*
+         * Curves made before local space existed only have world points. Work out what they
+         * were relative to. For a scene object that is just its own transform. For a prefab
+         * instance whose points were never touched in the scene, the points still say where
+         * they were in the PREFAB, so they are taken relative to the prefab's own root,
+         * which is what makes a freshly dropped old prefab land with its curve.
+         */
+        void MigrateToLocalSpace()
+        {
+            if (positions == null)
+            {
+                return;
+            }
+
+            if (localSpace && localPositions != null && localPositions.Count == positions.Count)
+            {
+                return;
+            }
+
+            if (localPositions == null) localPositions = new List<Vector3>();
+            if (localRotations == null) localRotations = new List<Quaternion>();
+            if (localPowers == null) localPowers = new List<Vector3>();
+
+            CaptureLocal(AuthoredMatrix());
+        }
+
+
+        Matrix4x4 AuthoredMatrix()
+        {
+#if UNITY_EDITOR
+            Curve source = UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(this);
+
+            if (source != null && source != this && !source.localSpace)
+            {
+                bool pointsOverridden = false;
+                var mods = UnityEditor.PrefabUtility.GetPropertyModifications(this);
+
+                if (mods != null)
+                {
+                    foreach (var mod in mods)
+                    {
+                        if (mod.target == source && mod.propertyPath.StartsWith("positions"))
+                        {
+                            pointsOverridden = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!pointsOverridden)
+                {
+                    return source.transform.localToWorldMatrix;
+                }
+            }
+#endif
+            return transform.localToWorldMatrix;
+        }
+
+
+        // for mesh builders : one mesh reused across rebuilds instead of a new one per bake
+        public static Mesh ReuseMesh(ref Mesh mesh, string name)
+        {
+            if (mesh == null)
+            {
+                mesh = new Mesh();
+                mesh.name = name;
+                mesh.hideFlags = HideFlags.DontSave;
+            }
+            else
+            {
+                mesh.Clear();
+            }
+
+            return mesh;
+        }
+
+        public static void DestroyMesh(ref Mesh mesh)
+        {
+            if (mesh == null) return;
+            if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
+            mesh = null;
         }
 
 

@@ -71,35 +71,105 @@ public class PlayCutScene : MonoBehaviour
             director.playableAsset = timeline;
         }
 
+#if UNITY_EDITOR
+        if ( Application.isPlaying == false ) {
+            UnityEditor.EditorApplication.update -= EditModeSteal;
+            UnityEditor.EditorApplication.update += EditModeSteal;
+        }
+#endif
+
     }
 
     private void OnDisable()
     {
         director.played -= Director_Played;
         director.stopped -= Director_Stopped;
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.update -= EditModeSteal;
+        ReleaseStolenCamera();
+#endif
     }
 
     private bool transitioning;
     public  bool playing = false;
 
 
+    [Tooltip("In edit mode, the game camera looks through cameraTarget while this cut scene is selected or open in the Timeline window. The camera goes back where it was when you click away.")]
     public bool stealCameraInEditMode;
 
-    public void OnDrawGizmosSelected()
+#if UNITY_EDITOR
+    /*
+     * Runs every editor tick (not just on repaint), so the game view follows cameraTarget
+     * while you scrub or preview the Timeline. Only steals while this cut scene is the one
+     * you are looking at, so several cut scenes with the box ticked do not fight, and the
+     * camera is put back afterwards so the scene is not saved with it parked on a cut scene.
+     */
+    private Camera     stolenCamera;
+    private Vector3    stolenFromPosition;
+    private Quaternion stolenFromRotation;
+    private float      stolenFromFOV;
+
+    private void EditModeSteal()
     {
-
-        if ( Application.isEditor && Application.isPlaying != true && stealCameraInEditMode ) {
-
-
-            Camera.main.transform.position = cameraTarget.position;
-            Camera.main.transform.rotation = cameraTarget.rotation;
+        if ( this == null || Application.isPlaying ) {
+            UnityEditor.EditorApplication.update -= EditModeSteal;
+            return;
         }
 
+        bool lookingAtUs = UnityEditor.Selection.activeGameObject == gameObject
+                           || ( director != null && UnityEditor.Timeline.TimelineEditor.inspectedDirector == director );
+
+        if ( stealCameraInEditMode == false || cameraTarget == null || lookingAtUs == false ) {
+            ReleaseStolenCamera();
+            return;
+        }
+
+        Camera cam = main != null ? main : Camera.main;
+
+        if ( cam == null ) {
+            return;
+        }
+
+        if ( stolenCamera != cam ) {
+            ReleaseStolenCamera();
+            stolenCamera       = cam;
+            stolenFromPosition = cam.transform.position;
+            stolenFromRotation = cam.transform.rotation;
+            stolenFromFOV      = cam.fieldOfView;
+        }
+
+        if ( cam.transform.position != cameraTarget.position || cam.transform.rotation != cameraTarget.rotation ||
+             cam.fieldOfView != FOV ) {
+            cam.transform.SetPositionAndRotation( cameraTarget.position , cameraTarget.rotation );
+            cam.fieldOfView = FOV;
+            UnityEditor.SceneView.RepaintAll();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
     }
+
+    private void ReleaseStolenCamera()
+    {
+        if ( stolenCamera == null ) {
+            return;
+        }
+
+        stolenCamera.transform.SetPositionAndRotation( stolenFromPosition , stolenFromRotation );
+        stolenCamera.fieldOfView = stolenFromFOV;
+        stolenCamera             = null;
+        UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+    }
+#endif
 
     // Update is called once per frame
     private void Update()
     {
+
+        // ExecuteAlways : in edit mode there is no God, no wren and no input, only the
+        // Timeline preview, which EditModeSteal handles
+        if ( Application.isPlaying == false ) {
+            return;
+        }
 
 
         if ( playNextFrame ) {
@@ -171,6 +241,12 @@ public class PlayCutScene : MonoBehaviour
     {
 //        print( "stopped" );
         playing = false;
+
+        // previewing in the Timeline window fires this too, and there is no game to hand back to
+        if ( Application.isPlaying == false ) {
+            return;
+        }
+
         AudioListener.volume = 1;
         Stop();
     }
@@ -179,6 +255,10 @@ public class PlayCutScene : MonoBehaviour
     private void Director_Played( PlayableDirector d )
     {
 //        print( "played" );
+        if ( Application.isPlaying == false ) {
+            return;
+        }
+
         AudioListener.volume = 1;
         playing = true;
 

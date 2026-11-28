@@ -53,13 +53,51 @@ public class Portal : MonoBehaviour
         }
 
 
+        if ( portalRenderer == null ) {
+            return;
+        }
+
         portalRenderer.GetPropertyBlock( portalMPB );
         portalMPB.SetFloat( "_PortalOpen" , isOn ? 1 : 0 );
-        portalMPB.SetVector( "_BasePosition" , portalBase.position );
+
+        if ( portalBase != null ) {
+            portalMPB.SetVector( "_BasePosition" , portalBase.position );
+        }
+
         portalMPB.SetFloat( "_PortalAmountShown" , portalShownAmount );
         portalMPB.SetFloat( "_OpenAmount" , portalShownAmount );
-        portalMPB.SetTexture( "_OtherWorldCubemap" , God.sceneController.cubemaps[sceneID] );
+
+        /*
+         * The cubemap is a nice-to-have, the rest is not. This used to come first-ish and throw
+         * whenever there was no SceneController (edit mode, Timeline preview, the demo scene)
+         * or no cubemap for this sceneID, and a throw here means SetPropertyBlock never runs :
+         * _BasePosition stays at the world origin and _PortalAmountShown never arrives, so the
+         * reveal in the shader discards the whole portal.
+         */
+        Cubemap cubemap = OtherWorldCubemap();
+
+        if ( cubemap != null ) {
+            portalMPB.SetTexture( "_OtherWorldCubemap" , cubemap );
+        }
+
         portalRenderer.SetPropertyBlock( portalMPB );
+    }
+
+
+    Cubemap OtherWorldCubemap()
+    {
+        if ( Application.isPlaying == false ) {
+            // no God in edit mode, the material's own cubemap shows instead
+            return null;
+        }
+
+        SceneController sc = God.sceneController;
+
+        if ( sc == null || sc.cubemaps == null || sceneID < 0 || sceneID >= sc.cubemaps.Length ) {
+            return null;
+        }
+
+        return sc.cubemaps[sceneID];
     }
 
 

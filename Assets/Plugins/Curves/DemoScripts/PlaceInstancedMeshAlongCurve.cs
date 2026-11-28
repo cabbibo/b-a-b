@@ -24,22 +24,28 @@ public class PlaceInstancedMeshAlongCurve : MonoBehaviour
     public Mesh mesh;
 
     MeshFilter filter;
+    Mesh builtMesh;
 
+    void OnDestroy()
+    {
+        Curve.DestroyMesh(ref builtMesh);
+    }
 
 
     public void OnEnable(){
         filter = GetComponent<MeshFilter>();
         curve = GetComponent<Curve>();
+        curve.BakeChanged.RemoveListener(BuildMesh);
         curve.BakeChanged.AddListener(BuildMesh);
-        BuildMesh(curve);
+        if (curve.bakedPoints != null && curve.bakedPoints.Length > 0) BuildMesh(curve);
     }
 
     public void OnDisable(){
-        curve.BakeChanged.AddListener(BuildMesh);
+        if (curve != null) curve.BakeChanged.RemoveListener(BuildMesh);
     }
     void BuildMesh(Curve c){
 
-        print("BUIDLING");
+        if (mesh == null || numberOfObjects <= 0) return;
 
         CombineInstance[] combine = new CombineInstance[numberOfObjects];
 
@@ -51,7 +57,7 @@ public class PlaceInstancedMeshAlongCurve : MonoBehaviour
 
             curve.GetDataFromValueAlongCurve(val,out p,out f,out u,out r,out s);
 
-            combine[i].transform = transform.worldToLocalMatrix * Matrix4x4.TRS( p + f * offset.z + u * offset.y + r * offset.z, Quaternion.LookRotation( f,u) , Vector3.one * s * scaleMultiplier);
+            combine[i].transform = transform.worldToLocalMatrix * Matrix4x4.TRS( p + f * offset.z + u * offset.y + r * offset.x, Quaternion.LookRotation( f,u) , Vector3.one * s * scaleMultiplier);
             combine[i].mesh = mesh;
 
 
@@ -60,9 +66,10 @@ public class PlaceInstancedMeshAlongCurve : MonoBehaviour
         }
         // GO ahead and combine the meshes 
         // ( using the big index incase there are too many verts! )
-        filter.sharedMesh = new Mesh();
-        filter.sharedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-        filter.sharedMesh.CombineMeshes(combine);
+        Mesh m = Curve.ReuseMesh(ref builtMesh, name + " (curve mesh)");
+        m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        m.CombineMeshes(combine);
+        filter.sharedMesh = m;
 
 
     }
