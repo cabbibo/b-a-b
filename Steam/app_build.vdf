@@ -1,12 +1,12 @@
 "AppBuild"
 {
-	"AppID" "APP_ID_HERE"
+	"AppID" "5768620"
 	"Desc" "Bird Island demo build"
 	"ContentRoot" "..\Builds\SteamDemo\"
 	"BuildOutput" "..\Builds\SteamOutput\"
 	"SetLive" ""
 	"Depots"
 	{
-		"DEPOT_ID_HERE" "depot_build.vdf"
+		"5768621" "depot_build.vdf"
 	}
 }
