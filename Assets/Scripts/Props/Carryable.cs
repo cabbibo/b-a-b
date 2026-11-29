@@ -92,14 +92,20 @@ public class Carryable : RealtimeComponent<CarryableModel>
 
     public void SetPosition( Vector3 position )
     {
-        print( _realtimeView );
-        print( _realtimeTransform );
-        _realtimeView.RequestOwnership();
-        _realtimeTransform.RequestOwnership();
+        // May be called before Awake (e.g. on scene load while this object is inactive)
+        if ( _transform == null ) _transform = transform;
+        if ( _rigidbody == null ) _rigidbody = GetComponent<Rigidbody>();
+        if ( _realtimeView == null ) _realtimeView = GetComponent<RealtimeView>();
+        if ( _realtimeTransform == null ) _realtimeTransform = GetComponent<RealtimeTransform>();
+
+        if ( _realtimeView != null ) _realtimeView.RequestOwnership();
+        if ( _realtimeTransform != null ) _realtimeTransform.RequestOwnership();
 
         _transform.position = position;
-        _rigidbody.position = position;
-        _rigidbody.velocity = Vector3.zero;
+        if ( _rigidbody != null ) {
+            _rigidbody.position = position;
+            _rigidbody.velocity = Vector3.zero;
+        }
     }
 
     public int IdOfLastCarrier => model.lastCarrierId;

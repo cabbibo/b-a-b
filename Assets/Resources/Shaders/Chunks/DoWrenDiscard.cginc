@@ -11,6 +11,19 @@ float3 _WrenPos;
 void DoWrenDiscard( float3 worldPos )
 {
 
+    // Face normal from screen-space derivatives. Computed first (uniform control flow) so the
+    // derivatives are valid. Its sign/handedness doesn't matter — we only compare signs below.
+    float3 faceN = cross( ddx( worldPos ) , ddy( worldPos ) );
+
+    // The surface is only "between" camera and wren if they sit on OPPOSITE sides of its plane.
+    // Same side (e.g. ground the wren is standing on, wall the wren is in front of) -> keep it.
+    float camSide  = dot( _WorldSpaceCameraPos - worldPos , faceN );
+    float wrenSide = dot( _WrenPos            - worldPos , faceN );
+    if ( camSide * wrenSide >= 0 )
+    {
+        return;
+    }
+
     // Only carve geometry BETWEEN the camera and the wren (camera -> geometry -> wren).
     // If the geometry is BEHIND the wren (camera -> wren -> geometry), keep it: project the
     // fragment onto the camera->wren axis and bail when it's deeper than the wren.

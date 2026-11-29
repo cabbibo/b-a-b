@@ -69,6 +69,13 @@ public class OnCrystalDroppedAtPortal : MonoBehaviour
         playCutScene.SetEndValues();
     }
 
+    // Tutorial already completed on a previous run: skip the cutscene and jump
+    // straight to the timeline's final frame.
+    public void SetCompletedState()
+    {
+        SetPost();
+    }
+
 
     // Update is called once per frame
     private void Update()

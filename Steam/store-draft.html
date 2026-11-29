@@ -1,0 +1,178 @@
+<title>Be! A! Bird! Store Draft</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: a working sheet. One column of Steamworks fields in checklist order, each with its paste-ready text and a copy button; open questions flagged inline. */
+:root {
+  --sky: #dcebf2; --sea: #1f5a66; --ink: #17262b; --muted: #4d6168; --feather: #8a5a34;
+  --paper: #f6f8f7; --line: #c9d8dc; --card: #ffffff; --flag: #fff3df; --flag-line: #e3c28f;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --sky: #16303a; --sea: #8fd0db; --ink: #e6eef0; --muted: #9db2b8; --feather: #e0a676;
+  --paper: #0f1d22; --line: #2a434b; --card: #15272d; --flag: #2d2516; --flag-line: #6b5530; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --sky: #16303a; --sea: #8fd0db; --ink: #e6eef0; --muted: #9db2b8; --feather: #e0a676;
+  --paper: #0f1d22; --line: #2a434b; --card: #15272d; --flag: #2d2516; --flag-line: #6b5530; color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); }
+.wrap { max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.hero { background: linear-gradient(180deg, var(--sky), var(--paper)); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 2.75rem); padding-bottom: 1.75rem; }
+.eyebrow { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--feather); }
+h1 { font: 800 clamp(2.1rem, 7vw, 3.2rem)/1 var(--display); letter-spacing: -0.02em; margin: 0.5rem 0 0.75rem; color: var(--sea); text-wrap: balance; }
+.lede { margin: 0; max-width: 60ch; }
+section { padding-block: 1.75rem; border-top: 1px solid var(--line); display: grid; gap: 1rem; }
+h2 { font: 600 1.4rem/1.2 var(--display); margin: 0; text-wrap: balance; }
+.field { display: grid; gap: 0.4rem; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.label { font: 500 0.75rem/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.count { font: 500 0.75rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+pre.copy { margin: 0; white-space: pre-wrap; word-break: break-word; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0.85rem 1rem; font: 0.95rem/1.55 var(--body); color: var(--ink); min-width: 0; }
+pre.copy.code { font: 0.85rem/1.55 var(--mono); }
+button.cp { font: 500 0.8rem var(--mono); color: var(--sea); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; }
+button.cp:hover { border-color: var(--sea); }
+button.cp:focus-visible { outline: 2px solid var(--feather); outline-offset: 2px; }
+.flag { background: var(--flag); border: 1px solid var(--flag-line); border-radius: 6px; padding: 0.75rem 1rem; }
+.flag b { color: var(--feather); }
+ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+td.dim { font-family: var(--mono); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { font: 500 0.82rem var(--mono); border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0.15rem 0.65rem; }
+footer { padding-block: 1.5rem 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Steamworks · App 5768620 · draft</div>
+    <h1>Be! A! Bird! store page</h1>
+    <p class="lede">Text for each item on the store checklist, in the order Steamworks asks for it. Drawn from the pitch deck and the design-principles doc. Yellow boxes are calls only you can make, or claims to check against the build before Valve reviews it.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="s-desc">
+    <h2 id="s-desc">Descriptions</h2>
+
+    <div class="field">
+      <div class="field-head"><span class="label">Short description (300 max)</span><span class="count" data-count="short"></span><button class="cp" data-for="short">Copy</button></div>
+      <pre class="copy" id="short">Learn to fly with your whole controller. Tuck, dive, roll and flap across a hand-drawn island of seven biomes. Hunt bugs, find water, slip past birds bigger than you, and gather the crystal shards hidden in its ruins. Fly alone or share the sky with friends.</pre>
+    </div>
+
+    <div class="field">
+      <div class="field-head"><span class="label">About this game (Steam BBCode)</span><button class="cp" data-for="about">Copy</button></div>
+      <pre class="copy code" id="about">[h2]Fly with your whole controller[/h2]
+Each stick is a wing. Tuck one to bank, pull both in to dive, flap to climb back up. There's no button for a barrel roll. Playtesters found rolls, half-rolls, wing-whips and stalls on their own, because the controls give you a body instead of a list of moves.
+
+[h2]An island drawn by hand[/h2]
+The world is built from illustrations painted in Quill, then lit and shaded so every cliff and tree still looks drawn. Mountains, a canyon temple, a desert shipwreck, a forest, sea islands, caves and a valley city each hide their own ruins.
+
+[h2]Something to find on every flight[/h2]
+[list]
+[*]Skim close to the ground to build speed
+[*]Chase down bugs and smaller birds
+[*]Carry water across the map to bring a dry oasis back to life
+[*]Light the lanterns of the temple
+[*]Get in and out before the big birds notice you
+[/list]
+
+[h2]Mend the first crystal[/h2]
+You start as a single shard of the crystal at the beginning of time. Learn to fly, find the gates in the ether, and bring the scattered pieces home.
+
+[h2]Better with friends[/h2]
+Share the sky with other players, race them through the canyon, or lead them to something you found.</pre>
+    </div>
+
+    <div class="flag"><b>Check against the build.</b> Valve reviews the page against what's playable. Before submitting, cut any line the demo can't show yet. The ones most likely to be ahead of the build: carrying water to the oasis, the temple lanterns, the big birds, racing, and multiplayer outside your own Normcore rooms.</div>
+  </section>
+
+  <section aria-labelledby="s-ctrl">
+    <h2 id="s-ctrl">Controller support</h2>
+    <div class="field">
+      <div class="field-head"><span class="label">Controller support description</span><button class="cp" data-for="ctrl">Copy</button></div>
+      <pre class="copy" id="ctrl">A gamepad is required. Be! A! Bird! uses both sticks and both triggers as your wings. Keyboard and mouse are not supported.</pre>
+    </div>
+    <ul>
+      <li>In the controller survey, choose <b>Full controller support</b>.</li>
+      <li>Tick the pads you've actually tested: Xbox, PlayStation, Switch Pro and Steam Deck are the usual set. The project uses Rewired, which handles all four, but only list what you've played on.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-basic">
+    <h2 id="s-basic">Basic info and players</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>Suggested</th></tr></thead>
+        <tbody>
+          <tr><td>Name</td><td>Be! A! Bird! (the deck also says Bird Island; pick one before review, since renaming gets harder after it)</td></tr>
+          <tr><td>Genres</td><td>Adventure, Indie, Casual</td></tr>
+          <tr><td>Supported players</td><td>Single-player, Online Co-op (only if rooms ship in the release build)</td></tr>
+          <tr><td>Languages</td><td>English, interface only. The game is meant to be wordless, so this can grow later.</td></tr>
+          <tr><td>Developer</td><td>Your choice: your name, Cabbibo, or a studio name</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="field">
+      <span class="label">Tags to start with</span>
+      <div class="chips"><span class="chip">Flight</span><span class="chip">Exploration</span><span class="chip">Open World</span><span class="chip">Atmospheric</span><span class="chip">Relaxing</span><span class="chip">Beautiful</span><span class="chip">Physics</span><span class="chip">Multiplayer</span><span class="chip">Indie</span><span class="chip">Controller</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-you">
+    <h2 id="s-you">Yours to decide</h2>
+    <div class="flag">
+      <ul>
+        <li><b>Content survey.</b> Steam asks about violence, nudity, language and similar. Nothing in the deck suggests mature content, but you have to answer it yourself.</li>
+        <li><b>Planned release date.</b> Can be vague: a quarter, a year, or "Coming soon".</li>
+        <li><b>Price.</b> Not needed for the store page, but needed before release, and so is fixing the bank details.</li>
+        <li><b>Demo or full game.</b> This app is set up as the game itself. For a separate free demo with its own "Download Demo" button, make a demo app from one of the 3 remaining credits.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-art">
+    <h2 id="s-art">Images to make</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>Size</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Screenshots, 5 or more</td><td class="dim">1920×1080+</td><td>Gameplay, all ages. Good picks: a dive, a low skim, the temple, a flock, two players flying together.</td></tr>
+          <tr><td>Header capsule</td><td class="dim">920×430</td><td>Logo plus key art. Logo must be readable.</td></tr>
+          <tr><td>Small capsule</td><td class="dim">462×174</td><td>Mostly logo; shows tiny in lists.</td></tr>
+          <tr><td>Main capsule</td><td class="dim">1232×706</td><td>Front-page feature slot.</td></tr>
+          <tr><td>Vertical capsule</td><td class="dim">748×896</td><td>Used in sales and seasonal pages.</td></tr>
+          <tr><td>Library capsule</td><td class="dim">600×900</td><td>The cover in people's Library.</td></tr>
+          <tr><td>Library hero</td><td class="dim">3840×1240</td><td>Wide art, no logo or text.</td></tr>
+          <tr><td>Library logo</td><td class="dim">1280×720</td><td>Logo alone on a transparent PNG.</td></tr>
+          <tr><td>Trailer</td><td class="dim">1080p</td><td>Optional, strongly recommended. Open on flight within the first 5 seconds.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede">If you send a few hero frames or Quill renders, I can crop and lay out every capsule size from them.</p>
+  </section>
+
+</main>
+
+<footer><div class="wrap">Sources: “BE! A! BIRD! _ BASE” pitch deck and “Be! A! Bird! Design principles” in your Drive. Checklist read from Steamworks on Nov 28, 2026.</div></footer>
+
+<script>
+document.querySelectorAll('[data-count]').forEach(function (el) {
+  var src = document.getElementById(el.dataset.count);
+  el.textContent = src.textContent.length + ' / 300';
+});
+document.querySelectorAll('button.cp').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var el = document.getElementById(b.dataset.for);
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+    var pick = function () { var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected'; };
+    try { navigator.clipboard.writeText(el.textContent).then(done, pick); } catch (e) { pick(); }
+  });
+});
+</script>

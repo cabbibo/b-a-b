@@ -41,9 +41,21 @@ public class ConnectToCenter : MonoBehaviour
 {
     public float connectionSpeed = 3f;
 
+    [Tooltip("Lines stop on a ring this far from the center instead of going all the way in. 0 = the center.")]
+    public float ringRadius = 0f;
+
     public LineRenderer[] lines;
     public GameObject[]   objectsToConnect;
     public GameObject[]   connectionPoints;
+
+    [Tooltip("Same order as Objects To Connect. Each one stays blown apart until its line reaches the ring, then forms into a crystal. Disconnecting blows it apart again. Leave a slot empty for no crysplosion.")]
+    public Crysplosion[] crysplosions = new Crysplosion[0];
+
+    [Tooltip("How fast the crystals form when a line connects (per 60fps frame, like Crysplosion's speeds). 0 = use each crystal's own Reset Speed.")]
+    public float crystalFormSpeed = .05f;
+
+    [Tooltip("How fast the crystals blow apart when a line disconnects. 0 = use each crystal's own Explosion Speed.")]
+    public float crystalExplodeSpeed = .05f;
 
     public bool[] connected = new bool[0];
 
@@ -66,16 +78,105 @@ public class ConnectToCenter : MonoBehaviour
 
        // print( "hello i am starting" );
 
-        if ( connected == null || connected.Length != objectsToConnect.Length ) {
-            connected = new bool[objectsToConnect.Length];
-        }
+        EnsureArrays();
 
+    }
+
+    private void OnEnable()
+    {
+        EnsureArrays();
+        PlaceAllCrysplosions();
+        MatchCrysplosionsToConnections();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.update -= EditorTick;
+        UnityEditor.EditorApplication.update += EditorTick;
+#endif
+    }
+
+    private void OnDisable()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.update -= EditorTick;
+#endif
     }
 
     // Update is called once per frame
     private void Update()
     {
+        if ( Application.isPlaying ) {
+            Tick( Time.deltaTime );
+        } else {
+            // in edit mode the crysplosions follow the ring and the objects as you move things
+            PlaceAllCrysplosions();
+        }
+    }
 
+
+    // ------------------------------------------------------------------ ring
+
+    /*
+     * The ring is a flat circle on this transform's zero plane (its local XZ, normal = its up),
+     * so every end point lands on one perfect circle. Each object's point is on the side of
+     * the circle it's on : its position flattened onto the plane, pushed out to the radius.
+     */
+    Vector3 RingPoint( int id )
+    {
+        Vector3 center = transform.position;
+        Vector3 d = Vector3.ProjectOnPlane( objectsToConnect[id].transform.position - center , transform.up );
+
+        // straight above / below the center : no side to pick, use this transform's forward
+        if ( d.sqrMagnitude < 1e-8f ) {
+            d = transform.forward;
+        }
+
+        return center + d.normalized * Mathf.Max( ringRadius , 0 );
+    }
+
+    // from the ring point back toward the object, i.e. where the line comes from
+    Vector3 LineDirection( int id )
+    {
+        Vector3 d = objectsToConnect[id].transform.position - RingPoint( id );
+        return d.sqrMagnitude > 1e-8f ? d.normalized : transform.up;
+    }
+
+    // sits the crysplosion where the line hits the ring, its Y pointing back up the line
+    void PlaceCrysplosion( int id )
+    {
+        Crysplosion c = CrysplosionFor( id );
+
+        if ( c == null || objectsToConnect == null || id >= objectsToConnect.Length || objectsToConnect[id] == null ) {
+            return;
+        }
+
+        c.transform.SetPositionAndRotation( RingPoint( id ) , Quaternion.FromToRotation( Vector3.up , LineDirection( id ) ) );
+    }
+
+    void PlaceAllCrysplosions()
+    {
+        if ( crysplosions == null ) {
+            return;
+        }
+
+        for ( int i = 0; i < crysplosions.Length; i++ ) {
+            PlaceCrysplosion( i );
+        }
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        if ( ringRadius > 0 ) {
+            Gizmos.color = new Color( 1 , .8f , .3f , .8f );
+
+            Vector3 prev = transform.position + transform.forward * ringRadius;
+
+            for ( int i = 1; i <= 64; i++ ) {
+                float a = i / 64f * Mathf.PI * 2;
+                Vector3 p = transform.position + ( transform.forward * Mathf.Cos( a ) + transform.right * Mathf.Sin( a ) ) * ringRadius;
+                Gizmos.DrawLine( prev , p );
+                prev = p;
+            }
+        }
     }
 
     public void SetOn()
@@ -87,9 +188,13 @@ public class ConnectToCenter : MonoBehaviour
             lines[i].enabled = true;
             connectionPoints[i].SetActive( true );
             lines[i].SetPosition( 0 , objectsToConnect[i].transform.position );
-            lines[i].SetPosition( 1 , transform.position );
-            connectionPoints[i].transform.position = transform.position;
+            lines[i].SetPosition( 1 , RingPoint( i ) );
+            connectionPoints[i].transform.position = RingPoint( i );
             connected[i] = true;
+            EnsureArrays();
+            progress[i] = 1;
+            moving[i] = 0;
+            SetCrysplosionInstant( i , 0 );
         }
     }
 
@@ -101,6 +206,78 @@ public class ConnectToCenter : MonoBehaviour
             lines[i].SetPosition( 1 , objectsToConnect[i].transform.position );
             connectionPoints[i].transform.position = objectsToConnect[i].transform.position;
             connected[i] = false;
+            EnsureArrays();
+            progress[i] = 0;
+            moving[i] = 0;
+            SetCrysplosionInstant( i , 1 );
+        }
+    }
+
+
+    // ------------------------------------------------------------------ crysplosions
+
+    Crysplosion CrysplosionFor( int id )
+    {
+        if ( crysplosions == null || id < 0 || id >= crysplosions.Length ) {
+            return null;
+        }
+
+        return crysplosions[id];
+    }
+
+    /*
+     * Crystals are blown apart (explosionValue 1) while their line is disconnected, and come
+     * together into a whole crystal (0) once the line reaches the ring. Disconnecting blows
+     * them apart again.
+     */
+
+    // line reached the ring : the crystal forms, from wherever it got to
+    void FireCrysplosion( int id )
+    {
+        Crysplosion c = CrysplosionFor( id );
+
+        if ( c != null ) {
+            PlaceCrysplosion( id );
+            if ( crystalFormSpeed > 0 ) c.resetSpeed = crystalFormSpeed;
+            c.Reset( c.explosionValue );
+        }
+    }
+
+    // disconnected : the crystal blows apart again
+    void UndoCrysplosion( int id )
+    {
+        Crysplosion c = CrysplosionFor( id );
+
+        if ( c != null ) {
+            if ( crystalExplodeSpeed > 0 ) c.explosionSpeed = crystalExplodeSpeed;
+            c.Explode( 1 );
+        }
+    }
+
+    // on enable : whole if connected, blown apart if not
+    void MatchCrysplosionsToConnections()
+    {
+        if ( crysplosions == null ) {
+            return;
+        }
+
+        for ( int i = 0; i < crysplosions.Length; i++ ) {
+            if ( i < moving.Length && moving[i] == 0 ) {
+                SetCrysplosionInstant( i , i < connected.Length && connected[i] ? 0 : 1 );
+            }
+        }
+    }
+
+    // SetOn / SetOff are instant, so the crysplosions jump too
+    void SetCrysplosionInstant( int id , float value )
+    {
+        Crysplosion c = CrysplosionFor( id );
+
+        if ( c != null ) {
+            PlaceCrysplosion( id );
+            c.exploding = false;
+            c.reseting = false;
+            c.explosionValue = value;
         }
     }
 
@@ -160,16 +337,19 @@ public class ConnectToCenter : MonoBehaviour
         }
 
 
-        if ( connected[id] == true ) {
+        EnsureArrays();
+
+        // already connected, or already on its way
+        if ( connected[id] == true || moving[id] != 0 ) {
             return;
         }
 
 
-        God.audio.Play( connectionClips , Random.Range( .8f , 1.2f ) );
+        PlaySound( connectionClips );
 
 
         OnToggleEvent.Invoke( objectsToConnect[id] , connectionPoints[id] , true );
-        StartCoroutine( ConnectCoroutine( id ) );
+        StartMove( id , +1 );
 
     }
 
@@ -189,14 +369,19 @@ public class ConnectToCenter : MonoBehaviour
         }
 
 
-        if ( connected[id] == false ) {
+        EnsureArrays();
+
+        if ( connected[id] == false || moving[id] != 0 ) {
             return;
         }
 
-        God.audio.Play( disconnectionClips , Random.Range( .8f , 1.2f ) );
+        PlaySound( disconnectionClips );
         OnToggleEvent.Invoke( objectsToConnect[id] , connectionPoints[id] , false );
 
-        StartCoroutine( DisconnectCoroutine( id ) );
+        // comes back together as the line pulls away from the center
+        UndoCrysplosion( id );
+
+        StartMove( id , -1 );
     }
 
 
@@ -207,6 +392,8 @@ public class ConnectToCenter : MonoBehaviour
         Debug.Log( "Connection ended." );
         connected[id] = true;
 
+        FireCrysplosion( id );
+
         for ( int i = 0; i < connected.Length; i++ ) {
             if ( !connected[i] ) {
                 return;
@@ -214,7 +401,11 @@ public class ConnectToCenter : MonoBehaviour
         }
 
         print( "Connnnex" );
-        God.audio.Play( onAllConnectedClip , onAllConnectedPitch , onAllConnectedVolume );
+
+        if ( Application.isPlaying && God.instance != null && God.audio != null ) {
+            God.audio.Play( onAllConnectedClip , onAllConnectedPitch , onAllConnectedVolume );
+        }
+
         OnAllConnected.Invoke( this );
 
 
@@ -240,79 +431,136 @@ public class ConnectToCenter : MonoBehaviour
     }
 
 
-    public IEnumerator ConnectCoroutine( int id )
+    /*
+     * The line animations used to be coroutines, which don't run in edit mode. Now each line
+     * has a progress (0 = at its object, 1 = on the ring) and a direction (+1 connecting,
+     * -1 disconnecting, 0 still), ticked from Update in play mode and from the editor's own
+     * update in edit mode. So Connect All / Disconnect All animate, and fire / undo the
+     * crysplosions, without pressing play.
+     */
+    float[] progress = new float[0];
+    int[]   moving   = new int[0];
+
+    void EnsureArrays()
     {
-        var start = objectsToConnect[id].transform.position;
-        var end = transform.position;
+        int n = objectsToConnect != null ? objectsToConnect.Length : 0;
 
-        var line = lines[id];
-        line.enabled = true;
-
-
-        float t = 0;
-
-        while (t < connectionSpeed) {
-            t += Time.deltaTime;
-
-            float nT = t / connectionSpeed;
-            // Calculate the current position of the line renderer
-            var currentPosition = Vector3.Lerp( start , end , nT * nT );
-
-            connectionPoints[id].transform.position = currentPosition;
-            // Set the position of the line renderer
-            line.SetPosition( 0 , start );
-            line.SetPosition( 1 , currentPosition );
-
-            yield return null;
+        if ( connected == null || connected.Length != n ) {
+            System.Array.Resize( ref connected , n );
         }
 
-        line.SetPosition( 0 , start );
-        line.SetPosition( 1 , end );
-        line.enabled = true;
+        if ( progress.Length != n ) {
+            progress = new float[n];
+            for ( int i = 0; i < n; i++ ) progress[i] = connected[i] ? 1 : 0;
+        }
 
-        OnConnectEnd( id );
+        if ( moving.Length != n ) {
+            moving = new int[n];
+        }
+    }
 
-        // Instantiate a new line renderer
+    void StartMove( int id , int direction )
+    {
+        EnsureArrays();
+        moving[id] = direction;
+        lines[id].enabled = true;
+        WakeEditor();
+    }
 
-        yield return null;
+    void Tick( float dt )
+    {
+        if ( objectsToConnect == null || moving.Length != objectsToConnect.Length ) {
+            return;
+        }
+
+        for ( int id = 0; id < moving.Length; id++ ) {
+
+            if ( moving[id] == 0 ) {
+                continue;
+            }
+
+            progress[id] = Mathf.Clamp01( progress[id] + moving[id] * dt / Mathf.Max( connectionSpeed , .0001f ) );
+
+            var start = objectsToConnect[id].transform.position;
+            var end = RingPoint( id );
+
+            // same ease as before : the line accelerates in, and pulls back out fast then slows
+            var currentPosition = Vector3.Lerp( start , end , progress[id] * progress[id] );
+
+            connectionPoints[id].transform.position = currentPosition;
+            lines[id].SetPosition( 0 , start );
+            lines[id].SetPosition( 1 , currentPosition );
+
+            if ( moving[id] > 0 && progress[id] >= 1 ) {
+                moving[id] = 0;
+                lines[id].SetPosition( 1 , end );
+                OnConnectEnd( id );
+            } else if ( moving[id] < 0 && progress[id] <= 0 ) {
+                moving[id] = 0;
+                lines[id].SetPosition( 1 , start );
+                lines[id].enabled = false;
+                OnDisconnectEnd( id );
+            }
+        }
+    }
+
+    bool AnythingAnimating()
+    {
+        for ( int i = 0; i < moving.Length; i++ ) {
+            if ( moving[i] != 0 ) return true;
+        }
+
+        if ( crysplosions != null ) {
+            foreach ( var c in crysplosions ) {
+                if ( c != null && ( c.exploding || c.reseting ) ) return true;
+            }
+        }
+
+        return false;
     }
 
 
-    public IEnumerator DisconnectCoroutine( int id )
+    // God (and its audio) only exists in play mode
+    void PlaySound( AudioClip[] clips )
     {
-        var start = objectsToConnect[id].transform.position;
-        var end = transform.position;
-
-        var line = lines[id];
-        line.enabled = true;
-
-
-        float t = 0;
-
-        while (t <= connectionSpeed) {
-
-            t += Time.deltaTime;
-
-            float nT = t / connectionSpeed;
-            // Calculate the current position of the line renderer
-            var currentPosition = Vector3.Lerp( start , end , (1 - nT) * (1 - nT) );
+        if ( Application.isPlaying && clips != null && clips.Length > 0 && God.instance != null && God.audio != null ) {
+            God.audio.Play( clips , Random.Range( .8f , 1.2f ) );
+        }
+    }
 
 
-            connectionPoints[id].transform.position = currentPosition;
-            // Set the position of the line renderer
-            line.SetPosition( 0 , start );
-            line.SetPosition( 1 , currentPosition );
+#if UNITY_EDITOR
+    double lastEditorTime;
 
-            yield return null;
+    void EditorTick()
+    {
+        if ( Application.isPlaying || this == null ) {
+            return;
         }
 
-        line.SetPosition( 0 , start );
-        line.SetPosition( 1 , start );
-        line.enabled = false;
+        double now = UnityEditor.EditorApplication.timeSinceStartup;
+        float dt = Mathf.Min( (float)( now - lastEditorTime ) , .1f );
+        lastEditorTime = now;
 
-        OnDisconnectEnd( id );
-        // Instantiate a new line renderer
+        if ( !AnythingAnimating() ) {
+            return;
+        }
 
-        yield return null;
+        Tick( dt );
+
+        // the crysplosions animate in their own Update, which edit mode only runs when asked
+        UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+        UnityEditor.SceneView.RepaintAll();
+    }
+#endif
+
+    void WakeEditor()
+    {
+#if UNITY_EDITOR
+        if ( !Application.isPlaying ) {
+            lastEditorTime = UnityEditor.EditorApplication.timeSinceStartup;
+            UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+        }
+#endif
     }
 }

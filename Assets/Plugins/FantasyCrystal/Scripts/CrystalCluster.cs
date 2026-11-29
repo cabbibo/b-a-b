@@ -33,6 +33,9 @@ public class CrystalCluster : MonoBehaviour
     public float maxHeight;
     public float minHeightWeight;
 
+    [Tooltip("Bias height toward the center of the cluster.\n0 = no change\n0.5 = gets tall quickly away from the edge\n1 = linear: short at edge, tall at center\n2 = parabolic: stays small, shoots up only near the center")]
+    [Min(0)] public float heightWeightTowardsCenter = 0;
+
 
 
     public float matchWidthToHeightVal;
@@ -68,16 +71,7 @@ public class CrystalCluster : MonoBehaviour
 
             float r;
 
-            r = Mathf.Pow(Random.Range(0.0f, 1.0f), minHeightWeight);
-            crystal.crystalHeight = Mathf.Lerp(minHeight, maxHeight, r);
-
-            r = Mathf.Pow(Random.Range(0.0f, 1.0f), minWidthWeight);
-            crystal.crystalRadius = Mathf.Lerp(Mathf.Lerp(minWidth, maxWidth, r), crystal.crystalHeight * matchWidthToHeightRatio, matchWidthToHeightVal);
-
-
-            crystal.cutAngle = Random.Range(cutAngleMin, cutAngleMax);
-            crystal.Cut();
-
+            // Position first, so height can depend on distance from center
             float x = Random.Range(-.99f, .99f) * spread.x;
             float y = Random.Range(-.99f, .99f) * spread.y;
             float z = Random.Range(-.99f, .99f) * spread.z;
@@ -91,6 +85,18 @@ public class CrystalCluster : MonoBehaviour
             Vector3 circlePos = new Vector3(x, 0, z);
 
             pos = circlePos + pos;// Vector3.Lerp( pos , circlePos , r);
+
+
+            r = Mathf.Pow(Random.Range(0.0f, 1.0f), minHeightWeight);
+            r *= CenterHeightFactor(pos);
+            crystal.crystalHeight = Mathf.Lerp(minHeight, maxHeight, r);
+
+            r = Mathf.Pow(Random.Range(0.0f, 1.0f), minWidthWeight);
+            crystal.crystalRadius = Mathf.Lerp(Mathf.Lerp(minWidth, maxWidth, r), crystal.crystalHeight * matchWidthToHeightRatio, matchWidthToHeightVal);
+
+
+            crystal.cutAngle = Random.Range(cutAngleMin, cutAngleMax);
+            crystal.Cut();
 
 
 
@@ -157,6 +163,22 @@ public class CrystalCluster : MonoBehaviour
         transform.GetComponent<MeshFilter>().sharedMesh = new Mesh();
         transform.GetComponent<MeshFilter>().sharedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         transform.GetComponent<MeshFilter>().sharedMesh.CombineMeshes(combine);
+    }
+
+
+    // 1 at the center, falling to 0 at the furthest a crystal can be placed,
+    // shaped by heightWeightTowardsCenter (0 = always 1, i.e. no effect).
+    float CenterHeightFactor(Vector3 pos)
+    {
+        if (heightWeightTowardsCenter <= 0) return 1;
+
+        float maxDist = maxRadius + new Vector2(spread.x, spread.z).magnitude;
+        if (maxDist <= 0) return 1;
+
+        float d = new Vector2(pos.x, pos.z).magnitude / maxDist;
+        float centerness = 1 - Mathf.Clamp01(d);
+
+        return Mathf.Pow(centerness, heightWeightTowardsCenter);
     }
 
 

@@ -11,6 +11,7 @@ public class ShardShaderValues : MonoBehaviour
     public float hueSize = 1;
     public float noiseSpeed = 1;
     public float noiseSize = 10;
+    [Range(1, 6)] public float octaves = 1;
     public float saturation = .8f;
     public float lightness = 1;
     public float contrast = 1;
@@ -49,6 +50,7 @@ public class ShardShaderValues : MonoBehaviour
             mpb.SetFloat("_HueSize", hueSize);
             mpb.SetFloat("_NoiseSpeed", noiseSpeed);
             mpb.SetFloat("_NoiseSize", noiseSize);
+            mpb.SetFloat("_Octaves", octaves);
             mpb.SetFloat("_Saturation", saturation);
             mpb.SetFloat("_Lightness", lightness);
             mpb.SetFloat("_Contrast", contrast);

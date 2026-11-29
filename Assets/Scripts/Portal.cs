@@ -64,6 +64,8 @@ public class Portal : MonoBehaviour
             portalMPB.SetVector( "_BasePosition" , portalBase.position );
         }
 
+        SetRevealSpace();
+
         portalMPB.SetFloat( "_PortalAmountShown" , portalShownAmount );
         portalMPB.SetFloat( "_OpenAmount" , portalShownAmount );
 
@@ -81,6 +83,46 @@ public class Portal : MonoBehaviour
         }
 
         portalRenderer.SetPropertyBlock( portalMPB );
+    }
+
+
+    /*
+     * The reveal works in the portal mesh's own (local) space, measured against the mesh's
+     * size : _BaseLocal is where it grows from, _RevealRadius is the distance from there to
+     * the furthest corner of the mesh bounds. So portalShownAmount 0 = hidden, 1 = fully
+     * shown, whatever the portal's size, scale or rotation.
+     */
+    MeshFilter portalFilter;
+
+    void SetRevealSpace()
+    {
+        if ( portalFilter == null ) {
+            portalFilter = portalRenderer.GetComponent<MeshFilter>();
+        }
+
+        if ( portalFilter == null || portalFilter.sharedMesh == null ) {
+            return;
+        }
+
+        Bounds b = portalFilter.sharedMesh.bounds;
+
+        Vector3 baseLocal = portalBase != null
+            ? portalRenderer.transform.InverseTransformPoint( portalBase.position )
+            : b.center;
+
+        float radius = 0;
+
+        for ( int i = 0; i < 8; i++ ) {
+            Vector3 corner = new Vector3(
+                ( i & 1 ) == 0 ? b.min.x : b.max.x ,
+                ( i & 2 ) == 0 ? b.min.y : b.max.y ,
+                ( i & 4 ) == 0 ? b.min.z : b.max.z );
+
+            radius = Mathf.Max( radius , Vector3.Distance( baseLocal , corner ) );
+        }
+
+        portalMPB.SetVector( "_BaseLocal" , baseLocal );
+        portalMPB.SetFloat( "_RevealRadius" , Mathf.Max( radius , .0001f ) );
     }
 
 

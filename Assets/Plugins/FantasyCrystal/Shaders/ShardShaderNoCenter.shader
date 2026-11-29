@@ -35,6 +35,7 @@
         _NoiseSpeed("NoiseSpeed", float) = 1
         _NoiseImportance("NoiseImportance", float) = 1
         _NoiseSharpness("NoiseSharpness",float) = 1
+        _Octaves("Octaves", Range(1,6)) = 1
         _NoiseSubtractor("NoiseSubtractor",float)=0
         _OffsetMultiplier("OffsetMu_OffsetMultiplier",float)=0
 
@@ -82,6 +83,7 @@
             float  _StepRefractionMultiplier;
             float  _NoiseSharpness;
             float  _NoiseSpeed;
+            float  _Octaves;
             float  _Opaqueness;
             float  _NoiseSubtractor;
             float  _ColorMultiplier;
@@ -272,13 +274,48 @@
             }
 
 
+            // Fractal sum of triangularNoise. _Octaves = 1 is the original single layer.
+            // Each extra octave doubles frequency / halves amplitude; the fractional part of
+            // _Octaves fades the last octave in. Normalised so density stays in the same range.
+            float fbmTriNoise( float3 p )
+            {
+                float octaves = clamp( _Octaves , 1 , 6 );
+
+                // Default: single layer, exactly one noise call, identical to the original.
+                if ( octaves <= 1 )
+                {
+                    return triangularNoise( p );
+                }
+
+                float total = 0;
+                float norm  = 0;
+                float amp   = 1;
+                float freq  = 1;
+
+                [loop]
+                for ( int o = 0; o < 6; o++ )
+                {
+                    float w = saturate( octaves - o );   // 1 for full octaves, frac for the last
+                    if ( w <= 0 ) break;
+
+                    // offset each octave so the layers don't line up
+                    total += triangularNoise( p * freq + float( o ) * 17.31 ) * amp * w;
+                    norm  += amp * w;
+
+                    freq *= 2;
+                    amp  *= .5;
+                }
+
+                return total / norm;
+            }
+
             float t3D( float3 pos )
             {
                 float3 fPos = pos * .05 + _NoiseOffset;
 
                 // Adds Randomness to noise for each crystal
                 // fPos += 100 * mul(unity_ObjectToWorld,float4(0,0,0,1)).xyz;
-                return triangularNoise( fPos );
+                return fbmTriNoise( fPos );
             }
 
             float dT3D( float3 pos , float3 lightDir )

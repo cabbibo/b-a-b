@@ -37,6 +37,9 @@ public class CurvesOnCurve : MonoBehaviour
     public float spiralSpeed;
     public float spiralSpeedRandomness;
 
+    [Tooltip("Asset path written by 'Save Mesh'. Saving again overwrites this asset. Clear it to save a new copy.")]
+    public string savedMeshPath;
+
 
     // Start is called before the first frame update
     void Start()

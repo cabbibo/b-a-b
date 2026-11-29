@@ -99,6 +99,11 @@ namespace MagicCurve
         [HideInInspector] public List<Vector3> localPowers = new List<Vector3>();
         [SerializeField, HideInInspector] bool localSpace;
 
+        // what 'closed' was when the baked data was made. if they differ the bake is stale
+        // (toggling closed in the inspector used to change the shape without re-baking, so
+        // everything built from the bake went out of step with the curve)
+        [SerializeField, HideInInspector] bool bakedClosed;
+
         [System.NonSerialized] Matrix4x4 syncedMatrix;
         [System.NonSerialized] bool deriving;
 
@@ -159,7 +164,7 @@ namespace MagicCurve
             // so loading a scene behaves exactly as it used to
             deriving = true;
             bool moved = DeriveWorld(transform.localToWorldMatrix);
-            if (moved || bakedPoints == null || bakedPoints.Length == 0)
+            if (moved || bakedPoints == null || bakedPoints.Length == 0 || bakedClosed != closed)
             {
                 FullBake();
             }
@@ -175,6 +180,22 @@ namespace MagicCurve
 
 
         }
+
+#if UNITY_EDITOR
+        // inspector edits (closed, baking settings) : bake right after, not on the next drag.
+        // delayCall because baking rebuilds meshes, which Unity doesn't allow inside OnValidate
+        void OnValidate()
+        {
+            UnityEditor.EditorApplication.delayCall -= BakeAfterValidate;
+            UnityEditor.EditorApplication.delayCall += BakeAfterValidate;
+        }
+
+        void BakeAfterValidate()
+        {
+            if (this == null || !isActiveAndEnabled || positions == null || positions.Count < 2) return;
+            if (bakedClosed != closed) FullBake();
+        }
+#endif
 
         void ResetValues()
         {
@@ -219,6 +240,7 @@ namespace MagicCurve
 
         public void FullBake()
         {
+            bakedClosed = closed;
             UpdateMatrices();
             SetBakingParameters();
             ArcLengthParameterization(stepLength, stepResolution);
@@ -418,7 +440,7 @@ namespace MagicCurve
         void Update()
         {
 
-            if (oStepLength != stepLength || oStepResolution != stepResolution)
+            if (oStepLength != stepLength || oStepResolution != stepResolution || bakedClosed != closed)
             {
                 FullBake();
             }
@@ -804,8 +826,13 @@ namespace MagicCurve
             int currentPoint = 0;
             float oDist = 0;
 
+            // never a step so small it can't move val (or takes forever), never a dead curve
+            if (!(delta >= 1e-6f)) delta = 1e-6f;
+            if (!(stepLength > 1e-6f)) stepLength = 1e-6f;
+
             float val = 0;
-            while (val + delta <= 1)
+            int safety = 0;
+            while (val + delta <= 1 && safety++ < 2000000)
             {
 
 
@@ -1154,7 +1181,7 @@ namespace MagicCurve
             float3 p1 = positions[id];
             float3 p2 = positions[id] + rotations[id] * float3(0, 0, 1) * powers[id].x;
             int idUp = (id + 1) % positions.Count;
-            float3 p3 = positions[idUp] - rotations[idUp] * float3(0, 0, 1) * powers[id].y;
+            float3 p3 = positions[idUp] - rotations[idUp] * float3(0, 0, 1) * powers[idUp].y;
             float3 p4 = positions[idUp];
 
             return length(p2 - p1) + length(p3 - p2) + length(p4 - p3);
@@ -1165,8 +1192,18 @@ namespace MagicCurve
         {
             float length = GetCurveEstimatedLength();
 
-            stepLength = length / (float)bakingStepResolution;
-            stepResolution = stepLength / bakingPrecision;
+            int res = Mathf.Max(1, bakingStepResolution);
+            stepLength = length / (float)res;
+
+            /*
+             * stepResolution is a step in CURVE PARAMETER (0-1), not in metres. It used to be
+             * stepLength / bakingPrecision, i.e. world length based : a short curve or a high
+             * resolution made it microscopic, millions of loop steps, and once it fell under
+             * float precision near 1 the bake loop never ended (editor freeze). A long curve
+             * made it huge and the bake sloppy. Now it's the same for any size curve :
+             * resolution * precision samples, capped at 50k so a bake stays quick.
+             */
+            stepResolution = Mathf.Clamp(1f / (res * Mathf.Max(1f, bakingPrecision)), 2e-5f, 1e-2f);
 
         }
 

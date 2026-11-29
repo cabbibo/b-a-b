@@ -79,6 +79,7 @@ public class TutorialIslandTutorialStateManager : TutorialStateManager
                     } else {
 
                         SetPostCarryState();
+                        onCrystalDroppedAtPortal.SetCompletedState();
 
                     }
 
@@ -91,6 +92,10 @@ public class TutorialIslandTutorialStateManager : TutorialStateManager
                         print( "THIS GUY2" );
                         takeOffTutorial.StartTutorial();
                     }
+
+                    // Ping learned + no carry tutorial = tutorial complete -> show the end state
+                    SetPostCarryState();
+                    onCrystalDroppedAtPortal.SetCompletedState();
 
                 }
 
