@@ -64,6 +64,12 @@ public class ConnectToCenter : MonoBehaviour
 
     public UnityEvent<ConnectToCenter> OnAllConnected = new();
 
+    [Tooltip( "Fires once when we go from all connected to not all connected (the moment a line starts pulling away)" )]
+    public UnityEvent<ConnectToCenter> OnAnyDisconnected = new();
+
+    // true between OnAllConnected and the next disconnect, so OnAnyDisconnected only fires once
+    bool allConnected;
+
     public AudioClip[] connectionClips;
     public AudioClip[] disconnectionClips;
 
@@ -87,6 +93,7 @@ public class ConnectToCenter : MonoBehaviour
         EnsureArrays();
         PlaceAllCrysplosions();
         MatchCrysplosionsToConnections();
+        allConnected = AreAllConnected();
 
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update -= EditorTick;
@@ -196,6 +203,8 @@ public class ConnectToCenter : MonoBehaviour
             moving[i] = 0;
             SetCrysplosionInstant( i , 0 );
         }
+
+        allConnected = AreAllConnected();
     }
 
     public void SetOff()
@@ -211,6 +220,23 @@ public class ConnectToCenter : MonoBehaviour
             moving[i] = 0;
             SetCrysplosionInstant( i , 1 );
         }
+
+        allConnected = false;
+    }
+
+    bool AreAllConnected()
+    {
+        if ( connected == null || connected.Length == 0 ) {
+            return false;
+        }
+
+        for ( int i = 0; i < connected.Length; i++ ) {
+            if ( !connected[i] ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
 
@@ -378,6 +404,11 @@ public class ConnectToCenter : MonoBehaviour
         PlaySound( disconnectionClips );
         OnToggleEvent.Invoke( objectsToConnect[id] , connectionPoints[id] , false );
 
+        if ( allConnected ) {
+            allConnected = false;
+            OnAnyDisconnected.Invoke( this );
+        }
+
         // comes back together as the line pulls away from the center
         UndoCrysplosion( id );
 
@@ -401,6 +432,8 @@ public class ConnectToCenter : MonoBehaviour
         }
 
         print( "Connnnex" );
+
+        allConnected = true;
 
         if ( Application.isPlaying && God.instance != null && God.audio != null ) {
             God.audio.Play( onAllConnectedClip , onAllConnectedPitch , onAllConnectedVolume );

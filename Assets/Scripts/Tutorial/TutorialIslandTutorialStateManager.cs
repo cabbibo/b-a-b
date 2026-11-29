@@ -26,8 +26,25 @@ public class TutorialIslandTutorialStateManager : TutorialStateManager
     public Transform windTunnelTeleportTarget;
 
 
+    [Tooltip( "Optional: the crystals-to-center connector for the COLLECT part. Snapped off until collect is done, on after" )]
+    public ConnectToCenter collectCenterConnector;
+
+
     public override void Initialize()
     {
+
+        // Haven't collected all the start crystals yet: put the portal animation (and the
+        // connections) back to their start state, whatever state the scene was saved in.
+        // The completed branches below jump them to the end instead.
+        if ( God.state.wrenCanDo.hasLearnedPing == false ) {
+            onCrystalDroppedAtPortal.SetPre();
+
+            if ( collectCenterConnector != null ) {
+                collectCenterConnector.SetOff();
+            }
+        } else if ( collectCenterConnector != null ) {
+            collectCenterConnector.SetOn();
+        }
 
 
         flyingTutorial.CheckState();

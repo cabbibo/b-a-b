@@ -42,6 +42,9 @@ public class FullState : MonoBehaviour
 
     public Vector3 lastPosition;
 
+    [Tooltip( "Editor only: on a hard load (play / preset / restart) the bird spawns where the Scene view camera is. Portal trips are unaffected." )]
+    public bool spawnAtSceneCamera;
+
     public float totalTimeInGame;
 
     public WrenCanDo wrenCanDo;

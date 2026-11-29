@@ -19,6 +19,9 @@ using God = WrenUtils.God;
  * listenWithoutWindow on). While it is listening, D-Up is taken away from the game, so it
  * will not also fly you back to your nest.
  *
+ * D-RIGHT takes a still of every enabled shot, under the same rules (and stops it magnetizing).
+ * D-DOWN renders the videos of the selected take (your latest), and stops a render in progress.
+ *
  * DURING A REPLAY the bird's physics and colliders are switched off and it is moved from
  * the take instead : position, rotation, the whole wing and body pose, the feather lock,
  * and the trails. It cannot pick things up or fly through rings again. When the replay
@@ -40,6 +43,9 @@ public class CaptureRig : MonoBehaviour
     // read by Wren so D-Up does not also send you to your nest while we are listening
     public static bool ClaimsDUp =>
             instance != null && instance.isActiveAndEnabled && ( windowOpen || instance.listenWithoutWindow );
+
+    // read by Wren so D-Right takes a still instead of magnetizing while we are listening
+    public static bool ClaimsDRight => ClaimsDUp;
 
     [Header("Listening")]
     [Tooltip("D-Up records even when the Capture window is closed.")]
@@ -211,6 +217,25 @@ public class CaptureRig : MonoBehaviour
             }
         }
 
+        // D-Right : a still of every enabled shot (works live, recording, or in a replay)
+        if ( ClaimsDRight && DRightPressed() ) {
+            TakeStill();
+        }
+
+        // D-Down : render the videos of the selected take (the one you just recorded), again to stop
+        if ( ClaimsDUp && DDownPressed() ) {
+            if ( state == State.Idle ) {
+                if ( SelectedTake == null ) {
+                    Say( "No take to render yet. D-Up to record one." );
+                } else {
+                    Say( "RENDERING " + SelectedTake.name + " (D-Down to stop)" );
+                    StartRender();
+                }
+            } else if ( state == State.Rendering ) {
+                StopReplay();
+            }
+        }
+
         if ( state == State.Recording && Time.time - recordStart > maxTakeSeconds ) {
             Say( "Take hit maxTakeSeconds, stopping." );
             StopRecording();
@@ -340,7 +365,7 @@ public class CaptureRig : MonoBehaviour
             }
         }
 
-        Say( "Got " + recordingTake.name + ": " + recordingTake.Duration.ToString( "0.0" ) + "s, " +
+        Say( "Got " + recordingTake.name + " (D-Down to render): " + recordingTake.Duration.ToString( "0.0" ) + "s, " +
              recordingTake.frames.Count + " frames" + where );
 
         recordingTake = null;
@@ -778,6 +803,30 @@ public class CaptureRig : MonoBehaviour
         try {
             var input = God.input;
             return input != null && input.dUpPressed;
+        }
+        catch {
+            return false;
+        }
+    }
+
+
+    static bool DDownPressed()
+    {
+        try {
+            var input = God.input;
+            return input != null && input.dDownPressed;
+        }
+        catch {
+            return false;
+        }
+    }
+
+
+    static bool DRightPressed()
+    {
+        try {
+            var input = God.input;
+            return input != null && input.dRightPressed;
         }
         catch {
             return false;

@@ -108,9 +108,17 @@ public class TargetManager : MonoBehaviour
             oClosestDistance = closestDistance;
             oClosestTarget = closestTarget;
 
+            // Erased (hit) targets stay active while they shrink away, so drop them here,
+            // otherwise flying through a just-hit target re-adds its pointer after it was cleared
+            if (closestTarget != null && !closestTarget.active)
+            {
+                closestTarget = null;
+                closestDistance = 1000;
+            }
+
             for (int i = 0; i < targetPoolCount; i++)
             {
-                if (targetPool[i].gameObject.activeSelf)
+                if (targetPool[i].gameObject.activeSelf && targetPool[i].active)
                 {
                     float distance = Vector3.Distance(God.wren.transform.position, targetPool[i].transform.position);
                     if (distance < closestDistance)

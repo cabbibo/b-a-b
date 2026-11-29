@@ -97,6 +97,26 @@ namespace WrenUtils
                 //                print("loaded from portal false");
                 // loading from last position
                 startPos = God.state.lastPosition;
+
+                // A just-applied GameStatePreset can ask for a specific spawn (once)
+                if ( GameStatePreset.TryConsumeSpawnOverride( this , out var presetPos ) ) {
+                    startPos = presetPos;
+                    God.state.SetLastPosition( presetPos );
+                }
+
+#if UNITY_EDITOR
+                // FullState toggle: drop in wherever the Scene view camera is looking from
+                if ( God.state.spawnAtSceneCamera ) {
+                    var sceneView = UnityEditor.SceneView.lastActiveSceneView;
+
+                    if ( sceneView != null && sceneView.camera != null ) {
+                        startPos = sceneView.camera.transform.position;
+                        God.state.SetLastPosition( startPos );
+                    } else {
+                        Debug.LogWarning( "Spawn At Scene Camera is on but there's no Scene view open" );
+                    }
+                }
+#endif
             } else {
                 if ( God.state.currentQuestID >= 0 ) {
 

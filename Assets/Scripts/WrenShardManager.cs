@@ -186,17 +186,29 @@ public class WrenShardManager : MonoBehaviour
     {
         print( "collected1" );
 
-        numShards++;
+        AddCollected( 1 );
         collectType = -1;
         collectPosition = wren.transform.position;
         UpdateShards();
     }
 
 
+    // In the Ether we only refill the body, never collect extras,
+    // so there's nothing to accidentally drop at an island's portal there
+    void AddCollected( int amount )
+    {
+        if ( wren != null && wren.inEther ) {
+            numShards = Mathf.Max( numShards , Mathf.Min( numShards + amount , numShardsInBody ) );
+            return;
+        }
+
+        numShards += amount;
+    }
+
     public void CollectShard( float type )
     {
         print( "collected2" );
-        numShards++;
+        AddCollected( 1 );
         collectType = type;
         collectPosition = wren.transform.position;
         UpdateShards();
@@ -206,7 +218,7 @@ public class WrenShardManager : MonoBehaviour
     {
 
         print( "collected3" );
-        numShards += amount;
+        AddCollected( amount );
         collectType = type;
         collectPosition = wren.transform.position;
         UpdateShards();
@@ -216,7 +228,7 @@ public class WrenShardManager : MonoBehaviour
     {
 //        print( "collected custom" );
 
-        numShards += amount;
+        AddCollected( amount );
         collectType = type;
         collectPosition = position;
         UpdateShards();
@@ -226,7 +238,7 @@ public class WrenShardManager : MonoBehaviour
     public void CollectShards( int amount , float type , Transform position )
     {
         print( "collected custom 1" );
-        numShards += amount;
+        AddCollected( amount );
         collectType = type;
         collectPosition = transform.position;
         UpdateShards();

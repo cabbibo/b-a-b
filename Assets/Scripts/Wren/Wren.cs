@@ -398,8 +398,9 @@ public class Wren : MonoBehaviour
 
                 }
 
+                // D-Right belongs to the CaptureRig (stills) while it is listening
                 if ( input.o_dRight < .5 && input.dRight > .5 && state.inInterface == false &&
-                     God.wrenCanDo.magnetize ) {
+                     God.wrenCanDo.magnetize && !CaptureRig.ClaimsDRight ) {
                     DoMagnetize();
                 }
 

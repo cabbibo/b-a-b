@@ -123,7 +123,7 @@ public class CaptureWindow : EditorWindow
                 color = new Color( 1f , .75f , .3f );
                 break;
             default:
-                head  = EditorApplication.isPlaying ? "Ready. D-Up to record." : "Enter play mode to capture.";
+                head  = EditorApplication.isPlaying ? "Ready. D-Up to record, D-Right for a still, D-Down to render." : "Enter play mode to capture.";
                 color = Color.white;
                 break;
         }
@@ -162,7 +162,7 @@ public class CaptureWindow : EditorWindow
                 }
             }
 
-            if ( GUILayout.Button( "📷  Still Now" , GUILayout.Height( 28 ) , GUILayout.Width( 110 ) ) ) rig.TakeStill();
+            if ( GUILayout.Button( "📷  Still Now  (D-Right)" , GUILayout.Height( 28 ) , GUILayout.Width( 110 ) ) ) rig.TakeStill();
 
             EditorGUILayout.EndHorizontal();
         }
@@ -243,12 +243,12 @@ public class CaptureWindow : EditorWindow
             if ( GUILayout.Button( "■  Stop Preview" , GUILayout.Height( 26 ) ) ) rig.StopReplay();
             rig.paused = GUILayout.Toggle( rig.paused , rig.paused ? "▶  Resume" : "❚❚  Pause" , "Button" , GUILayout.Height( 26 ) , GUILayout.Width( 100 ) );
         } else if ( rig.state == CaptureRig.State.Rendering ) {
-            if ( GUILayout.Button( "■  Stop Render" , GUILayout.Height( 26 ) ) ) rig.StopReplay();
+            if ( GUILayout.Button( "■  Stop Render  (D-Down)" , GUILayout.Height( 26 ) ) ) rig.StopReplay();
         } else {
             using ( new EditorGUI.DisabledScope( can == false || rig.Busy ) ) {
                 if ( GUILayout.Button( "▶  Preview" , GUILayout.Height( 26 ) ) ) rig.StartPreview();
 
-                if ( GUILayout.Button( "⏺  Render Videos" , GUILayout.Height( 26 ) ) ) rig.StartRender();
+                if ( GUILayout.Button( "⏺  Render Videos  (D-Down)" , GUILayout.Height( 26 ) ) ) rig.StartRender();
             }
         }
 
