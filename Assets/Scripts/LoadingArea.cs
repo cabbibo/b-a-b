@@ -1,0 +1,197 @@
+using UnityEngine;
+using UnityEngine.UI;
+using WrenUtils;
+
+
+/*
+ *
+ * Where the camera waits while the next island loads. Lives in BaseScene.
+ *
+ * Put this on an object that stays ON, and put everything you want to see (the cube, lights,
+ * the loading bar) under `contents`, which is switched on only while loading.
+ *
+ * The portal flow (SceneController.PortalTransition) :
+ *   wormhole in -> camera here, old island unloaded -> wormhole out -> load next island
+ *   (bar fills) -> wormhole in -> island switched on, bird + camera placed -> wormhole out
+ *
+ * If there is no LoadingArea in the scene, portals use the old lerp + fade.
+ *
+ */
+public class LoadingArea : MonoBehaviour
+{
+    public static LoadingArea instance;
+
+    [Tooltip( "Switched on while loading, off otherwise. The cube, lights, bar, etc go in here." )]
+    public GameObject contents;
+
+    [Tooltip( "Where the camera sits while loading." )]
+    public Transform cameraTarget;
+
+    [Tooltip( "What the camera looks at (the cube for now). Empty = use cameraTarget's own rotation." )]
+    public Transform lookAt;
+
+    [Tooltip( "Stay here at least this long, so a fast load doesn't just flash past." )]
+    public float minimumTime = 2f;
+
+    [Tooltip( "How long to sit on the full bar before leaving." )]
+    public float holdWhenDone = .4f;
+
+    [Tooltip( "Only shown while actually loading, hidden when we're just here for the menu (put the bar in here)." )]
+    public GameObject loadingOnly;
+
+    [Header( "Loading bar (either, both or neither)" )]
+    [Tooltip( "A 3D bar : this transform's local X scale goes 0 -> its starting X scale. Pivot it at its left end (parent it under an empty at the left edge)." )]
+    public Transform barFill;
+
+    [Tooltip( "A UI bar : an Image set to Filled, fillAmount goes 0 -> 1." )]
+    public Image barImage;
+
+    [Tooltip( "How quickly the shown bar catches up to the real progress (per second)." )]
+    public float barSpeed = 1.5f;
+
+    [Header( "Look while here" )]
+    [Tooltip( "Post processing while at the loading area. Empty = keep whatever the island had." )]
+    public PostParameters postParameters;
+
+    [Tooltip( "Skybox while at the loading area. Empty = keep the island's." )]
+    public Material skybox;
+
+    [Header( "Arriving (hides the hitch of a fresh island)" )]
+    [Tooltip( "After the island switches on, stay blown out until this many frames in a row are quick..." )]
+    public int settleStableFrames = 10;
+
+    [Tooltip( "...where quick means under this many milliseconds..." )]
+    public float settleFrameMs = 34f;
+
+    [Tooltip( "...but never wait longer than this (seconds)." )]
+    public float settleMaxTime = 4f;
+
+    [Header( "Wormhole speeds (per frame, like PostController)" )]
+    public float wormholeInSpeed  = .03f;
+    public float wormholeOutSpeed = .03f;
+
+    [Tooltip( "During the first wormhole in, the camera also slides this far (0-1) toward the portal it hit." )]
+    [Range( 0 , 1 )] public float slideIntoPortal = .6f;
+
+    [System.NonSerialized] public float shownProgress;
+
+    Vector3 barFullScale;
+    bool    haveBarScale;
+
+
+    void Awake()
+    {
+        instance = this;
+
+        if ( barFill != null ) {
+            barFullScale = barFill.localScale;
+            haveBarScale = true;
+        }
+
+        if ( contents != null ) {
+            contents.SetActive( false );
+        }
+    }
+
+
+    void OnEnable()
+    {
+        instance = this;
+    }
+
+
+    void OnDisable()
+    {
+        if ( instance == this ) {
+            instance = null;
+        }
+    }
+
+
+    // loading = false is the menu : same place, no bar
+    public void Show( bool loading = true )
+    {
+        shownProgress = 0;
+        SetBar( 0 );
+
+        if ( contents != null ) {
+            contents.SetActive( true );
+        }
+
+        if ( loadingOnly != null ) {
+            loadingOnly.SetActive( loading );
+        }
+    }
+
+
+    public void Hide()
+    {
+        if ( contents != null ) {
+            contents.SetActive( false );
+        }
+    }
+
+
+    // the island's look, saved when we arrive so the menu can put it back
+    PostParameters savedPost;
+    Material       savedSkybox;
+
+    public void ApplyLook()
+    {
+        savedPost = God.postController.currentPostParameterRef;
+        savedSkybox = RenderSettings.skybox;
+
+        if ( skybox != null ) {
+            God.skyboxUpdater.UpdateSkybox( skybox );
+        }
+
+        if ( postParameters != null ) {
+            God.postController.SetPostParameters( postParameters , false );
+        }
+    }
+
+    // back to the island's look (the menu closing; a new island sets its own instead)
+    public void RestoreLook()
+    {
+        if ( skybox != null && savedSkybox != null ) {
+            God.skyboxUpdater.UpdateSkybox( savedSkybox );
+        }
+
+        if ( postParameters != null && savedPost != null ) {
+            God.postController.SetPostParameters( savedPost , false );
+        }
+    }
+
+
+    // where the camera goes
+    public void GetCameraPose( out Vector3 position , out Quaternion rotation )
+    {
+        Transform from = cameraTarget != null ? cameraTarget : transform;
+        position = from.position;
+        rotation = from.rotation;
+
+        if ( lookAt != null && ( lookAt.position - position ).sqrMagnitude > .0001f ) {
+            rotation = Quaternion.LookRotation( lookAt.position - position , Vector3.up );
+        }
+    }
+
+
+    // target 0-1, eases the shown bar toward it
+    public void UpdateBar( float target )
+    {
+        shownProgress = Mathf.MoveTowards( shownProgress , Mathf.Clamp01( target ) , barSpeed * Time.unscaledDeltaTime );
+        SetBar( shownProgress );
+    }
+
+
+    void SetBar( float v )
+    {
+        if ( barFill != null && haveBarScale ) {
+            barFill.localScale = new Vector3( barFullScale.x * v , barFullScale.y , barFullScale.z );
+        }
+
+        if ( barImage != null ) {
+            barImage.fillAmount = v;
+        }
+    }
+}

@@ -106,11 +106,7 @@ public class MenuController : MonoBehaviour
     {
 
         God.audio.Play(menuCloseSound);
-        God.postController.FadeIn();
-        if (God.wren != null)
-        {
-            God.wren.canMove = true;
-        }
+        LeaveMenuView();
 
     }
 
@@ -122,14 +118,47 @@ public class MenuController : MonoBehaviour
 
         //        print("menu turning off");
         God.audio.Play(menuCloseSound);
-        God.postController.FadeIn();
         // DeactivateMenu();
+        LeaveMenuView();
+
+        // God.fade.FadeIn(.5f);
+    }
+
+
+    // With a LoadingArea in the scene the menu sits in front of it (wormhole there and back),
+    // otherwise the old fade to black
+    bool usingLoadingArea;
+
+    void EnterMenuView()
+    {
+        usingLoadingArea = God.sceneController != null && God.sceneController.MenuUsesLoadingArea;
+
+        if (usingLoadingArea)
+        {
+            God.sceneController.SetMenuArea(true);
+        }
+        else
+        {
+            God.postController.FadeOut();
+        }
+    }
+
+    void LeaveMenuView()
+    {
+        if (usingLoadingArea)
+        {
+            // gives the bird back once the wormhole home is done
+            usingLoadingArea = false;
+            God.sceneController.SetMenuArea(false);
+            return;
+        }
+
+        God.postController.FadeIn();
+
         if (God.wren != null)
         {
             God.wren.canMove = true;
         }
-
-        // God.fade.FadeIn(.5f);
     }
 
 
@@ -139,7 +168,7 @@ public class MenuController : MonoBehaviour
     {
 
         //        print("somewhere the menu is turning on");
-        God.postController.FadeOut();
+        EnterMenuView();
         ActivateMainMenu();
         God.audio.Play(menuOpenSound);
         if (God.wren != null)

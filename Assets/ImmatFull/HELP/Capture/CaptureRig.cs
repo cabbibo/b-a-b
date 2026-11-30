@@ -67,8 +67,14 @@ public class CaptureRig : MonoBehaviour
     [Tooltip("Smooths out the little steps in the game camera's path, in seconds either side. Worth turning up for slow motion.")]
     [Range( 0f , .5f )] public float smoothGameCamera = .05f;
 
-    [Tooltip("2 renders at twice the size and shrinks, for smoother edges. Costs 4x the memory.")]
-    [Range( 1 , 2 )] public int superSample = 1;
+    [Tooltip("2 renders at twice the size and shrinks, for smoother edges and less feather shimmer. Costs 4x the memory and time.")]
+    [Range( 1 , 2 )] public int superSample = 2;
+
+    [Tooltip("MSAA samples for the capture renders (1, 2, 4 or 8). The game runs 2, captures can afford more.")]
+    [Range( 1 , 8 )] public int msaa = 8;
+
+    [Tooltip("MP4 bitrate in megabits per second. 0 = pick from the size (about 37 for 1080p60). Unity's own 'High' preset is far lower and smears the feathers.")]
+    public float videoMbps = 0f;
 
     [Tooltip("How big the preview renders are compared to the real thing.")]
     [Range( .1f , 1f )] public float previewScale = .35f;
@@ -390,6 +396,10 @@ public class CaptureRig : MonoBehaviour
         var f = new CaptureFrame();
         Fill( w , f );
         f.time = t;
+
+        // the rigidbody state we just read is the result of the last physics step, so it
+        // belongs at the END of that step
+        f.physicsTime = Time.fixedTime + Time.fixedDeltaTime - recordStart;
         recordingTake.frames.Add( f );
     }
 
@@ -508,7 +518,7 @@ public class CaptureRig : MonoBehaviour
 
                 string problem;
 
-                if ( recorder.Begin( outputs , frameRate , flipVideo , out problem ) == false ) {
+                if ( recorder.Begin( outputs , frameRate , flipVideo , videoMbps , out problem ) == false ) {
                     Say( problem );
                     yield break;
                 }
@@ -1028,7 +1038,8 @@ public class CaptureRig : MonoBehaviour
             int rw = Mathf.Min( r.width * ss , 8192 );
             int rh = Mathf.Min( r.height * ss , 8192 );
 
-            EnsureTexture( ref s.panelRender[i] , rw , rh , hdr , 24 , s.name + " panel " + i );
+            int samples = main.allowMSAA ? Mathf.Clamp( Mathf.ClosestPowerOfTwo( Mathf.Max( 1 , msaa ) ) , 1 , 8 ) : 1;
+            EnsureTexture( ref s.panelRender[i] , rw , rh , hdr , 24 , s.name + " panel " + i , samples );
             EnsureTexture( ref s.panelFinal[i] , r.width , r.height , RenderTextureFormat.ARGB32 , 0 , s.name + " final " + i );
 
             Camera lens = s.lenses[i];
@@ -1167,9 +1178,9 @@ public class CaptureRig : MonoBehaviour
     }
 
 
-    static void EnsureTexture( ref RenderTexture rt , int w , int h , RenderTextureFormat format , int depth , string label )
+    static void EnsureTexture( ref RenderTexture rt , int w , int h , RenderTextureFormat format , int depth , string label , int samples = 1 )
     {
-        if ( rt != null && rt.width == w && rt.height == h && rt.format == format ) {
+        if ( rt != null && rt.width == w && rt.height == h && rt.format == format && rt.antiAliasing == samples ) {
             return;
         }
 
@@ -1178,13 +1189,14 @@ public class CaptureRig : MonoBehaviour
             Destroy( rt );
         }
 
-        rt = NewTexture( w , h , format , depth , label );
+        rt = NewTexture( w , h , format , depth , label , samples );
     }
 
 
-    static RenderTexture NewTexture( int w , int h , RenderTextureFormat format , int depth , string label )
+    static RenderTexture NewTexture( int w , int h , RenderTextureFormat format , int depth , string label , int samples = 1 )
     {
         var rt = new RenderTexture( w , h , depth , format );
+        rt.antiAliasing = samples;
         rt.name      = label;
         rt.hideFlags = HideFlags.DontSave;
         rt.Create();

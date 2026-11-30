@@ -22,6 +22,11 @@ public class CaptureFrame
 {
     public float time; // seconds of game time since the take started
 
+    // when the PHYSICS state in this frame happened (same clock as time). The bird only
+    // moves on physics steps, so several frames share one position and then it jumps.
+    // Sampling the bird along this clock instead of `time` takes those steps out. 0 = old take
+    public float physicsTime;
+
     public Vector3    position;
     public Quaternion rotation;
 
@@ -58,6 +63,9 @@ public class CaptureTake
     [NonSerialized] Vector3[]    smoothCamPos;
     [NonSerialized] Quaternion[] smoothCamRot;
     [NonSerialized] float        smoothedFor = -1f;
+
+    // frames where a new physics step landed, in order (built lazily)
+    [NonSerialized] List<int> physicsKeys;
 
     public float StartTime => frames.Count > 0 ? frames[0].time : 0f;
     public float EndTime   => frames.Count > 0 ? frames[frames.Count - 1].time : 0f;
@@ -116,12 +124,19 @@ public class CaptureTake
         CaptureFrame B = frames[b];
         CaptureFrame near = k < .5f ? A : B;
 
-        into.time           = t;
-        into.position       = Vector3.Lerp( A.position , B.position , k );
-        into.rotation       = Quaternion.Slerp( A.rotation , B.rotation , k );
-        into.velocity       = Vector3.Lerp( A.velocity , B.velocity , k );
-        into.lerpedVelocity = Vector3.Lerp( A.lerpedVelocity , B.lerpedVelocity , k );
-        into.lerpedForward  = Vector3.Lerp( A.lerpedForward , B.lerpedForward , k );
+        into.time = t;
+
+        // the bird's motion comes from physics, so walk the physics clock for it
+        CaptureFrame PA = A;
+        CaptureFrame PB = B;
+        float        pk = k;
+        PhysicsPair( t , ref PA , ref PB , ref pk );
+
+        into.position       = Vector3.Lerp( PA.position , PB.position , pk );
+        into.rotation       = Quaternion.Slerp( PA.rotation , PB.rotation , pk );
+        into.velocity       = Vector3.Lerp( PA.velocity , PB.velocity , pk );
+        into.lerpedVelocity = Vector3.Lerp( PA.lerpedVelocity , PB.lerpedVelocity , pk );
+        into.lerpedForward  = Vector3.Lerp( PA.lerpedForward , PB.lerpedForward , pk );
         into.scale          = Mathf.Lerp( A.scale , B.scale , k );
 
         if ( smoothCamera > 0f ) {
@@ -165,7 +180,83 @@ public class CaptureTake
         int   b    = Mathf.Min( a + 1 , frames.Count - 1 );
         float span = frames[b].time - frames[a].time;
         float k    = span > 0.00001f ? Mathf.Clamp01( ( t - frames[a].time ) / span ) : 0f;
-        return Vector3.Lerp( frames[a].position , frames[b].position , k );
+
+        CaptureFrame A = frames[a];
+        CaptureFrame B = frames[b];
+        PhysicsPair( t , ref A , ref B , ref k );
+        return Vector3.Lerp( A.position , B.position , k );
+    }
+
+
+    /*
+     * The bird's rigidbody has no interpolation, so it only moves on physics steps (50 a
+     * second) while frames were written at whatever the game ran at. Played back on the
+     * render clock that is a staircase : a few frames standing still, then a jump. Every
+     * camera that follows the bird smooths that out, the bird does not, so it shakes.
+     * Here we keep one frame per physics step and blend between those on the physics clock.
+     */
+    void PhysicsPair( float t , ref CaptureFrame A , ref CaptureFrame B , ref float k )
+    {
+        BuildPhysicsKeys();
+
+        if ( physicsKeys.Count < 2 ) {
+            return; // old take with no physics clock, use the render clock
+        }
+
+        int lo = 0;
+        int hi = physicsKeys.Count - 1;
+
+        if ( t <= frames[physicsKeys[lo]].physicsTime ) {
+            A = B = frames[physicsKeys[lo]];
+            k = 0f;
+            return;
+        }
+
+        if ( t >= frames[physicsKeys[hi]].physicsTime ) {
+            A = B = frames[physicsKeys[hi]];
+            k = 0f;
+            return;
+        }
+
+        while ( hi - lo > 1 ) {
+            int mid = ( lo + hi ) / 2;
+
+            if ( frames[physicsKeys[mid]].physicsTime <= t ) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+
+        A = frames[physicsKeys[lo]];
+        B = frames[physicsKeys[hi]];
+        float span = B.physicsTime - A.physicsTime;
+        k = span > 0.00001f ? Mathf.Clamp01( ( t - A.physicsTime ) / span ) : 0f;
+    }
+
+
+    void BuildPhysicsKeys()
+    {
+        if ( physicsKeys != null ) {
+            return;
+        }
+
+        physicsKeys = new List<int>();
+        float last = float.NegativeInfinity;
+
+        for ( int i = 0; i < frames.Count; i++ ) {
+            float p = frames[i].physicsTime;
+
+            if ( p > last ) {
+                physicsKeys.Add( i );
+                last = p;
+            }
+        }
+
+        // all zero = recorded before the physics clock existed
+        if ( physicsKeys.Count < 2 || frames[frames.Count - 1].physicsTime <= 0f ) {
+            physicsKeys.Clear();
+        }
     }
 
 
@@ -215,12 +306,13 @@ public class CaptureTake
     {
         smoothCamPos = null;
         smoothedFor  = -1f;
+        physicsKeys  = null;
     }
 
 
     // ---------------------------------------------------------------- disk
 
-    const int FileVersion = 1;
+    const int FileVersion = 2; // 2 added physicsTime
 
     public void Save( string path )
     {
@@ -236,6 +328,7 @@ public class CaptureTake
 
             foreach ( var f in frames ) {
                 w.Write( f.time );
+                w.Write( f.physicsTime );
                 W( w , f.position );
                 W( w , f.rotation );
                 W( w , f.velocity );
@@ -269,7 +362,7 @@ public class CaptureTake
                 throw new Exception( "Not a capture take file: " + path );
             }
 
-            r.ReadInt32(); // version
+            int version = r.ReadInt32();
 
             var take = new CaptureTake();
             take.name  = r.ReadString();
@@ -281,6 +374,7 @@ public class CaptureTake
             for ( int n = 0; n < count; n++ ) {
                 var f = new CaptureFrame();
                 f.time            = r.ReadSingle();
+                f.physicsTime     = version >= 2 ? r.ReadSingle() : 0f;
                 f.position        = V( r );
                 f.rotation        = Q( r );
                 f.velocity        = V( r );

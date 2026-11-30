@@ -31,10 +31,24 @@ public class TerrainPainter : Simulation
     private string safeName => WrenUtils.God.islandData.name + "_" + gameObject.name;
 
 
-    //Textur informs the start
-    public Texture2D startTexture;
-    public Texture2D undoTexture;
-    public Texture2D currentTexture;
+    /*
+     * The painter is an EDITOR tool : the game reads the .exr maps UltraSave writes
+     * (IslandData windMap / biomeMap1 / biomeMap2 / foodMap), never the painter itself.
+     * Running it in play mode cost every island load two blocking GPU readbacks and a 1024^2
+     * float texture rebuild per painter (4 per island). Off by default, so islands load fast.
+     */
+    [Tooltip( "Run the painter in play mode too (only needed to paint while playing). Off = islands load much faster." )]
+    public bool runInPlayMode = false;
+
+    bool Skipped => Application.isPlaying && !runInPlayMode;
+
+
+    // Textur informs the start
+    // Not saved : they were 117 MB of every island scene, and get rebuilt from the
+    // StreamingAssets save in OnGestated every time anyway
+    [System.NonSerialized] public Texture2D startTexture;
+    [System.NonSerialized] public Texture2D undoTexture;
+    [System.NonSerialized] public Texture2D currentTexture;
 
 
     // getting position and direction
@@ -97,18 +111,29 @@ public class TerrainPainter : Simulation
             undoBuffer = new List<float[]>();
         }
 
+        // playing without painting : stays switched off, nothing to build
+        if ( Skipped ) {
+            active = false;
+            return;
+        }
 
-        startTexture = new Texture2D( verts.width , verts.width );
+
+        if ( startTexture != null ) {
+            DestroyImmediate( startTexture );
+        }
+
+        startTexture = new Texture2D( verts.width , verts.width ) { hideFlags = HideFlags.DontSave };
 
         if ( undoTexture == null ) {
-            undoTexture = new Texture2D( startTexture.width , startTexture.height );
+            undoTexture = new Texture2D( startTexture.width , startTexture.height ) { hideFlags = HideFlags.DontSave };
             Graphics.CopyTexture( startTexture , undoTexture );
         }
 
         // rebuild shouldn't override;
         if ( currentTexture == null ) {
 
-            currentTexture = new Texture2D( verts.width , verts.width , TextureFormat.RGBAFloat , -1 , true );
+            currentTexture = new Texture2D( verts.width , verts.width , TextureFormat.RGBAFloat , -1 , true )
+                { hideFlags = HideFlags.DontSave };
             Graphics.CopyTexture( startTexture , currentTexture );
 
         }
@@ -142,7 +167,12 @@ public class TerrainPainter : Simulation
     public void SaveTexture()
     {
 
-        currentTexture = new Texture2D( verts.width , verts.width , TextureFormat.RGBAFloat , -1 , true );
+        if ( currentTexture != null ) {
+            DestroyImmediate( currentTexture );
+        }
+
+        currentTexture = new Texture2D( verts.width , verts.width , TextureFormat.RGBAFloat , -1 , true )
+            { hideFlags = HideFlags.DontSave };
         ExtractColors();
 
         currentTexture.SetPixels( colors );
@@ -155,6 +185,9 @@ public class TerrainPainter : Simulation
     public override void OnGestated()
     {
 
+        if ( Skipped ) {
+            return;
+        }
 
         Load();
 
@@ -619,6 +652,9 @@ public class TerrainPainter : Simulation
     // Extracting colors using request
     public override void WhileLiving( float v )
     {
+        if ( Skipped ) {
+            return;
+        }
 
         while (_requests.Count > 0) {
 

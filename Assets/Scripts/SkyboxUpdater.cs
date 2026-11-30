@@ -25,14 +25,17 @@ public class SkyboxUpdater : MonoBehaviour
         // Initialize cubemap/render texture
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
         //  resolution = RenderSettings.defaultReflectionResolution;
+        // DontSave : rebuilt every time this turns on, and handed to RenderSettings, which would
+        // otherwise save the whole cubemap into whatever scene is active (134 MB in TheEther)
         renderTexture = new RenderTexture( resolution , resolution , 0 , RenderTextureFormat.ARGBHalf )
-            { autoGenerateMips = false , useMipMap = true };
+            { autoGenerateMips = false , useMipMap = true , hideFlags = HideFlags.DontSave };
 
         renderTexture.enableRandomWrite = true;
         renderTexture.Create();
 
 
-        cubemap = new Cubemap( resolution , TextureFormat.RGBAHalf , true ) { filterMode = FilterMode.Trilinear };
+        cubemap = new Cubemap( resolution , TextureFormat.RGBAHalf , true )
+            { filterMode = FilterMode.Trilinear , hideFlags = HideFlags.DontSave };
         cubemap.Apply( false , true );
 
         RenderSkybox();
@@ -49,11 +52,17 @@ public class SkyboxUpdater : MonoBehaviour
 
         if ( renderTexture != null ) {
             renderTexture.Release();
+            DestroyImmediate( renderTexture );
             renderTexture = null;
         }
 
         if ( cubemap != null ) {
-            //   cubemap.Release();
+            // 1024 RGBAHalf with mips is ~67 MB, don't leave one behind every enable
+            if ( RenderSettings.customReflection == cubemap ) {
+                RenderSettings.customReflection = null;
+            }
+
+            DestroyImmediate( cubemap );
             cubemap = null;
         }
     }

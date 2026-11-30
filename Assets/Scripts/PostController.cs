@@ -322,6 +322,12 @@ public class PostController : MonoBehaviour
 
     public void SetPostParameters( PostParameters p )
     {
+        SetPostParameters( p , true );
+    }
+
+    // applySun = false keeps the time of day running (going to / back from the loading area)
+    public void SetPostParameters( PostParameters p , bool applySun )
+    {
         if ( p == null ) {
             Debug.LogWarning( "PostController: SetPostParameters called with null." );
             return;
@@ -330,8 +336,18 @@ public class PostController : MonoBehaviour
         currentPostParameterRef = p;
         EnsureWorkingInstanceInitialized();
         p.CopyTo( workingInstance );
+
+        // switched mid wormhole (loading area) : come back down to THESE settings, stay blown out for now
+        if ( whHolding && workingInstance != null ) {
+            CaptureWormholeStart();
+            SetWormholePeak();
+        }
+
         SafeApplyToPipeline();
-        ApplySunSettings( p );
+
+        if ( applySun ) {
+            ApplySunSettings( p );
+        }
     }
 
     private void ApplySunSettings( PostParameters p )
@@ -510,61 +526,103 @@ public class PostController : MonoBehaviour
 
     private IEnumerator DoWormHole()
     {
+        yield return WormHoleIn( wormHoleSpeed.x );
+        emptyDelegate?.Invoke();
+        yield return WormHoleOut( wormHoleSpeed.y );
+        emptyDelegate2?.Invoke();
+    }
+
+
+    /*
+     * The wormhole in two halves, for when something has to happen at the peak that takes
+     * longer than a frame (loading a scene). WormHoleIn returns once the screen is fully
+     * blown out and STAYS there until WormHoleOut is run. Speed is per frame, like WormHole().
+     */
+    public  float wormholeAmount; // 0 = clear, 1 = peak. read it to sync things to the wormhole
+    float   whStartCA , whStartLD , whStartBI , whStartBT;
+    bool    whHolding;
+
+    // what the wormhole comes back down to : whatever the current settings say
+    void CaptureWormholeStart()
+    {
+        whStartCA = workingInstance.chromaticAberration ? workingInstance.chromaticAberrationIntensity : 0f;
+        whStartLD = workingInstance.lensDistortion ? workingInstance.lensDistortionIntensity : 0f;
+        whStartBI = workingInstance.bloom ? workingInstance.bloomIntensity : 0f;
+        whStartBT = workingInstance.bloom ? workingInstance.bloomThreshold : 1f;
+    }
+
+    void SetWormholePeak()
+    {
+        workingInstance.chromaticAberration = true;
+        workingInstance.lensDistortion = true;
+        workingInstance.bloom = true;
+        workingInstance.chromaticAberrationIntensity = maxChromaticAberration;
+        workingInstance.lensDistortionIntensity = maxLensDistortion;
+        workingInstance.bloomIntensity = maxBloomIntensity;
+        workingInstance.bloomThreshold = maxBloomThreshold;
+    }
+
+    public IEnumerator WormHoleIn( float speed )
+    {
         EnsureWorkingInstanceInitialized();
 
         if ( workingInstance == null ) {
             yield break;
         }
 
-        bool tmpCA = workingInstance.chromaticAberration;
-        float tmpCA_I = workingInstance.chromaticAberrationIntensity;
-        bool tmpLD = workingInstance.lensDistortion;
-        float tmpLD_I = workingInstance.lensDistortionIntensity;
-        bool tmpB = workingInstance.bloom;
-        float tmpB_I = workingInstance.bloomIntensity;
-        float tmpB_T = workingInstance.bloomThreshold;
-
-        float startCA = tmpCA ? tmpCA_I : 0f;
-        float startLD = tmpLD ? tmpLD_I : 0f;
-        float startBI = tmpB ? tmpB_I : 0f;
-        float startBT = tmpB ? tmpB_T : 1f;
+        // already at the peak (a second In while holding) : the saved start values are the real ones
+        if ( whHolding == false ) {
+            CaptureWormholeStart();
+        }
 
         workingInstance.chromaticAberration = true;
         workingInstance.lensDistortion = true;
         workingInstance.bloom = true;
-        workingInstance.chromaticAberrationIntensity = startCA;
-        workingInstance.lensDistortionIntensity = startLD;
-        workingInstance.bloomIntensity = startBI;
-        workingInstance.bloomThreshold = startBT;
 
-        float t = startCA / (maxChromaticAberration != 0f ? maxChromaticAberration : 1f);
+        float t = whHolding ? 1f : whStartCA / (maxChromaticAberration != 0f ? maxChromaticAberration : 1f);
+        whHolding = true;
 
         while (t < 1f) {
-            t += wormHoleSpeed.x;
+            t = Mathf.Min( 1f , t + speed );
+            wormholeAmount = t;
             float ft = t * t;
             workingInstance.chromaticAberrationIntensity = Mathf.Lerp( 0 , maxChromaticAberration , ft );
             workingInstance.lensDistortionIntensity = Mathf.Lerp( 0 , maxLensDistortion , ft * t );
-            workingInstance.bloomIntensity = Mathf.Lerp( startBI , maxBloomIntensity , ft * ft * ft );
-            workingInstance.bloomThreshold = Mathf.Lerp( startBT , maxBloomThreshold , ft * ft );
+            workingInstance.bloomIntensity = Mathf.Lerp( whStartBI , maxBloomIntensity , ft * ft * ft );
+            workingInstance.bloomThreshold = Mathf.Lerp( whStartBT , maxBloomThreshold , ft * ft );
             SafeApplyToPipeline();
             yield return null;
         }
 
-        emptyDelegate?.Invoke();
+        wormholeAmount = 1f;
+    }
+
+    public IEnumerator WormHoleOut( float speed )
+    {
+        EnsureWorkingInstanceInitialized();
+
+        if ( workingInstance == null ) {
+            yield break;
+        }
+
+        float t = 1f;
 
         while (t > 0f) {
-            t -= wormHoleSpeed.y;
+            t = Mathf.Max( 0f , t - speed );
+            wormholeAmount = t;
             float ft = t * t;
-            workingInstance.chromaticAberrationIntensity = Mathf.Lerp( startCA , maxChromaticAberration , ft );
-            workingInstance.lensDistortionIntensity = Mathf.Lerp( startLD , maxLensDistortion , ft * t );
-            workingInstance.bloomIntensity = Mathf.Lerp( startBI , maxBloomIntensity , ft * ft * ft );
-            workingInstance.bloomThreshold = Mathf.Lerp( startBT , maxBloomThreshold , ft * ft );
+            workingInstance.chromaticAberrationIntensity = Mathf.Lerp( whStartCA , maxChromaticAberration , ft );
+            workingInstance.lensDistortionIntensity = Mathf.Lerp( whStartLD , maxLensDistortion , ft * t );
+            workingInstance.bloomIntensity = Mathf.Lerp( whStartBI , maxBloomIntensity , ft * ft * ft );
+            workingInstance.bloomThreshold = Mathf.Lerp( whStartBT , maxBloomThreshold , ft * ft );
             SafeApplyToPipeline();
             yield return null;
         }
 
-        emptyDelegate2?.Invoke();
+        wormholeAmount = 0f;
+        whHolding = false;
     }
+
 
     // ----------------------------------------------------
     public void test()

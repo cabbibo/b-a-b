@@ -307,6 +307,8 @@
                     discard;
                 }
 
+
+                col = max(col,abs(col) *.01);
                 //                col = normalize( tex2D( _ColorMap , float2( .88 - rainbowOffset( float( _IslandID ) ) , 0 ) ) ) * 1.3;
 
 

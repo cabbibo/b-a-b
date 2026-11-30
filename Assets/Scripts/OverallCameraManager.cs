@@ -35,9 +35,16 @@ public class OverallCameraManager : MonoBehaviour
     public float priorityRequestTime;
 
 
+    [Tooltip( "While on, this leaves the camera alone (the loading area / menu has it)." )]
+    public bool holdForTransition;
+
     // Use the weights of each value to decide where our camera goes!
     public void FixedUpdate()
     {
+
+        if ( holdForTransition ) {
+            return;
+        }
 
 
         if ( currentPriority == null ) {

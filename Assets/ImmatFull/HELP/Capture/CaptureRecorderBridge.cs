@@ -39,7 +39,7 @@ public class CaptureRecorderBridge
     public bool Running { get; private set; }
 
 
-    public bool Begin( List<Output> outputs , float frameRate , bool flip , out string problem )
+    public bool Begin( List<Output> outputs , float frameRate , bool flip , float mbps , out string problem )
     {
         problem = null;
 
@@ -63,10 +63,21 @@ public class CaptureRecorderBridge
                     movie.name    = System.IO.Path.GetFileName( o.path );
                     movie.Enabled = true;
 
+                    // Unity's 'High' preset is a streaming bitrate. Feathers, grass and water
+                    // are fine detail that moves every frame, so give it a lot more.
+                    // about 0.3 bits per pixel per frame : ~37 Mbps for 1080p60
+                    float rate = mbps > 0f
+                            ? mbps
+                            : o.texture.width * (float)o.texture.height * frameRate * .3f / 1000000f;
+                    rate = Mathf.Clamp( rate , 4f , 200f );
+
                     movie.EncoderSettings = new CoreEncoderSettings
                     {
                         Codec           = CoreEncoderSettings.OutputCodec.MP4,
-                        EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.High,
+                        EncodingQuality = CoreEncoderSettings.VideoEncodingQuality.Custom,
+                        TargetBitRate   = rate,
+                        GopSize         = (uint)Mathf.Max( 1 , Mathf.RoundToInt( frameRate ) ),
+                        EncodingProfile = CoreEncoderSettings.H264EncodingProfile.High,
                     };
 
                     movie.ImageInputSettings = new RenderTextureInputSettings

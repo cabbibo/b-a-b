@@ -119,13 +119,318 @@ public class SceneController : MonoBehaviour
 
 
         loadedFromPortal = true;
-        // Lerps out of scene via a portal
 
+        // Wormhole out to the loading area, load there, wormhole in to the new island
+        if ( LoadingArea.instance != null ) {
+            StartCoroutine( PortalTransition( portal , LoadingArea.instance ) );
+            return;
+        }
+
+        // Old way : lerps out of scene via a portal
         print( "Creating portal animation" );
         portalAnimation = PortalAnimationOut( portal );
         StartCoroutine( portalAnimation );
 
 
+    }
+
+
+    /*
+
+        PORTAL -> LOADING AREA -> ISLAND
+
+        wormhole in (camera slides toward the portal)
+        -> camera to the loading area, old island unloaded
+        -> wormhole out, looking at the loading area
+        -> next island loads in the background (bar fills), held back from switching on
+        -> wormhole in
+        -> island switched on (bird placed at the arrival portal, camera snapped behind it)
+        -> wormhole out, bird can move
+
+        Not stored in portalAnimation on purpose : EndPortalAnimation (cutscenes) must not be
+        able to kill this halfway and leave the screen stuck in a wormhole.
+
+    */
+
+    [Tooltip( "True from hitting a portal until the bird can move on the other side." )]
+    public bool inLoadingTransition;
+
+    private IEnumerator PortalTransition( Portal portal , LoadingArea area )
+    {
+        inLoadingTransition = true;
+
+        var post = God.postController;
+        var cam = God.camera.transform;
+
+        // ---- 1. wormhole in, sliding toward the portal
+        var startPos = cam.position;
+        var startRot = cam.rotation;
+        var portalPos = portal.collisionPoint.position;
+        var portalRot = Quaternion.LookRotation( portal.collisionPoint.forward , Vector3.up );
+
+        bool done = false;
+        post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => done = true ) );
+
+        while (!done) {
+            float k = post.wormholeAmount * post.wormholeAmount * area.slideIntoPortal;
+            cam.position = Vector3.Lerp( startPos , portalPos , k );
+            cam.rotation = Quaternion.Slerp( startRot , portalRot , k );
+            yield return null;
+        }
+
+        // ---- 2. at the peak : to the loading area, drop the old island
+        God.state.SetCurrentBiome( portal.biome );
+        God.state.SetCurrentQuest( portal.questID );
+
+        newScene = portal.sceneID;
+        oldScene = God.state.currentSceneID;
+
+        post.SetFade( 0 );
+
+        // park the bird where it is, it has no ground under it once the island is gone
+        var rb = God.wren.physics.rb;
+        bool wasKinematic = rb.isKinematic;
+        rb.velocity = Vector3.zero;
+        rb.isKinematic = true;
+
+        area.Show();
+        area.ApplyLook();
+        God.cameraManager.holdForTransition = true;
+        HoldCamera( area );
+
+        var old = SceneManager.GetSceneByName( scenes[oldScene] );
+
+        if ( old.IsValid() && old.isLoaded ) {
+            var unload = SceneManager.UnloadSceneAsync( old );
+
+            while (unload != null && !unload.isDone) {
+                HoldCamera( area );
+                yield return null;
+            }
+        }
+
+        // free the old island's textures / meshes and clean up now, while nobody is playing,
+        // instead of Unity doing it on its own later in the middle of the new island
+        var freeing = Resources.UnloadUnusedAssets();
+
+        while (!freeing.isDone) {
+            HoldCamera( area );
+            yield return null;
+        }
+
+        System.GC.Collect();
+        HoldCamera( area );
+
+        // ---- 3. wormhole out, looking at the loading area
+        done = false;
+        post.StartCoroutine( Then( post.WormHoleOut( area.wormholeOutSpeed ) , () => done = true ) );
+
+        while (!done) {
+            HoldCamera( area );
+            yield return null;
+        }
+
+        // ---- 4. load the next island, but don't switch it on yet
+        // nothing is being played while we look at the cube, so let loading have the frame
+        var oldPriority = Application.backgroundLoadingPriority;
+        Application.backgroundLoadingPriority = ThreadPriority.High;
+
+        var load = SceneManager.LoadSceneAsync( scenes[newScene] , LoadSceneMode.Additive );
+        load.allowSceneActivation = false;
+
+        float loadStart = Time.unscaledTime;
+
+        while (true) {
+            float real = Mathf.Clamp01( load.progress / .9f ); // .9 = loaded, waiting to switch on
+            float time = area.minimumTime > 0 ? ( Time.unscaledTime - loadStart ) / area.minimumTime : 1f;
+            area.UpdateBar( Mathf.Min( real , time ) );
+            HoldCamera( area );
+
+            if ( load.progress >= .9f && area.shownProgress >= 1f ) {
+                break;
+            }
+
+            yield return null;
+        }
+
+        for ( float t = 0; t < area.holdWhenDone; t += Time.unscaledDeltaTime ) {
+            HoldCamera( area );
+            yield return null;
+        }
+
+        // ---- 5. wormhole in
+        done = false;
+        post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => done = true ) );
+
+        while (!done) {
+            HoldCamera( area );
+            yield return null;
+        }
+
+        // ---- 6. switch the island on. OnSceneLoaded places the bird at the arrival portal
+        rb.isKinematic = wasKinematic;
+        load.allowSceneActivation = true;
+
+        while (!load.isDone) {
+            yield return null;
+        }
+
+        Application.backgroundLoadingPriority = oldPriority;
+
+        area.Hide();
+        God.cameraManager.holdForTransition = false;
+
+        // a frame for the bird's camera work to settle behind it, still hidden by the wormhole
+        yield return null;
+
+        // a cutscene (blockAnimation) owns the camera, otherwise snap it behind the bird
+        if ( blockAnimation == false ) {
+            God.cameraManager.PhaseShift();
+            cam.position = God.wren.cameraWork.camTarget.position;
+            cam.rotation = God.wren.cameraWork.camTarget.rotation;
+        }
+
+        // the new island's first frames are the slow ones (everything starting up, shaders
+        // compiling the first time they're seen, garbage from loading). Sit in the wormhole,
+        // already rendering the new view, until the frame rate has calmed down
+        System.GC.Collect();
+
+        float settleStart = Time.unscaledTime;
+        int   quickFrames = 0;
+
+        while (quickFrames < area.settleStableFrames && Time.unscaledTime - settleStart < area.settleMaxTime) {
+            yield return null;
+            quickFrames = Time.unscaledDeltaTime * 1000f < area.settleFrameMs ? quickFrames + 1 : 0;
+        }
+
+        // ---- 7. wormhole out, go
+        // (when blocked, OnSceneLoaded already handed over like it always has, so a cutscene
+        // that froze the bird is not unfrozen here)
+        bool blocked = blockAnimation;
+        inLoadingTransition = false;
+
+        yield return post.StartCoroutine( post.WormHoleOut( area.wormholeOutSpeed ) );
+
+        if ( blocked == false ) {
+            OnFadedIn();
+        }
+    }
+
+
+    /*
+
+        MENU -> LOADING AREA
+
+        Opening the menu wormholes the camera over to the loading area (the island stays
+        loaded, the bird stays frozen where it is), closing it wormholes back behind the bird.
+        Open / close can be asked for at any time, even mid wormhole : one runner works
+        through them in order so two wormholes never fight over the post processing.
+
+    */
+
+    public bool MenuUsesLoadingArea => LoadingArea.instance != null && !inLoadingTransition;
+
+    bool      menuAreaWanted;
+    bool      menuAreaShown;
+    Coroutine menuAreaRunner;
+
+    public void SetMenuArea( bool on )
+    {
+        menuAreaWanted = on;
+
+        if ( menuAreaRunner == null ) {
+            menuAreaRunner = StartCoroutine( MenuAreaRunner() );
+        }
+    }
+
+    IEnumerator MenuAreaRunner()
+    {
+        while (menuAreaShown != menuAreaWanted) {
+            var area = LoadingArea.instance;
+
+            if ( area == null ) {
+                break;
+            }
+
+            if ( menuAreaWanted ) {
+                yield return EnterMenuArea( area );
+            } else {
+                yield return ExitMenuArea( area );
+            }
+        }
+
+        menuAreaRunner = null;
+    }
+
+    IEnumerator EnterMenuArea( LoadingArea area )
+    {
+        var post = God.postController;
+
+        God.cameraManager.lerpManager.enabled = false;
+
+        yield return post.StartCoroutine( post.WormHoleIn( area.wormholeInSpeed ) );
+
+        post.SetFade( 0 );
+        area.Show( false );
+        area.ApplyLook();
+        God.cameraManager.holdForTransition = true;
+        HoldCamera( area );
+        menuAreaShown = true;
+
+        yield return post.StartCoroutine( post.WormHoleOut( area.wormholeOutSpeed ) );
+    }
+
+    IEnumerator ExitMenuArea( LoadingArea area )
+    {
+        var post = God.postController;
+
+        // 1. wormhole in, still looking at the cube (Update keeps holding it there)
+        yield return post.StartCoroutine( post.WormHoleIn( area.wormholeInSpeed ) );
+
+        // 2. at the peak : back to the bird
+        area.Hide();
+        area.RestoreLook();
+        menuAreaShown = false;
+
+        God.cameraManager.holdForTransition = false;
+        God.cameraManager.lerpManager.enabled = true;
+
+        // a cutscene owns the camera, otherwise straight back behind the bird
+        if ( blockAnimation == false && God.wren != null ) {
+            God.cameraManager.PhaseShift();
+            God.camera.transform.SetPositionAndRotation( God.wren.cameraWork.camTarget.position ,
+                                                         God.wren.cameraWork.camTarget.rotation );
+        }
+
+        // 3. wormhole out
+        yield return post.StartCoroutine( post.WormHoleOut( area.wormholeOutSpeed ) );
+
+        // menu got opened again while we were coming back : stay frozen
+        if ( menuAreaWanted == false && God.wren != null ) {
+            God.wren.canMove = true;
+        }
+    }
+
+    void Update()
+    {
+        // keep the camera on the cube while the menu is up, and through the wormhole in when leaving
+        if ( menuAreaShown && LoadingArea.instance != null ) {
+            HoldCamera( LoadingArea.instance );
+        }
+    }
+
+
+    void HoldCamera( LoadingArea area )
+    {
+        area.GetCameraPose( out var p , out var r );
+        God.camera.transform.SetPositionAndRotation( p , r );
+    }
+
+
+    static IEnumerator Then( IEnumerator routine , System.Action after )
+    {
+        yield return routine;
+        after();
     }
 
 
@@ -249,6 +554,17 @@ public class SceneController : MonoBehaviour
 
         if ( wrenScene == null ) {
             Debug.LogError( "Scene not found : Make sure scene is top object in hierarchy!" );
+        }
+
+        // Came through the loading area : PortalTransition does the arrival (wormhole, camera)
+        if ( inLoadingTransition ) {
+            if ( blockAnimation ) {
+                print( "animation creation blocked" );
+                OnFadedIn();
+            }
+
+            OnSceneLoadEvent.Invoke();
+            return;
         }
 
         // Only animate in if we have animation!

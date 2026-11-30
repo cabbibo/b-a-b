@@ -84,6 +84,10 @@ public class ClosedCurveFlatMesh : MonoBehaviour
         // Building the triangles first
         int index = 0;
 
+        // verts in ONE side. The closing row wraps back to the start of its own side,
+        // the back side's copies are offset by this afterwards
+        int sideVertCount = lengthSegments * widthSegments;
+
         for ( int i = 0; i < lengthSegments; i++ ) {
             for ( int j = 0; j < widthSegments - 1; j++ ) {
 
@@ -95,10 +99,10 @@ public class ClosedCurveFlatMesh : MonoBehaviour
                 int id3 = baseID + widthSegments;
                 int id4 = baseID + widthSegments + 1;
 
-                id1 %= totalVertCount;
-                id2 %= totalVertCount;
-                id3 %= totalVertCount;
-                id4 %= totalVertCount;
+                id1 %= sideVertCount;
+                id2 %= sideVertCount;
+                id3 %= sideVertCount;
+                id4 %= sideVertCount;
 
                 if ( !flipRighthandedness ) {
                     triangles[index++] = id1;
@@ -122,15 +126,15 @@ public class ClosedCurveFlatMesh : MonoBehaviour
                     triangles[index++] = id4 + totalVertCount / 2;
                     triangles[index++] = id2 + totalVertCount / 2;
                     triangles[index++] = id1 + totalVertCount / 2;
-                    triangles[index++] = id4 + totalVertCount / 2;
                     triangles[index++] = id3 + totalVertCount / 2;
+                    triangles[index++] = id4 + totalVertCount / 2;
                 } else if ( twoSided && flipRighthandedness ) {
                     triangles[index++] = id1 + totalVertCount / 2;
                     triangles[index++] = id2 + totalVertCount / 2;
                     triangles[index++] = id4 + totalVertCount / 2;
                     triangles[index++] = id1 + totalVertCount / 2;
-                    triangles[index++] = id3 + totalVertCount / 2;
                     triangles[index++] = id4 + totalVertCount / 2;
+                    triangles[index++] = id3 + totalVertCount / 2;
 
                 }
 
@@ -234,10 +238,10 @@ public class ClosedCurveFlatMesh : MonoBehaviour
                 uvs[index] = uv;
 
                 if ( twoSided ) {
-                    positions[index + totalVertCount / 2] = fPos;
-                    transform.InverseTransformPoint( fPos );
-                    tangents[index + totalVertCount / 2] = tangent; //float4(transform.InverseTransformDirection(tangent.xyz),1);
-                    normals[index + totalVertCount / 2] = nor * -1; //-transform.InverseTransformDirection(normal);
+                    // same local space as the front side (these were left in world space)
+                    positions[index + totalVertCount / 2] = positions[index];
+                    tangents[index + totalVertCount / 2] = tangents[index];
+                    normals[index + totalVertCount / 2] = -normals[index];
                     uvs[index + totalVertCount / 2] = uv;
                 }
 

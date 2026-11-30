@@ -50,13 +50,14 @@ public class AudioPlayer : MonoBehaviour
         {
             for (int i = 0; i < objects.Length; i++)
             {
-                Object.DestroyImmediate(objects[i]);//.Destroy();
+                if (objects[i] != null) Object.DestroyImmediate(objects[i]);//.Destroy();
             }
         }
-        else
-        {
-            print("nullll");
-        }
+
+        // ...and any left over from before. These used to be saved with the scene, and every
+        // time the list above got lost (a script reload) a whole new set piled up on top :
+        // BaseScene ended up with over 100,000 of them
+        DestroyLeftoverSources();
 
         defaultMixerGroup = defaultMixer.FindMatchingGroups("default")[0];
 
@@ -64,10 +65,11 @@ public class AudioPlayer : MonoBehaviour
         objects = new GameObject[numSources];
 
 
-        // Generate a bunch of sources!
+        // Generate a bunch of sources! Never saved, they are rebuilt every time anyway
         for (int i = 0; i < numSources; i++)
         {
-            objects[i] = new GameObject();
+            objects[i] = new GameObject(PooledName);
+            objects[i].hideFlags = HideFlags.DontSave;
             objects[i].transform.parent = sourceHolder.transform;
             sources[i] = objects[i].AddComponent<AudioSource>() as AudioSource;
             sources[i].dopplerLevel = 0;
@@ -84,6 +86,48 @@ public class AudioPlayer : MonoBehaviour
 
     }
 
+    const string PooledName = "Pooled AudioSource";
+
+    // a pooled source : just a Transform and an AudioSource, under sourceHolder
+    void DestroyLeftoverSources()
+    {
+        if (sourceHolder == null)
+        {
+            return;
+        }
+
+        Transform holder = sourceHolder.transform;
+        int removed = 0;
+
+        for (int i = holder.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = holder.GetChild(i).gameObject;
+
+            if (child.name != "New Game Object" && child.name != PooledName) continue;
+            if (child.transform.childCount != 0) continue;
+            if (child.GetComponents<Component>().Length != 2 || child.GetComponent<AudioSource>() == null) continue;
+
+#if UNITY_EDITOR
+            // the God prefab's own copies can't be deleted from an instance while editing
+            // (open the prefab to clear those), only the ones the scene added on top
+            if (!Application.isPlaying &&
+                UnityEditor.PrefabUtility.IsPartOfPrefabInstance(child) &&
+                !UnityEditor.PrefabUtility.IsAddedGameObjectOverride(child))
+            {
+                continue;
+            }
+#endif
+
+            Object.DestroyImmediate(child);
+            removed++;
+        }
+
+        if (removed > numSources)
+        {
+            Debug.Log("[AudioPlayer] Cleared " + removed + " leftover pooled AudioSources. Save the scene to keep it smaller.");
+        }
+    }
+
     // Destroy all the game objects again!
     void OnDisable()
     {
@@ -91,7 +135,7 @@ public class AudioPlayer : MonoBehaviour
         {
             for (int i = 0; i < objects.Length; i++)
             {
-                Object.DestroyImmediate(objects[i]);//.Destroy();
+                if (objects[i] != null) Object.DestroyImmediate(objects[i]);//.Destroy();
             }
         }
     }
