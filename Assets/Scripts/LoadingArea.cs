@@ -37,6 +37,12 @@ public class LoadingArea : MonoBehaviour
     [Tooltip( "How much of each frame Unity may spend loading. Low = 2 ms, BelowNormal = 4, Normal = 10, High = 50. Lower is smoother but slower." )]
     public ThreadPriority loadingPriority = ThreadPriority.BelowNormal;
 
+    [Tooltip( "Texture / mesh upload buffer while loading (MB). Anything bigger than this uploads all in one frame and hitches. Costs that much memory while loading." )]
+    public int uploadBufferMB = 64;
+
+    [Tooltip( "Milliseconds per frame spent uploading textures / meshes while loading. Lower is smoother but slower." )]
+    public int uploadTimeSliceMs = 2;
+
     [Tooltip( "Build the island's IMMATERIA simulations a few per frame instead of all in the frame the island switches on." )]
     public bool buildSimulationsGradually = true;
 
@@ -207,4 +213,75 @@ public class LoadingArea : MonoBehaviour
             barImage.fillAmount = v;
         }
     }
+
+
+#if UNITY_EDITOR
+    /*
+        ⋮ menu > Create UI Loading Bar
+        Builds a 2D bar on screen (overlay canvas, bottom middle) under loadingOnly, hooks it
+        up as barImage and switches the 3D bar off. Undo puts it all back.
+    */
+    [ContextMenu( "Create UI Loading Bar" )]
+    void CreateUIBar()
+    {
+        var parent = loadingOnly != null ? loadingOnly.transform : contents != null ? contents.transform : transform;
+        var sprite = UnityEditor.AssetDatabase.GetBuiltinExtraResource<Sprite>( "UI/Skin/UISprite.psd" );
+
+        var canvasGO = new GameObject( "Loading Bar Canvas" , typeof( Canvas ) , typeof( CanvasScaler ) );
+        UnityEditor.Undo.RegisterCreatedObjectUndo( canvasGO , "Create UI Loading Bar" );
+        canvasGO.transform.SetParent( parent , false );
+        canvasGO.layer = LayerMask.NameToLayer( "UI" );
+
+        var canvas = canvasGO.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+
+        var scaler = canvasGO.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2( 1920 , 1080 );
+        scaler.matchWidthOrHeight = .5f;
+
+        // background : bottom middle of the screen
+        var back = NewImage( "Bar Background" , canvasGO.transform , sprite , new Color( 1 , 1 , 1 , .2f ) );
+        var backRect = back.rectTransform;
+        backRect.anchorMin = backRect.anchorMax = backRect.pivot = new Vector2( .5f , 0 );
+        backRect.sizeDelta = new Vector2( 600 , 12 );
+        backRect.anchoredPosition = new Vector2( 0 , 120 );
+
+        // fill : stretches over the background, fills left to right
+        var fill = NewImage( "Bar Fill" , back.transform , sprite , Color.white );
+        fill.rectTransform.anchorMin = Vector2.zero;
+        fill.rectTransform.anchorMax = Vector2.one;
+        fill.rectTransform.sizeDelta = Vector2.zero;
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        fill.fillAmount = 1;
+
+        UnityEditor.Undo.RecordObject( this , "Create UI Loading Bar" );
+        barImage = fill;
+
+        if ( barFill != null ) {
+            UnityEditor.Undo.RecordObject( barFill.gameObject , "Create UI Loading Bar" );
+            barFill.gameObject.SetActive( false );
+            barFill = null;
+        }
+
+        UnityEditor.Selection.activeGameObject = canvasGO;
+    }
+
+    static Image NewImage( string name , Transform parent , Sprite sprite , Color color )
+    {
+        var go = new GameObject( name , typeof( RectTransform ) , typeof( Image ) );
+        go.transform.SetParent( parent , false );
+        go.layer = parent.gameObject.layer;
+
+        var image = go.GetComponent<Image>();
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+#endif
 }

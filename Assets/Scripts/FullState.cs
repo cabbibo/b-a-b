@@ -271,6 +271,10 @@ public class FullState : MonoBehaviour
         islandDiscovered = false;
         lastPosition = Vector3.zero;
 
+        if ( God.wren != null ) {
+            God.wren.shards.ClearCollectedByType();
+        }
+
 
         /*
         biomesDiscovered = new bool[numBiomes];

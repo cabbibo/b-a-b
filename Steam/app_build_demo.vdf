@@ -1,7 +1,7 @@
 "AppBuild"
 {
 	"AppID" "5768620"
-	"Desc" "Bird Island demo build"
+	"Desc" "Bird Island demo build (default branch, set live by hand in Steamworks)"
 	"ContentRoot" "..\Builds\SteamDemo\"
 	"BuildOutput" "..\Builds\SteamOutput\"
 	"SetLive" ""

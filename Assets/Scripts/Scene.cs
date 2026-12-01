@@ -116,6 +116,9 @@ namespace WrenUtils
                         Debug.LogWarning( "Spawn At Scene Camera is on but there's no Scene view open" );
                     }
                 }
+
+                // Toolbar start dropdown (next to the play button)
+                EditorStart.Apply( this , ref startPos );
 #endif
             } else {
                 if ( God.state.currentQuestID >= 0 ) {

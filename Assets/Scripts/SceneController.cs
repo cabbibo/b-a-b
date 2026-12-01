@@ -70,10 +70,23 @@ public class SceneController : MonoBehaviour
 
         loadedFromPortal = false;
 
+#if UNITY_EDITOR
+        // Toolbar scene dropdown (next to the play button)
+        EditorStart.ApplyScene();
+#endif
 
-        if ( autoLoad ) {
+        // the Menu object switched on in the scene = start on the menu, and only load the island
+        // once Continue / New Game is picked (switch the Menu object off to jump straight in)
+        bool menuUp = menuController != null && menuController.gameObject.activeInHierarchy;
+
+        if ( autoLoad && !menuUp ) {
             HardLoad( God.state.currentSceneID );
         } else {
+            // start already at the loading area, the menu opens in front of it (no wormhole there)
+            if ( LoadingArea.instance != null && !menuAreaShown ) {
+                StartAtMenuArea( LoadingArea.instance );
+            }
+
             menuController.gameObject.SetActive( true );
         }
 
@@ -159,6 +172,8 @@ public class SceneController : MonoBehaviour
     private IEnumerator LoadThroughArea( int targetScene , Portal portal , LoadingArea area )
     {
         inLoadingTransition = true;
+        worstFrameMs.Clear();
+        LoadStep( "1 wormhole in" );
 
         var post = God.postController;
         var cam = God.camera.transform;
@@ -191,6 +206,7 @@ public class SceneController : MonoBehaviour
         bool done = false;
 
         // ---- 2. at the peak : to the loading area, drop the old island
+        LoadStep( "2 unloading old island" );
         if ( portal != null ) {
             God.state.SetCurrentBiome( portal.biome );
             God.state.SetCurrentQuest( portal.questID );
@@ -244,6 +260,7 @@ public class SceneController : MonoBehaviour
         HoldCamera( area );
 
         // ---- 3. wormhole out, looking at the loading area
+        LoadStep( "3 wormhole out to loading area" );
         if ( wormholeOut ) {
             done = false;
             post.StartCoroutine( Then( post.WormHoleOut( area.wormholeOutSpeed ) , () => done = true ) );
@@ -256,8 +273,15 @@ public class SceneController : MonoBehaviour
 
         // ---- 4. load the next island in the background, a little each frame
         // lower priority = smaller slices per frame = slower but smoother
+        LoadStep( "4 loading files" );
         var oldPriority = Application.backgroundLoadingPriority;
         Application.backgroundLoadingPriority = area.loadingPriority;
+
+        // big enough that large textures upload a slice at a time too, instead of all in one frame
+        int oldUploadBuffer = QualitySettings.asyncUploadBufferSize;
+        int oldUploadSlice = QualitySettings.asyncUploadTimeSlice;
+        QualitySettings.asyncUploadBufferSize = Mathf.Max( oldUploadBuffer , area.uploadBufferMB );
+        QualitySettings.asyncUploadTimeSlice = area.uploadTimeSliceMs;
 
         var load = SceneManager.LoadSceneAsync( scenes[newScene] , LoadSceneMode.Additive );
         load.allowSceneActivation = false;
@@ -280,6 +304,7 @@ public class SceneController : MonoBehaviour
         IMMATERIA.God.incrementalStartup = area.buildSimulationsGradually;
         IMMATERIA.God.frameBudgetMs = area.buildBudgetMs;
 
+        LoadStep( "5 switching island on" );
         load.allowSceneActivation = true;
 
         while (!load.isDone) {
@@ -289,6 +314,7 @@ public class SceneController : MonoBehaviour
 
         IMMATERIA.God.incrementalStartup = false;
 
+        LoadStep( "5b building simulations" );
         while (IMMATERIA.God.startingUp > 0) {
             ShowProgress( area , loadStart , loadShare + ( 1 - loadShare ) * IMMATERIA.God.StartupProgress );
             yield return null;
@@ -301,6 +327,8 @@ public class SceneController : MonoBehaviour
         }
 
         Application.backgroundLoadingPriority = oldPriority;
+        QualitySettings.asyncUploadBufferSize = oldUploadBuffer;
+        QualitySettings.asyncUploadTimeSlice = oldUploadSlice;
 
         for ( float t = 0; t < area.holdWhenDone; t += Time.unscaledDeltaTime ) {
             HoldCamera( area );
@@ -308,6 +336,7 @@ public class SceneController : MonoBehaviour
         }
 
         // ---- 6. wormhole in
+        LoadStep( "6 wormhole in" );
         done = false;
         post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => done = true ) );
 
@@ -318,6 +347,7 @@ public class SceneController : MonoBehaviour
 
         // ---- 7. arrive : the bird gets its body back, then the island does its usual
         // scene loaded work (bird to the arrival portal, island look, events)
+        LoadStep( "7 arriving + settling" );
         rb.isKinematic = wasKinematic;
 
         foreach (var c in birdColliders) {
@@ -362,6 +392,7 @@ public class SceneController : MonoBehaviour
         // that froze the bird is not unfrozen here)
         bool blocked = blockAnimation;
         inLoadingTransition = false;
+        LogLoadReport();
 
         yield return post.StartCoroutine( post.WormHoleOut( area.wormholeOutSpeed ) );
 
@@ -390,6 +421,15 @@ public class SceneController : MonoBehaviour
 
     public void SetMenuArea( bool on )
     {
+        // nothing loaded yet (first start) : no island to wormhole away from, just be there
+        if ( on && !sceneLoaded && menuAreaRunner == null && LoadingArea.instance != null ) {
+            if ( !menuAreaShown ) {
+                StartAtMenuArea( LoadingArea.instance );
+            }
+
+            return;
+        }
+
         menuAreaWanted = on;
 
         if ( menuAreaRunner == null ) {
@@ -414,6 +454,24 @@ public class SceneController : MonoBehaviour
         }
 
         menuAreaRunner = null;
+    }
+
+    // first start with the menu : straight to the loading area, no wormhole (nothing to leave yet)
+    bool startedAtMenuArea;
+
+    void StartAtMenuArea( LoadingArea area )
+    {
+        God.cameraManager.lerpManager.enabled = false;
+        God.postController.SetFade( 0 );
+
+        area.Show( false );
+        area.ApplyLook();
+        God.cameraManager.holdForTransition = true;
+        HoldCamera( area );
+
+        menuAreaShown = true;
+        menuAreaWanted = true;
+        startedAtMenuArea = true;
     }
 
     IEnumerator EnterMenuArea( LoadingArea area )
@@ -465,8 +523,44 @@ public class SceneController : MonoBehaviour
         }
     }
 
+    /*
+        Load report : the slowest frame of each loading step, logged when the load is done,
+        so we know which step drops the frames. (A frame's time is read the frame after, so
+        a spike right at the start of a step can show up under the step before.)
+    */
+    [Tooltip( "Log the slowest frame of each loading step after every load." )]
+    public bool logLoadReport = true;
+
+    string loadStep = "";
+    readonly Dictionary<string , float> worstFrameMs = new Dictionary<string , float>();
+
+    void LoadStep( string step )
+    {
+        loadStep = step;
+        worstFrameMs.TryAdd( step , 0 );
+    }
+
+    void LogLoadReport()
+    {
+        if ( !logLoadReport ) {
+            return;
+        }
+
+        var report = "[Loading] slowest frame per step (ms) :";
+
+        foreach (var step in worstFrameMs) {
+            report += $"\n   {step.Key,-32} {step.Value,6:0}" + ( step.Value > 100 ? "   <-- hitch" : "" );
+        }
+
+        Debug.Log( report );
+    }
+
     void Update()
     {
+        if ( inLoadingTransition && worstFrameMs.TryGetValue( loadStep , out float worst ) ) {
+            worstFrameMs[loadStep] = Mathf.Max( worst , Time.unscaledDeltaTime * 1000f );
+        }
+
         // keep the camera on the cube while the menu is up, and through the wormhole in when leaving
         if ( menuAreaShown && LoadingArea.instance != null ) {
             HoldCamera( LoadingArea.instance );
@@ -511,6 +605,14 @@ public class SceneController : MonoBehaviour
     public void HardLoad( int id )
     {
         sceneLoaded = true;
+
+        // started at the loading area with the menu up : we're already here, load from right here
+        // (and the menu closing afterwards has nothing to wormhole back from)
+        if ( startedAtMenuArea ) {
+            startedAtMenuArea = false;
+            menuAreaShown = false;
+            menuAreaWanted = false;
+        }
 
         // through the loading area too (gradual, with the bar), unless the menu is using it
         // right now or a load is already going

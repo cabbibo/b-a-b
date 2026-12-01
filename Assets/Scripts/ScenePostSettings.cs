@@ -24,6 +24,12 @@ public class ScenePostSettings : MonoBehaviour
 
     public void OnEnable()
     {
+        // switched on behind the loading area : not yet, the island's arrival sets us at the
+        // top of the wormhole (Scene.SceneLoaded)
+        if ( Application.isPlaying && God.instance != null && God.sceneController != null && God.sceneController.inLoadingTransition ) {
+            return;
+        }
+
         if ( setOnEnable ) {
             Set();
         }

@@ -311,7 +311,14 @@ public class InterfaceTutorial : MonoBehaviour
         Ground_Left ,
         Ground_Right ,
         Ground_Forward ,
-        Ground_Back
+        Ground_Back ,
+
+        // added for the island ability tutorials (keep new ones at the end, they're saved as numbers)
+        Disintegrate ,
+        Rewind ,
+        Hover ,
+        Call ,
+        Beacon
     }
 
     [Header( "FeedbackGroups" )]
@@ -349,6 +356,14 @@ public class InterfaceTutorial : MonoBehaviour
     public ControllerUIFeedbackGroup groupBoost;
     public ControllerUIFeedbackGroup groupPing;
     public ControllerUIFeedbackGroup groupMagnetize;
+
+    [Tooltip( "Island ability hints. Left empty, they're made when first shown (colours copied from Ping)" )]
+    public ControllerUIFeedbackGroup groupDisintegrate;
+
+    public ControllerUIFeedbackGroup groupRewind;
+    public ControllerUIFeedbackGroup groupHover;
+    public ControllerUIFeedbackGroup groupCall;
+    public ControllerUIFeedbackGroup groupBeacon;
 
     [Header( "Controller" )]
     public GameObject button1;
@@ -470,6 +485,34 @@ public class InterfaceTutorial : MonoBehaviour
 
     public ControllerUIFeedbackGroup currentFeedbackGroup;
 
+    // A hint with no group set up in the scene gets one made here : just the button(s) it
+    // needs, styled like the Ping hint
+    ControllerUIFeedbackGroup GroupFor( ref ControllerUIFeedbackGroup group , string name , System.Action<ControllerUIFeedbackGroup> buttons )
+    {
+        if ( group != null ) {
+            return group;
+        }
+
+        var go = new GameObject( "Hint " + name );
+        go.transform.SetParent( transform , false );
+
+        group = go.AddComponent<ControllerUIFeedbackGroup>();
+        group.interfaceTutorial = this;
+
+        if ( groupPing != null ) {
+            group.color1 = groupPing.color1;
+            group.color2 = groupPing.color2;
+            group.pulseSpeed = groupPing.pulseSpeed;
+        }
+
+        // the ability hints all say TAP
+        group.press = false;
+        group.tap = true;
+
+        buttons( group );
+        return group;
+    }
+
     public void SetFeedbackGroup( ControllerUIFeedbackGroup group )
     {
 
@@ -520,7 +563,8 @@ public class InterfaceTutorial : MonoBehaviour
     }
 
 
-    public void SetControllerHint( ControllerHint hint , string text = null )
+    // fadeText false : the big word stays up instead of fading out after a moment
+    public void SetControllerHint( ControllerHint hint , string text = null , bool fadeText = true )
     {
 
 
@@ -636,8 +680,29 @@ public class InterfaceTutorial : MonoBehaviour
             SetFeedbackGroup( groupGround_Back );
         }
 
+        // button1 = X, button2 = Square, button3 = Triangle, button4 = Circle
         if ( hint == ControllerHint.Magnetize ) {
-            SetFeedbackGroup( groupMagnetize );
+            SetFeedbackGroup( GroupFor( ref groupMagnetize , "Magnetize" , g => g.dRight = true ) );
+        }
+
+        if ( hint == ControllerHint.Disintegrate ) {
+            SetFeedbackGroup( GroupFor( ref groupDisintegrate , "Disintegrate" , g => g.button2 = true ) );
+        }
+
+        if ( hint == ControllerHint.Rewind ) {
+            SetFeedbackGroup( GroupFor( ref groupRewind , "Rewind" , g => g.dLeft = true ) );
+        }
+
+        if ( hint == ControllerHint.Hover ) {
+            SetFeedbackGroup( GroupFor( ref groupHover , "Hover" , g => g.button1 = true ) );
+        }
+
+        if ( hint == ControllerHint.Call ) {
+            SetFeedbackGroup( GroupFor( ref groupCall , "Call" , g => g.dUp = true ) );
+        }
+
+        if ( hint == ControllerHint.Beacon ) {
+            SetFeedbackGroup( GroupFor( ref groupBeacon , "Beacon" , g => g.dDown = true ) );
         }
 
 
@@ -783,7 +848,9 @@ public class InterfaceTutorial : MonoBehaviour
                 fadeTextCoroutine = null;
             }
 
-            FadeOutText();
+            if ( fadeText ) {
+                FadeOutText();
+            }
 
         } else {
             groupText.alpha = 0;

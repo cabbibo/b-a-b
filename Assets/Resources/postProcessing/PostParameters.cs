@@ -29,6 +29,7 @@ public class PostParameters : ScriptableObject
     public bool distanceFog         = false;
     public bool heatWaveEffect      = false;
     public bool lensFlareEffect     = false;
+    public bool outlineEffect       = false;
 
 
     [Header( "Main Post Settings" )]
@@ -237,6 +238,39 @@ public class PostParameters : ScriptableObject
     public float SunDogSpacing    = 100f;
 
 
+    [Header( "Outline Effect" )]
+    public Color OutlineColor = Color.black;
+
+    [Tooltip( "0 = no outline, 1 = full outline colour" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float OutlineStrength = 1;
+
+    [Tooltip( "Pixels, at 1080p (scales with the screen)" )]
+    public float OutlineThickness = 1;
+
+    [Tooltip( "How big a depth jump (fraction of the distance) makes an edge. Lower = more edges" )]
+    public float OutlineDepthThreshold = .05f;
+
+    [Tooltip( "How big a brightness jump makes an edge. Only used if Color Importance > 0" )]
+    public float OutlineColorThreshold = .2f;
+
+    [Tooltip( "0 = only depth edges, 1 = colour edges count as much as depth edges" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float OutlineColorImportance = 0;
+
+    [Tooltip( "How soft the edges fade in past the thresholds" )]
+    public float OutlineSoftness = .05f;
+
+    [Tooltip( "Only outline between these distances (fades over Distance Fade)" )]
+    public float OutlineStartDistance = 0;
+
+    public float OutlineEndDistance  = 500;
+    public float OutlineDistanceFade = 50;
+
+    [Tooltip( "Outline things against the sky" )]
+    public bool OutlineSky = true;
+
+
     [Header( "Sun/Moon Settings" )]
     public bool sunAutoUpdate = true;
 
@@ -296,6 +330,7 @@ public class PostParameters : ScriptableObject
         DistanceFogEffect distanceFogEffect_Reference ,
         HeatWaveEffect heatWaveEffect_Reference ,
         LensFlareEffect lensFlareEffect_Reference ,
+        OutlineEffect outlineEffect_Reference ,
         PlaceParticlesOnDepthMap placeParticlesOnDepthMap
     )
     {
@@ -472,6 +507,22 @@ public class PostParameters : ScriptableObject
         lensFlareEffect_Reference.SunDogIntensity.value = SunDogIntensity;
         lensFlareEffect_Reference.SunDogSpacing.value = SunDogSpacing;
 
+        // newer than the other effects : skip it rather than break everything if a profile lacks it
+        if ( outlineEffect_Reference != null ) {
+            outlineEffect_Reference.enabled.Override( outlineEffect );
+            outlineEffect_Reference.OutlineColor.value = OutlineColor;
+            outlineEffect_Reference.Strength.value = OutlineStrength;
+            outlineEffect_Reference.Thickness.value = OutlineThickness;
+            outlineEffect_Reference.DepthThreshold.value = OutlineDepthThreshold;
+            outlineEffect_Reference.ColorThreshold.value = OutlineColorThreshold;
+            outlineEffect_Reference.ColorImportance.value = OutlineColorImportance;
+            outlineEffect_Reference.Softness.value = OutlineSoftness;
+            outlineEffect_Reference.StartDistance.value = OutlineStartDistance;
+            outlineEffect_Reference.EndDistance.value = OutlineEndDistance;
+            outlineEffect_Reference.DistanceFade.value = OutlineDistanceFade;
+            outlineEffect_Reference.OutlineSky.value = OutlineSky;
+        }
+
 
         if ( splatAmount < 1 ) {
             splatAmount = 1;
@@ -571,6 +622,7 @@ public class PostParameters : ScriptableObject
         p.dithered = dithered;
         p.heatWaveEffect = heatWaveEffect;
         p.lensFlareEffect = lensFlareEffect;
+        p.outlineEffect = outlineEffect;
 
         p.mainHue = mainHue;
         p.mainSaturation = mainSaturation;
@@ -726,6 +778,18 @@ public class PostParameters : ScriptableObject
         p.LensFlareSpacing = LensFlareSpacing;
         p.SunDogIntensity = SunDogIntensity;
         p.SunDogSpacing = SunDogSpacing;
+
+        p.OutlineColor = OutlineColor;
+        p.OutlineStrength = OutlineStrength;
+        p.OutlineThickness = OutlineThickness;
+        p.OutlineDepthThreshold = OutlineDepthThreshold;
+        p.OutlineColorThreshold = OutlineColorThreshold;
+        p.OutlineColorImportance = OutlineColorImportance;
+        p.OutlineSoftness = OutlineSoftness;
+        p.OutlineStartDistance = OutlineStartDistance;
+        p.OutlineEndDistance = OutlineEndDistance;
+        p.OutlineDistanceFade = OutlineDistanceFade;
+        p.OutlineSky = OutlineSky;
 
 
         // Sun/Moon settings

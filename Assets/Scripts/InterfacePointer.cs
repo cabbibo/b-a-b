@@ -243,6 +243,12 @@ public class InterfacePointer : MonoBehaviour
             if ( mustRemake ) {
                 UpdateBuffers();
                 RemakeBuffer();
+
+                // every pointer's target was destroyed : nothing left to draw, and the
+                // buffers were just released (writing to them is what threw)
+                if ( pointerList.Count == 0 ) {
+                    return;
+                }
             }
 
             _buffer.SetData( pointerPositions );

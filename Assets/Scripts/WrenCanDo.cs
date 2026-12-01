@@ -104,6 +104,75 @@ public class WrenCanDo : MonoBehaviour
     }
 
 
+    // Every ability, so tutorials / the state panel can ask about "an ability" instead of a
+    // particular bool. Can = it's switched on, HasLearned = its tutorial is done.
+    public enum Ability { TakeOff , Hover , Boost , Ping , Disintegrate , Call , Magnetize , PlaceBeacon , Rewind , Carry }
+
+    public bool Can( Ability a )
+    {
+        switch (a) {
+            case Ability.TakeOff:      return takeOff;
+            case Ability.Hover:        return hover;
+            case Ability.Boost:        return boost;
+            case Ability.Ping:         return ping;
+            case Ability.Disintegrate: return disintegrate;
+            case Ability.Call:         return call;
+            case Ability.Magnetize:    return magnetize;
+            case Ability.PlaceBeacon:  return placeBeacon;
+            case Ability.Rewind:       return rewind;
+            default:                   return carry;
+        }
+    }
+
+    public void SetCan( Ability a , bool v )
+    {
+        switch (a) {
+            case Ability.TakeOff:      takeOff = v; break;
+            case Ability.Hover:        hover = v; break;
+            case Ability.Boost:        boost = v; break;
+            case Ability.Ping:         ping = v; break;
+            case Ability.Disintegrate: disintegrate = v; break;
+            case Ability.Call:         call = v; break;
+            case Ability.Magnetize:    magnetize = v; break;
+            case Ability.PlaceBeacon:  placeBeacon = v; break;
+            case Ability.Rewind:       rewind = v; break;
+            default:                   carry = v; break;
+        }
+    }
+
+    public bool HasLearned( Ability a )
+    {
+        switch (a) {
+            case Ability.TakeOff:      return hasLearnedTakeOff;
+            case Ability.Hover:        return hasLearnedHover;
+            case Ability.Boost:        return hasLearnedBoost;
+            case Ability.Ping:         return hasLearnedPing;
+            case Ability.Disintegrate: return hasLearnedDisintegrate;
+            case Ability.Call:         return hasLearnedCall;
+            case Ability.Magnetize:    return hasLearnedMagnetize;
+            case Ability.PlaceBeacon:  return hasLearnedPlaceBeacon;
+            case Ability.Rewind:       return hasLearnedRewind;
+            default:                   return hasLearnedCarry;
+        }
+    }
+
+    public void SetLearned( Ability a , bool v )
+    {
+        switch (a) {
+            case Ability.TakeOff:      hasLearnedTakeOff = v; break;
+            case Ability.Hover:        hasLearnedHover = v; break;
+            case Ability.Boost:        hasLearnedBoost = v; break;
+            case Ability.Ping:         hasLearnedPing = v; break;
+            case Ability.Disintegrate: hasLearnedDisintegrate = v; break;
+            case Ability.Call:         hasLearnedCall = v; break;
+            case Ability.Magnetize:    hasLearnedMagnetize = v; break;
+            case Ability.PlaceBeacon:  hasLearnedPlaceBeacon = v; break;
+            case Ability.Rewind:       hasLearnedRewind = v; break;
+            default:                   hasLearnedCarry = v; break;
+        }
+    }
+
+
     public void ResetState()
     {
 

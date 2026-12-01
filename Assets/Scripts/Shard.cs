@@ -68,6 +68,14 @@ public class Shard : MonoBehaviour
     public LineRenderer isMagnetizedLine;
     public float        magnetizableCollectionDistance = 1f;
 
+    // last time any shard was in range to magnetize (the magnetize tutorial pops up then)
+    public static float lastTimeAnyCanMagnetize = -100;
+    public static int   lastFrameAnyCanMagnetize = -100;
+
+    // in range this frame or last (update order), or within `grace` seconds
+    public static bool AnyCanMagnetize( float grace = 0 ) =>
+        Time.frameCount - lastFrameAnyCanMagnetize <= 1 || Time.time - lastTimeAnyCanMagnetize < grace;
+
     private string SaveKeyCollected => $"shard_collected_{uniqueShardID}";
     private string SaveKeyFirstCollect => $"shard_firstCollect_{uniqueShardID}";
 
@@ -108,6 +116,9 @@ public class Shard : MonoBehaviour
             }
 
             if ( canMagnetize && !beingMangetized ) {
+                lastTimeAnyCanMagnetize = Time.time;
+                lastFrameAnyCanMagnetize = Time.frameCount;
+
                 if ( God.wren.magnetize.isMagnetized == true ) {
                     StartMagnetizing();
                 }

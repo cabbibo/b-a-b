@@ -52,6 +52,8 @@ public class MenuSelector : OptionsMenu
             DeactivateOption(i);
         }
 
+        // always open on the first option : Continue (or New Game when there's no save)
+        currentOption = 0;
         ActivateOption(currentOption);
 
 

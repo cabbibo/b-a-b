@@ -91,3 +91,6 @@ crashlytics-build.properties
 /[Aa]ssets/StreamingAssets/dna/
 Assets/StreamingAssets/DNA/
 
+
+# Wren asset staging folder (Quill sources, zips, renders) - keep local only
+WrenAssets/

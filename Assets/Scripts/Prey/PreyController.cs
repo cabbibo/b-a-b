@@ -304,6 +304,9 @@ public class PreyController : MonoBehaviour
     // FrameGate + profiler timing are handled by the manager around the loop.
     public void Tick()
     {
+        // no config to run on (its PreyManager has no Prey Config set; the manager warns)
+        if ( parameters == null ) return;
+
         bool stepMode = stepThrough || (manager != null && manager.stepThrough);
         bool slowMo   = manager != null && manager.simulationSpeed < 1f;
 

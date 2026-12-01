@@ -1,0 +1,12 @@
+"AppBuild"
+{
+	"AppID" "5768620"
+	"Desc" "Bird Island debug build"
+	"ContentRoot" "..\Builds\SteamDebug\"
+	"BuildOutput" "..\Builds\SteamOutput\"
+	"SetLive" "debug"
+	"Depots"
+	{
+		"5768621" "depot_build.vdf"
+	}
+}

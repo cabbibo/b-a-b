@@ -81,6 +81,13 @@ public class Wren : MonoBehaviour
     // take offs the PLAYER pressed for (not cutscenes / portals / scripts calling state.TakeOff)
     [System.NonSerialized] public int playerTakeOffCount;
 
+    // same, per ability : how many times the PLAYER used each one (tutorials count these)
+    [System.NonSerialized] public int[] playerAbilityUses = new int[System.Enum.GetValues( typeof( WrenCanDo.Ability ) ).Length];
+
+    public int UsesOf( WrenCanDo.Ability a ) => playerAbilityUses[(int)a];
+
+    void Used( WrenCanDo.Ability a ) => playerAbilityUses[(int)a]++;
+
     public WrenGrowthManager growth;
 
     public WrenShardManager shards;
@@ -304,12 +311,14 @@ public class Wren : MonoBehaviour
             if ( input.o_triangle < .5 && input.triangle > .5 && God.wrenCanDo.ping ) {
 
                 DoPing();
+                Used( WrenCanDo.Ability.Ping );
 
             }
 
             // ALWAYS DISINTEGRATE
             if ( input.o_square < .5 && input.square > .5 && God.wrenCanDo.disintegrate ) {
                 DoDisintegrate();
+                Used( WrenCanDo.Ability.Disintegrate );
             }
 
             if ( input.left1 > .1f || input.right1 > .1f ) {
@@ -383,6 +392,7 @@ public class Wren : MonoBehaviour
 
                 if ( input.o_ex < .5 && input.ex > .5 && physics.onGround == false && God.wrenCanDo.hover ) {
                     DoHover();
+                    Used( WrenCanDo.Ability.Hover );
                 }
 
 
@@ -392,6 +402,7 @@ public class Wren : MonoBehaviour
                     God.audio.Play( God.sounds.takeoffClip );
                     state.TakeOff();
                     playerTakeOffCount++;
+                    Used( WrenCanDo.Ability.TakeOff );
 
                 }
 
@@ -399,6 +410,7 @@ public class Wren : MonoBehaviour
                 if ( input.o_circle < .5 && input.circle > .5 && physics.onGround == false &&
                      state.inInterface == false && shards.numShards > 0 && God.wrenCanDo.boost ) {
                     DoBoost();
+                    Used( WrenCanDo.Ability.Boost );
 
                 }
 
@@ -406,6 +418,29 @@ public class Wren : MonoBehaviour
                 if ( input.o_dRight < .5 && input.dRight > .5 && state.inInterface == false &&
                      God.wrenCanDo.magnetize && !CaptureRig.ClaimsDRight ) {
                     DoMagnetize();
+                    Used( WrenCanDo.Ability.Magnetize );
+                }
+
+
+                // The rest of the D-pad : Call, Place Beacon, Rewind. Not while the map interface
+                // is up, it has its own D-pad uses
+                bool dPadFree = state.inInterface == false && !( doInterface && !inEther );
+
+                if ( dPadFree && input.o_dUp < .5 && input.dUp > .5 && God.wrenCanDo.call && !CaptureRig.ClaimsDUp ) {
+                    caller.Call();
+                    Used( WrenCanDo.Ability.Call );
+                }
+
+                // drops the beacon (nest) right where the bird is
+                if ( dPadFree && input.o_dDown < .5 && input.dDown > .5 && God.wrenCanDo.placeBeacon ) {
+                    beacon.PlaceBeacon( transform.position );
+                    Used( WrenCanDo.Ability.PlaceBeacon );
+                }
+
+                // each tap jumps further back along the path you flew
+                if ( dPadFree && input.o_dLeft < .5 && input.dLeft > .5 && God.wrenCanDo.rewind ) {
+                    revereser.Rewind();
+                    Used( WrenCanDo.Ability.Rewind );
                 }
 
 

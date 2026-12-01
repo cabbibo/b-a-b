@@ -1215,6 +1215,7 @@ MonoBehaviour:
   portalShownAmount: 1
   collisionPoint: {fileID: 0}
   successParticles: {fileID: 0}
+  locked: 0
 --- !u!205 &1989675488380885390
 LODGroup:
   m_ObjectHideFlags: 0

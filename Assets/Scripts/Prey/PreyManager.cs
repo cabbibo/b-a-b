@@ -236,8 +236,16 @@ public class PreyManager : MonoBehaviour
         }
     }
 
+    bool warnedNoConfig;
+
     private void Update()
     {
+        // every bird spawned from here would have no parameters (and was throwing every frame)
+        if ( preyConfig == null && !warnedNoConfig ) {
+            warnedNoConfig = true;
+            Debug.LogWarning( $"[PreyManager] '{name}' has no Prey Config set : its birds won't move. Assign one in the Inspector." , this );
+        }
+
         PreyProfiler.FrameGate( Time.frameCount );
         long __t0 = PreyProfiler.Now;
         UpdateManager();

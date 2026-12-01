@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using BuildType = SteamDemoBuild.BuildType;
+
+/*
+
+    Bird Island > Build Helper
+
+    Pick Debug / Demo / Release, build it, upload it to Steam.
+
+        Debug   -> Steam branch "debug"   (password "debug")
+        Demo    -> Steam default branch   (what everyone gets)
+        Release -> Steam branch "release" (password "release")
+
+    Building is SteamDemoBuild, uploading is Steam/upload.bat in its own window
+    (steamcmd asks for your password / Steam Guard code there).
+
+    Steam won't let an upload set the default branch live, so after a Demo upload
+    go to Steamworks > SteamPipe > Builds and set it live there by hand.
+
+*/
+public class BuildHelperWindow : EditorWindow
+{
+    const string TypeKey  = "BeABird.BuildHelper.Type";
+    const string LoginKey = "BeABird.BuildHelper.SteamLogin";
+
+    const string BuildsPage = "https://partner.steamgames.com/apps/builds/5768620";
+
+    BuildType type;
+    string    steamLogin;
+
+
+    [MenuItem( "Bird Island/Build Helper" )]
+    public static void Open()
+    {
+        GetWindow<BuildHelperWindow>( "Build Helper" ).Show();
+    }
+
+
+    void OnEnable()
+    {
+        type = (BuildType)EditorPrefs.GetInt( TypeKey , (int)BuildType.Demo );
+        steamLogin = EditorPrefs.GetString( LoginKey , "" );
+    }
+
+
+    void OnGUI()
+    {
+        EditorGUILayout.Space();
+
+        EditorGUI.BeginChangeCheck();
+        type = (BuildType)EditorGUILayout.EnumPopup( "Build" , type );
+        steamLogin = EditorGUILayout.TextField( new GUIContent( "Steamworks Login" , "Leave empty to be asked every time" ) , steamLogin );
+
+        if ( EditorGUI.EndChangeCheck() ) {
+            EditorPrefs.SetInt( TypeKey , (int)type );
+            EditorPrefs.SetString( LoginKey , steamLogin );
+        }
+
+        EditorGUILayout.HelpBox( Describe( type ) , MessageType.None );
+
+        // What's sitting in the build folder right now
+        string exe = SteamDemoBuild.ExePath( type );
+        bool built = File.Exists( exe );
+        EditorGUILayout.LabelField( "Last build" , built ? File.GetLastWriteTime( exe ).ToString( "ddd d MMM, HH:mm" ) : "none yet" );
+
+        EditorGUILayout.Space();
+
+        using ( new EditorGUILayout.HorizontalScope() ) {
+            if ( GUILayout.Button( "Build" , GUILayout.Height( 30 ) ) ) {
+                Build();
+            }
+
+            using ( new EditorGUI.DisabledScope( !built ) ) {
+                if ( GUILayout.Button( "Upload" , GUILayout.Height( 30 ) ) ) {
+                    Upload();
+                }
+            }
+
+            if ( GUILayout.Button( "Build + Upload" , GUILayout.Height( 30 ) ) ) {
+                if ( Build() ) {
+                    Upload();
+                }
+            }
+        }
+
+        using ( new EditorGUILayout.HorizontalScope() ) {
+            using ( new EditorGUI.DisabledScope( !built ) ) {
+                if ( GUILayout.Button( "Show Build Folder" ) ) {
+                    EditorUtility.RevealInFinder( exe );
+                }
+            }
+
+            if ( GUILayout.Button( "Steamworks Builds Page" ) ) {
+                Application.OpenURL( BuildsPage );
+            }
+        }
+    }
+
+
+    static string Describe( BuildType t )
+    {
+        switch (t) {
+            case BuildType.Debug:
+                return "Development build (profiler, logs on screen).\n" +
+                       "Goes live on the Steam branch \"debug\" (password: debug).";
+            case BuildType.Release:
+                return "Full build.\n" +
+                       "Goes live on the Steam branch \"release\" (password: release).";
+            default:
+                return "The demo everyone gets, Steam's default branch.\n" +
+                       "Steam won't let uploads set the default branch live : after uploading, set it live on the Steamworks builds page.";
+        }
+    }
+
+
+    bool Build()
+    {
+        bool ok = SteamDemoBuild.Build( type );
+
+        if ( !ok ) {
+            EditorUtility.DisplayDialog( "Build Helper" , type + " build failed, see the Console." , "OK" );
+        }
+
+        return ok;
+    }
+
+
+    // upload.bat in its own console window, so steamcmd can ask for the password / Steam Guard code
+    void Upload()
+    {
+        string bat = Path.GetFullPath( "Steam/upload.bat" );
+
+        Process.Start( new ProcessStartInfo( bat , type.ToString().ToLower() + " " + steamLogin ) {
+            UseShellExecute = true,
+            WorkingDirectory = Path.GetDirectoryName( bat )
+        } );
+    }
+}

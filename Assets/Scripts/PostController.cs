@@ -81,6 +81,7 @@ public class PostController : MonoBehaviour
     public DistanceFogEffect    distanceFogEffect_Reference;
     public HeatWaveEffect       heatWaveEffect_Reference;
     public LensFlareEffect      lensFlareEffect_Reference;
+    public OutlineEffect        outlineEffect_Reference;
 
 
     // Other controllers
@@ -123,6 +124,7 @@ public class PostController : MonoBehaviour
         distanceFogEffect_Reference = null;
         heatWaveEffect_Reference = null;
         lensFlareEffect_Reference = null;
+        outlineEffect_Reference = null;
 
         // Reset the working instance too (optional)
         DestroyWorkingInstance();
@@ -153,6 +155,27 @@ public class PostController : MonoBehaviour
 
         return null;
     }
+
+#if UNITY_EDITOR
+    // Effects newer than the camera profile (the outline) : add them to it, saved, so nobody
+    // has to do it by hand and builds have them too
+    private void AddToProfileIfMissing<T>() where T : PostProcessEffectSettings
+    {
+        if ( profile == null || profile.HasSettings<T>() || !AssetDatabase.Contains( profile ) ) {
+            return;
+        }
+
+        var effect = (T)profile.AddSettings( typeof( T ) );
+        effect.name = typeof( T ).Name;
+        effect.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+
+        AssetDatabase.AddObjectToAsset( effect , profile );
+        EditorUtility.SetDirty( profile );
+        AssetDatabase.SaveAssetIfDirty( profile );
+
+        Debug.Log( $"PostController: added {typeof( T ).Name} to {profile.name}" );
+    }
+#endif
 
     // ----------------------------------------------------
     // Lifecycle
@@ -188,6 +211,11 @@ public class PostController : MonoBehaviour
         CachePersistentSetting( ref distanceFogEffect_Reference );
         CachePersistentSetting( ref heatWaveEffect_Reference );
         CachePersistentSetting( ref lensFlareEffect_Reference );
+
+#if UNITY_EDITOR
+        AddToProfileIfMissing<OutlineEffect>();
+#endif
+        CachePersistentSetting( ref outlineEffect_Reference );
 
         EnsureWorkingInstanceInitialized();
         SafeApplyToPipeline();
@@ -298,6 +326,7 @@ public class PostController : MonoBehaviour
             distanceFogEffect_Reference ,
             heatWaveEffect_Reference ,
             lensFlareEffect_Reference ,
+            outlineEffect_Reference ,
             placeParticlesOnDepthMap
         );
     }

@@ -27,6 +27,53 @@ public class WrenShardManager : MonoBehaviour
     public float   collectType;
 
 
+    /*
+        How many crystals of each type you've collected, saved. The type is the crystalType
+        float passed to CollectShards (rounded to 2 decimals, -1 = untyped). Losing shards
+        doesn't say which type it loses, so these only ever go up : "collected", not "held".
+    */
+    public readonly SortedDictionary<float , int> collectedByType = new SortedDictionary<float , int>();
+
+    const string CollectedByTypeKey = "ShardsCollectedByType";
+
+    void CountType( int amount , float type )
+    {
+        float key = type < 0 ? -1 : Mathf.Round( type * 100 ) / 100;
+        collectedByType.TryGetValue( key , out int n );
+        collectedByType[key] = n + amount;
+
+        var save = new System.Text.StringBuilder();
+
+        foreach (var t in collectedByType) {
+            save.Append( t.Key.ToString( System.Globalization.CultureInfo.InvariantCulture ) ).Append( ':' ).Append( t.Value ).Append( ';' );
+        }
+
+        PlayerPrefs.SetString( CollectedByTypeKey , save.ToString() );
+    }
+
+    void LoadCollectedByType()
+    {
+        collectedByType.Clear();
+
+        foreach (var entry in PlayerPrefs.GetString( CollectedByTypeKey , "" ).Split( ';' )) {
+            var parts = entry.Split( ':' );
+
+            if ( parts.Length == 2 &&
+                 float.TryParse( parts[0] , System.Globalization.NumberStyles.Float , System.Globalization.CultureInfo.InvariantCulture , out float type ) &&
+                 int.TryParse( parts[1] , out int n ) ) {
+                collectedByType[type] = n;
+            }
+        }
+    }
+
+    // New Game (FullState.ResetAll)
+    public void ClearCollectedByType()
+    {
+        collectedByType.Clear();
+        PlayerPrefs.DeleteKey( CollectedByTypeKey );
+    }
+
+
     public float lostPerCrash;
     public float gainedPerSkim;
     public float gainedWhileClose;
@@ -119,6 +166,7 @@ public class WrenShardManager : MonoBehaviour
     {
         numShardsInBody = fullBird.totalShards;
         numShards = PlayerPrefs.GetInt( "Shards" , 0 );
+        LoadCollectedByType();
     }
 
     public float GetBodyShardPercentage()
@@ -187,6 +235,7 @@ public class WrenShardManager : MonoBehaviour
         print( "collected1" );
 
         AddCollected( 1 );
+        CountType( 1 , -1 );
         collectType = -1;
         collectPosition = wren.transform.position;
         UpdateShards();
@@ -209,6 +258,7 @@ public class WrenShardManager : MonoBehaviour
     {
         print( "collected2" );
         AddCollected( 1 );
+        CountType( 1 , type );
         collectType = type;
         collectPosition = wren.transform.position;
         UpdateShards();
@@ -219,6 +269,7 @@ public class WrenShardManager : MonoBehaviour
 
         print( "collected3" );
         AddCollected( amount );
+        CountType( amount , type );
         collectType = type;
         collectPosition = wren.transform.position;
         UpdateShards();
@@ -229,6 +280,7 @@ public class WrenShardManager : MonoBehaviour
 //        print( "collected custom" );
 
         AddCollected( amount );
+        CountType( amount , type );
         collectType = type;
         collectPosition = position;
         UpdateShards();
@@ -239,6 +291,7 @@ public class WrenShardManager : MonoBehaviour
     {
         print( "collected custom 1" );
         AddCollected( amount );
+        CountType( amount , type );
         collectType = type;
         collectPosition = transform.position;
         UpdateShards();

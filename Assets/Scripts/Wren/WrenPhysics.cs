@@ -452,6 +452,12 @@ public class WrenPhysics : MonoBehaviour
 
 
         velocityLimiter = maxSpeed * 10;
+
+        // a reset ends any hover, so we aren't left frozen in place
+        if ( hovering ) {
+            ToggleHoverState();
+        }
+
         rb.velocity = Vector3.zero;
         /* if (wren.beacon)
          {
@@ -581,8 +587,16 @@ public class WrenPhysics : MonoBehaviour
         if ( !onGround ) {
 
 
-            if ( !hovering ) {
-                UpdateVelocity();
+            // hovering : held in place (position frozen), but with hoverKeepsRotating the usual
+            // flight forces still run against the air speed you had, so you can turn around
+            if ( !hovering || hoverKeepsRotating ) {
+
+                if ( hovering ) {
+                    vel = transform.forward * hoverAirSpeed;
+                    HoverTurn();
+                } else {
+                    UpdateVelocity();
+                }
 
                 BendAndTwist();
                 Flap();
@@ -1844,9 +1858,50 @@ public class WrenPhysics : MonoBehaviour
 
     public bool hovering;
 
+    [Tooltip( "Hover stops you in place, but your wings still turn you (off : frozen completely)" )]
+    public bool hoverKeepsRotating = true;
+
+    [Tooltip( "The wings act as if the air is still rushing past at least this fast while hovering" )]
+    public float minHoverAirSpeed = 20;
+
+    [Tooltip( "Leaving hover launches you the way you're facing, at the speed you came in" )]
+    public bool hoverRelaunch = true;
+
+    [Tooltip( "Hover : how fast the sticks (left / right) turn you around, degrees per second" )]
+    public float hoverTurnSpeed = 90;
+
+    [Tooltip( "Hover : how quickly the turn speeds up / settles (higher = snappier)" )]
+    public float hoverTurnResponse = 6;
+
+    // the wing forces tip and roll you, but barely yaw : so while hovering, the sticks' left / right
+    // also spin you around the world up axis (a torque toward a target turn speed, still physics)
+    void HoverTurn()
+    {
+        float turn = Mathf.Clamp( input.leftX + input.rightX , -1 , 1 );
+        float targetYaw = turn * hoverTurnSpeed * Mathf.Deg2Rad;
+        float currentYaw = Vector3.Dot( rb.angularVelocity , Vector3.up );
+
+        rb.AddTorque( Vector3.up * (targetYaw - currentYaw) * hoverTurnResponse , ForceMode.Acceleration );
+    }
+
+    // the speed we came into the hover at : the wings feel this much air while we turn
+    public float hoverAirSpeed;
+
     public void ToggleHoverState()
     {
         hovering = !hovering;
+
+        if ( hovering ) {
+            hoverAirSpeed = Mathf.Max( rb.velocity.magnitude , minHoverAirSpeed );
+            rb.velocity = Vector3.zero;
+            rb.constraints |= RigidbodyConstraints.FreezePosition;
+        } else {
+            rb.constraints &= ~RigidbodyConstraints.FreezePosition;
+
+            if ( hoverRelaunch ) {
+                rb.velocity = transform.forward * hoverAirSpeed;
+            }
+        }
     }
 
     public void Hovering()
