@@ -36,6 +36,9 @@ public class Portal : MonoBehaviour
     public Transform      collisionPoint;
     public ParticleSystem successParticles;
 
+    [Tooltip( "Shut, whatever else says : shows closed and can't be flown into (tutorials lock portals until they're done)." )]
+    public bool locked;
+
 
     public void OnEnable()
     {
@@ -58,7 +61,7 @@ public class Portal : MonoBehaviour
         }
 
         portalRenderer.GetPropertyBlock( portalMPB );
-        portalMPB.SetFloat( "_PortalOpen" , isOn ? 1 : 0 );
+        portalMPB.SetFloat( "_PortalOpen" , isOn && !locked ? 1 : 0 );
 
         if ( portalBase != null ) {
             portalMPB.SetVector( "_BasePosition" , portalBase.position );
@@ -83,6 +86,26 @@ public class Portal : MonoBehaviour
         }
 
         portalRenderer.SetPropertyBlock( portalMPB );
+    }
+
+
+    // after animation / cutscenes have had their say this frame, so nothing re-opens a locked portal
+    public void LateUpdate()
+    {
+        if ( Application.isPlaying && locked && collider != null && collider.enabled ) {
+            collider.enabled = false;
+        }
+    }
+
+
+    public void SetLocked( bool value )
+    {
+        locked = value;
+
+        // unlocking : give back the collider if the portal is meant to be open
+        if ( !locked && collider != null && isOn ) {
+            collider.enabled = true;
+        }
     }
 
 
@@ -145,6 +168,10 @@ public class Portal : MonoBehaviour
 
     public void OnCollision( Collision c )
     {
+
+        if ( locked ) {
+            return;
+        }
 
         float l1 = Vector3.Distance( God.camera.transform.position , collisionPointFront.position );
         float l2 = Vector3.Distance( God.camera.transform.position , collisionPointBack.position );

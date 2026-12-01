@@ -51,54 +51,61 @@ public class TakeOffTutorial : TutorialCoroutine
 
         God.interfaceTutorial.FadeFullGroupCoroutine( 0 , 1 ); //StartCoroutine(FadeGroup(groupContainer, 0, 1));
 
+        /*
+         * Only what the PLAYER does counts :
+         *  - the TAKE OFF hint shows while you're on the ground AND in control. A cutscene or a
+         *    portal putting the bird down (bird frozen) doesn't show it.
+         *  - a take off only counts when you pressed for it (Wren.playerTakeOffCount), not when
+         *    a cutscene / scene start / script calls TakeOff for you.
+         */
+        bool hintShowing = false;
+        int  takeOffsSeen = God.wren.playerTakeOffCount;
 
         while (numTimesTakenOff < numTimesTakenOffToComplete) {
-
-            //print("hi");
 
             oWrenOnGround = wrenOnGround;
             wrenOnGround = God.wren.physics.onGround;
 
+            bool inControl = God.wren.canMove &&
+                             !( God.sceneController != null && God.sceneController.inLoadingTransition );
 
-            if ( oWrenOnGround == false && wrenOnGround == true ) {
+            bool wantHint = wrenOnGround && inControl;
 
+            if ( wantHint && !hintShowing ) {
 
                 tmpHint = God.interfaceTutorial.currentHint;
                 tmpHintText = God.interfaceTutorial.currentHintText;
 
-
                 God.interfaceTutorial.FadeInIfOff();
-                //   yield return God.interfaceTutorial.WaitWithCheat(3);
                 God.interfaceTutorial.SetControllerHint(
                     InterfaceTutorial.ControllerHint.TakeOff ,
                     "TAKE OFF"
                 );
 
+                hintShowing = true;
 
-                print( "LANDING" );
+            } else if ( !wantHint && hintShowing ) {
+
+                God.interfaceTutorial.SetControllerHint( tmpHint , tmpHintText );
+                hintShowing = false;
+
             }
 
 
-            if ( oWrenOnGround == true && wrenOnGround == false ) {
+            if ( God.wren.playerTakeOffCount != takeOffsSeen ) {
 
-
-                God.interfaceTutorial.SetControllerHint(
-                    tmpHint ,
-                    tmpHintText
-                );
-
+                takeOffsSeen = God.wren.playerTakeOffCount;
 
                 stateManager.OnProgress( this , (float)numTimesTakenOff / (float)numTimesTakenOffToComplete );
 
                 numTimesTakenOff++;
-                // God.interfaceTutorial.ShowProgress( (float)numTimesTakenOff / (float)numTimesTakenOffToComplete );
-
             }
 
-
-            // God.interfaceTutorial.FadeFullGroupCoroutine(1, 0);//StartCoroutine(FadeGroup(groupContainer, 1, 0));
-
             yield return null;
+        }
+
+        if ( hintShowing ) {
+            God.interfaceTutorial.SetControllerHint( tmpHint , tmpHintText );
         }
 
 

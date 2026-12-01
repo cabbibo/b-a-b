@@ -30,8 +30,21 @@ public class LoadingArea : MonoBehaviour
     [Tooltip( "What the camera looks at (the cube for now). Empty = use cameraTarget's own rotation." )]
     public Transform lookAt;
 
-    [Tooltip( "Stay here at least this long, so a fast load doesn't just flash past." )]
+    [Tooltip( "Stay here at least this long, so a fast load doesn't just flash past. Raise it to trade time for smoothness." )]
     public float minimumTime = 2f;
+
+    [Header( "Smooth loading" )]
+    [Tooltip( "How much of each frame Unity may spend loading. Low = 2 ms, BelowNormal = 4, Normal = 10, High = 50. Lower is smoother but slower." )]
+    public ThreadPriority loadingPriority = ThreadPriority.BelowNormal;
+
+    [Tooltip( "Build the island's IMMATERIA simulations a few per frame instead of all in the frame the island switches on." )]
+    public bool buildSimulationsGradually = true;
+
+    [Tooltip( "Milliseconds per frame the simulations may spend building. Lower = smoother, slower." )]
+    public float buildBudgetMs = 6f;
+
+    [Tooltip( "How much of the bar is loading files; the rest is building the island." )]
+    [Range( 0 , 1 )] public float loadingShareOfBar = .6f;
 
     [Tooltip( "How long to sit on the full bar before leaving." )]
     public float holdWhenDone = .4f;

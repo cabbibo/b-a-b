@@ -126,8 +126,139 @@ namespace IMMATERIA
         }
 
 
+        /*
+         * INCREMENTAL STARTUP
+         *
+         * Normally OnEnable runs Create -> Gestate -> Gestated -> Birth -> Birthed over every
+         * cycle in one go, which is a huge single frame when an island switches on. While
+         * `incrementalStartup` is set (the game's loader sets it behind the loading screen) the
+         * same phases run in the same order, but between top level cycles we stop and carry on
+         * next frame once `frameBudgetMs` is used up. Every cycle still finishes a phase before
+         * any cycle starts the next one, so nothing sees a half-built neighbour.
+         */
+        public static bool  incrementalStartup;
+        public static float frameBudgetMs = 6f;
+
+        // Gods still starting up, and how far through they are (0-1), for a loading bar
+        public static int   startingUp;
+        public static float StartupProgress => startingUp == 0 ? 1f : _startupDone / Mathf.Max( 1f , _startupTotal );
+        static float        _startupDone , _startupTotal;
+
+        [System.NonSerialized] public bool startupDone = true;
+
+        IEnumerator IncrementalStartup()
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            Reset();
+            _Destroy();
+
+            // ---- create
+            destroyed = false;
+            created = true;
+            Create();
+
+            for ( int i = Cycles.Count - 1; i >= 0; i-- ) {
+                if ( Cycles[i] == null ) {
+                    Cycles.RemoveAt( i );
+                }
+            }
+
+            var list = new List<Cycle>( Cycles );
+            _startupTotal += list.Count * 5;
+
+            foreach (var c in list) {
+                CheckSelfCycle( c );
+
+                if ( c.data == null ) {
+                    c.data = data;
+                }
+
+                c._Create();
+                _startupDone++;
+
+                if ( watch.Elapsed.TotalMilliseconds > frameBudgetMs ) { yield return null; watch.Restart(); }
+            }
+
+            // ---- gestate
+            begunGestation = true;
+            _Bind();
+            OnGestate();
+
+            foreach (var c in list) {
+                c._OnGestate();
+                _startupDone++;
+
+                if ( watch.Elapsed.TotalMilliseconds > frameBudgetMs ) { yield return null; watch.Restart(); }
+            }
+
+            gestating = true;
+
+            // ---- gestated
+            gestating = false;
+            OnGestated();
+
+            foreach (var c in list) {
+                c._OnGestated();
+                _startupDone++;
+
+                if ( watch.Elapsed.TotalMilliseconds > frameBudgetMs ) { yield return null; watch.Restart(); }
+            }
+
+            gestated = true;
+
+            // ---- birth
+            begunBirth = true;
+            OnBirth();
+
+            foreach (var c in list) {
+                c._OnBirth();
+                _startupDone++;
+
+                if ( watch.Elapsed.TotalMilliseconds > frameBudgetMs ) { yield return null; watch.Restart(); }
+            }
+
+            birthing = true;
+
+            // ---- birthed
+            birthing = false;
+            OnBirthed();
+
+            foreach (var c in list) {
+                c._OnBirthed();
+                _startupDone++;
+
+                if ( watch.Elapsed.TotalMilliseconds > frameBudgetMs ) { yield return null; watch.Restart(); }
+            }
+
+            birthed = true;
+
+            FinishStartup();
+        }
+
+        void FinishStartup()
+        {
+            if ( startupDone ) {
+                return;
+            }
+
+            startupDone = true;
+            startingUp = Mathf.Max( 0 , startingUp - 1 );
+
+            if ( startingUp == 0 ) {
+                _startupDone = 0;
+                _startupTotal = 0;
+            }
+        }
+
+
         public void LateUpdate()
         {
+
+            // still building, don't start living on a half built world
+            if ( !startupDone ) {
+                return;
+            }
 
             if ( !godPause ) {
 
@@ -179,6 +310,13 @@ namespace IMMATERIA
 
             EditorApplication.update += Always;
 
+            if ( Application.isPlaying && incrementalStartup ) {
+                startupDone = false;
+                startingUp++;
+                StartCoroutine( IncrementalStartup() );
+                return;
+            }
+
             Reset();
             _Destroy();
             _Create();
@@ -191,7 +329,13 @@ namespace IMMATERIA
             print("god enambles");
 
 
-            if (Application.isPlaying)
+            if (Application.isPlaying && incrementalStartup)
+            {
+                startupDone = false;
+                startingUp++;
+                StartCoroutine( IncrementalStartup() );
+            }
+            else if (Application.isPlaying)
             {
 
                 Reset();
@@ -215,6 +359,10 @@ namespace IMMATERIA
 
 
             //print("god disabblee");
+
+            // switched off mid startup (the coroutine stops with us)
+            FinishStartup();
+
 #if UNITY_EDITOR
             EditorApplication.update -= Always;
             _OnLived();

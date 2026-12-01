@@ -122,7 +122,7 @@ public class SceneController : MonoBehaviour
 
         // Wormhole out to the loading area, load there, wormhole in to the new island
         if ( LoadingArea.instance != null ) {
-            StartCoroutine( PortalTransition( portal , LoadingArea.instance ) );
+            StartCoroutine( LoadThroughArea( portal.sceneID , portal , LoadingArea.instance ) );
             return;
         }
 
@@ -155,35 +155,48 @@ public class SceneController : MonoBehaviour
     [Tooltip( "True from hitting a portal until the bird can move on the other side." )]
     public bool inLoadingTransition;
 
-    private IEnumerator PortalTransition( Portal portal , LoadingArea area )
+    // portal = null : not through a portal (the first startup, death, continue)
+    private IEnumerator LoadThroughArea( int targetScene , Portal portal , LoadingArea area )
     {
         inLoadingTransition = true;
 
         var post = God.postController;
         var cam = God.camera.transform;
 
-        // ---- 1. wormhole in, sliding toward the portal
-        var startPos = cam.position;
-        var startRot = cam.rotation;
-        var portalPos = portal.collisionPoint.position;
-        var portalRot = Quaternion.LookRotation( portal.collisionPoint.forward , Vector3.up );
+        oldScene = God.state.currentSceneID;
+        var old = SceneManager.GetSceneByName( scenes[oldScene] );
+        bool haveOld = old.IsValid() && old.isLoaded;
 
-        bool done = false;
-        post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => done = true ) );
+        // nothing on screen yet (first startup) : straight to the loading area, no wormhole
+        bool wormholeOut = portal != null || haveOld;
 
-        while (!done) {
-            float k = post.wormholeAmount * post.wormholeAmount * area.slideIntoPortal;
-            cam.position = Vector3.Lerp( startPos , portalPos , k );
-            cam.rotation = Quaternion.Slerp( startRot , portalRot , k );
-            yield return null;
+        // ---- 1. wormhole in (sliding toward the portal when there is one)
+        if ( wormholeOut ) {
+            var startPos = cam.position;
+            var startRot = cam.rotation;
+            var portalPos = portal != null ? portal.collisionPoint.position : startPos;
+            var portalRot = portal != null ? Quaternion.LookRotation( portal.collisionPoint.forward , Vector3.up ) : startRot;
+
+            bool wIn = false;
+            post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => wIn = true ) );
+
+            while (!wIn) {
+                float k = post.wormholeAmount * post.wormholeAmount * area.slideIntoPortal;
+                cam.position = Vector3.Lerp( startPos , portalPos , k );
+                cam.rotation = Quaternion.Slerp( startRot , portalRot , k );
+                yield return null;
+            }
         }
 
-        // ---- 2. at the peak : to the loading area, drop the old island
-        God.state.SetCurrentBiome( portal.biome );
-        God.state.SetCurrentQuest( portal.questID );
+        bool done = false;
 
-        newScene = portal.sceneID;
-        oldScene = God.state.currentSceneID;
+        // ---- 2. at the peak : to the loading area, drop the old island
+        if ( portal != null ) {
+            God.state.SetCurrentBiome( portal.biome );
+            God.state.SetCurrentQuest( portal.questID );
+        }
+
+        newScene = targetScene;
 
         post.SetFade( 0 );
 
@@ -193,14 +206,23 @@ public class SceneController : MonoBehaviour
         rb.velocity = Vector3.zero;
         rb.isKinematic = true;
 
+        // and untouchable : the next island switches on around wherever it is parked, and it
+        // must not set off a portal or ring there before it has even arrived
+        var birdColliders = new List<Collider>();
+
+        foreach (var c in God.wren.GetComponentsInChildren<Collider>( true )) {
+            if ( c.enabled ) {
+                birdColliders.Add( c );
+                c.enabled = false;
+            }
+        }
+
         area.Show();
         area.ApplyLook();
         God.cameraManager.holdForTransition = true;
         HoldCamera( area );
 
-        var old = SceneManager.GetSceneByName( scenes[oldScene] );
-
-        if ( old.IsValid() && old.isLoaded ) {
+        if ( haveOld ) {
             var unload = SceneManager.UnloadSceneAsync( old );
 
             while (unload != null && !unload.isDone) {
@@ -222,43 +244,70 @@ public class SceneController : MonoBehaviour
         HoldCamera( area );
 
         // ---- 3. wormhole out, looking at the loading area
-        done = false;
-        post.StartCoroutine( Then( post.WormHoleOut( area.wormholeOutSpeed ) , () => done = true ) );
+        if ( wormholeOut ) {
+            done = false;
+            post.StartCoroutine( Then( post.WormHoleOut( area.wormholeOutSpeed ) , () => done = true ) );
 
-        while (!done) {
-            HoldCamera( area );
-            yield return null;
+            while (!done) {
+                HoldCamera( area );
+                yield return null;
+            }
         }
 
-        // ---- 4. load the next island, but don't switch it on yet
-        // nothing is being played while we look at the cube, so let loading have the frame
+        // ---- 4. load the next island in the background, a little each frame
+        // lower priority = smaller slices per frame = slower but smoother
         var oldPriority = Application.backgroundLoadingPriority;
-        Application.backgroundLoadingPriority = ThreadPriority.High;
+        Application.backgroundLoadingPriority = area.loadingPriority;
 
         var load = SceneManager.LoadSceneAsync( scenes[newScene] , LoadSceneMode.Additive );
         load.allowSceneActivation = false;
 
         float loadStart = Time.unscaledTime;
 
-        while (true) {
-            float real = Mathf.Clamp01( load.progress / .9f ); // .9 = loaded, waiting to switch on
-            float time = area.minimumTime > 0 ? ( Time.unscaledTime - loadStart ) / area.minimumTime : 1f;
-            area.UpdateBar( Mathf.Min( real , time ) );
-            HoldCamera( area );
+        // the bar : loading the files is the first part, building the island the rest
+        float loadShare = Mathf.Clamp01( area.loadingShareOfBar );
 
-            if ( load.progress >= .9f && area.shownProgress >= 1f ) {
-                break;
-            }
-
+        while (load.progress < .9f) { // .9 = loaded, waiting to be switched on
+            ShowProgress( area , loadStart , load.progress / .9f * loadShare );
             yield return null;
         }
+
+        // ---- 5. switch the island on, still here at the cube. Its arrival (bird, look,
+        // events) waits until we're in the wormhole, and its IMMATERIA simulations build a
+        // few each frame instead of all in the frame it turns on
+        deferArrival = true;
+        haveDeferredScene = false;
+        IMMATERIA.God.incrementalStartup = area.buildSimulationsGradually;
+        IMMATERIA.God.frameBudgetMs = area.buildBudgetMs;
+
+        load.allowSceneActivation = true;
+
+        while (!load.isDone) {
+            ShowProgress( area , loadStart , loadShare );
+            yield return null;
+        }
+
+        IMMATERIA.God.incrementalStartup = false;
+
+        while (IMMATERIA.God.startingUp > 0) {
+            ShowProgress( area , loadStart , loadShare + ( 1 - loadShare ) * IMMATERIA.God.StartupProgress );
+            yield return null;
+        }
+
+        // finish the bar (and the minimum time)
+        while (area.shownProgress < 1f) {
+            ShowProgress( area , loadStart , 1f );
+            yield return null;
+        }
+
+        Application.backgroundLoadingPriority = oldPriority;
 
         for ( float t = 0; t < area.holdWhenDone; t += Time.unscaledDeltaTime ) {
             HoldCamera( area );
             yield return null;
         }
 
-        // ---- 5. wormhole in
+        // ---- 6. wormhole in
         done = false;
         post.StartCoroutine( Then( post.WormHoleIn( area.wormholeInSpeed ) , () => done = true ) );
 
@@ -267,15 +316,20 @@ public class SceneController : MonoBehaviour
             yield return null;
         }
 
-        // ---- 6. switch the island on. OnSceneLoaded places the bird at the arrival portal
+        // ---- 7. arrive : the bird gets its body back, then the island does its usual
+        // scene loaded work (bird to the arrival portal, island look, events)
         rb.isKinematic = wasKinematic;
-        load.allowSceneActivation = true;
 
-        while (!load.isDone) {
-            yield return null;
+        foreach (var c in birdColliders) {
+            if ( c != null ) c.enabled = true;
         }
 
-        Application.backgroundLoadingPriority = oldPriority;
+        deferArrival = false;
+
+        if ( haveDeferredScene ) {
+            haveDeferredScene = false;
+            HandleSceneLoaded( deferredScene );
+        }
 
         area.Hide();
         God.cameraManager.holdForTransition = false;
@@ -420,6 +474,15 @@ public class SceneController : MonoBehaviour
     }
 
 
+    // bar toward `target`, never faster than minimumTime allows, camera kept on the cube
+    void ShowProgress( LoadingArea area , float loadStart , float target )
+    {
+        float time = area.minimumTime > 0 ? ( Time.unscaledTime - loadStart ) / area.minimumTime : 1f;
+        area.UpdateBar( Mathf.Min( target , time ) );
+        HoldCamera( area );
+    }
+
+
     void HoldCamera( LoadingArea area )
     {
         area.GetCameraPose( out var p , out var r );
@@ -448,6 +511,17 @@ public class SceneController : MonoBehaviour
     public void HardLoad( int id )
     {
         sceneLoaded = true;
+
+        // through the loading area too (gradual, with the bar), unless the menu is using it
+        // right now or a load is already going
+        if ( Application.isPlaying && LoadingArea.instance != null && God.wren != null &&
+             !inLoadingTransition && !menuAreaShown && !menuAreaWanted ) {
+            God.wren.canMove = false;
+            God.cameraManager.lerpManager.enabled = false;
+            StartCoroutine( LoadThroughArea( id , null , LoadingArea.instance ) );
+            return;
+        }
+
         StartCoroutine( SceneSwitch( id , God.state.currentSceneID ) );
 
     }
@@ -515,7 +589,33 @@ public class SceneController : MonoBehaviour
 
     public bool blockAnimation = false;
 
+    // set while an island is switched on behind the loading area : Unity says it's loaded
+    // then, but the game's arrival waits for the wormhole (LoadThroughArea step 7)
+    bool                             deferArrival;
+    bool                             haveDeferredScene;
+    UnityEngine.SceneManagement.Scene deferredScene;
+
     private void OnSceneLoaded( UnityEngine.SceneManagement.Scene scene , LoadSceneMode mode )
+    {
+        if ( deferArrival && scene.name != "BaseScene" ) {
+            deferredScene = scene;
+            haveDeferredScene = true;
+
+            // just this much now, so the island's own scripts find their scene while they wait
+            var roots = scene.GetRootGameObjects();
+            var waiting = roots.Length > 0 ? roots[0].GetComponent<WrenUtils.Scene>() : null;
+
+            if ( waiting != null ) {
+                God.currentScene = waiting;
+            }
+
+            return;
+        }
+
+        HandleSceneLoaded( scene );
+    }
+
+    private void HandleSceneLoaded( UnityEngine.SceneManagement.Scene scene )
     {
 
         blockAnimation = false;
@@ -556,7 +656,7 @@ public class SceneController : MonoBehaviour
             Debug.LogError( "Scene not found : Make sure scene is top object in hierarchy!" );
         }
 
-        // Came through the loading area : PortalTransition does the arrival (wormhole, camera)
+        // Came through the loading area : LoadThroughArea does the arrival (wormhole, camera)
         if ( inLoadingTransition ) {
             if ( blockAnimation ) {
                 print( "animation creation blocked" );

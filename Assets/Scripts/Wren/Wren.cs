@@ -78,6 +78,9 @@ public class Wren : MonoBehaviour
 
     public bool canMove;
 
+    // take offs the PLAYER pressed for (not cutscenes / portals / scripts calling state.TakeOff)
+    [System.NonSerialized] public int playerTakeOffCount;
+
     public WrenGrowthManager growth;
 
     public WrenShardManager shards;
@@ -388,6 +391,7 @@ public class Wren : MonoBehaviour
 
                     God.audio.Play( God.sounds.takeoffClip );
                     state.TakeOff();
+                    playerTakeOffCount++;
 
                 }
 

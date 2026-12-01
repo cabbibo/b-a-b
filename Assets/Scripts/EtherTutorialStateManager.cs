@@ -83,6 +83,10 @@ public class EtherTutorialStateManager : TutorialStateManager
 
         walkingTutorial.CheckState();
 
+        // no going back to the tutorial island until walking is learned AND the cutscene
+        // after it has played (unlocked in OnPostWalkingCutSceneComplete)
+        LockTutorialIslandPortal( God.state.wrenCanDo.hasLearnedWalk == false );
+
         if ( God.state.wrenCanDo.hasLearnedWalk == false ) {
 
             print( "hiii" );
@@ -115,7 +119,29 @@ public class EtherTutorialStateManager : TutorialStateManager
 
     public void OnPostWalkingCutSceneComplete()
     {
+        LockTutorialIslandPortal( false );
+    }
 
+
+    const int TutorialIslandSceneID = 1;
+
+    // every portal in the Ether that leads to the tutorial island (there's more than one)
+    void LockTutorialIslandPortal( bool locked )
+    {
+        int found = 0;
+
+        foreach (var root in gameObject.scene.GetRootGameObjects()) {
+            foreach (var p in root.GetComponentsInChildren<Portal>( true )) {
+                if ( p.sceneID == TutorialIslandSceneID ) {
+                    p.SetLocked( locked );
+                    found++;
+                }
+            }
+        }
+
+        if ( found == 0 ) {
+            Debug.LogWarning( "[EtherTutorial] No portal to the tutorial island (sceneID 1) in this scene, nothing to lock." );
+        }
     }
 
     public void OnPostCutSceneComplete()

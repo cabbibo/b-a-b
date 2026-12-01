@@ -435,13 +435,36 @@ public class CrystalCutter : MonoBehaviour
         totalTriCount = allTriPoints.Count;
         totalNormCount = allTriNorms.Count;
 
+        // the previous cut is ours to free (it used to leak one mesh per enable)
+        if (mesh != null && !IsAsset(mesh))
+        {
+            if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
+        }
+
         mesh = new Mesh();
+
+        // rebuilt on every enable anyway, so don't save it into the scene (TutorialIsland had
+        // over a thousand of these saved). Cut by hand (doAllCutsOnStart off) it IS kept.
+        if (doAllCutsOnStart)
+        {
+            mesh.hideFlags = HideFlags.DontSave;
+        }
+
         mesh.vertices = allTriPoints.ToArray();
         mesh.colors = allTriColors.ToArray();
         mesh.normals = allTriNorms.ToArray();
         mesh.triangles = allTriIDs.ToArray();
-        GetComponent<MeshFilter>().mesh = mesh;
+        GetComponent<MeshFilter>().sharedMesh = mesh;
 
+    }
+
+    static bool IsAsset(Mesh m)
+    {
+#if UNITY_EDITOR
+        return UnityEditor.EditorUtility.IsPersistent(m);
+#else
+        return false;
+#endif
     }
 
     Vector4 fullVec(Vector3 v, float id)

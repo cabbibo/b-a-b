@@ -35,7 +35,8 @@ public static class SceneSlimmer
 
         if ( !EditorUtility.DisplayDialog( "Slim Scenes" ,
                  "Re-save " + paths.Count + " scenes under " + SceneFolder + " and God.prefab, dropping the textures, " +
-                 "cubemaps and pooled AudioSources that runtime scripts saved into them.\n\n" +
+                 "cubemaps and pooled AudioSources that runtime scripts saved into them, and moving meshes made " +
+                 "in the editor (crystal clusters etc) out of the scenes into Assets/Meshes/SceneMeshes.\n\n" +
                  "Big scenes take a while to open. Commit first if you want an easy undo." ,
                  "Slim them" , "Cancel" ) ) {
             return;
@@ -64,6 +65,12 @@ public static class SceneSlimmer
                     RenderSettings.customReflection = null;
                 }
 
+                int moved = MoveSceneMeshesToAssets( scene );
+
+                if ( moved > 0 ) {
+                    Debug.Log( "[SceneSlimmer] " + paths[i] + " : moved " + moved + " meshes into " + MeshFolder( scene ) );
+                }
+
                 EditorSceneManager.MarkSceneDirty( scene );
                 EditorSceneManager.SaveScene( scene );
 
@@ -76,6 +83,86 @@ public static class SceneSlimmer
             if ( setup != null && setup.Length > 0 ) {
                 EditorSceneManager.RestoreSceneManagerSetup( setup );
             }
+        }
+    }
+
+
+    /*
+     * Meshes made in the editor (CrystalCluster's combined clusters, anything else built by a
+     * script) live INSIDE the scene file as text, which Unity re-reads every time the scene
+     * opens : TutorialIsland was 127 MB of them. Saved as .asset files they're the very same
+     * meshes, but load from Unity's fast binary cache. Meshes marked DontSave (rebuilt at
+     * runtime anyway) are left alone.
+     */
+    static int MoveSceneMeshesToAssets( UnityEngine.SceneManagement.Scene scene )
+    {
+        var meshes = new List<Mesh>();
+        var names  = new Dictionary<Mesh , string>();
+
+        foreach ( var root in scene.GetRootGameObjects() ) {
+            foreach ( var f in root.GetComponentsInChildren<MeshFilter>( true ) ) {
+                Collect( f.sharedMesh , f.gameObject.name , meshes , names );
+            }
+
+            foreach ( var c in root.GetComponentsInChildren<MeshCollider>( true ) ) {
+                Collect( c.sharedMesh , c.gameObject.name , meshes , names );
+            }
+        }
+
+        if ( meshes.Count == 0 ) {
+            return 0;
+        }
+
+        string folder = MeshFolder( scene );
+        EnsureFolder( folder );
+
+        AssetDatabase.StartAssetEditing();
+
+        try {
+            for ( int i = 0; i < meshes.Count; i++ ) {
+                string safe = string.Join( "_" , names[meshes[i]].Split( System.IO.Path.GetInvalidFileNameChars() ) );
+                string path = AssetDatabase.GenerateUniqueAssetPath( folder + "/" + safe + ".asset" );
+
+                // the same object becomes the asset, so everything pointing at it still does
+                AssetDatabase.CreateAsset( meshes[i] , path );
+            }
+        }
+        finally {
+            AssetDatabase.StopAssetEditing();
+        }
+
+        AssetDatabase.SaveAssets();
+        return meshes.Count;
+    }
+
+    static void Collect( Mesh m , string owner , List<Mesh> meshes , Dictionary<Mesh , string> names )
+    {
+        if ( m == null || names.ContainsKey( m ) ) return;
+        if ( EditorUtility.IsPersistent( m ) ) return;                    // already an asset
+        if ( ( m.hideFlags & HideFlags.DontSave ) != 0 ) return;          // rebuilt at runtime
+
+        meshes.Add( m );
+        names[m] = string.IsNullOrEmpty( m.name ) ? owner : m.name;
+    }
+
+    static string MeshFolder( UnityEngine.SceneManagement.Scene scene )
+    {
+        return "Assets/Meshes/SceneMeshes/" + scene.name;
+    }
+
+    static void EnsureFolder( string folder )
+    {
+        string[] parts = folder.Split( '/' );
+        string   now   = parts[0];
+
+        for ( int i = 1; i < parts.Length; i++ ) {
+            string next = now + "/" + parts[i];
+
+            if ( !AssetDatabase.IsValidFolder( next ) ) {
+                AssetDatabase.CreateFolder( now , parts[i] );
+            }
+
+            now = next;
         }
     }
 
