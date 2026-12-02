@@ -21,6 +21,13 @@ public class BindNewTruthData : Binder
     {
         GetTotal();
         form.count = Mathf.Max( 1 , total );
+
+        // the form needs at least 1 particle, but with no crystals that 1 shouldn't be drawn
+        foreach (var drawer in FindObjectsOfType<DrawInstancedMesh>( true )) {
+            if ( drawer.form == form ) {
+                drawer.enabled = total > 0;
+            }
+        }
     }
 
     public void GetTotal()

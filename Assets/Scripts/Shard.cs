@@ -16,7 +16,7 @@ public class ShardEvent : UnityEvent<Shard>
 {
 }
 
-public class Shard : MonoBehaviour
+public class Shard : MonoBehaviour, IPersistentState
 {
     public int  ShardsToAdd;
     public bool destroyOnCollect = true;
@@ -425,6 +425,19 @@ public class Shard : MonoBehaviour
         return false;
     }
 #endif
+
+    // no shards handed to the wren either way, just the collected / uncollected state
+    public void ResetSavedState()
+    {
+        firstCollect = false;
+        SetCollectedState( false , true );
+    }
+
+    public void CompleteSavedState()
+    {
+        firstCollect = true;
+        SetCollectedState( true , true );
+    }
 
     public void ClearSavedState()
     {

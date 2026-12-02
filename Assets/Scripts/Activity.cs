@@ -13,7 +13,7 @@ using Random = UnityEngine.Random;
 // Each one has a trigger that you fly through to enter it
 
 [ExecuteAlways]
-public class Activity : MonoBehaviour
+public class Activity : MonoBehaviour, IPersistentState
 {
     [Space( 10 )]
     [Header( "Input" )]
@@ -143,7 +143,26 @@ public class Activity : MonoBehaviour
     public UnityEvent SetFullCompletedStateEvent;
 
 
+    [Tooltip( "Can the activity be done again after it's completed ( once activityCooldownTime has passed )" )]
+    public bool canRecomplete = true;
+
     public float activityCooldownTime; // TIME BEFORE WE CAN REDO THE ACTIVITY AGAIN
+
+    // seconds of game time left before it can be done again ( 0 = now )
+    public float TimeTilRecomplete => Mathf.Max( 0 , timeCompleted + activityCooldownTime - God.state.totalTimeInGame );
+
+    public bool CanRecompleteNow => canRecomplete && TimeTilRecomplete <= 0;
+
+    public static string FormatTime( float seconds )
+    {
+        int s = Mathf.CeilToInt( seconds );
+
+        if ( s >= 3600 ) {
+            return ( s / 3600 ) + "h " + ( s % 3600 / 60 ) + "m";
+        }
+
+        return ( s / 60 ) + ":" + ( s % 60 ).ToString( "00" );
+    }
 
     public float timeExitedActivityArea;
     public bool  inActivityArea;
@@ -152,6 +171,10 @@ public class Activity : MonoBehaviour
     public GameObject[] inActivityAreaObjects; // ones we turn on in activity area
 
     public GameObject[] doingActivityObjects; // ones we turn on while doing the activity
+
+    // what the compass points at while doing the activity ( none : just the main point of interest )
+    public List<Transform> activityPointers     = new();
+    public List<bool>      activityPointersDone = new(); // same order, shows as complete on the compass
 
 
     [Header( "Data" )]
@@ -217,7 +240,8 @@ public class Activity : MonoBehaviour
         LoadState();
 
         // reset time completed if we have reset our totalTimeInGame state! ( only really matters in edit mode not in built stuff!)
-        if ( timeCompleted < God.state.totalTimeInGame ) {
+        // ( only when it's ahead of the game clock, otherwise every load restarted the recomplete countdown )
+        if ( timeCompleted > God.state.totalTimeInGame ) {
             timeCompleted = God.state.totalTimeInGame;
             SaveState();
 
@@ -761,7 +785,7 @@ public class Activity : MonoBehaviour
 
 
             if ( numTimesCompleted > 0 ) {
-                if ( God.state.totalTimeInGame - timeCompleted > activityCooldownTime ) {
+                if ( CanRecompleteNow ) {
                     OnCompletedCanRedoBegin();
                 } else {
                     OnCompletedCantRedoBegin();
@@ -1222,9 +1246,13 @@ public class Activity : MonoBehaviour
     public void TurnOnActivityObjects()
     {
 
-
-        for ( int i = 0; i < doingActivityObjects.Length; i++ ) {
-            doingActivityObjects[i].SetActive( true );
+        // none set ( or empty slots ) : nothing to turn on
+        if ( doingActivityObjects != null ) {
+            for ( int i = 0; i < doingActivityObjects.Length; i++ ) {
+                if ( doingActivityObjects[i] != null ) {
+                    doingActivityObjects[i].SetActive( true );
+                }
+            }
         }
 
         print( "TURN ON ACTIVITY OBJECTS" );
@@ -1235,8 +1263,12 @@ public class Activity : MonoBehaviour
 
     public void TurnOffActivityObjects()
     {
-        for ( int i = 0; i < doingActivityObjects.Length; i++ ) {
-            doingActivityObjects[i].SetActive( false );
+        if ( doingActivityObjects != null ) {
+            for ( int i = 0; i < doingActivityObjects.Length; i++ ) {
+                if ( doingActivityObjects[i] != null ) {
+                    doingActivityObjects[i].SetActive( false );
+                }
+            }
         }
 
         TurnOffActivityEvent.Invoke();
@@ -1536,6 +1568,27 @@ public class Activity : MonoBehaviour
     }
 
 
+    public void ResetSavedState()
+    {
+        fullCompleted = false;
+        ResetState(); // saves
+        SetState();
+    }
+
+    public void CompleteSavedState()
+    {
+        discovered = true;
+        currentlyComplete = true;
+        currentAmountComplete = amountToComplete;
+        numTimesCompleted = Mathf.Max( numTimesCompleted , numTimesCompletedTilFullCompletion );
+        fullCompleted = true;
+        timeCompleted = God.state.totalTimeInGame;
+
+        SaveState();
+        SetState();
+    }
+
+
     // Called from outside this function!
     public void AddToComplete( float v )
     {
@@ -1728,9 +1781,9 @@ public class Activity : MonoBehaviour
         } else if ( subString == "NL" ) // number left
         {
             return amountToComplete - currentAmountComplete + "";
-        } else if ( subString == "TTR" ) // time til can redo TODO MIGHT BE WRONG
+        } else if ( subString == "TTR" ) // time til can redo
         {
-            return (timeCompleted + activityCooldownTime - God.state.totalTimeInGame).ToString( "F2" );
+            return FormatTime( TimeTilRecomplete );
 
         }
 

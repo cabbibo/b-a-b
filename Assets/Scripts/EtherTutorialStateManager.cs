@@ -72,6 +72,9 @@ public class EtherTutorialStateManager : TutorialStateManager
     public void FinishGame()
     {
         God.state.FinishGame();
+
+        // every island done : the way back to the tutorial island opens
+        LockTutorialIslandPortal( false );
     }
 
     public override void Initialize()
@@ -83,9 +86,9 @@ public class EtherTutorialStateManager : TutorialStateManager
 
         walkingTutorial.CheckState();
 
-        // no going back to the tutorial island until walking is learned AND the cutscene
-        // after it has played (unlocked in OnPostWalkingCutSceneComplete)
-        LockTutorialIslandPortal( God.state.wrenCanDo.hasLearnedWalk == false );
+        // no going back to the tutorial island until the whole game is finished
+        // (every island has enough crystals, unlocked in FinishGame)
+        LockTutorialIslandPortal( God.state.gameFinished == false );
 
         if ( God.state.wrenCanDo.hasLearnedWalk == false ) {
 
@@ -119,7 +122,6 @@ public class EtherTutorialStateManager : TutorialStateManager
 
     public void OnPostWalkingCutSceneComplete()
     {
-        LockTutorialIslandPortal( false );
     }
 
 
@@ -134,6 +136,14 @@ public class EtherTutorialStateManager : TutorialStateManager
             foreach (var p in root.GetComponentsInChildren<Portal>( true )) {
                 if ( p.sceneID == TutorialIslandSceneID ) {
                     p.SetLocked( locked );
+
+                    // gate still shows, but the portal itself is off until the tutorial is done
+                    if ( locked ) {
+                        p.SetPortalOff();
+                    } else {
+                        p.SetPortalFull();
+                    }
+
                     found++;
                 }
             }

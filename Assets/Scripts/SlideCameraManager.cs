@@ -28,17 +28,16 @@ public class SlideCameraManager : BaseCameraManager
     // Update is called once per frame
     public override void WhileInUse()
     {
-        // Will be doing orbiting and stuff here
-
         if (inSlide && currentSlide != null)
         {
-
+            // where the slide wants the camera this frame ( moves if the slide orbits )
+            SlidePose(out Vector3 slidePos, out Quaternion slideRot);
 
             if (currentSlide.transitionType == Slide.TransitionType.instant)
             {
 
-                transform.position = currentSlide.transform.position;
-                transform.rotation = currentSlide.transform.rotation;
+                transform.position = slidePos;
+                transform.rotation = slideRot;
                 transitioning = false;
                 weight = 10;
 
@@ -52,8 +51,8 @@ public class SlideCameraManager : BaseCameraManager
                 if (Time.time - slideStartTime > lerpSpeed)
                 {
                     transitioning = false;
-                    transform.position = currentSlide.transform.position;
-                    transform.rotation = currentSlide.transform.rotation;
+                    transform.position = slidePos;
+                    transform.rotation = slideRot;
                     currentLerpVal = 1;
                     weight = 1000;
                 }
@@ -64,8 +63,8 @@ public class SlideCameraManager : BaseCameraManager
 
                     currentLerpVal = t;
 
-                    transform.position = Vector3.Lerp(slideStartPosition, currentSlide.transform.position, t);
-                    transform.rotation = Quaternion.Slerp(slideStartRotation, currentSlide.transform.rotation, t);
+                    transform.position = Vector3.Lerp(slideStartPosition, slidePos, t);
+                    transform.rotation = Quaternion.Slerp(slideStartRotation, slideRot, t);
 
                     weight = Mathf.Lerp(weight, 10, .1f); // weight hits faster because we are lerping
                 }
@@ -122,8 +121,8 @@ public class SlideCameraManager : BaseCameraManager
                         if (lerpVal > 1)
                         {
                             transitioning = false;
-                            transform.position = currentSlide.transform.position;
-                            transform.rotation = currentSlide.transform.rotation;
+                            transform.position = slidePos;
+                            transform.rotation = slideRot;
                             lerpVal = 1;
                             currentLerpVal = 1;
 
@@ -131,8 +130,8 @@ public class SlideCameraManager : BaseCameraManager
                         else
                         {
 
-                            transform.position = Vector3.Lerp(currentSlide.cameraTarget.transform.position, currentSlide.transform.position, lerpVal);
-                            transform.rotation = Quaternion.Slerp(currentSlide.cameraTarget.transform.rotation, currentSlide.transform.rotation, lerpVal);
+                            transform.position = Vector3.Lerp(currentSlide.cameraTarget.transform.position, slidePos, lerpVal);
+                            transform.rotation = Quaternion.Slerp(currentSlide.cameraTarget.transform.rotation, slideRot, lerpVal);
 
                         }
 
@@ -140,15 +139,18 @@ public class SlideCameraManager : BaseCameraManager
 
                     }
                 }
-
-
-
+                else
+                {
+                    // done animating, keep following the slide ( so orbiting carries on )
+                    transform.position = slidePos;
+                    transform.rotation = slideRot;
+                }
 
             }
             else if (currentSlide.transitionType == Slide.TransitionType.locked)
             {
-                transform.position = currentSlide.transform.position;
-                transform.rotation = currentSlide.transform.rotation;
+                transform.position = slidePos;
+                transform.rotation = slideRot;
                 transitioning = false;
                 weight = 10;
 
@@ -168,6 +170,27 @@ public class SlideCameraManager : BaseCameraManager
         }
 
         // OverallCameraManager.REqustpriotut(this);
+    }
+
+
+    // The slide's camera pose. With orbit on, the slide's position + rotation get swung around
+    // the orbit target ( lookTarget if none ) over time : same distance and height, same framing.
+    void SlidePose(out Vector3 pos, out Quaternion rot)
+    {
+        pos = currentSlide.transform.position;
+        rot = currentSlide.transform.rotation;
+
+        Transform target = currentSlide.orbitTarget != null ? currentSlide.orbitTarget : currentSlide.lookTarget;
+
+        if (!currentSlide.orbit || target == null)
+        {
+            return;
+        }
+
+        var spin = Quaternion.AngleAxis(currentSlide.orbitSpeed * (Time.time - slideStartTime), Vector3.up);
+
+        pos = target.position + spin * (pos - target.position);
+        rot = spin * rot;
     }
 
 

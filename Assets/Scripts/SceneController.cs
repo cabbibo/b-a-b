@@ -519,6 +519,7 @@ public class SceneController : MonoBehaviour
 
         // menu got opened again while we were coming back : stay frozen
         if ( menuAreaWanted == false && God.wren != null ) {
+            God.wren.FreezeForMenu( false );
             God.wren.canMove = true;
         }
     }

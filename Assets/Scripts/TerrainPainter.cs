@@ -649,6 +649,19 @@ public class TerrainPainter : Simulation
     }
 
 
+    // Turned on in play mode without runInPlayMode : nothing was built or loaded (null textures,
+    // and saving would write over the real map), so switch straight back off before life runs.
+    public override void _WhileLiving( float v )
+    {
+        if ( Skipped && active ) {
+            Debug.LogWarning( "[TerrainPainter] " + gameObject.name +
+                              " needs 'Run In Play Mode' ticked before entering play mode to paint while playing.", this );
+            active = false;
+        }
+
+        base._WhileLiving( v );
+    }
+
     // Extracting colors using request
     public override void WhileLiving( float v )
     {

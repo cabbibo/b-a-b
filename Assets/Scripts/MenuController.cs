@@ -157,6 +157,7 @@ public class MenuController : MonoBehaviour
 
         if (God.wren != null)
         {
+            God.wren.FreezeForMenu(false);
             God.wren.canMove = true;
         }
     }
@@ -174,9 +175,21 @@ public class MenuController : MonoBehaviour
         if (God.wren != null)
         {
             God.wren.canMove = false;
+            God.wren.FreezeForMenu(true);
             God.SetWrenSavedPosition(God.wren.transform.position);
         }
 
+    }
+
+    // after everyone's Update : nothing else ( cutscenes, tutorials, scene arrival ) gets
+    // to hand the bird back while the menu is up
+    void LateUpdate()
+    {
+        if (menuOn && God.wren != null)
+        {
+            God.wren.canMove = false;
+            God.wren.FreezeForMenu(true);
+        }
     }
 
     public void DeactivateMenu()

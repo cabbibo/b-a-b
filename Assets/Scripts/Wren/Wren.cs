@@ -78,6 +78,27 @@ public class Wren : MonoBehaviour
 
     public bool canMove;
 
+    // menu up : body parked in place ( canMove alone leaves the rigidbody drifting )
+    [System.NonSerialized] public bool frozenForMenu;
+    bool wasKinematicBeforeMenu;
+
+    public void FreezeForMenu( bool on )
+    {
+        if ( on == frozenForMenu || physics == null || physics.rb == null ) {
+            return;
+        }
+
+        frozenForMenu = on;
+
+        if ( on ) {
+            wasKinematicBeforeMenu = physics.rb.isKinematic;
+            physics.rb.velocity = Vector3.zero;
+            physics.rb.isKinematic = true;
+        } else {
+            physics.rb.isKinematic = wasKinematicBeforeMenu;
+        }
+    }
+
     // take offs the PLAYER pressed for (not cutscenes / portals / scripts calling state.TakeOff)
     [System.NonSerialized] public int playerTakeOffCount;
 

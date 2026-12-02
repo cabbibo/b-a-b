@@ -81,14 +81,9 @@ public class WrenInterfaceUtils : MonoBehaviour
 
         God.audio.Play(God.sounds.interfacePingClip, 1, 1);
         if (God.wren != null) God.wren.shards.SpendShards(crystalsSpentPerPing);
-        if (God.state.currentlyActiveActivity != null)
-        {
-            PingCurrentActiveActivity();
-        }
-        else
-        {
-            PingAll();
-        }
+        // the pointer list already only holds the activity's things when in / doing one
+        interfacePointer.UpdateAllPointers();
+        PingAll();
     }
 
 

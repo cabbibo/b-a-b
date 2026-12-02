@@ -229,6 +229,7 @@ MonoBehaviour:
   minHeight: 1
   maxHeight: 1
   minHeightWeight: 0
+  heightWeightTowardsCenter: 0
   matchWidthToHeightVal: 1
   matchWidthToHeightRatio: 0.3
   cutAngleMin: 0
@@ -346,6 +347,7 @@ MonoBehaviour:
   hueSize: 0.2
   noiseSpeed: 33
   noiseSize: 7
+  octaves: 1
   saturation: 0.8
   lightness: 0.4
   contrast: 1

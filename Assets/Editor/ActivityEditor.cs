@@ -31,8 +31,31 @@ public class ActivityEditor : Editor
             activity.LoadState();
         }
 
+        // how long til it can be done again
+        if ( Application.isPlaying && WrenUtils.God.state != null ) {
+            string recomplete;
+
+            if ( !activity.completed ) {
+                recomplete = "Not completed yet";
+            } else if ( !activity.canRecomplete ) {
+                recomplete = "Done for good ( Can Recomplete is off )";
+            } else if ( activity.CanRecompleteNow ) {
+                recomplete = "Can recomplete now";
+            } else {
+                recomplete = "Can recomplete in " + Activity.FormatTime( activity.TimeTilRecomplete );
+            }
+
+            EditorGUILayout.HelpBox( recomplete , MessageType.Info );
+        }
+
 
         DrawDefaultInspector();
 
+    }
+
+    // keep the recomplete countdown ticking
+    public override bool RequiresConstantRepaint()
+    {
+        return Application.isPlaying;
     }
 }

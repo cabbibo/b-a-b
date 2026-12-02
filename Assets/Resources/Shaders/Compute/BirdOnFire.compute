@@ -1,0 +1,101 @@
+#pragma kernel Fire
+
+// Bird on fire : particles that spawn on the wren's feathers ( both wings + body ),
+// then rise, curl and burn out. Drawn by Custom/BirdOnFire with DrawProcedural.
+
+#include "../Chunks/FeatherStruct.cginc"
+#include "../Chunks/snoise.cginc"
+#include "../Chunks/curlNoise.cginc"
+#include "../Chunks/hash.cginc"
+
+#define NR_THREADS 128
+
+struct Particle
+{
+    float3 pos;
+    float3 vel;
+    float life; // 1 = just born, 0 = burnt out
+    float seed;
+};
+
+RWStructuredBuffer<Particle> _ParticleBuffer;
+
+StructuredBuffer<Feather> _LeftWing;
+StructuredBuffer<Feather> _RightWing;
+StructuredBuffer<Feather> _Body;
+
+int _NumLeft;
+int _NumRight;
+int _NumBody;
+int _Count;
+
+float _Time;
+float _DT;
+int _Emitting;
+
+float _EmitChance;  // chance a dead particle is reborn this frame
+float _LifeSpeed;   // 1 / lifetime
+float _Rise;        // upward pull ( hot air )
+float _Curl;        // how much the curl noise pushes it around
+float _CurlScale;
+float _Drag;
+float _SpawnJitter; // how far off the feather it can start
+float3 _BirdVel;    // some of the bird's velocity, so the fire trails behind it
+
+
+// any feather on the bird, picked by a random number
+float3 FeatherPos(float r)
+{
+    int total = _NumLeft + _NumRight + _NumBody;
+    int k = min(int(r * total), total - 1);
+
+    if (k < _NumLeft) return _LeftWing[k].pos;
+    k -= _NumLeft;
+    if (k < _NumRight) return _RightWing[k].pos;
+    k -= _NumRight;
+    return _Body[k].pos;
+}
+
+
+[numthreads(NR_THREADS, 1, 1)]
+void Fire(uint3 id : SV_DispatchThreadID)
+{
+    uint pID = id.x;
+    if (pID >= (uint)_Count) return;
+
+    Particle p = _ParticleBuffer[pID];
+
+    if (p.seed == 0)
+    {
+        p.seed = .001 + hash(float(pID) * 1.731);
+    }
+
+    if (p.life <= 0)
+    {
+        // reborn on a random feather, staggered so it streams instead of popping all at once
+        if (_Emitting && (_NumLeft + _NumRight + _NumBody) > 0 &&
+            hash(float(pID) * 3.17 + _Time * 13.13) < _EmitChance)
+        {
+            float3 rnd = float3(hash(float(pID) + _Time * 7.1),
+                                hash(float(pID) * 2.3 + _Time * 5.3),
+                                hash(float(pID) * 4.7 + _Time * 3.7)) * 2 - 1;
+
+            p.pos = FeatherPos(hash(float(pID) * 9.13 + _Time * 1.17)) + rnd * _SpawnJitter;
+            p.vel = _BirdVel + rnd * .5 + float3(0, 1, 0);
+            p.life = 1;
+        }
+        else
+        {
+            _ParticleBuffer[pID] = p;
+            return;
+        }
+    }
+
+    p.vel += (float3(0, _Rise, 0) + curlNoise(p.pos * _CurlScale + _Time * .5) * _Curl) * _DT;
+    p.vel *= saturate(1 - _Drag * _DT);
+    p.pos += p.vel * _DT;
+
+    p.life -= _DT * _LifeSpeed * (.6 + .8 * p.seed);
+
+    _ParticleBuffer[pID] = p;
+}

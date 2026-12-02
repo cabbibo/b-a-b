@@ -15,7 +15,8 @@ public class GranularSynth : MonoBehaviour
     private bool   running    = false;
 
 
-    private List<Grain> grains;
+    // made here, not just in OnEnable : the audio thread can call OnAudioFilterRead before OnEnable has run
+    private List<Grain> grains = new List<Grain>();
 
     private void OnEnable()
     {
@@ -25,6 +26,9 @@ public class GranularSynth : MonoBehaviour
         sampleLengths = new int[clips.Length];
 
         for ( int i = 0; i < clips.Length; i++ ) {
+            // GetData only works on loaded clips ( "Preload Audio Data" off = silent grains otherwise )
+            clips[i].LoadAudioData();
+
             sampleLengths[i] = clips[i].samples;
             samples[i] = new float[clips[i].samples * clips[i].channels];
             clips[i].GetData( samples[i] , 0 );
@@ -235,7 +239,7 @@ public class GranularSynth : MonoBehaviour
 
 
     // private int         positionInGrain;
-    private List<Grain> tmpGrains;
+    private List<Grain> tmpGrains = new List<Grain>();
 
 
     private float sample1;
@@ -255,6 +259,10 @@ public class GranularSynth : MonoBehaviour
 
     private void OnAudioFilterRead( float[] data , int channels )
     {
+        // not set up yet ( or OnEnable failed loading the clips )
+        if ( !running || tmpGrains == null || grains == null ) {
+            return;
+        }
 
         lock (tmpGrains) {
             lock (grains) {

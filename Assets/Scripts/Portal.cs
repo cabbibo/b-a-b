@@ -211,7 +211,7 @@ public class Portal : MonoBehaviour
         isOn = true;
         print( gameObject.name + " SETTING FULL" );
         collider.enabled = true;
-        portalRenderer.enabled = true;
+        if ( portalRenderer != null ) portalRenderer.enabled = true;
         portalShownAmount = 1;
     }
 
@@ -220,7 +220,7 @@ public class Portal : MonoBehaviour
     {
         isOn = false;
         collider.enabled = false;
-        portalRenderer.enabled = false;
+        if ( portalRenderer != null ) portalRenderer.enabled = false;
         portalShownAmount = 0;
 
     }

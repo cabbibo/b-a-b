@@ -8,7 +8,7 @@ using UnityEngine.Events;
 using UnityEditor;
 #endif
 
-public class CrystalFiller : MonoBehaviour
+public class CrystalFiller : MonoBehaviour, IPersistentState
 {
     public UnityEvent OnFilledEvent;
     public UnityEvent OnUnfilledEvent;
@@ -23,6 +23,9 @@ public class CrystalFiller : MonoBehaviour
     public float drainSpeed;
     public float drainedAmount;
 
+    [Tooltip( "Once filled it stays filled : draining stops so it never turns back off." )]
+    public bool stopDrainingOnceFull = false;
+
     [Header("Persistence")]
     public bool persistent = false;
 
@@ -32,12 +35,6 @@ public class CrystalFiller : MonoBehaviour
     private string SaveKeyCurrent => $"crystal_filler_current_{uniqueFillerID}";
     private string SaveKeyFilled => $"crystal_filler_filled_{uniqueFillerID}";
     private string SaveKeyDrainedAmount => $"crystal_filler_drained_{uniqueFillerID}";
-
-    private void Awake()
-    {
-        LoadState();
-        ApplyLoadedStateAndInvokeEvents();
-    }
 
     private void OnEnable()
     {
@@ -139,12 +136,18 @@ public class CrystalFiller : MonoBehaviour
 
     void Update()
     {
-        if (drainSpeed > 0)
+        if (drainSpeed > 0 && !(stopDrainingOnceFull && filled))
         {
             drainedAmount += drainSpeed;
 
             if (drainedAmount >= 1)
             {
+                int before = currentNumCrystals;
+                bool wasFilled = filled;
+
+                // no disk write every drain step, only at the quarters below
+                suppressSave = true;
+
                 drainedAmount = 0;
                 currentNumCrystals--;
                 currentNumCrystals = Mathf.Clamp(currentNumCrystals, 0, maxCrystals);
@@ -159,7 +162,13 @@ public class CrystalFiller : MonoBehaviour
                     }
                 }
 
-                SaveState();
+                suppressSave = false;
+
+                // save on reaching .75 / .5 / .25 / 0 ( or going from filled to unfilled )
+                if (Quarter(currentNumCrystals) != Quarter(before) || filled != wasFilled)
+                {
+                    SaveState();
+                }
             }
         }
     }
@@ -184,9 +193,17 @@ public class CrystalFiller : MonoBehaviour
         }
     }
 
+    private bool suppressSave;
+
+    // which quarter of the fill we're in, changes exactly when we reach 1 / .75 / .5 / .25 / 0
+    private int Quarter(int crystals)
+    {
+        return Mathf.CeilToInt(4f * crystals / Mathf.Max(1, numCrystalsToFill));
+    }
+
     private void SaveState()
     {
-        if (!persistent)
+        if (!persistent || suppressSave)
         {
             return;
         }
@@ -228,6 +245,21 @@ public class CrystalFiller : MonoBehaviour
         {
             drainedAmount = PlayerPrefs.GetFloat(SaveKeyDrainedAmount, drainedAmount);
         }
+    }
+
+    public void ResetSavedState()
+    {
+        currentNumCrystals = 0;
+        drainedAmount = 0;
+        ApplyLoadedStateAndInvokeEvents();
+        SaveState();
+    }
+
+    public void CompleteSavedState()
+    {
+        currentNumCrystals = Mathf.Max(currentNumCrystals, numCrystalsToFill);
+        ApplyLoadedStateAndInvokeEvents();
+        SaveState();
     }
 
     public void ClearSavedState()

@@ -21,7 +21,13 @@ public class Slide : MonoBehaviour
     public Transform textTarget;
 
 
+    [Tooltip( "Camera circles orbitTarget, keeping the distance + height it has from it where the slide is placed" )]
     public bool orbit;
+    [Tooltip( "What we orbit around ( empty = lookTarget )" )]
+    public Transform orbitTarget;
+    [Tooltip( "Degrees per second, negative goes the other way" )]
+    public float orbitSpeed = 10;
+
     public bool canCancel;
     public bool canReset;
 
@@ -171,6 +177,9 @@ public class Slide : MonoBehaviour
             }
         }
 
+        // text on the camera so it stays legible ( orbiting etc )
+        God.text.StickToCamera(true);
+
 
         onSet.Invoke();
 
@@ -179,6 +188,7 @@ public class Slide : MonoBehaviour
     public void Release()
     {
         God.cameraManager.slideManager.ReleaseSlide();
+        God.text.StickToCamera(false);
         God.text.SetInfoText("");
         God.text.SetLargeText("");
         onRelease.Invoke();

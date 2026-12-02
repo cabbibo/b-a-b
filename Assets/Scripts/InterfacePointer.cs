@@ -565,6 +565,14 @@ public class InterfacePointer : MonoBehaviour
 
     public void UpdateAllPointers()
     {
+        // doing an activity : only its things. In an activity area : only its start
+        var focus = FocusActivity( out bool doing );
+
+        if ( focus != null ) {
+            AddActivityFocusPointers( focus , doing );
+            return;
+        }
+
         AddAllQuests();
         AddAllActivities();
         AddAllPortals();
@@ -587,7 +595,18 @@ public class InterfacePointer : MonoBehaviour
     {
         var gameObjects = getAllOfTag( "Portal" );
         foreach (var portal in gameObjects) {
-            var p = portal.GetComponent<Portal>();
+            // the tag sits on the portal itself or on a child of it ( IslandCrystalCollection )
+            var p = portal.GetComponentInParent<Portal>();
+
+            // only point at open portals ( off or locked ones drop off the compass )
+            if ( p != null && ( !p.isOn || p.locked ) ) {
+                if ( pointerList.Contains( portal.transform ) ) {
+                    RemovePointer( portal.transform );
+                }
+
+                continue;
+            }
+
             AddPointer( portal.transform , 2 , SceneIDToHSV( p != null ? p.sceneID : 0 ) );
         }
     }
@@ -654,6 +673,60 @@ public class InterfacePointer : MonoBehaviour
             }
 
             AddPointer( poi.transform , CustomPOI.PointerType , poi.GetPointerData() );
+        }
+    }
+
+
+    // the activity we're doing, otherwise the one whose area we're in
+    public Activity FocusActivity( out bool doing )
+    {
+        var active = God.state.currentlyActiveActivity;
+        doing = active != null && active.doingActivity;
+
+        if ( doing ) {
+            return active;
+        }
+
+        foreach (var go in getAllOfTag( "Activity" )) {
+            var activity = go.GetComponent<Activity>();
+
+            if ( activity != null && activity.inActivityArea ) {
+                return activity;
+            }
+        }
+
+        return null;
+    }
+
+    List<Transform> focusPointers = new();
+
+    public void AddActivityFocusPointers( Activity activity , bool doing )
+    {
+        focusPointers.Clear();
+
+        if ( doing && activity.activityPointers.Count > 0 ) {
+            for ( int i = 0; i < activity.activityPointers.Count; i++ ) {
+                var t = activity.activityPointers[i];
+
+                if ( t != null ) {
+                    // done looks like a completed activity, not done like a fresh one
+                    bool done = i < activity.activityPointersDone.Count && activity.activityPointersDone[i];
+                    AddPointer( t , 1 , done ? new Vector4( 1 , 1 , 0 , 0 ) : Vector4.zero );
+                    focusPointers.Add( t );
+                }
+            }
+        } else if ( activity.mainPointOfInterest != null ) {
+            AddPointer( activity.mainPointOfInterest , 1 , activity.numTimesCompleted );
+            focusPointers.Add( activity.mainPointOfInterest );
+        }
+
+        // drop everything else ( keeping the fades of the ones we kept, so a ping isn't cut off )
+        for ( int i = pointerList.Count - 1; i >= 0; i-- ) {
+            var t = pointerList[i];
+
+            if ( t != null && t != objectOfInterest && !focusPointers.Contains( t ) ) {
+                RemovePointer( t );
+            }
         }
     }
 
