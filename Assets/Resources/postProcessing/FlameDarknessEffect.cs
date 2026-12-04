@@ -21,9 +21,20 @@ public sealed class FlameDarknessEffect : PostProcessEffectSettings
     [Range( 0 , 8 ) , Tooltip( "Blur passes over the light ( more = softer glow )" )]
     public IntParameter blur = new() { value = 3 };
 
+    // traced : steps through the air to each pixel, adding up how close it gets to the flames, added on top
+    [Tooltip( "Traced glow added on top ( 0 = off )" )]
+    public FloatParameter additive = new() { value = 0f };
+
+    [Range( 0f , 1f ) , Tooltip( "Darkens the whole screen evenly under the traced glow ( 1 = black )" )]
+    public FloatParameter darkening = new() { value = 0f };
+
+    public IntParameter   traceSteps       = new() { value = 16 };
+    public FloatParameter traceMaxDistance = new() { value = 200f };
+    public FloatParameter traceDensity     = new() { value = .02f };
+
     public override bool IsEnabledAndSupported( PostProcessRenderContext context )
     {
-        return enabled.value && strength.value > 0f;
+        return enabled.value && ( strength.value > 0f || additive.value > 0f || darkening.value > 0f );
     }
 }
 
@@ -32,6 +43,9 @@ public sealed class FlameDarknessRenderer : PostProcessEffectRenderer<FlameDarkn
     static readonly int LightA   = Shader.PropertyToID( "_FlameLightA" );
     static readonly int LightB   = Shader.PropertyToID( "_FlameLightB" );
     static readonly int LightTex = Shader.PropertyToID( "_FlameLightTex" );
+    static readonly int TraceA   = Shader.PropertyToID( "_FlameTraceA" );
+    static readonly int TraceB   = Shader.PropertyToID( "_FlameTraceB" );
+    static readonly int TraceTex = Shader.PropertyToID( "_FlameTraceTex" );
 
     public override DepthTextureMode GetCameraFlags()
     {
@@ -76,11 +90,46 @@ public sealed class FlameDarknessRenderer : PostProcessEffectRenderer<FlameDarkn
             ( src , dst ) = ( dst , src );
         }
 
-        // 3. darken the scene by it
         cmd.SetGlobalTexture( LightTex , src );
+
+        // traced glow : small too, blurred the same way, added on in the composite
+        float additive = settings.additive.value;
+        sheet.properties.SetFloat( "_Additive" , additive );
+        sheet.properties.SetFloat( "_Darkening" , settings.darkening.value );
+
+        if ( additive > 0 ) {
+            sheet.properties.SetInteger( "_TraceSteps" , Mathf.Max( 1 , settings.traceSteps.value ) );
+            sheet.properties.SetFloat( "_TraceMaxDistance" , settings.traceMaxDistance.value );
+            sheet.properties.SetFloat( "_TraceDensity" , settings.traceDensity.value );
+
+            cmd.GetTemporaryRT( TraceA , w , h , 0 , FilterMode.Bilinear , RenderTextureFormat.ARGBHalf );
+            cmd.GetTemporaryRT( TraceB , w , h , 0 , FilterMode.Bilinear , RenderTextureFormat.ARGBHalf );
+
+            cmd.BlitFullscreenTriangle( context.source , TraceA , sheet , 3 );
+
+            int tSrc = TraceA;
+            int tDst = TraceB;
+
+            for ( int k = 0; k < settings.blur.value; k++ ) {
+                cmd.SetGlobalFloat( "_BlurOffset" , k );
+                cmd.BlitFullscreenTriangle( tSrc , tDst , sheet , 1 );
+                ( tSrc , tDst ) = ( tDst , tSrc );
+            }
+
+            cmd.SetGlobalTexture( TraceTex , tSrc );
+        } else {
+            cmd.SetGlobalTexture( TraceTex , Texture2D.blackTexture );
+        }
+
+        // 3. darken the scene by the light, add the glow
         cmd.BlitFullscreenTriangle( context.source , context.destination , sheet , 2 );
 
         cmd.ReleaseTemporaryRT( LightA );
         cmd.ReleaseTemporaryRT( LightB );
+
+        if ( additive > 0 ) {
+            cmd.ReleaseTemporaryRT( TraceA );
+            cmd.ReleaseTemporaryRT( TraceB );
+        }
     }
 }

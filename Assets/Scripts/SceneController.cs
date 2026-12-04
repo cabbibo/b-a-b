@@ -120,6 +120,11 @@ public class SceneController : MonoBehaviour
 
     public void LoadSceneFromPortal( Portal portal )
     {
+        // already going : the bird's colliders can each hit the portal in the same physics step, and
+        // every one used to start the whole portal load again
+        if ( inLoadingTransition ) {
+            return;
+        }
 
 
 //        print( "LOADING FROM PORTAL" );

@@ -3,13 +3,51 @@ using UnityEngine.Rendering.PostProcessing;
 using WrenUtils;
 
 // Plop on the Flame Carrying : it gets dark, and only the torches + the bird light things up
-// ( bigger when lit / carrying a flame ). `strength` is the one value : 0 off, 1 pitch black.
+// ( bigger when lit / carrying a flame ). Temple / terrain / skybox / post each have their own darkness
+// ( 0 off, 1 pitch black ), all multiplied by `overall`, which fades in and out with the area.
 // With an `area`, it fades in over fadeTime when the bird enters and back out when it leaves.
 // Makes its own post processing volume ( FlameDarknessEffect ) while enabled, nothing to add to a profile.
+// Works in edit mode too : always fully on there ( no bird to be in the area ), torches only.
+[ExecuteAlways]
 public class FlameDarkness : MonoBehaviour
 {
+    // how dark each one gets when fully on ( 0 off, 1 pitch black away from the flames ).
+    // `overall` ( below ) is the one that shifts : fading in / out with the area, it multiplies all of these
+    [Header( "Darkness ( each times overall )" )]
+    [Range( 0 , 1 ) , UnityEngine.Serialization.FormerlySerializedAs( "materialStrength" ) , UnityEngine.Serialization.FormerlySerializedAs( "strength" )]
+    public float templeStrength = 1;  // CanyonTempleShader
     [Range( 0 , 1 )]
-    public float strength = 1;
+    public float terrainStrength = 1; // Canyon terrain shader
+    [Range( 0 , 1 )]
+    public float skyboxStrength = 1;  // Canyon skybox shader
+    [Range( 0 , 1 )]
+    public float postStrength = 1;    // full screen post processing on top of everything
+
+    // traced post processing : steps through the air to each pixel and adds up how close it gets to the
+    // flames ( the same compute grid ), added on top : glowing air around the torches and the bird
+    [Header( "Traced Post Processing ( additive , times overall )" )]
+    [Range( 0 , 3 )]
+    public float additiveStrength = 0;
+    [Range( 0 , 1 ) , Tooltip( "Darkens the whole screen evenly ( 1 = black ) under the traced glow, so the glow lights it back up" )]
+    public float darkeningStrength = 0;
+    [Range( 1 , 64 )]
+    public int   traceSteps       = 16;   // steps along each pixel's ray ( more = smoother, slower )
+    public float traceMaxDistance = 200;  // how far out it looks
+    public float traceDensity     = .02f; // how thick the glowing air is
+
+    // the glowing air comes and goes in drifting puffs instead of being smooth
+    [Range( 0 , 1 ) , Tooltip( "0 = smooth glow, 1 = all puffs ( gaps with nothing in them )" )]
+    public float   traceNoise      = .5f;
+    public float   traceNoiseScale = .1f;                  // puffs per meter ( smaller = bigger puffs )
+    public Vector3 traceNoiseSpeed = new( .3f , 1 , .2f ); // how the puffs drift ( meters a second, up like smoke )
+
+    // the fog's own falloff, just by distance : every light's glow is gone this far out, whatever its radius
+    [Tooltip( "Fog is gone this many meters from a light, the same for every light ( 0 = use each light's radius + falloffPow / falloffMult instead )" )]
+    public float fogFalloffDistance = 0;
+    [Tooltip( "Higher = the fog hugs the lights tighter ( 1 = straight line down to nothing at the distance )" )]
+    public float fogFalloffPow = 2;
+    [Tooltip( "The bird's light makes fog too. Off : it's right in front of the camera, so its fog fills the screen" )]
+    public bool fogIncludesBird = false;
 
     [Header( "Area" )]
     [Tooltip( "Darkness fades in ( up to strength ) while the bird is inside this, out when it leaves. Empty = everywhere" )]
@@ -17,7 +55,10 @@ public class FlameDarkness : MonoBehaviour
     public float fadeTime = 5;
 
     [Range( 0 , 1 )]
-    public float fade; // how far faded in right now ( debug )
+    public float fade; // how far faded in right now, linear ( debug )
+
+    [Range( 0 , 1 )]
+    public float overall; // the eased fade every darkness gets multiplied by ( debug, it's driven by the area )
 
     [Header( "Softness" )]
     public int downsample = 4; // light worked out at screen size / this ( bigger = cheaper + softer )
@@ -37,6 +78,20 @@ public class FlameDarkness : MonoBehaviour
     public float birdLitRadius = 20;
     [UnityEngine.Serialization.FormerlySerializedAs( "birdLightRadius" )]
     public float birdUnlitRadius = 8;
+    [Tooltip( "The bird's light is this much bigger on the flame lit materials ( temple, terrain ) than in the post processing" )]
+    public float materialBirdScale = 2;
+
+    // how the light falls off from every light ( torches + bird ) : ( 1 - distance * mult / radius ) ^ pow
+    [Tooltip( "Higher = the light drops off quicker near the light, a tighter bright middle ( 2 = how it was )" )]
+    public float falloffPow  = 2;
+    [Tooltip( "Higher = the light reaches less far ( 2 = half the radius ), lower = further ( 1 = the radius )" )]
+    public float falloffMult = 1;
+    [Tooltip( "The bird's light is this much brighter while on fire" )]
+    public float birdLitBrightness = 3;
+    [Tooltip( "Seconds for the bird's light to fade back to unlit once the fire goes out / runs down" )]
+    public float birdFireFadeTime = 3;
+
+    float birdFire; // the bird's light : jumps up with the fire, fades back slowly
 
     public Color lightColor         = new( 1 , .6f , .3f );
     public float lightIntensity     = 2;
@@ -44,9 +99,34 @@ public class FlameDarkness : MonoBehaviour
     public float flicker            = .1f;
     public float flickerSpeed       = 3;
 
-    const int MaxLights = 32; // matches MAX_FLAME_LIGHTS in the shader
+    // the cave way : every torch goes in a buffer, and a grid over the area keeps the 16 closest
+    // to each cell, so there can be any number of torches ( FlameLightGrid.cginc reads it )
+    [Header( "Lit Model ( the cave way )" )]
+    [Tooltip( "Renderers under here using the main island shader get swapped to Canyon/CanyonTempleShader while this is on ( the Temple )" )]
+    public Transform     litRoot;
+    public Vector3Int    gridResolution = new( 16 , 8 , 16 );
+    public ComputeShader gridBakeCompute; // empty = the cave's Resources/Shaders/Debug/BuildShardGrid
 
-    readonly Vector4[] lights = new Vector4[MaxLights];
+    // same layout as the cave's ShardLightData ( 12 floats, position first ) so its grid bake works on it
+    struct FlameLightData
+    {
+        public Vector3 position;
+        public float   amount;
+        public Vector3 up;
+        public float   radius;
+        public Vector3 forward;
+        public float   extra;
+    }
+
+    const int LightStride = 12 * sizeof(float);
+    const int CellStride  = 16 * sizeof(uint);
+
+    FlameLightData[] lightData;
+    ComputeBuffer    lightBuffer;
+    ComputeBuffer    gridBuffer;
+    bool             needsBake;
+    Vector3          gridMin;
+    Vector3          gridCellSize;
 
     PostProcessVolume   volume;
     FlameDarknessEffect effect;
@@ -62,24 +142,82 @@ public class FlameDarkness : MonoBehaviour
         effect.strength.Override( 0 );
         effect.downsample.Override( downsample );
         effect.blur.Override( blur );
+        effect.additive.Override( 0 );
+        effect.darkening.Override( 0 );
+        effect.traceSteps.Override( traceSteps );
+        effect.traceMaxDistance.Override( traceMaxDistance );
+        effect.traceDensity.Override( traceDensity );
 
         volume = PostProcessManager.instance.QuickVolume( VolumeLayer() , 100 , effect );
+
+        needsBake = true;
+        SwapLitMaterials( true );
+
+        // start already dark if we start inside the area ( light if outside ), instead of fading.
+        // Loading an island, the bird only gets put in place once it arrives, so wait for that
+        fade = 0;
+
+        if ( Application.isPlaying && God.sceneController != null ) {
+            God.sceneController.OnSceneLoadEvent.AddListener( SnapFade );
+
+            if ( !God.sceneController.inLoadingTransition ) {
+                SnapFade();
+            }
+        }
+
+#if UNITY_EDITOR
+        // the swapped materials are only for now : put the real ones back while the scene saves
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
+#endif
+    }
+
+#if UNITY_EDITOR
+    void OnSceneSaving( UnityEngine.SceneManagement.Scene scene , string path ) => SwapLitMaterials( false );
+    void OnSceneSaved( UnityEngine.SceneManagement.Scene scene ) => SwapLitMaterials( true );
+#endif
+
+    // straight to dark / light for wherever the bird is now, no fade
+    public void SnapFade()
+    {
+        fade = area == null || !Application.isPlaying || ( God.wren != null && InArea( God.wren.transform.position ) ) ? 1 : 0;
     }
 
     private void OnDisable()
     {
+#if UNITY_EDITOR
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
+#endif
+
+        if ( Application.isPlaying && God.sceneController != null ) {
+            God.sceneController.OnSceneLoadEvent.RemoveListener( SnapFade );
+        }
+
         if ( volume != null ) {
             RuntimeUtilities.DestroyVolume( volume , true , true );
             volume = null;
         }
 
+        SwapLitMaterials( false );
+
+        lightBuffer?.Release();
+        gridBuffer?.Release();
+        lightBuffer = null;
+        gridBuffer = null;
+        lightData = null;
+
         Shader.SetGlobalInt( "_FlameLightCount" , 0 );
+        Shader.SetGlobalFloat( "_FlameDarknessStrength" , 0 );
+        Shader.SetGlobalFloat( "_FlameTerrainDarkness" , 0 );
+        Shader.SetGlobalFloat( "_FlameSkyboxDarkness" , 0 );
     }
 
     // the layer the camera's PostProcessLayer looks for volumes on
     int VolumeLayer()
     {
-        var layer = God.camera != null ? God.camera.GetComponent<PostProcessLayer>() : null;
+        var cam = Application.isPlaying ? God.camera : Camera.main; // no God in edit mode
+        var layer = cam != null ? cam.GetComponent<PostProcessLayer>() : null;
 
         if ( layer != null ) {
             int mask = layer.volumeLayer.value;
@@ -97,46 +235,239 @@ public class FlameDarkness : MonoBehaviour
     private void Update()
     {
         // fade in while the bird is in the area, out when it leaves
-        bool inside = area == null || ( God.wren != null && InArea( God.wren.transform.position ) );
-        fade = Mathf.MoveTowards( fade , inside ? 1 : 0 , Time.deltaTime / Mathf.Max( .01f , fadeTime ) );
+        // ( edit mode : always fully on, to see it )
+        if ( Application.isPlaying ) {
+            bool inside = area == null || ( God.wren != null && InArea( God.wren.transform.position ) );
+            fade = Mathf.MoveTowards( fade , inside ? 1 : 0 , Time.deltaTime / Mathf.Max( .01f , fadeTime ) );
+        } else {
+            fade = 1;
+        }
+
+        overall = Mathf.SmoothStep( 0 , 1 , fade );
 
         if ( effect != null ) {
-            effect.strength.value = strength * Mathf.SmoothStep( 0 , 1 , fade );
+            effect.strength.value = postStrength * overall;
             effect.downsample.value = downsample;
             effect.blur.value = blur;
+            effect.additive.value = additiveStrength * overall;
+            effect.darkening.value = darkeningStrength * overall;
+            effect.traceSteps.value = traceSteps;
+            effect.traceMaxDistance.value = traceMaxDistance;
+            effect.traceDensity.value = traceDensity;
         }
 
-        int count = 0;
+        // torches : all of them in the buffer ( lit / unlit radius, flicker ), the grid only when they change
+        int count = flames != null ? flames.torches.Count : 0;
+        EnsureBuffers( count );
 
-        if ( God.wren != null ) {
-            float onFire = flames != null && flames.wrenCarryingFlame ? Mathf.Clamp01( flames.fireValue ) : 0;
-            float radius = Mathf.Lerp( birdUnlitRadius , birdLitRadius , onFire );
+        for ( int i = 0; i < count; i++ ) {
+            var d = new FlameLightData { up = Vector3.up };
 
-            if ( radius > 0 ) {
-                lights[count++] = Light( God.wren.transform.position , radius , 98 );
-            }
-        }
-
-        if ( flames != null ) {
-            for ( int i = 0; i < flames.torches.Count && count < MaxLights; i++ ) {
-                if ( flames.torches[i] == null ) {
-                    continue;
-                }
-
+            if ( flames.torches[i] != null ) {
                 bool isLit = i < flames.lit.Count && flames.lit[i];
-                float radius = ( isLit ? litRadius : unlitRadius ) * flames.TorchScale( i );
 
-                if ( radius > 0 ) {
-                    lights[count++] = Light( flames.TorchCenter( i ) , radius , i );
-                }
+                d.position = flames.TorchCenter( i );
+                d.radius = ( isLit ? litRadius : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
+                d.amount = Flicker( i + 500 ); // brightness flickers too, out of step with the size
+            } else {
+                d.position = Vector3.one * 1e6f; // gone : far away and off
             }
 
+            lightData[i] = d;
         }
 
-        Shader.SetGlobalVectorArray( "_FlameLights" , lights );
+        lightBuffer.SetData( lightData );
+
+        if ( needsBake ) {
+            BakeGrid( count );
+        }
+
+        // the bird : one light of its own, it moves too much for the grid
+        var bird = Vector4.zero;
+
+        if ( Application.isPlaying && God.wren != null ) {
+            float onFire = flames != null && flames.wrenCarryingFlame ? Mathf.Clamp01( flames.fireValue ) : 0;
+
+            // straight up when it catches, slowly back down after
+            birdFire = onFire > birdFire ? onFire : Mathf.MoveTowards( birdFire , onFire , Time.deltaTime / Mathf.Max( birdFireFadeTime , .001f ) );
+
+            float radius = Mathf.Lerp( birdUnlitRadius , birdLitRadius , birdFire ) * Flicker( 98 );
+            Vector3 p = God.wren.transform.position;
+            bird = new Vector4( p.x , p.y , p.z , radius );
+        }
+
+        Shader.SetGlobalBuffer( "_FlameLightBuffer" , lightBuffer );
+        Shader.SetGlobalBuffer( "_FlameGridBuffer" , gridBuffer );
         Shader.SetGlobalInt( "_FlameLightCount" , count );
+        Shader.SetGlobalVector( "_FlameGridMin" , gridMin );
+        Shader.SetGlobalVector( "_FlameGridCellSize" , gridCellSize );
+        Shader.SetGlobalVector( "_FlameGridResolution" , new Vector4( gridResolution.x , gridResolution.y , gridResolution.z , 0 ) );
+        Shader.SetGlobalVector( "_FlameBirdLight" , bird );
         Shader.SetGlobalColor( "_FlameLightColor" , lightColor * lightIntensity );
         Shader.SetGlobalFloat( "_FlameAmbient" , ambient );
+        Shader.SetGlobalFloat( "_FlameDarknessStrength" , templeStrength * overall );
+        Shader.SetGlobalFloat( "_FlameTerrainDarkness" , terrainStrength * overall );
+        Shader.SetGlobalFloat( "_FlameSkyboxDarkness" , skyboxStrength * overall );
+        Shader.SetGlobalFloat( "_FlameMaterialBirdScale" , materialBirdScale );
+        Shader.SetGlobalFloat( "_FlameBirdBrightness" , Mathf.Lerp( 1 , birdLitBrightness , birdFire ) * Flicker( 598 ) );
+        Shader.SetGlobalFloat( "_FlameFalloffPow" , Mathf.Max( falloffPow , .01f ) );
+        Shader.SetGlobalFloat( "_FlameFalloffMult" , Mathf.Max( falloffMult , .01f ) );
+        Shader.SetGlobalFloat( "_FlameTraceNoise" , traceNoise );
+        Shader.SetGlobalFloat( "_FlameFogFalloffDistance" , Mathf.Max( fogFalloffDistance , 0 ) );
+        Shader.SetGlobalFloat( "_FlameFogFalloffPow" , fogFalloffPow );
+        Shader.SetGlobalFloat( "_FlameFogBird" , fogIncludesBird ? 1 : 0 );
+        Shader.SetGlobalVector( "_FlameTraceNoiseScaleSpeed" , new Vector4( traceNoiseSpeed.x , traceNoiseSpeed.y , traceNoiseSpeed.z , traceNoiseScale ) );
+    }
+
+
+    /*
+        Light grid ( the cave's ShardToggleGroup way )
+    */
+
+    void EnsureBuffers( int count )
+    {
+        int size = Mathf.Max( 1 , count );
+
+        if ( lightBuffer == null || lightData == null || lightData.Length != size ) {
+            lightBuffer?.Release();
+            lightBuffer = new ComputeBuffer( size , LightStride );
+            lightData = new FlameLightData[size];
+            needsBake = true;
+        }
+
+        int cells = Mathf.Max( 1 , gridResolution.x * gridResolution.y * gridResolution.z );
+
+        if ( gridBuffer == null || gridBuffer.count != cells ) {
+            gridBuffer?.Release();
+            gridBuffer = new ComputeBuffer( cells , CellStride );
+            needsBake = true;
+        }
+    }
+
+    // bakes on the next frame ( play mode : the grid lives while this is on )
+    [EasyButtons.Button( "Rebake Light Grid" )]
+    [ContextMenu( "Rebake Light Grid" )]
+    public void RebakeLightGrid()
+    {
+        needsBake = true;
+    }
+
+    // which 16 torches are closest to each cell. Torches don't move, so only when they change
+    void BakeGrid( int count )
+    {
+        needsBake = false;
+
+        if ( count == 0 ) {
+            return;
+        }
+
+        if ( gridBakeCompute == null ) {
+            gridBakeCompute = Resources.Load<ComputeShader>( "Shaders/Debug/BuildShardGrid" );
+        }
+
+        // over the lit model + every torch
+        var bounds = new Bounds( lightData[0].position , Vector3.one );
+
+        for ( int i = 1; i < count; i++ ) {
+            bounds.Encapsulate( lightData[i].position );
+        }
+
+        if ( litRoot != null ) {
+            foreach (var r in litRoot.GetComponentsInChildren<Renderer>()) {
+                bounds.Encapsulate( r.bounds );
+            }
+        }
+
+        gridResolution = Vector3Int.Max( gridResolution , Vector3Int.one );
+        gridMin = bounds.min;
+        gridCellSize = new Vector3(
+            Mathf.Max( .01f , bounds.size.x ) / gridResolution.x ,
+            Mathf.Max( .01f , bounds.size.y ) / gridResolution.y ,
+            Mathf.Max( .01f , bounds.size.z ) / gridResolution.z );
+
+        int kernel = gridBakeCompute.FindKernel( "BakeGrid" );
+
+        gridBakeCompute.SetBuffer( kernel , "_ShardBuffer" , lightBuffer );
+        gridBakeCompute.SetBuffer( kernel , "_ShardGridBuffer" , gridBuffer );
+        gridBakeCompute.SetInt( "_ShardBuffer_COUNT" , count );
+        gridBakeCompute.SetInts( "_GridResolution" , gridResolution.x , gridResolution.y , gridResolution.z );
+        gridBakeCompute.SetVector( "_GridMin" , gridMin );
+        gridBakeCompute.SetVector( "_GridCellSize" , gridCellSize );
+
+        gridBakeCompute.Dispatch( kernel ,
+            Mathf.CeilToInt( gridResolution.x / 4f ) ,
+            Mathf.CeilToInt( gridResolution.y / 4f ) ,
+            Mathf.CeilToInt( gridResolution.z / 4f ) );
+    }
+
+
+    /*
+        The temple onto the flame lit shader while we're on ( copies of its materials, put back after )
+    */
+
+    const string IslandShaderName = "Quill/quillMainIslandShader";
+    const string LitShaderName    = "Canyon/CanyonTempleShader";
+
+    readonly System.Collections.Generic.List<(Renderer renderer, Material[] materials)> swappedRenderers = new();
+    readonly System.Collections.Generic.Dictionary<Material , Material> litCopies = new();
+
+    void SwapLitMaterials( bool on )
+    {
+        if ( on ) {
+            if ( litRoot == null ) {
+                return;
+            }
+
+            var litShader = Shader.Find( LitShaderName );
+
+            if ( litShader == null ) {
+                Debug.LogWarning( "[FlameDarkness] Can't find " + LitShaderName , this );
+                return;
+            }
+
+            foreach (var r in litRoot.GetComponentsInChildren<Renderer>( true )) {
+                var mats = r.sharedMaterials;
+                bool any = false;
+
+                for ( int i = 0; i < mats.Length; i++ ) {
+                    if ( mats[i] == null || mats[i].shader.name != IslandShaderName ) {
+                        continue;
+                    }
+
+                    if ( !litCopies.TryGetValue( mats[i] , out var copy ) ) {
+                        // never saved ( edit mode puts the real ones back before the scene saves )
+                        copy = new Material( mats[i] ) { shader = litShader , name = mats[i].name + " (Flame Lit)" , hideFlags = HideFlags.DontSave };
+                        litCopies[mats[i]] = copy;
+                    }
+
+                    mats[i] = copy;
+                    any = true;
+                }
+
+                if ( any ) {
+                    swappedRenderers.Add( ( r , r.sharedMaterials ) );
+                    r.sharedMaterials = mats;
+                }
+            }
+        } else {
+            foreach (var (r, original) in swappedRenderers) {
+                if ( r != null ) {
+                    r.sharedMaterials = original;
+                }
+            }
+
+            swappedRenderers.Clear();
+
+            foreach (var copy in litCopies.Values) {
+                if ( Application.isPlaying ) {
+                    Destroy( copy );
+                } else {
+                    DestroyImmediate( copy );
+                }
+            }
+
+            litCopies.Clear();
+        }
     }
 
     // inside the area collider ( box / sphere / capsule / convex mesh : ClosestPoint is the point itself when inside )
@@ -145,9 +476,14 @@ public class FlameDarkness : MonoBehaviour
         return ( area.ClosestPoint( p ) - p ).sqrMagnitude < .0001f;
     }
 
-    Vector4 Light( Vector3 pos , float radius , int id )
+    // each light its own : its own place in the noise, its own speed ( .7 - 1.3x ), plus a faster
+    // second wobble on top, so no two lights pulse together
+    float Flicker( int id )
     {
-        float f = 1 + ( Mathf.PerlinNoise( Time.time * flickerSpeed , id * 7.3f ) - .5f ) * 2 * flicker;
-        return new Vector4( pos.x , pos.y , pos.z , radius * f );
+        float rand  = Mathf.Abs( Mathf.Sin( id * 12.9898f + 1.7f ) * 43758.5453f ) % 1;
+        float t     = Time.time * flickerSpeed * ( .7f + .6f * rand ) + id * 31.7f;
+        float noise = Mathf.PerlinNoise( t , id * 7.3f ) * .7f + Mathf.PerlinNoise( t * 2.9f , id * 7.3f + 50 ) * .3f;
+
+        return 1 + ( noise - .5f ) * 2 * flicker;
     }
 }

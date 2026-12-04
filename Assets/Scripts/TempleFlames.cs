@@ -48,7 +48,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             return;
         }
 
-        // one per flame you have to light ( the first starts lit )
+        // one per flame you have to light ( the start lit ones don't count )
         activity.amountToComplete = FlamesToLight;
 
         // compass points at the torches while doing it, lit ones show as done
@@ -62,7 +62,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
                 lit[i] = false;
             }
 
-            lit[0] = true;
+            SetStartLit();
         }
 
 
@@ -111,6 +111,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public AnimationCurve fireScaleCurve;
     public float          fireScaleMultiplier;
 
+    bool wasDoingActivity;
+
     // Update is called once per frame
     private void Update()
     {
@@ -125,8 +127,25 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         // lit torches crackle whenever we're near, activity or not
         TorchCrackles();
 
-        // only while actually doing the activity ( edit mode still works for testing )
-        if ( Application.isPlaying && activity != null && !activity.doingActivity ) {
+        // the activity just started : it resets its own progress then ( ResetPercentages ), so the torches
+        // go back to the start with it, only the first lit. Otherwise torches still lit from before ( a reset
+        // while playing, the save loading after we did ) leave nothing to light
+        // ( started by lighting a torch midway doesn't come through here : OnLightTorch sets wasDoingActivity )
+        if ( Application.isPlaying && activity != null ) {
+            if ( activity.doingActivity && !wasDoingActivity ) {
+                ResetSavedState();
+            }
+
+            // stopped doing it ( quit, failed, done ) : the flame goes out
+            if ( !activity.doingActivity && wasDoingActivity && wrenCarryingFlame ) {
+                OnWrenDropFlame();
+            }
+
+            wasDoingActivity = activity.doingActivity;
+        }
+
+        // only while doing the activity, or ( lightWithoutStarting ) any time it could start ( edit mode still works for testing )
+        if ( Application.isPlaying && activity != null && !activity.doingActivity && !CanStartByLighting ) {
             if ( wrenCarryingFlame ) {
                 OnWrenDropFlame();
             }
@@ -196,13 +215,63 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     public int totalLitTorches = 0;
 
-    const int StartLitTorches = 1; // lit[0] is lit from the start in OnEnable
+    // the start state : which torches are already lit when it starts ( same order as torches ).
+    // Empty = just the first one, like it always was
+    [Tooltip( "Which torches start lit ( same order as Torches ). Empty = just the first" )]
+    public List<bool> startLit = new();
 
+    bool StartsLit( int i ) => startLit != null && startLit.Count > 0 ? i < startLit.Count && startLit[i] : i == 0;
+
+    int StartLitTorches
+    {
+        get
+        {
+            int n = 0;
+
+            for ( int i = 0; i < lit.Count; i++ ) {
+                if ( StartsLit( i ) ) n++;
+            }
+
+            return n;
+        }
+    }
+
+    // the start lit ones on ( on top of whatever's lit already )
+    void SetStartLit()
+    {
+        for ( int i = 0; i < lit.Count; i++ ) {
+            if ( StartsLit( i ) ) lit[i] = true;
+        }
+    }
+
+    // only the ones that didn't start lit count towards completing it
     private int FlamesToLight => Mathf.Max( 1 , lit.Count - StartLitTorches );
+
+    [Tooltip( "Played at the torch's flame when you light it ( optional )" )]
+    public ParticleSystem successParticles;
+
+    [Tooltip( "Can pick up / light torches without having started the activity ( no slides ) : lighting one starts it, " +
+              "partway through, showing how many are left" )]
+    public bool lightWithoutStarting = true;
+
+    // not doing it, but could jump in by lighting one : not mid slides, not doing some other activity
+    bool CanStartByLighting => lightWithoutStarting && !activity.inSlide &&
+                               ( God.state.currentlyActiveActivity == null || God.state.currentlyActiveActivity == activity );
 
     public void OnLightTorch( int i )
     {
+        // lit one without starting it : start it now, from here ( not the start-of-activity reset )
+        if ( Application.isPlaying && activity != null && !activity.doingActivity ) {
+            activity.StartMidway();
+            wasDoingActivity = activity.doingActivity;
+        }
+
         PlayCrackleBurst();
+
+        if ( successParticles != null ) {
+            successParticles.transform.position = TorchCenter( i );
+            successParticles.Play();
+        }
 
         lit[i] = true;
         flames[i].SetActive( true );
@@ -218,7 +287,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         }
 
 
-        // the first torch starts lit, so only the rest count towards completing the activity
+        // the start lit torches don't count towards completing the activity, only the ones you light
         if ( activity != null ) {
             activity.amountToComplete = FlamesToLight;
             activity.SetCompleteAmount( totalLitTorches - StartLitTorches );
@@ -248,6 +317,16 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     public float onFireGrainLoudness = 2.4f; // crackle while carrying, fades with the flame
 
+    // on fire : lots of little grains from all over the crackle ( not long ones that sound like a loop )
+    public Vector2 onFireGrainLength    = new( .08f , .3f );  // each grain somewhere between these ( seconds )
+    public float   onFireGrainsPerSecond = 14;                // more = denser crackle
+    public Vector2 onFirePitchRange      = new( .85f , 1.2f );
+    [Range( 0 , 1 )]
+    public float   onFirePanSpread       = .3f;               // each grain a bit left or right of the middle
+
+    [Tooltip( "Everything above ( pick up, torches, on fire ) times this" )]
+    public float crackleLoudness = 8;
+
     float[] nextTorchGrainTime = new float[0];
     float   nextOnFireGrainTime;
 
@@ -256,7 +335,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     {
         if ( Application.isPlaying && crackleSynth != null ) {
             crackleSynth.NewGrain( pickUpGrainLength , Random.Range( pickUpPitchRange.x , pickUpPitchRange.y ) ,
-                pickUpGrainLoudness , 0 , crackleClip , .5f );
+                pickUpGrainLoudness * crackleLoudness , 0 , crackleClip , .5f );
         }
     }
 
@@ -266,12 +345,15 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             return;
         }
 
-        // we're on fire : overlapping grains like the torches, quieter as the flame runs out
+        // we're on fire : little grains from random spots in the crackle, random length / pitch / side, at
+        // uneven times ( so nothing repeats ), quieter as the flame runs out
         if ( wrenCarryingFlame && Time.time >= nextOnFireGrainTime ) {
-            crackleSynth.NewGrain( torchGrainLength , 1 , onFireGrainLoudness * Mathf.Clamp01( fireValue ) ,
-                Random.value , crackleClip , .5f );
+            crackleSynth.NewGrain( Random.Range( onFireGrainLength.x , onFireGrainLength.y ) ,
+                Random.Range( onFirePitchRange.x , onFirePitchRange.y ) ,
+                onFireGrainLoudness * crackleLoudness * Mathf.Clamp01( fireValue ) ,
+                Random.value , crackleClip , .5f + Random.Range( -.5f , .5f ) * onFirePanSpread );
 
-            nextOnFireGrainTime = Time.time + torchGrainLength * torchGrainOverlap;
+            nextOnFireGrainTime = Time.time + Random.Range( .5f , 1.5f ) / Mathf.Max( onFireGrainsPerSecond , .1f );
         }
 
         if ( nextTorchGrainTime.Length != torches.Count ) {
@@ -295,7 +377,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             // louder up close, panned to the side it's on
             float pan = .5f + .5f * Vector3.Dot( cam.right , toTorch.normalized );
 
-            crackleSynth.NewGrain( torchGrainLength , 1 , torchGrainLoudness * closeness * closeness ,
+            crackleSynth.NewGrain( torchGrainLength , 1 , torchGrainLoudness * crackleLoudness * closeness * closeness ,
                 Random.value , crackleClip , pan );
 
             nextTorchGrainTime[i] = Time.time + torchGrainLength * torchGrainOverlap;
@@ -361,7 +443,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             lit[i] = saved[i];
         }
 
-        lit[0] = true;
+        SetStartLit();
 
         totalLitTorches = 0;
 
@@ -378,7 +460,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             lit[i] = false;
         }
 
-        lit[0] = true;
+        SetStartLit();
         totalLitTorches = StartLitTorches;
 
         SaveState();

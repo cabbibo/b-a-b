@@ -162,6 +162,8 @@ Shader "Islands/Canyon/Skybox"
             float _NightNess;
 
             //Pixel function returns a solid color for each point.
+            float _FlameSkyboxDarkness; // global, set by FlameDarkness
+
             float4 frag( varyings v ) : COLOR
             {
                 float3 col = 0; //hsv( float(v.face) * .3 , 1,1);
@@ -354,6 +356,9 @@ Shader "Islands/Canyon/Skybox"
                 // col *= .5;
                 // col += .5;
                 // = sin(atan2( rd.x , rd.z) * 10) * .1;
+                // temple flames : the sky goes dark with FlameDarkness ( skybox strength x overall )
+                col.xyz *= 1 - saturate( _FlameSkyboxDarkness );
+
                 return float4( col.xyz , 1 ); //saturate(float4(col,3*length(col) ));
 
 

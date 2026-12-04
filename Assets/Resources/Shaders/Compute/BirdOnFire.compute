@@ -42,6 +42,14 @@ float _Drag;
 float _SpawnJitter; // how far off the feather it can start
 float3 _BirdVel;    // some of the bird's velocity, so the fire trails behind it
 
+// near the camera they get swirled round the way it's looking and nudged aside, so flying past the
+// camera stirs them up instead of pushing them into the lens
+float3 _CameraPos;
+float3 _CameraForward;
+float  _VortexRadius;
+float  _VortexSwirl;
+float  _VortexPush;
+
 
 // any feather on the bird, picked by a random number
 float3 FeatherPos(float r)
@@ -92,6 +100,20 @@ void Fire(uint3 id : SV_DispatchThreadID)
     }
 
     p.vel += (float3(0, _Rise, 0) + curlNoise(p.pos * _CurlScale + _Time * .5) * _Curl) * _DT;
+
+    // camera vortex : round the camera's view line, and out from it, stronger the closer it is
+    float3 fromCam = p.pos - _CameraPos;
+    float  camDist = length(fromCam);
+
+    if (_VortexRadius > 0 && camDist < _VortexRadius)
+    {
+        float  near    = 1 - camDist / _VortexRadius;
+        float3 offAxis = fromCam - _CameraForward * dot(fromCam, _CameraForward); // off the view line
+        float  offLen  = length(offAxis);
+        float3 outward = offLen > 1e-4 ? offAxis / offLen : float3(0, 1, 0);
+
+        p.vel += (cross(_CameraForward, outward) * _VortexSwirl + outward * _VortexPush) * near * near * _DT;
+    }
     p.vel *= saturate(1 - _Drag * _DT);
     p.pos += p.vel * _DT;
 

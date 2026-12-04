@@ -90,6 +90,70 @@ public class PointOfInterestCameraController : BaseCameraManager
 
         God.wren.physics.velocityLimiter = God.wren.physics.maxSpeed * 10;
 
+        UnfreezeBird();
+    }
+
+
+    /*
+        Freeze bird : held completely still for the shot, and given back exactly how it was going
+        ( speed, direction ) when the shot ends
+    */
+
+    bool    birdFrozen;
+    bool    frozenWasKinematic;
+    bool    frozenCouldMove;
+    Vector3 frozenRbVelocity;
+    Vector3 frozenRbAngularVelocity;
+    Vector3 frozenFlightVelocity;
+
+    public void FreezeBird()
+    {
+        var wren = God.wren;
+
+        if ( birdFrozen || wren == null || wren.physics == null || wren.physics.rb == null ) {
+            return;
+        }
+
+        var rb = wren.physics.rb;
+
+        frozenWasKinematic = rb.isKinematic;
+        frozenCouldMove = wren.canMove;
+        frozenRbVelocity = rb.velocity;
+        frozenRbAngularVelocity = rb.angularVelocity;
+        frozenFlightVelocity = wren.physics.vel;
+
+        if ( !rb.isKinematic ) {
+            rb.velocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        rb.isKinematic = true;
+        wren.canMove = false;
+        birdFrozen = true;
+    }
+
+    public void UnfreezeBird()
+    {
+        var wren = God.wren;
+
+        if ( !birdFrozen || wren == null || wren.physics == null || wren.physics.rb == null ) {
+            birdFrozen = false;
+            return;
+        }
+
+        var rb = wren.physics.rb;
+
+        rb.isKinematic = frozenWasKinematic;
+
+        if ( !rb.isKinematic ) {
+            rb.velocity = frozenRbVelocity;
+            rb.angularVelocity = frozenRbAngularVelocity;
+        }
+
+        wren.physics.vel = frozenFlightVelocity;
+        // something let it move while it was frozen ( arriving on an island finishes ) : keep that
+        wren.canMove = frozenCouldMove || wren.canMove;
+        birdFrozen = false;
     }
 
     public void SetPointOfInterestForTime( Transform newPointOfInterest , float time , float dfb , float fov , float rs ,
@@ -110,7 +174,7 @@ public class PointOfInterestCameraController : BaseCameraManager
     }
 
     public void SetPointOfInterestForTime( Transform newPointOfInterest , Transform cam , float time , float dfb , float fov , float rs ,
-        bool ltb = true , float timeScale = 1f )
+        bool ltb = true , float timeScale = 1f , bool freezeBird = false )
     {
 
         print( "SETTTING it all!" );
@@ -125,6 +189,10 @@ public class PointOfInterestCameraController : BaseCameraManager
 
         // God.timeScaler.SetTargetTimeScale( timeScale );
         God.wren.physics.velocityLimiter = timeScale;
+
+        if ( freezeBird ) {
+            FreezeBird();
+        }
 
 
         StartCoroutine( SetForTimePeriodCoroutine( time ) );

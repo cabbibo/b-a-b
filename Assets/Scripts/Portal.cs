@@ -169,7 +169,8 @@ public class Portal : MonoBehaviour
     public void OnCollision( Collision c )
     {
 
-        if ( locked ) {
+        // locked, or already taking us somewhere ( several of the bird's colliders hit in the same step )
+        if ( locked || God.sceneController.inLoadingTransition ) {
             return;
         }
 

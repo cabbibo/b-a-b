@@ -17,12 +17,25 @@ public class AssignMaterialToAllChildren : EditorWindow
 
         material = (Material)EditorGUILayout.ObjectField( "Material" , material , typeof(Material) , false );
 
+        EditorGUILayout.HelpBox( "Meshes only ( mesh + skinned mesh renderers ) : particles, lines, trails etc are left alone. Undo-able.", MessageType.None );
+
         if ( GUILayout.Button( "Assign To Children" ) && material ) {
+            int n = 0;
+
             foreach (var go in Selection.gameObjects) {
-                var renderers = go.GetComponentsInChildren<Renderer>( true );
-                foreach (var r in renderers)
+                foreach (var r in go.GetComponentsInChildren<Renderer>( true )) {
+                    // just meshes, not particle systems / line / trail / sprite renderers
+                    if ( !( r is MeshRenderer ) && !( r is SkinnedMeshRenderer ) ) {
+                        continue;
+                    }
+
+                    Undo.RecordObject( r , "Assign Material To Children" );
                     r.sharedMaterial = material;
+                    n++;
+                }
             }
+
+            Debug.Log( "[Assign Material] " + material.name + " on " + n + " mesh renderers" );
         }
     }
 }

@@ -301,6 +301,54 @@ public class MenuController : MonoBehaviour
     }
 
 
+    // Continue, then straight to the start of the portal we last came through
+    public void OnTeleportToLastPortal()
+    {
+        if (God.sceneController.sceneLoaded == true)
+        {
+            OnContinue();
+            TeleportToLastPortal();
+        }
+        else
+        {
+            // island isn't loaded yet ( menu at the start ) : once it is, then teleport
+            God.sceneController.OnSceneLoadEvent.AddListener(TeleportOnceLoaded);
+            OnContinue();
+        }
+    }
+
+    void TeleportOnceLoaded()
+    {
+        God.sceneController.OnSceneLoadEvent.RemoveListener(TeleportOnceLoaded);
+        TeleportToLastPortal();
+    }
+
+    // the portal we arrived through ( currentBiomeID ), else the current quest's, else the first
+    public static void TeleportToLastPortal()
+    {
+        var scene = God.currentScene;
+
+        if (God.wren == null || scene == null || scene.portals == null || scene.portals.Length == 0)
+        {
+            Debug.LogWarning("[Menu] No portal to teleport to");
+            return;
+        }
+
+        var portals = scene.portals;
+        int i = God.state.currentBiomeID >= 0 && God.state.currentBiomeID < portals.Length ? God.state.currentBiomeID
+              : God.state.currentQuestID >= 0 && God.state.currentQuestID < portals.Length ? God.state.currentQuestID
+              : 0;
+
+        if (portals[i] == null || portals[i].startPoint == null)
+        {
+            Debug.LogWarning("[Menu] Portal " + i + " has no start point");
+            return;
+        }
+
+        God.wren.SetFullPosition(portals[i].startPoint.position);
+    }
+
+
     public void OnNewGameSelected()
     {
 

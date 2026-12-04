@@ -1,0 +1,558 @@
+#pragma kernel Flow
+
+// MakeMeshOutOfCrystals : every crystal ( vert ) has a home ( a transform on the mesh's surface,
+// local to the mesh ) and gets pushed around by forces. Modes :
+//   0 Locked    : a spring back home, snapping onto the exact transform once it's there
+//   1 Shattered : kicked off the surface ( once ), then curl noise + gravity
+//   2 Curve     : pulled onto its own spot along the curve ( staggered, spread across the width ),
+//                 pushed along it. At the end : _Remit puts it back home to go round again
+
+struct Vert
+{
+    float3 pos;
+    float3 vel;
+    float4 rot;      // world quaternion
+    float3 spin;     // axis * radians per frame
+    float  life;     // > 0 once it's been set up
+    float  scale;    // grows back in after a remit
+    float  progress; // along the curve ( < 0 waiting to set off )
+    float4 debug;
+};
+
+struct Home
+{
+    float3 pos;      // local to the mesh
+    float  scale;
+    float4 rot;      // local quaternion
+    float4 color;
+    float3 nor;      // local
+    float  meshType;
+    float  zStretch;
+    float3 extra;
+};
+
+RWStructuredBuffer<Vert>     _VertBuffer;
+StructuredBuffer<Home>       _HomeBuffer;
+RWStructuredBuffer<float4x4> _TransformBuffer;
+StructuredBuffer<float4x4>   _CurveBuffer; // the curve's baked matrices ( pos, look rotation, width )
+
+int _VertBuffer_COUNT;
+int _CurveBuffer_COUNT;
+
+#include "../Chunks/safeID.cginc"
+#include "../Chunks/snoise.cginc"
+#include "../Chunks/hash.cginc"
+#include "../Chunks/curlNoise.cginc"
+
+
+int _Mode;
+int _Remit;
+int _Shatter; // 1 for the frame Shatter is pressed
+int _Follow;  // 1 for the frame Follow Curve is pressed
+int _Dissolve; // 1 for the frame Dissolve is pressed
+int _LockNow;  // 1 for the frame Lock is pressed : straight onto their transforms
+int _DissolveInPlace; // 1 : from where they are now ( after a shatter ), not off the mesh
+
+float _DissolveTop;    // world y of the highest crystal ( goes first )
+float _DissolveBottom; // and the lowest ( goes last )
+float _DissolveSpread; // seconds after the top that the bottom lets go
+
+float    _Time;
+float    _Delta;        // frames this step is worth ( 1 at 60fps ), forces are per frame like the other sims
+float4x4 _Transform;    // the mesh's local to world
+float4   _MeshRotation; // its world rotation as a quaternion
+float    _MeshScale;
+
+float _LockForce;
+float _LockDampening;
+float _SnapDistance;
+
+float _ShatterForce;
+float _ShatterRandom;
+float _ShatterSpin;
+float _ShatterPush;     // keeps pushing out along the normal for a bit after the kick
+float _ShatterPushTime; // frames that push lasts ( fading )
+
+float _CurlForce;
+float _CurlSize;
+float _Gravity;
+float _Dampening;
+
+float _CurveStagger;   // seconds between the first and last setting off
+float _CurveThickness; // how much of the curve's width they fill ( 1 = all of it )
+float _CurveSwirl;     // turns round the tube over the length of the curve
+float _CurveForce;     // spring onto its spot
+float _CurveFlowForce; // push along the curve
+float _CurveSuck;      // pull in from far away ( after a shatter, say )
+float _CatchDistance;  // this many thicknesses from its spot = caught up, starts moving along
+float _CurveMeanWidth; // the curve's average width
+float _JoinSpeed;      // dissolving in place : how fast its target runs along the curve ( per frame )
+float _JoinEntryMax;   // dissolving in place : they join somewhere in the first this much ( 0 - 1 ) of the curve
+float _JoinForce;      // and how hard it chases it
+
+float _RemitGrow;       // scale back in per frame
+float _RemitGrowRandom; // each one's grow time is off from that by up to this much ( so they take off apart )
+
+float _DissolveKick;     // letting go of the mesh : a kick out ( along the normal ) and up
+float _DissolvePush;     // then keeps pushing that way
+float _DissolvePushTime; // for this many frames, fading
+float _DissolvePullIn;   // the curve's pull is at full this far ( 0 - 1 ) into the push
+float _DissolveUp;       // how much up there is in "out and up"
+
+
+/*
+    Helpers
+*/
+
+// normalize that can't make a NaN : too short = the fallback ( the compiler can drop isnan checks )
+float3 SafeNormalize( float3 v , float3 fallback )
+{
+    float l = dot( v , v );
+    return l > 1e-12 ? v * rsqrt( l ) : fallback;
+}
+
+float3 hash3( float n )
+{
+    return float3( hash( n ) , hash( n * 1.371 + 3.1 ) , hash( n * 2.713 + 7.7 ) ) * 2 - 1;
+}
+
+float4 qmul( float4 a , float4 b )
+{
+    return float4( a.w * b.xyz + b.w * a.xyz + cross( a.xyz , b.xyz ) , a.w * b.w - dot( a.xyz , b.xyz ) );
+}
+
+float4 qaxis( float3 axis , float angle )
+{
+    float s = sin( angle * .5 );
+    return float4( axis * s , cos( angle * .5 ) );
+}
+
+float3 qrot( float4 q , float3 v )
+{
+    float3 t = 2 * cross( q.xyz , v );
+    return v + q.w * t + cross( q.xyz , t );
+}
+
+float4x4 TRS( float3 p , float4 q , float s )
+{
+    float3 x = qrot( q , float3( 1 , 0 , 0 ) ) * s;
+    float3 y = qrot( q , float3( 0 , 1 , 0 ) ) * s;
+    float3 z = qrot( q , float3( 0 , 0 , 1 ) ) * s;
+
+    return float4x4(
+        x.x , y.x , z.x , p.x ,
+        x.y , y.y , z.y , p.y ,
+        x.z , y.z , z.z , p.z ,
+        0   , 0   , 0   , 1 );
+}
+
+float3 HomePosition( Home h )
+{
+    return mul( _Transform , float4( h.pos , 1 ) ).xyz;
+}
+
+float4 HomeRotation( Home h )
+{
+    return qmul( _MeshRotation , h.rot );
+}
+
+float3 HomeNormal( Home h )
+{
+    return SafeNormalize( mul( (float3x3)_Transform , h.nor ) , float3( 0 , 1 , 0 ) );
+}
+
+// position + forward + the right / up across it + width, at v ( 0 - 1 ) along the curve
+void CurveAt( float v , out float3 pos , out float3 fwd , out float3 right , out float3 up , out float width )
+{
+    float f  = saturate( v ) * ( _CurveBuffer_COUNT - 1 );
+    int   i0 = (int)floor( f );
+    int   i1 = min( i0 + 1 , _CurveBuffer_COUNT - 1 );
+    float a  = f - i0;
+
+    float4x4 m0 = _CurveBuffer[ safeID( i0 , _CurveBuffer_COUNT ) ];
+    float4x4 m1 = _CurveBuffer[ safeID( i1 , _CurveBuffer_COUNT ) ];
+
+    pos   = lerp( float3( m0._m03 , m0._m13 , m0._m23 ) , float3( m1._m03 , m1._m13 , m1._m23 ) , a );
+    right = lerp( float3( m0._m00 , m0._m10 , m0._m20 ) , float3( m1._m00 , m1._m10 , m1._m20 ) , a );
+    up    = lerp( float3( m0._m01 , m0._m11 , m0._m21 ) , float3( m1._m01 , m1._m11 , m1._m21 ) , a );
+    fwd   = lerp( float3( m0._m02 , m0._m12 , m0._m22 ) , float3( m1._m02 , m1._m12 , m1._m22 ) , a );
+
+    // the matrices are scaled by the curve's width : a 0 width curve has 0 length axes, so normalize
+    // safely and fall back on the direction between the points ( a NaN here = crystals vanish )
+    width = length( right );
+
+    float3 along = float3( m1._m03 , m1._m13 , m1._m23 ) - float3( m0._m03 , m0._m13 , m0._m23 );
+
+    fwd   = SafeNormalize( fwd , SafeNormalize( along , float3( 0 , 0 , 1 ) ) );
+    up    = SafeNormalize( up - fwd * dot( up , fwd ) , SafeNormalize( cross( fwd , float3( 1 , 0 , 0 ) ) , float3( 0 , 1 , 0 ) ) );
+    right = cross( up , fwd );
+}
+
+
+// how close to its spot counts as caught up : from the curve's width there, but never less than half
+// its average width, so a thin / tapered bit ( often the start ) doesn't make it nearly impossible
+float CatchRadius( float localWidth )
+{
+    return max( _CurveThickness * max( localWidth , _CurveMeanWidth * .5 ) , .01 ) * _CatchDistance;
+}
+
+float3 CurvePoint( int i )
+{
+    float4x4 m = _CurveBuffer[ safeID( i , _CurveBuffer_COUNT - 1 ) ];
+    return float3( m._m03 , m._m13 , m._m23 );
+}
+
+// 0 - 1 along the curve, of the closest point on it to p : the nearest baked point, then the
+// segments either side of it for the exact spot. Only looks at the curve up to maxV ( 0 - 1 )
+float ClosestOnCurve( float3 p , float maxV )
+{
+    float best  = 1e30;
+    int   index = 0;
+    int   last  = clamp( (int)ceil( saturate( maxV ) * ( _CurveBuffer_COUNT - 1 ) ) , 1 , _CurveBuffer_COUNT - 1 );
+
+    for ( int i = 0; i <= last; i++ )
+    {
+        float3 d = p - CurvePoint( i );
+        float  l = dot( d , d );
+
+        if ( l < best )
+        {
+            best  = l;
+            index = i;
+        }
+    }
+
+    float along = index;
+
+    for ( int k = -1; k <= 0; k++ )
+    {
+        int a = index + k;
+        int b = a + 1;
+
+        if ( a < 0 || b > last ) continue;
+
+        float3 A  = CurvePoint( a );
+        float3 ab = CurvePoint( b ) - A;
+        float  t  = saturate( dot( p - A , ab ) / max( dot( ab , ab ) , 1e-8 ) );
+        float3 d  = p - ( A + ab * t );
+        float  l  = dot( d , d );
+
+        if ( l < best )
+        {
+            best  = l;
+            along = a + t;
+        }
+    }
+
+    return along / max( _CurveBuffer_COUNT - 1 , 1 );
+}
+
+float ClosestOnCurve( float3 p )
+{
+    return ClosestOnCurve( p , 1 );
+}
+
+
+/*
+    The sim
+*/
+
+void DoInit( inout Vert vert , Home h , int pID )
+{
+    vert.pos      = HomePosition( h );
+    vert.rot      = HomeRotation( h );
+    vert.vel      = 0;
+    vert.spin     = 0;
+    vert.scale    = 1;
+    vert.progress = 0;
+    vert.life     = 1;
+    vert.debug    = float4( hash( float( pID ) * 1.618 ) , 0 , 0 , 0 );
+}
+
+// back on the mesh at its old spot, size 0 : it grows back in there ( debug.w ), then lets go again
+void DoRemit( inout Vert vert , Home h , int pID )
+{
+    vert.pos      = HomePosition( h );
+    vert.rot      = HomeRotation( h );
+    vert.vel      = 0;
+    vert.spin     = 0;
+    vert.scale    = 0;
+    vert.progress = 0;
+    vert.debug.w  = 1;
+}
+
+// out and a bit up from the surface : the way it leaves the mesh
+float3 LeaveDirection( Home h )
+{
+    return SafeNormalize( HomeNormal( h ) + float3( 0 , _DissolveUp , 0 ) , float3( 0 , 1 , 0 ) );
+}
+
+// letting go of the mesh ( a dissolve's turn, or grown back in after a remit ) : a kick out and up,
+// and the push timer ( debug.y ) so it keeps going out before the curve takes over
+void LetGo( inout Vert vert , Home h , int pID )
+{
+    vert.debug.z = 0;
+    vert.debug.w = 0;
+    vert.debug.y = 1;
+    vert.vel    += LeaveDirection( h ) * _DissolveKick * ( .75 + .5 * hash( float( pID ) * 6.1 ) );
+    vert.spin    = hash3( float( pID ) * 5.3 ) * _ShatterSpin * .3;
+}
+
+float3 DoForce( inout Vert vert , Home h , int pID )
+{
+    float3 force = 0;
+
+    if ( _Mode == 0 )
+    {
+        // locked : spring home
+        force += ( HomePosition( h ) - vert.pos ) * _LockForce;
+    }
+    else if ( _Mode == 1 )
+    {
+        // shattered : first out along the surface normal ( debug.y counts down from the kick ), then drifting
+        force += HomeNormal( h ) * _ShatterPush * vert.debug.y;
+        vert.debug.y = max( 0 , vert.debug.y - _Delta / max( _ShatterPushTime , 1 ) );
+
+        force += curlNoise( vert.pos * _CurlSize + float3( 0 , _Time * .3 , 0 ) ) * _CurlForce * ( 1 - vert.debug.y );
+        force += float3( 0 , -1 , 0 ) * _Gravity;
+    }
+    else if ( _Mode == 2 && _CurveBuffer_COUNT > 1 )
+    {
+        // waiting to set off ( progress < 0 ) counts up in seconds
+        float wait = _Delta / 60;
+
+        // remitted : sitting exactly at its old spot, growing back in. Fully grown : lets go again
+        if ( vert.debug.w > .5 )
+        {
+            vert.pos = HomePosition( h );
+            vert.rot = HomeRotation( h );
+            vert.vel = 0;
+
+            if ( vert.scale < 1 )
+            {
+                return 0;
+            }
+
+            LetGo( vert , h , pID );
+        }
+
+        // dissolving : held on the mesh ( debug.z ) until its turn comes, top first, then lets go
+        // ( debug.z 2 : dissolving in place, waiting right where it is, then just pulled to the curve )
+        if ( vert.debug.z > .5 )
+        {
+            bool inPlace = vert.debug.z > 1.5;
+
+            if ( vert.progress < 0 )
+            {
+                vert.progress += wait;
+                return inPlace ? curlNoise( vert.pos * _CurlSize + float3( 0 , _Time * .3 , 0 ) ) * _CurlForce
+                               : ( HomePosition( h ) - vert.pos ) * _LockForce;
+            }
+
+            if ( inPlace )
+            {
+                // its turn : a target that starts at its nearest point on the curve and runs along it
+                // ( debug.z 3 : joining ), so it curves in to join the curve heading its way
+                // ( only from the first part of the curve : flung far off they'd join near the end otherwise )
+                vert.debug.z  = 3;
+                vert.progress = ClosestOnCurve( vert.pos , _JoinEntryMax );
+            }
+            else
+            {
+                LetGo( vert , h , pID );
+            }
+        }
+
+        // joining : chasing its target as it runs along the curve, until it's caught it
+        if ( vert.debug.z > 2.5 )
+        {
+            vert.progress = min( 1 , vert.progress + _JoinSpeed * _Delta );
+
+            float3 jp , jfwd , jright , jup;
+            float  jw;
+            CurveAt( vert.progress , jp , jfwd , jright , jup , jw );
+
+            float  ja = hash( float( pID ) * 9.3 ) * 6.2831 + vert.progress * _CurveSwirl * 6.2831;
+            float  jr = sqrt( hash( float( pID ) * 4.7 ) ) * _CurveThickness * jw;
+            float3 jtarget = jp + ( jright * cos( ja ) + jup * sin( ja ) ) * jr;
+
+            float3 toTarget = jtarget - vert.pos;
+
+            if ( length( toTarget ) > CatchRadius( jw ) && vert.progress < 1 )
+            {
+                return toTarget * _JoinForce + jfwd * _CurveFlowForce
+                       + curlNoise( vert.pos * _CurlSize + float3( 0 , _Time * .3 , 0 ) ) * _CurlForce;
+            }
+
+            vert.debug.z = 0; // caught up : on with the usual flow
+        }
+
+        // staggered : drifting until its turn
+        if ( vert.progress < 0 )
+        {
+            vert.progress += wait;
+            return curlNoise( vert.pos * _CurlSize + float3( 0 , _Time * .3 , 0 ) ) * _CurlForce;
+        }
+
+        // just let go : pushed out and up off the mesh for a good while ( debug.y counting down ),
+        // the curve's pull coming in early and overlapping it
+        float leaving = vert.debug.y;
+        vert.debug.y  = max( 0 , vert.debug.y - _Delta / max( _DissolvePushTime , 1 ) );
+
+        force += LeaveDirection( h ) * _DissolvePush * leaving;
+
+        float pull = saturate( ( 1 - leaving ) / max( _DissolvePullIn , .01 ) );
+
+        // where it is along the curve : the closest point to it ( no clock, the forces move it along )
+        float s = ClosestOnCurve( vert.pos );
+        vert.progress = s;
+
+        float3 p , fwd , right , up;
+        float  w;
+        CurveAt( s , p , fwd , right , up , w );
+
+        // its own spot in the curve's thickness ( a round tube, as wide as the curve ) at that point,
+        // swirling round it along the curve if _CurveSwirl
+        float  a      = hash( float( pID ) * 9.3 ) * 6.2831 + s * _CurveSwirl * 6.2831;
+        float  r      = sqrt( hash( float( pID ) * 4.7 ) ) * _CurveThickness * w;
+        float3 target = p + ( right * cos( a ) + up * sin( a ) ) * r;
+
+        float3 diff = target - vert.pos;
+        float  dist = length( diff );
+
+        // far off ( shattered, say ) : sucked in. Close : a spring holding it in the tube
+        float catchRadius = CatchRadius( w );
+
+        force += diff * _CurveForce * pull;
+        force += dist > catchRadius ? diff / dist * _CurveSuck * pull : 0;
+
+        // the force along the curve, once it's in close
+        float inClose = saturate( 2 - dist / catchRadius ) * pull;
+        bool  atEnd   = s >= .999;
+
+        // ( never fully off : a bit of it even before it's caught up, so nothing can sit still on the curve )
+        force += fwd * _CurveFlowForce * lerp( .35 , 1 , inClose ) * pull * ( atEnd ? 0 : 1 );
+
+        // reached the end
+        if ( atEnd && inClose > .5 && _Remit == 1 )
+        {
+            DoRemit( vert , h , pID );
+            return 0;
+        }
+
+        force += curlNoise( vert.pos * _CurlSize + float3( 0 , _Time * .3 , 0 ) ) * _CurlForce;
+    }
+
+    return force;
+}
+
+float DoDampening( Vert vert , int pID )
+{
+    return _Mode == 0 ? _LockDampening : _Dampening;
+}
+
+void DoRotation( inout Vert vert , Home h )
+{
+    if ( _Mode == 0 )
+    {
+        // ease back to the home rotation ( exact once it snaps )
+        float4 homeRot = HomeRotation( h );
+        homeRot        = dot( vert.rot , homeRot ) < 0 ? -homeRot : homeRot;
+        vert.rot       = normalize( lerp( vert.rot , homeRot , saturate( .15 * _Delta ) ) );
+        vert.spin      = 0;
+        return;
+    }
+
+    float a = length( vert.spin );
+
+    if ( a > 1e-5 )
+    {
+        vert.rot = normalize( qmul( qaxis( vert.spin / a , a * _Delta ) , vert.rot ) );
+    }
+
+    vert.spin *= pow( _Dampening , _Delta );
+}
+
+
+#define NR_THREADS 128
+
+[numthreads(NR_THREADS,1,1)]
+void Flow( uint3 id : SV_DispatchThreadID )
+{
+    int pID = id.x;
+    if ( pID >= _VertBuffer_COUNT ) return;
+
+    pID       = safeID( pID , _VertBuffer_COUNT );
+    Vert vert = _VertBuffer[ pID ];
+    Home home = _HomeBuffer[ pID ];
+
+    if ( vert.life == 0 )
+    {
+        DoInit( vert , home , pID );
+    }
+
+    // Lock pressed : straight there, no pulling back
+    if ( _LockNow == 1 )
+    {
+        DoInit( vert , home , pID );
+    }
+
+    // Shatter pressed : a kick straight out along the surface normal ( a little random ), spinning,
+    // and the outward push starts
+    if ( _Shatter == 1 )
+    {
+        float3 kickDir = SafeNormalize( HomeNormal( home ) + hash3( float( pID ) * 11.1 ) * _ShatterRandom , HomeNormal( home ) );
+        vert.vel     += kickDir * _ShatterForce * ( .5 + hash( float( pID ) * 7.7 ) );
+        vert.spin     = hash3( float( pID ) * 5.3 ) * _ShatterSpin;
+        vert.debug.y  = 1;
+    }
+
+    // Follow Curve pressed : everyone sets off, staggered
+    if ( _Follow == 1 )
+    {
+        vert.progress = -hash( float( pID ) * 3.9 ) * _CurveStagger;
+        vert.scale    = 1;
+        vert.debug.z  = 0;
+        vert.debug.w  = 0;
+    }
+
+    // Dissolve pressed : the same, but they let go from the top of the mesh down
+    if ( _Dissolve == 1 )
+    {
+        float fromTop = saturate( ( _DissolveTop - HomePosition( home ).y ) / max( _DissolveTop - _DissolveBottom , 1e-4 ) );
+
+        vert.progress = -fromTop * _DissolveSpread - hash( float( pID ) * 3.9 ) * .02;
+        vert.scale    = 1;
+        vert.debug.z  = _DissolveInPlace == 1 ? 2 : 1;
+        vert.debug.w  = 0;
+    }
+
+    float3 force = DoForce( vert , home , pID );
+
+    if ( isnan( force.x ) || isnan( force.y ) || isnan( force.z ) )
+    {
+        force = 0;
+    }
+
+    vert.vel += force * _Delta;
+    vert.pos += vert.vel * _Delta;
+    vert.vel *= pow( DoDampening( vert , pID ) , _Delta );
+
+    DoRotation( vert , home );
+
+    // locked and basically home : exactly home
+    if ( _Mode == 0 && length( HomePosition( home ) - vert.pos ) < _SnapDistance )
+    {
+        vert.pos = HomePosition( home );
+        vert.rot = HomeRotation( home );
+        vert.vel = 0;
+    }
+
+    // each crystal grows back at its own speed ( remitGrowTime times somewhere in 1 +- _RemitGrowRandom ),
+    // so ones that got back together don't all take off together
+    float growTime = max( .1 , 1 + ( hash( float( pID ) * 13.7 ) * 2 - 1 ) * _RemitGrowRandom );
+    vert.scale = saturate( vert.scale + _RemitGrow / growTime * _Delta );
+
+    _VertBuffer[ pID ]      = vert;
+    _TransformBuffer[ pID ] = TRS( vert.pos , vert.rot , home.scale * vert.scale * _MeshScale );
+}

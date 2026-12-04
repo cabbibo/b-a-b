@@ -375,7 +375,72 @@ public class Activity : MonoBehaviour, IPersistentState
             SetFullCompletedState();
         }
 
+        SetSlideTimelines();
 
+    }
+
+
+    /*
+        Slide timelines, the way cut scenes / quests do it : every one at its start, then the ones we're
+        already past at their end ( discovered, started, completed ), so whatever they animate
+        ( the camera animator, crystals' state, ... ) is where it should be for how far along we are
+    */
+    void SetSlideTimelines()
+    {
+        var director = SceneDirector();
+
+        if ( director == null ) {
+            return;
+        }
+
+        foreach (var slides in new[] { discoverSlides , firstStartSlides , reenterInfoAreaSlides , completeSlides , failureSlides ,
+                     restartSlides , completedCantRedoSlides , completedCanRedoSlides }) {
+            EvaluateSlides( director , slides , false );
+        }
+
+        if ( discovered ) {
+            EvaluateSlides( director , discoverSlides , true );
+        }
+
+        if ( started ) {
+            EvaluateSlides( director , firstStartSlides , true );
+        }
+
+        if ( numTimesCompleted > 0 ) {
+            EvaluateSlides( director , completeSlides , true );
+        }
+    }
+
+    static void EvaluateSlides( UnityEngine.Playables.PlayableDirector director , Slide[] slides , bool atEnd )
+    {
+        if ( slides == null ) {
+            return;
+        }
+
+        foreach (var slide in slides) {
+            if ( slide == null || slide.timeline == null ) {
+                continue;
+            }
+
+            director.playableAsset = slide.timeline;
+            director.time = atEnd ? slide.timeline.duration : 0;
+            director.Evaluate();
+        }
+    }
+
+    // the director this activity's slides play on : its own scene's ( God's can still be the last island's
+    // while this one's loading ), else God's
+    UnityEngine.Playables.PlayableDirector SceneDirector()
+    {
+        foreach (var root in gameObject.scene.GetRootGameObjects()) {
+            var s = root.GetComponent<WrenUtils.Scene>();
+
+            if ( s != null && s.playableDirector != null ) {
+                return s.playableDirector;
+            }
+        }
+
+        return God.playableDirector;
     }
 
 
@@ -1225,6 +1290,37 @@ public class Activity : MonoBehaviour, IPersistentState
         God.state.currentlyActiveActivity = this;
 
         activityStartTime = Time.time;
+    }
+
+
+    // Jumped straight in without the slides ( lit a torch on the way past, say ) : started, as if we'd
+    // gone through discover + first start, picking up from wherever it's at. The caller sets the
+    // progress after ( BeginTheActualTask zeroes it ). False if it can't right now
+    public bool StartMidway()
+    {
+        if ( doingActivity ) {
+            return true;
+        }
+
+        // in the middle of slides, or doing some other activity
+        if ( inSlide || ( God.state.currentlyActiveActivity != null && God.state.currentlyActiveActivity != this ) ) {
+            return false;
+        }
+
+        print( "START MIDWAY" );
+
+        discovered = true;
+        started = true;
+
+        AlwaysStartBegin(); // active activity, start sound, activity objects on
+        BeginTheActualTask();
+
+        onStartEvent.Invoke();
+        SaveState();
+
+        God.wren.interfaceUtils.UpdatePointerState(); // compass onto the doing-it pointers
+
+        return true;
     }
 
 

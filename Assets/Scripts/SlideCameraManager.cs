@@ -93,8 +93,8 @@ public class SlideCameraManager : BaseCameraManager
 
 
                         //        print("Evaluating");  
-                        transform.position = Vector3.Lerp(slideStartPosition, currentSlide.cameraTarget.transform.position, lerpVal);
-                        transform.rotation = Quaternion.Slerp(slideStartRotation, currentSlide.cameraTarget.transform.rotation, lerpVal);
+                        transform.position = Vector3.Lerp(slideStartPosition, currentSlide.CameraTarget.position, lerpVal);
+                        transform.rotation = Quaternion.Slerp(slideStartRotation, currentSlide.CameraTarget.rotation, lerpVal);
 
                         weight = lerpVal * 10;
 
@@ -104,8 +104,8 @@ public class SlideCameraManager : BaseCameraManager
                         God.playableDirector.time = timelineTime;
                         God.playableDirector.Evaluate();
 
-                        transform.position = currentSlide.cameraTarget.transform.position;
-                        transform.rotation = currentSlide.cameraTarget.transform.rotation;
+                        transform.position = currentSlide.CameraTarget.position;
+                        transform.rotation = currentSlide.CameraTarget.rotation;
 
                         weight = 100;
 
@@ -130,8 +130,8 @@ public class SlideCameraManager : BaseCameraManager
                         else
                         {
 
-                            transform.position = Vector3.Lerp(currentSlide.cameraTarget.transform.position, slidePos, lerpVal);
-                            transform.rotation = Quaternion.Slerp(currentSlide.cameraTarget.transform.rotation, slideRot, lerpVal);
+                            transform.position = Vector3.Lerp(currentSlide.CameraTarget.position, slidePos, lerpVal);
+                            transform.rotation = Quaternion.Slerp(currentSlide.CameraTarget.rotation, slideRot, lerpVal);
 
                         }
 

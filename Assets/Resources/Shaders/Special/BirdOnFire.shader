@@ -52,12 +52,18 @@ Shader "Custom/BirdOnFire"
             float _FireAmount;
             float _MinSize;
 
+            // close to the camera they fade out ( full at _NearFadeStart away, gone at _NearFadeEnd ),
+            // so flying right past the camera doesn't white out the screen
+            float _NearFadeStart;
+            float _NearFadeEnd;
+
             struct varyings
             {
                 float4 pos  : SV_POSITION;
                 float2 uv   : TEXCOORD0;
                 float  age  : TEXCOORD1;
                 float  life : TEXCOORD2;
+                float  near : TEXCOORD3;
             };
 
             varyings vert(uint id : SV_VertexID)
@@ -103,6 +109,9 @@ Shader "Custom/BirdOnFire"
 
                 o.age = age;
                 o.life = life;
+
+                float camDist = length(p.pos - _WorldSpaceCameraPos);
+                o.near = smoothstep(_NearFadeEnd, max(_NearFadeStart, _NearFadeEnd + .001), camDist);
                 return o;
             }
 
@@ -113,7 +122,7 @@ Shader "Custom/BirdOnFire"
                 float3 col = tex.rgb * lerp(_StartColor.rgb, _EndColor.rgb, v.age);
                 col += _EmissionColor.rgb * _EmissionAmount * tex.a * (1 - v.age);
 
-                float alpha = tex.a * saturate(v.life * 3) * lerp(.35, 1, _FireAmount);
+                float alpha = tex.a * saturate(v.life * 3) * lerp(.35, 1, _FireAmount) * v.near;
                 return float4(col, alpha);
             }
             ENDCG

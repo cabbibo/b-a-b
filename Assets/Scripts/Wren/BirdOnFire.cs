@@ -33,6 +33,17 @@ public class BirdOnFire : MonoBehaviour
     public float spawnJitter     = .05f;
     public float inheritVelocity = .6f;
 
+    [Header( "Near The Camera" )]
+    // fade out as they get close to the camera : full at nearFadeStart away, gone at nearFadeEnd
+    // ( flying right past the camera was whiting out the screen )
+    public float nearFadeStart = 4;
+    public float nearFadeEnd   = .75f;
+
+    // and swirled round the camera's view line + nudged out from it, so they part round the lens
+    public float vortexRadius = 5;
+    public float vortexSwirl  = 25;
+    public float vortexPush   = 15;
+
     const int StructSize = 8; // pos , vel , life , seed
 
     ComputeBuffer         particleBuffer;
@@ -111,12 +122,21 @@ public class BirdOnFire : MonoBehaviour
         shader.SetFloat( "_SpawnJitter" , spawnJitter );
         shader.SetVector( "_BirdVel" , wren.physics.vel * inheritVelocity );
 
+        var cam = God.camera != null ? God.camera.transform : null;
+        shader.SetVector( "_CameraPos" , cam != null ? cam.position : Vector3.one * 1e6f );
+        shader.SetVector( "_CameraForward" , cam != null ? cam.forward : Vector3.forward );
+        shader.SetFloat( "_VortexRadius" , cam != null ? vortexRadius : 0 );
+        shader.SetFloat( "_VortexSwirl" , vortexSwirl );
+        shader.SetFloat( "_VortexPush" , vortexPush );
+
         shader.GetKernelThreadGroupSizes( kernel , out uint threads , out _ , out _ );
         shader.Dispatch( kernel , ( count + (int)threads - 1 ) / (int)threads , 1 , 1 );
 
         mpb.SetBuffer( "_ParticleBuffer" , particleBuffer );
         mpb.SetFloat( "_FireAmount" , shownAmount );
         mpb.SetFloat( "_MinSize" , minSize );
+        mpb.SetFloat( "_NearFadeStart" , nearFadeStart );
+        mpb.SetFloat( "_NearFadeEnd" , nearFadeEnd );
 
         Graphics.DrawProcedural( material , new Bounds( wren.transform.position , Vector3.one * 5000 ) ,
             MeshTopology.Triangles , count * 6 , 1 , null , mpb , ShadowCastingMode.Off , false , wren.gameObject.layer );

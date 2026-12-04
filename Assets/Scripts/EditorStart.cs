@@ -13,6 +13,7 @@ using WrenUtils;
 
     Scene :
         -1           - use the game state (whatever scene the save is in)
+        -2           - the island scene that's open in the editor when you press play
         anything else - that SceneController.scenes index
 
 */
@@ -23,9 +24,18 @@ public static class EditorStart
     // the loaded island's ability tutorial : leave the save alone, or force it learned / not
     public enum Tutorial { UseGameState , Learned , NotLearned }
 
+    // what you hear in play mode ( the toolbar applies it, Assets/Editor/StartToolbar.cs )
+    public enum AudioMode { All , EffectsOnly , None }
+    public const string AudioKey = "BeABird.EditorStart.Audio";
+
     public const string SpawnKey = "BeABird.EditorStart.Spawn";
     public const string SceneKey = "BeABird.EditorStart.Scene";
     public const string TutorialKey = "BeABird.EditorStart.Tutorial";
+    public const string OpenSceneIDKey = "BeABird.EditorStart.OpenSceneID";
+
+    // "Open Scene" : the toolbar works out which island is open right before play starts
+    // ( SceneController unloads the open islands as soon as play starts, so it can't be looked up after )
+    public const int OpenScene = -2;
 
     // Default has no fixed spot, so reset goes back to wherever this load put the bird
     static Vector3 defaultStart;
@@ -52,22 +62,41 @@ public static class EditorStart
         get => (Tutorial)UnityEditor.EditorPrefs.GetInt( TutorialKey , 0 );
         set => UnityEditor.EditorPrefs.SetInt( TutorialKey , (int)value );
     }
+
+    public static int openSceneID
+    {
+        get => UnityEditor.EditorPrefs.GetInt( OpenSceneIDKey , -1 );
+        set => UnityEditor.EditorPrefs.SetInt( OpenSceneIDKey , value );
+    }
+
+    public static AudioMode audioMode
+    {
+        get => (AudioMode)UnityEditor.EditorPrefs.GetInt( AudioKey , 0 );
+        set => UnityEditor.EditorPrefs.SetInt( AudioKey , (int)value );
+    }
 #else
-    public static Spawn    spawn    => Spawn.Default;
-    public static int      scene    => -1;
-    public static Tutorial tutorial => Tutorial.UseGameState;
+    public static Spawn    spawn       => Spawn.Default;
+    public static int      scene       => -1;
+    public static Tutorial tutorial    => Tutorial.UseGameState;
+    public static int       openSceneID => -1;
+    public static AudioMode audioMode   => AudioMode.All;
 #endif
+
+    // the scene to actually use : "Open Scene" swapped for whichever island was open
+    public static int chosenScene => scene == OpenScene ? openSceneID : scene;
 
 
     // SceneController.OnRoomConnection : swap in the toolbar's scene before the first load
     public static void ApplyScene()
     {
-        if ( scene < 0 || scene == God.state.currentSceneID ) {
+        int id = chosenScene;
+
+        if ( id < 0 || id == God.state.currentSceneID ) {
             return;
         }
 
         sceneSwapped = true;
-        God.state.currentSceneID = scene;
+        God.state.currentSceneID = id;
     }
 
 
@@ -101,8 +130,8 @@ public static class EditorStart
         defaultStart = startPos;
 
         // picked a workspace scene from the toolbar : every ability on, to try anything there
-        if ( scene == (int)GameStatePreset.GameScene.ActivityPrefabWorkspace ||
-             scene == (int)GameStatePreset.GameScene.BirdPrefabWorkspace ) {
+        if ( chosenScene == (int)GameStatePreset.GameScene.ActivityPrefabWorkspace ||
+             chosenScene == (int)GameStatePreset.GameScene.BirdPrefabWorkspace ) {
 
             foreach (WrenCanDo.Ability a in System.Enum.GetValues( typeof( WrenCanDo.Ability ) )) {
                 God.state.wrenCanDo.SetCan( a , true );

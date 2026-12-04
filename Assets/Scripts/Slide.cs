@@ -65,6 +65,42 @@ public class Slide : MonoBehaviour
     public TimelineAsset timeline;
 
     public GameObject cameraTarget;
+
+    // what an animated slide's camera follows : cameraTarget, or if that's empty the scene's CameraAnimator
+    // ( what the slide timelines animate ), or the slide itself. Warns once when it has to guess
+    Transform fallbackCameraTarget;
+
+    public Transform CameraTarget
+    {
+        get
+        {
+            if ( cameraTarget != null ) {
+                return cameraTarget.transform;
+            }
+
+            if ( fallbackCameraTarget == null ) {
+                foreach (var root in gameObject.scene.GetRootGameObjects()) {
+                    foreach (var t in root.GetComponentsInChildren<Transform>( true )) {
+                        if ( t.name == "CameraAnimator" ) {
+                            fallbackCameraTarget = t;
+                            break;
+                        }
+                    }
+
+                    if ( fallbackCameraTarget != null ) break;
+                }
+
+                if ( fallbackCameraTarget == null ) {
+                    fallbackCameraTarget = transform;
+                }
+
+                Debug.LogWarning( "[Slide] " + name + " is animated but has no Camera Target, using " + fallbackCameraTarget.name +
+                                  ". Set its Camera Target ( the scene's CameraAnimator ).", this );
+            }
+
+            return fallbackCameraTarget;
+        }
+    }
     public GameObject wrenTarget;
 
 
@@ -150,6 +186,52 @@ public class Slide : MonoBehaviour
         //print(tmpText);
 
         God.cameraManager.slideManager.SetSlide(this);
+
+        // animated, text after : nothing shown till the animation's done ( and the camera's settled )
+        if (showTextAfterAnimation && transitionType == TransitionType.animated && timeline != null)
+        {
+            God.text.SetInfoText("");
+            God.text.SetLargeText("");
+
+            if (textAfterAnimation != null) StopCoroutine(textAfterAnimation);
+            textAfterAnimation = StartCoroutine(ShowTextAfterAnimation());
+        }
+        else
+        {
+            ShowText();
+        }
+
+        onSet.Invoke();
+
+    }
+
+    [Tooltip("Animated slides : keep the text ( and button hints ) hidden until the timeline has played and the camera's settled")]
+    public bool showTextAfterAnimation;
+
+    Coroutine textAfterAnimation;
+
+    IEnumerator ShowTextAfterAnimation()
+    {
+        var manager = God.cameraManager.slideManager;
+
+        // a frame for the manager to start transitioning, then wait it out ( released early : never shows )
+        yield return null;
+
+        while (manager.currentSlide == this && manager.transitioning)
+        {
+            yield return null;
+        }
+
+        textAfterAnimation = null;
+
+        if (manager.currentSlide == this)
+        {
+            ShowText();
+        }
+    }
+
+    void ShowText()
+    {
         God.text.SetInfoText(tmpText, transform);
 
         if (canCancel)
@@ -179,14 +261,16 @@ public class Slide : MonoBehaviour
 
         // text on the camera so it stays legible ( orbiting etc )
         God.text.StickToCamera(true);
-
-
-        onSet.Invoke();
-
     }
 
     public void Release()
     {
+        if (textAfterAnimation != null)
+        {
+            StopCoroutine(textAfterAnimation);
+            textAfterAnimation = null;
+        }
+
         God.cameraManager.slideManager.ReleaseSlide();
         God.text.StickToCamera(false);
         God.text.SetInfoText("");

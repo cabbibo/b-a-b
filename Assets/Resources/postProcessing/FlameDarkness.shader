@@ -12,12 +12,8 @@ Shader "Hidden/Custom/FlameDarkness"
     float4x4 _CameraToWorld;
     float3   _CameraPos;
 
-    // globals from FlameDarkness : xyz = flame position, w = light radius
-    #define MAX_FLAME_LIGHTS 32
-    float4 _FlameLights[MAX_FLAME_LIGHTS];
-    int    _FlameLightCount;
-    float4 _FlameLightColor;
-    float  _FlameAmbient;
+    // the torches ( 16 closest per grid cell, the cave way ) + the bird, globals from FlameDarkness
+    #include "Assets/Resources/Shaders/Chunks/FlameLightGrid.cginc"
 
     float3 WorldPosFromDepth(float2 uv, float rawDepth)
     {
@@ -40,25 +36,8 @@ Shader "Hidden/Custom/FlameDarkness"
         float3 n = normalize(cross(ddy(wp), ddx(wp)));
         if (dot(n, _CameraPos - wp) < 0) n = -n;
 
-        float3 light = _FlameAmbient;
-
         // sky stays dark, only surfaces get lit
-        if (Linear01Depth(raw) < .999)
-        {
-            for (int k = 0; k < _FlameLightCount; k++)
-            {
-                float3 toFlame = _FlameLights[k].xyz - wp;
-                float d = length(toFlame);
-
-                float atten = saturate(1 - d / max(_FlameLights[k].w, .001));
-                atten *= atten;
-
-                // wrapped, so the back of things isn't totally black right next to a flame
-                float facing = saturate(dot(n, toFlame / max(d, .001)) * .75 + .25);
-
-                light += _FlameLightColor.rgb * atten * facing;
-            }
-        }
+        float3 light = Linear01Depth(raw) < .999 ? FlameLightAt(wp, n) : _FlameAmbient;
 
         return float4(light, 1);
     }
@@ -78,15 +57,90 @@ Shader "Hidden/Custom/FlameDarkness"
         return c * .25;
     }
 
-    // pass 2 : the scene, darkened by the blurred light
+    // pass 2 : the scene, darkened by the blurred light, with the traced glow added on top
     TEXTURE2D_SAMPLER2D(_FlameLightTex, sampler_FlameLightTex);
+    TEXTURE2D_SAMPLER2D(_FlameTraceTex, sampler_FlameTraceTex);
+
+    float _Additive;
+    float _Darkening; // the whole screen darker, evenly, under the glow
 
     float4 FragComposite(VaryingsDefault i) : SV_Target
     {
         float4 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.texcoord);
         float3 light = SAMPLE_TEXTURE2D(_FlameLightTex, sampler_FlameLightTex, i.texcoord).rgb;
+        float3 glow = SAMPLE_TEXTURE2D(_FlameTraceTex, sampler_FlameTraceTex, i.texcoord).rgb;
 
-        return float4(lerp(col.rgb, col.rgb * light, _Strength), col.a);
+        float3 lit = lerp(col.rgb, col.rgb * light, _Strength) * (1 - _Darkening);
+        return float4(lit + glow * _Additive, col.a);
+    }
+
+    // pass 3 : traced. Steps from the camera through the air up to whatever's behind the pixel, and
+    // adds up how close each step is to a flame ( the grid's 16 closest + the bird ) : glowing air
+    int   _TraceSteps;
+    float _TraceMaxDistance;
+    float _TraceDensity;
+
+    float  _FlameTraceNoise;            // 0 = smooth, 1 = all puffs
+    float4 _FlameTraceNoiseScaleSpeed;  // xyz = drift ( meters a second ), w = puffs per meter
+
+    float TraceHash(float3 p)
+    {
+        p = frac(p * 0.3183099 + .1);
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+
+    // smooth 3D value noise, 0 - 1
+    float TraceNoise(float3 x)
+    {
+        float3 i = floor(x);
+        float3 f = frac(x);
+        f = f * f * (3 - 2 * f);
+
+        return lerp(lerp(lerp(TraceHash(i + float3(0, 0, 0)), TraceHash(i + float3(1, 0, 0)), f.x),
+                         lerp(TraceHash(i + float3(0, 1, 0)), TraceHash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(TraceHash(i + float3(0, 0, 1)), TraceHash(i + float3(1, 0, 1)), f.x),
+                         lerp(TraceHash(i + float3(0, 1, 1)), TraceHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+
+    // how thick the glowing air is here : two drifting octaves, faded in by _FlameTraceNoise
+    float TraceDensityAt(float3 p)
+    {
+        float3 q = (p - _FlameTraceNoiseScaleSpeed.xyz * _Time.y) * _FlameTraceNoiseScaleSpeed.w;
+        float  n = TraceNoise(q) * .65 + TraceNoise(q * 2.7 + 17.3) * .35;
+
+        // puffier the higher it goes : the low parts of the noise thin right out
+        n = saturate((n - .5 * _FlameTraceNoise) / max(1 - .5 * _FlameTraceNoise, .001));
+        return lerp(1, n * 2, _FlameTraceNoise);
+    }
+
+    float4 FragTrace(VaryingsDefault i) : SV_Target
+    {
+        float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, sampler_CameraDepthTexture, i.texcoordStereo);
+        float3 end = WorldPosFromDepth(i.texcoord, raw);
+
+        float3 toEnd = end - _CameraPos;
+        float  len   = length(toEnd);
+        float3 dir   = toEnd / max(len, 1e-4);
+
+        len = min(len, _TraceMaxDistance); // the sky is a long way off : only so far
+
+        int   steps   = max(_TraceSteps, 1);
+        float stepLen = len / steps;
+
+        // a different start along the ray per pixel, so the steps don't band ( the blur smooths it )
+        float jitter = frac(sin(dot(i.texcoord * 1000, float2(12.9898, 78.233))) * 43758.5453);
+
+        float total = 0;
+
+        [loop]
+        for (int s = 0; s < steps; s++)
+        {
+            float3 p = _CameraPos + dir * (s + jitter) * stepLen;
+            total += FlameVolumeAt(p) * TraceDensityAt(p) * stepLen;
+        }
+
+        return float4(_FlameLightColor.rgb * total * _TraceDensity, 1);
     }
 
     ENDHLSL
@@ -116,6 +170,14 @@ Shader "Hidden/Custom/FlameDarkness"
             HLSLPROGRAM
             #pragma vertex VertDefault
             #pragma fragment FragComposite
+            ENDHLSL
+        }
+
+        Pass // 3 traced glow
+        {
+            HLSLPROGRAM
+            #pragma vertex VertDefault
+            #pragma fragment FragTrace
             ENDHLSL
         }
     }
