@@ -7,7 +7,7 @@ using WrenUtils;
 // ( 0 off, 1 pitch black ), all multiplied by `overall`, which fades in and out with the area.
 // With an `area`, it fades in over fadeTime when the bird enters and back out when it leaves.
 // Makes its own post processing volume ( FlameDarknessEffect ) while enabled, nothing to add to a profile.
-// Works in edit mode too : always fully on there ( no bird to be in the area ), torches only.
+// Works in edit mode too : on while the scene camera's in the area ( no bird there ), torches only.
 [ExecuteAlways]
 public class FlameDarkness : MonoBehaviour
 {
@@ -169,13 +169,53 @@ public class FlameDarkness : MonoBehaviour
         // the swapped materials are only for now : put the real ones back while the scene saves
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
+        UnityEditor.EditorApplication.update += EditCameraWatch;
 #endif
     }
 
 #if UNITY_EDITOR
     void OnSceneSaving( UnityEngine.SceneManagement.Scene scene , string path ) => SwapLitMaterials( false );
     void OnSceneSaved( UnityEngine.SceneManagement.Scene scene ) => SwapLitMaterials( true );
+
+    // edit mode : Update only runs when something changes, not when the scene camera flies about,
+    // so watch the camera and nudge an Update when it goes in / out of the area
+    bool editWasInside;
+
+    void EditCameraWatch()
+    {
+        if ( Application.isPlaying || this == null ) {
+            return;
+        }
+
+        bool inside = EditCameraInside();
+
+        if ( inside != editWasInside ) {
+            editWasInside = inside;
+            UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+        }
+    }
 #endif
+
+    // edit mode : the scene view's camera ( the one you're flying about ), or the main camera if there's no scene view
+    bool EditCameraInside()
+    {
+        if ( area == null ) {
+            return true;
+        }
+
+        Camera cam = null;
+
+#if UNITY_EDITOR
+        var sceneView = UnityEditor.SceneView.lastActiveSceneView;
+        cam = sceneView != null ? sceneView.camera : null;
+#endif
+
+        if ( cam == null ) {
+            cam = Camera.main;
+        }
+
+        return cam != null && InArea( cam.transform.position );
+    }
 
     // straight to dark / light for wherever the bird is now, no fade
     public void SnapFade()
@@ -188,6 +228,7 @@ public class FlameDarkness : MonoBehaviour
 #if UNITY_EDITOR
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
+        UnityEditor.EditorApplication.update -= EditCameraWatch;
 #endif
 
         if ( Application.isPlaying && God.sceneController != null ) {
@@ -235,12 +276,12 @@ public class FlameDarkness : MonoBehaviour
     private void Update()
     {
         // fade in while the bird is in the area, out when it leaves
-        // ( edit mode : always fully on, to see it )
+        // ( edit mode : on / off straight away with whether the camera's in the area )
         if ( Application.isPlaying ) {
             bool inside = area == null || ( God.wren != null && InArea( God.wren.transform.position ) );
             fade = Mathf.MoveTowards( fade , inside ? 1 : 0 , Time.deltaTime / Mathf.Max( .01f , fadeTime ) );
         } else {
-            fade = 1;
+            fade = EditCameraInside() ? 1 : 0;
         }
 
         overall = Mathf.SmoothStep( 0 , 1 , fade );

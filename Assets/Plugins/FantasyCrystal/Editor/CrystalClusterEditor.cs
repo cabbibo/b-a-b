@@ -27,6 +27,12 @@ public class CrystalClusterEditor : Editor
             m = crystal.gameObject.GetComponent<MeshFilter>().sharedMesh;
             AssetDatabase.CreateAsset(m,name);
         }
+
+        // same as the crystal cutter's : saved mesh + a plain game object with it, in the same spot
+        if(GUILayout.Button("Save To New Mesh And Game Object"))
+        {
+            CrystalCutterEditor.SaveToNewMeshAndGameObject(targets);
+        }
       
     }
 }

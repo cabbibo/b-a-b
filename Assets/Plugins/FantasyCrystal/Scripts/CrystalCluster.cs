@@ -154,15 +154,22 @@ public class CrystalCluster : MonoBehaviour
 
 
             combine[i].transform = Matrix4x4.TRS(pos, rot, scale);
-            combine[i].mesh = crystal.mesh;
+            // our own copy : the cutter throws its mesh away on the next cut, which left only the last crystal
+            combine[i].mesh = Instantiate(crystal.mesh);
         }
 
 
-        // GO ahead and combine the meshes 
+        // GO ahead and combine the meshes
         // ( using the big index incase there are too many verts! )
         transform.GetComponent<MeshFilter>().sharedMesh = new Mesh();
         transform.GetComponent<MeshFilter>().sharedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         transform.GetComponent<MeshFilter>().sharedMesh.CombineMeshes(combine);
+
+        // the copies are in the combined mesh now
+        for (int i = 0; i < combine.Length; i++)
+        {
+            if (Application.isPlaying) Destroy(combine[i].mesh); else DestroyImmediate(combine[i].mesh);
+        }
     }
 
 

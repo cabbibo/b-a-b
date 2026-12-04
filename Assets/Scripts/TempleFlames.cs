@@ -144,8 +144,10 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             wasDoingActivity = activity.doingActivity;
         }
 
-        // only while doing the activity, or ( lightWithoutStarting ) any time it could start ( edit mode still works for testing )
-        if ( Application.isPlaying && activity != null && !activity.doingActivity && !CanStartByLighting ) {
+        // only while doing the activity, or ( lightWithoutStarting ) any time it could start ( edit mode still works for testing ).
+        // Not once it's complete : the fire goes out then ( it's still "doing" it through the complete slides )
+        if ( Application.isPlaying && activity != null &&
+             ( activity.currentlyComplete || ( !activity.doingActivity && !CanStartByLighting ) ) ) {
             if ( wrenCarryingFlame ) {
                 OnWrenDropFlame();
             }
