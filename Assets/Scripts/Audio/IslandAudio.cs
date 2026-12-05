@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Audio;
 using WrenUtils;
@@ -10,6 +11,9 @@ using WrenUtils;
 //
 // The rest of the time : every so often a random section's middle fades in ambiently,
 // hangs around for a bit, then fades back out.
+//
+// Slides + activities can pick a section by name ( audioSection ) instead.
+// Everything fades out while a cutscene / animated slide plays, or other audio does ( duckFor, Duck() ).
 public class IslandAudio : MonoBehaviour
 {
     [System.Serializable]
@@ -35,9 +39,24 @@ public class IslandAudio : MonoBehaviour
     public Vector2 ambientGap      = new( 20 , 60 ); // seconds of quiet between ambient bits
     public Vector2 ambientLength   = new( 30 , 60 ); // seconds an ambient bit stays before fading out
 
+    [Header( "Fade Out For" )]
+    public bool          duckForAnimations = true; // cutscenes + animated slides ( unless the slide picked a section )
+    public AudioSource[] duckFor;                  // other audio : fade out while any of these is playing
+    public float         duckFadeTime = 1.5f;
+    public float         duckedVolume = 0;
+
+    // anything else can ask us to fade out : IslandAudio.Duck( this , true ) ... IslandAudio.Duck( this , false )
+    static readonly HashSet<Object> duckers = new();
+
+    public static void Duck( Object who , bool on )
+    {
+        if ( on ) duckers.Add( who ); else duckers.Remove( who );
+    }
+
     [Header( "Debug" )]
     public int    currentSection;
     public string state;
+    public float  loudness = 1; // 1 = normal, duckedVolume = faded out
 
     // activity music : two sources taking turns so the next clip can be scheduled while one plays
     AudioSource[] activitySources;
@@ -54,6 +73,7 @@ public class IslandAudio : MonoBehaviour
     float       ambientTarget;
     float       nextAmbientTime;
     float       ambientEndTime;
+    float       ambientLevel; // the ambient fade ( before ducking )
 
     private void OnEnable()
     {
@@ -91,8 +111,13 @@ public class IslandAudio : MonoBehaviour
 
         var activity = ActivityOnThisIsland();
 
-        UpdateActivityMusic( activity );
+        UpdateDuck();
+        UpdateActivityMusic( TargetSection( activity ) );
         UpdateAmbient();
+
+        foreach (var s in activitySources) {
+            s.volume = activityVolume * loudness;
+        }
 
         state = activityMusicOn ? ( ending ? "activity tail" : "activity" ) : ( ambientSource.isPlaying ? "ambient" : "quiet" );
     }
@@ -114,19 +139,62 @@ public class IslandAudio : MonoBehaviour
         return null;
     }
 
-    // further through the activity = later section
+    // the slide that's up, if it's one on this island
+    Slide CurrentSlide()
+    {
+        var slides = God.cameraManager.slideManager;
+
+        if ( slides != null && slides.inSlide && slides.currentSlide != null && slides.currentSlide.gameObject.scene == gameObject.scene ) {
+            return slides.currentSlide;
+        }
+
+        return null;
+    }
+
+    // the section we want playing ( -1 = none ) :
+    // a slide that picked one, else the activity's pick, else further through the activity = later section
     int TargetSection( Activity activity )
     {
+        var slide = CurrentSlide();
+
+        if ( slide != null && !string.IsNullOrEmpty( slide.audioSection ) ) {
+            return SectionByName( slide.audioSection );
+        }
+
+        if ( activity == null ) {
+            return -1;
+        }
+
+        if ( !string.IsNullOrEmpty( activity.audioSection ) ) {
+            return SectionByName( activity.audioSection );
+        }
+
         int s = Mathf.FloorToInt( activity.percentangeComplete * sections.Length );
         return Mathf.Clamp( s , 0 , sections.Length - 1 );
     }
 
-    void UpdateActivityMusic( Activity activity )
+    string missingName; // so we only warn once
+
+    int SectionByName( string sectionName )
+    {
+        for ( int i = 0; i < sections.Length; i++ ) {
+            if ( sections[i].name == sectionName ) return i;
+        }
+
+        if ( missingName != sectionName ) {
+            missingName = sectionName;
+            Debug.LogWarning( "[IslandAudio] no section called " + sectionName + " on " + name , this );
+        }
+
+        return -1;
+    }
+
+    void UpdateActivityMusic( int target )
     {
         double now = AudioSettings.dspTime;
 
         if ( !activityMusicOn ) {
-            if ( activity == null ) {
+            if ( target < 0 ) {
                 return;
             }
 
@@ -134,7 +202,7 @@ public class IslandAudio : MonoBehaviour
             activityMusicOn = true;
             ending = false;
             sectionFresh = true;
-            currentSection = TargetSection( activity );
+            currentSection = target;
             nextStartTime = now + .1;
         }
 
@@ -149,7 +217,7 @@ public class IslandAudio : MonoBehaviour
             return;
         }
 
-        var clip = NextActivityClip( activity );
+        var clip = NextActivityClip( target );
 
         if ( clip == null ) {
             activityMusicOn = false;
@@ -160,23 +228,21 @@ public class IslandAudio : MonoBehaviour
         nextSource = 1 - nextSource;
 
         source.clip = clip;
-        source.volume = activityVolume;
+        source.volume = activityVolume * loudness;
         source.PlayScheduled( nextStartTime );
 
         nextStartTime += (double)clip.samples / clip.frequency;
     }
 
-    AudioClip NextActivityClip( Activity activity )
+    AudioClip NextActivityClip( int target )
     {
-        // activity's over : the tail of wherever we got to
-        if ( activity == null ) {
+        // activity's over ( and no slide wants music ) : the tail of wherever we got to
+        if ( target < 0 ) {
             ending = true;
             return sections[currentSection].tail;
         }
 
         // moved on to a new section ( only switches at the end of a loop, so it stays in time )
-        int target = TargetSection( activity );
-
         if ( target != currentSection ) {
             currentSection = target;
             sectionFresh = true;
@@ -214,10 +280,11 @@ public class IslandAudio : MonoBehaviour
         }
 
         float speed = Mathf.Max( ambientVolume , .01f ) / Mathf.Max( ambientFadeTime , .01f );
-        ambientSource.volume = Mathf.MoveTowards( ambientSource.volume , ambientTarget , speed * Time.deltaTime );
+        ambientLevel = Mathf.MoveTowards( ambientLevel , ambientTarget , speed * Time.deltaTime );
+        ambientSource.volume = ambientLevel * loudness;
 
         // faded all the way out : stop, and wait a while before the next one
-        if ( ambientSource.isPlaying && ambientTarget == 0 && ambientSource.volume <= 0 ) {
+        if ( ambientSource.isPlaying && ambientTarget == 0 && ambientLevel <= 0 ) {
             ambientSource.Stop();
             nextAmbientTime = Time.time + Random.Range( ambientGap.x , ambientGap.y );
         }
@@ -234,10 +301,48 @@ public class IslandAudio : MonoBehaviour
 
         ambientSource.clip = section.middle;
         ambientSource.volume = 0;
+        ambientLevel = 0;
         ambientSource.time = Random.Range( 0 , section.middle.length * .5f ); // not always from the top
         ambientSource.Play();
 
         ambientTarget = ambientVolume;
         ambientEndTime = Time.time + ambientFadeTime + Random.Range( ambientLength.x , ambientLength.y );
+    }
+
+
+    /*
+        Fading out for other things
+    */
+
+    void UpdateDuck()
+    {
+        duckers.RemoveWhere( d => d == null );
+
+        bool duck = duckers.Count > 0 || ( duckForAnimations && AnimationPlaying() );
+
+        if ( !duck && duckFor != null ) {
+            foreach (var s in duckFor) {
+                if ( s != null && s.isPlaying ) {
+                    duck = true;
+                    break;
+                }
+            }
+        }
+
+        loudness = Mathf.MoveTowards( loudness , duck ? duckedVolume : 1 , Time.deltaTime / Mathf.Max( .01f , duckFadeTime ) );
+    }
+
+    // a cutscene, or an animated slide's timeline playing ( a slide that picked a section keeps our music on )
+    bool AnimationPlaying()
+    {
+        if ( God.instance.inCutScene ) {
+            return true;
+        }
+
+        var slides = God.cameraManager.slideManager;
+
+        return slides != null && slides.inSlide && slides.transitioning && slides.currentSlide != null &&
+               slides.currentSlide.transitionType == Slide.TransitionType.animated &&
+               string.IsNullOrEmpty( slides.currentSlide.audioSection );
     }
 }

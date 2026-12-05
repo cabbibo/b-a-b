@@ -356,6 +356,8 @@ MonoBehaviour:
   _CenterOrbFalloffSharpness: 1
   _CenterOrbImportance: 0.1
   _DeltaStepSize: 0.3
+  extraRenderers: []
+  autoGatherChildren: 1
 --- !u!1 &6724076083307119878
 GameObject:
   m_ObjectHideFlags: 0

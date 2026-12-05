@@ -37,9 +37,20 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
 
     // Start is called before the first frame update
+    // the ones out there now ( so a crash can put out whatever flame the bird's carrying )
+    static readonly List<TempleFlames> active = new();
+
+    // the bird crashed ( Wren.Crash ) : the flame it's carrying goes out
+    public static void WrenCrashed()
+    {
+        foreach (var flames in active) {
+            if ( flames != null && flames.wrenCarryingFlame ) flames.OnWrenDropFlame();
+        }
+    }
+
     private void OnEnable()
     {
-
+        active.Add( this );
 
         //        print("TEMPLE FLAMES ENABLED");
 
@@ -92,6 +103,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     private void OnDisable()
     {
+        active.Remove( this );
+
         if ( activity != null ) {
             activity.onRedoEvent.RemoveListener( ResetSavedState );
         }

@@ -81,6 +81,7 @@ public class CurveMaterialController : MonoBehaviour
         }
 
 
+        renderer.GetPropertyBlock(mpb); // ( keeping what else is on it : a crystal drop look's hue )
         mpb.SetFloat("_Saturation",saturation);
         mpb.SetFloat("_Amount",amount);
         mpb.SetFloat("_Lightness",lightness);

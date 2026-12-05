@@ -411,7 +411,7 @@ public class Wren : MonoBehaviour
                 }
 
 
-                if ( input.o_ex < .5 && input.ex > .5 && physics.onGround == false && God.wrenCanDo.hover ) {
+                if ( input.o_ex < .5 && input.ex > .5 && physics.onGround == false && God.wrenCanDo.hover && !InSlide ) {
                     DoHover();
                     Used( WrenCanDo.Ability.Hover );
                 }
@@ -791,6 +791,7 @@ public class Wren : MonoBehaviour
 
             if ( state.isLocal ) {
                 carrying.GroundHit( Carryable.DropSettings.FromCrash( c ) );
+                TempleFlames.WrenCrashed(); // ( a flame it's carrying goes out too )
             }
 
             if ( !inEther ) {
@@ -939,8 +940,14 @@ public class Wren : MonoBehaviour
 
     }
 
+    // a slide's up ( no hovering in or out of it )
+    bool InSlide => God.cameraManager != null && God.cameraManager.slideManager != null && God.cameraManager.slideManager.inSlide;
+
     public void DoHover()
     {
+        if ( InSlide ) {
+            return;
+        }
 
         God.audio.Play( God.sounds.takeoffClip );
         physics.ToggleHoverState();

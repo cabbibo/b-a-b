@@ -1,0 +1,262 @@
+// CrystalDrop's crystals, simulated here ( one thread each, one physics step a dispatch ). The CPU only says what each
+// one should be doing ( _States : in the ring at a slot, or travelling along a path since a time ) and spawns / moves
+// them by bumping their generation. Their positions etc live here ( _Phys ), and every step writes _Particles in the
+// layout the crystal materials read ( Custom/CrystalDropCrystal, or the NewTruth crown's CollectionCrown )
+#pragma kernel Step
+
+#include "../Chunks/hash.cginc"
+
+struct State
+{
+    float3 spawnPos;
+    float3 spawnVel;
+    int    generation;      // bumped by the CPU to (re)spawn it at spawnPos
+    int    mode;            // 0 ring, 1 travel
+    int    slot;            // ring : its spot
+    int    path;            // travel : which path
+    float  pathT0;          // travel : how far along it was at travelStart ( below 0 = still waiting )
+    float  travelStart;     // travel : sim time it set off
+    float  delay;           // ring : seconds after spawning before it's pulled in
+    float  targetBrightness;
+    float  sizeSeed;        // 0 - 1
+    int    flags;           // 1 alive, 2 spawn settled ( no kick, pulled straight away ), 4 spawn without the kick,
+                            // 8 flash on spawn ( just taken over from the trail : bright + big, easing back as it settles )
+    float  spawnBrightness;
+    float  speedScale;      // travel : times _TravelSpeed ( the first trip up the meta curve takes its own time )
+    float  pad1;
+    float  pad2;
+};
+
+struct Phys
+{
+    float3 pos;
+    float3 vel;
+    float3 kick;
+    float3 lastTarget;
+    float  age;
+    float  brightness;
+    int    generation;
+    int    hasLast;
+};
+
+struct Particle
+{
+    float3 pos;
+    float3 vel;
+    float3 nor;   // its x
+    float3 tan;   // its y ( the way it points )
+    float2 uv;
+    float2 debug;
+};
+
+StructuredBuffer<State>     _States;
+RWStructuredBuffer<Phys>    _Phys;
+RWStructuredBuffer<Particle> _Particles;
+StructuredBuffer<float3>    _PathPoints;  // every path, _PathSamples points each, start to end
+StructuredBuffer<float>     _PathLengths;
+
+int    _Count;
+float  _SimTime;
+float3 _Center;
+float3 _FillA;
+float3 _FillB;
+float3 _Forward;
+float3 _Right;
+float  _RingRadius;
+int    _Slots;
+float  _RingRandomness;
+float  _ScaleRandomness;
+float  _CenterWeight; // ( Randomness Center Weight )
+
+// a random -1 ... 1, bunched toward 0 ( CrystalDrop.Weighted : the same )
+float Weighted( float u )
+{
+    return sign( u ) * pow( abs( u ) , 1 + _CenterWeight * 3 );
+}
+float  _Push;
+float  _PushTime;
+float  _PullIn;
+float  _Pull;
+float  _Damping;
+float  _TravelSpeed;
+int    _PathSamples;
+float  _Dt;
+
+int    _FormPacking;   // 1 : the CollectionCrown layout ( below )
+float  _CrystalSize;
+float  _LitBrightness;
+float  _FormUVY;
+float  _FlashBrightness;
+float  _FlashSize;
+float  _FlashTime;
+
+// the bird flying through : the same vortex as the NewTruth crown ( CollectionCrown.compute ), round the line it's flying along
+float3 _WrenPos;
+float3 _WrenVel;
+float  _BirdVortex;  // 0 = off
+
+float3 VecToRay( float3 ro , float3 rd , float3 pos )
+{
+    float3 p2      = ro - rd * 200;
+    float3 pa      = pos - ro;
+    float3 ba      = ro - p2;
+    float  h       = dot( pa , ba ) / dot( ba , ba );
+    float3 pOnLine = h * rd * 200 + ro;
+    return pos - pOnLine;
+}
+
+float3 CurlAroundBirdForce( float3 pos , float3 wrenPos , float3 wrenVel )
+{
+    float3 wvel = wrenVel;
+    if ( length( wvel ) < .01 ) wvel = float3( 0 , 0 , .001 );
+
+    float3 outVec = VecToRay( wrenPos , normalize( wvel ) , pos );
+    if ( dot( outVec , outVec ) < 1e-8 ) return 0;
+
+    float3 f = -normalize( outVec ) * 30.3;
+    f += 10.05 * length( wvel ) * normalize( cross( wvel , outVec ) ) / length( outVec );
+
+    return f * pow( length( wvel ) * .05 , 2 ) / ( .4 + length( wrenPos - pos ) );
+}
+
+float CpuHash( float n )
+{
+    // the same as CrystalDrop.Hash, so a slot's randomness matches on both sides
+    return frac( abs( sin( n * 12.9898 + 4.1414 ) * 43758.5453 ) );
+}
+
+float3 SlotPosition( int slot )
+{
+    float slots   = max( 1 , _Slots );
+    float angle   = float( slot ) / slots * 6.28318530718;
+    float ringOut = 1 + floor( float( slot ) / slots ) * .1;
+    return _Center + ( cos( angle ) * _FillA + sin( angle ) * _FillB ) * _RingRadius * ringOut;
+}
+
+float3 RingTarget( int slot )
+{
+    float3 spot   = SlotPosition( slot );
+    float  spread = Weighted( ( CpuHash( slot * 1.37 ) - .5 ) * 2 ) * _RingRandomness;
+    float3 out_   = spot - _Center;
+    return spot + ( dot( out_ , out_ ) > 1e-8 ? normalize( out_ ) : 0 ) * spread;
+}
+
+float3 PathPoint( int path , float t )
+{
+    float  f = saturate( t ) * ( _PathSamples - 1 );
+    int    i = min( (int)floor( f ) , _PathSamples - 2 );
+    int    b = path * _PathSamples;
+    return lerp( _PathPoints[ b + i ] , _PathPoints[ b + i + 1 ] , f - i );
+}
+
+#define NR_THREADS 64
+
+[numthreads( NR_THREADS , 1 , 1 )]
+void Step( uint3 id : SV_DispatchThreadID )
+{
+    if ( (int)id.x >= _Count ) return;
+
+    State    s = _States[ id.x ];
+    Phys     p = _Phys[ id.x ];
+    Particle o = (Particle)0;
+
+    // gone : drawn at size 0
+    if ( ( s.flags & 1 ) == 0 )
+    {
+        o.pos = _Center;
+        o.tan = float3( 0 , 1 , 0 );
+        o.nor = float3( 1 , 0 , 0 );
+        _Particles[ id.x ] = o;
+        return;
+    }
+
+    // ( re )spawned by the CPU
+    if ( p.generation != s.generation )
+    {
+        p.pos        = s.spawnPos;
+        p.vel        = s.spawnVel;
+        p.generation = s.generation;
+        p.hasLast    = 0;
+        p.brightness = s.spawnBrightness;
+        p.age        = ( s.flags & 2 ) ? 100 : ( ( s.flags & 4 ) ? _PushTime : 0 );
+
+        float  h = float( id.x ) * 1.31 + float( s.generation ) * 7.7;
+        float3 r = float3( hash( h ) , hash( h * 3.1 + 11.7 ) , hash( h * 5.3 + 23.1 ) ) - .5;
+        p.kick = normalize( r + float3( 0 , .5 , 0 ) );
+    }
+
+    p.age        += _Dt;
+    p.brightness  = p.brightness + clamp( s.targetBrightness - p.brightness , -_Dt * 4 , _Dt * 4 );
+
+    if ( s.mode == 0 )
+    {
+        // kicked out a bit, then pulled into its spot ( in its turn round the ring ), damped so it just arrives
+        float3 target  = RingTarget( s.slot );
+        float  leaving = saturate( 1 - p.age / max( _PushTime , .001 ) );
+        float  pull    = saturate( ( p.age - s.delay ) / max( _PushTime * _PullIn , .001 ) );
+
+        p.vel += p.kick * _Push * leaving;
+        p.vel += ( target - p.pos ) * _Pull * pull;
+
+        // swirled about by the bird flying through ( its force is per second squared : x dt x dt for a step ), the pull
+        // above brings it back to its spot after
+        float3 vortex = CurlAroundBirdForce( p.pos , _WrenPos , _WrenVel ) * _Dt * _Dt * _BirdVortex;
+        if ( !any( isnan( vortex ) ) ) p.vel += vortex;
+        p.vel *= lerp( .95 , _Damping , pull );
+        p.pos += p.vel;
+    }
+    else
+    {
+        // runs along its path ( waiting at the start till its turn ) : moves with the point it follows, and springs in
+        // from wherever it was, so it doesn't lag behind at speed
+        float  t       = s.pathT0 + ( _SimTime - s.travelStart ) * _TravelSpeed * s.speedScale / max( _PathLengths[ s.path ] , .001 );
+        float3 target  = PathPoint( s.path , t );
+        float3 carried = p.hasLast ? target - p.lastTarget : 0;
+
+        p.lastTarget = target;
+        p.hasLast    = 1;
+
+        p.vel += ( target - p.pos ) * _Pull * 4;
+        p.vel *= _Damping - .1;
+        p.pos += p.vel + carried;
+    }
+
+    _Phys[ id.x ] = p;
+
+    // which way it points : in the ring out from the middle, flying the way it's going
+    float3 y = ( s.mode == 0 || dot( p.vel , p.vel ) < 1e-10 ) ? p.pos - _Center : p.vel;
+    y = dot( y , y ) > 1e-10 ? normalize( y ) : float3( 0 , 1 , 0 );
+    float3 z = _Forward - y * dot( _Forward , y );
+    if ( dot( z , z ) < 1e-10 ) z = _Right - y * dot( _Right , y );
+    z = normalize( z );
+    float3 x = normalize( cross( y , z ) );
+
+    float scale = max( .05 , 1 + Weighted( ( s.sizeSeed - .5 ) * 2 ) * _ScaleRandomness );
+
+    // just taken over : starts really bright + big, back to normal as it settles in ( settled spawns start at age 100 )
+    float flash = ( s.flags & 8 ) ? saturate( 1 - ( p.age - 100 ) / max( _FlashTime , .001 ) ) : 0;
+    flash = flash * flash; // ( eases off )
+    scale *= lerp( 1 , _FlashSize , flash );
+    float brightness = p.brightness * lerp( 1 , _FlashBrightness , flash );
+
+    o.pos = p.pos;
+    o.vel = p.vel;
+    o.nor = x;
+    o.tan = y;
+
+    if ( _FormPacking == 1 )
+    {
+        // the crown's own sizing : _Size x uv.x x uv.y x .03 x 1.5, x 1 / ( 1 + .02 x how far its index is from the end )
+        // ( uv.y + the closeness here undo it, so it comes out crystalSize x its scale x how bright it is )
+        float closeness = min( 100 , _Count - (int)id.x );
+        o.uv    = float2( ( 1 + closeness * .02 ) * scale * max( .1 , brightness / max( .01 , _LitBrightness ) ) , _FormUVY );
+        o.debug = float2( 0 , float( s.slot ) / max( 1 , _Slots ) );
+    }
+    else
+    {
+        o.uv    = float2( _CrystalSize * scale , brightness );
+        o.debug = float2( 0 , float( s.slot ) / max( 1 , _Slots ) ); // ( how far round the ring : its colour map spot )
+    }
+
+    _Particles[ id.x ] = o;
+}

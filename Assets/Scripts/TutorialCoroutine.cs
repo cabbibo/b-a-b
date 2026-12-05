@@ -118,8 +118,17 @@ public class TutorialCoroutine : MonoBehaviour
     }
 
 
+    // the tutorial going now ( activities don't start till it's done ). Waiting To Begin : started, but not yet showing
+    // anything ( an ability tutorial waiting for you to leave the ground ), so not in the way yet
+    static TutorialCoroutine current;
+    [System.NonSerialized] public bool waitingToBegin;
+
+    public static bool AnyRunning => current != null && current.isActiveAndEnabled && current.tutSequence != null &&
+                                     !current.hasFinished && !current.waitingToBegin;
+
     public void JumpStartTutorial()
     {
+        current = this;
 
         //print( "JumpSTarting" );
         God.wren.PhaseShift( startPosition );
@@ -132,6 +141,7 @@ public class TutorialCoroutine : MonoBehaviour
 
     public void StartTutorial()
     {
+        current = this;
         hasStarted = true;
         tutSequence = StartCoroutine( TutorialSequence() );
     }

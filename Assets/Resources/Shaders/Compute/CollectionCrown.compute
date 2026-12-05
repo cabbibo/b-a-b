@@ -84,6 +84,11 @@ float3 _WrenVel;
 
 int _MaxCrystals;
 
+// IslandCrystalCollection's crown round its crystal : a full ring in _CircleTransform's x / y ( its scale = the radius ),
+// each row a little further out, instead of the arch
+int      _FullCircle;
+float4x4 _CircleTransform;
+
 float smoothAbs( float x , float k )
 {
     return sqrt( x * x + k );
@@ -126,7 +131,19 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
     float3 center = mul( _Transform , float4( 0 , 0 , 0 , 1 ) ).xyz;
     float3 pos    = mul( _Transform , float4( localPos , 1 ) ).xyz;
 
-    float scale = length( mul( _Transform , float4( 0 , 0 , 1 , 0 ) ).xyz );
+    float scale = length( mul( _Transform , float4( 0 , 0 , 1 , 0 ) ).xyz ); // ( kept from the arch either way : it sizes them )
+
+    float4x4 frame = _Transform;
+
+    if ( _FullCircle == 1 )
+    {
+        float  a          = nCol * 6.28318530718;
+        float3 circlePos  = float3( cos( a ) , sin( a ) , 0 ) * ( 1 + float( row ) * .1 );
+
+        frame  = _CircleTransform;
+        center = mul( frame , float4( 0 , 0 , 0 , 1 ) ).xyz;
+        pos    = mul( frame , float4( circlePos , 1 ) ).xyz;
+    }
 
 
     ///  vert.vel = y; // if you want this to be local Y
@@ -158,7 +175,7 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
 
     // choose a primary axis
     float3 y = normalize( vert.pos - center ); // outward
-    float3 z = normalize( mul( _Transform , float4( 0 , 0 , 1 , 0 ) ).xyz ); // transformed forward reference
+    float3 z = normalize( mul( frame , float4( 0 , 0 , 1 , 0 ) ).xyz ); // transformed forward reference
 
     // make z orthogonal to y
     z = normalize( z - y * dot( z , y ) );

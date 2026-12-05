@@ -74,6 +74,14 @@ namespace WrenUtils
 
         public Texture fullColorMap;
 
+        [Tooltip( "All the scenes' colour maps, a row each ( SampleColorMap in ColorMap.cginc reads the row of the scene we're in ). " +
+                  "Empty = Resources/ColorMaps/GlobalColorMap" )]
+        public Texture globalColorMap;
+
+        // the editor's toolbar picked a scene's colours to look at ( a row of the global map ), over whichever scene we're
+        // in : -1 = none, the scene's own ( set by StartToolbar, editor only )
+        public static int colorMapOverride = -1;
+
         public BiomeController _biomeController;
 
         public OverallCameraManager _cameraManager;
@@ -504,6 +512,12 @@ namespace WrenUtils
             }
 
             Shader.SetGlobalFloat( "_UnscaledTime" , Time.unscaledTime );
+
+            // the colour map : every scene's, and which one we're in now
+            if ( globalColorMap == null ) globalColorMap = Resources.Load<Texture>( "ColorMaps/GlobalColorMap" );
+            Shader.SetGlobalTexture( "_GlobalColorMap" , globalColorMap );
+            if ( colorMapOverride >= 0 ) Shader.SetGlobalFloat( "_ColorMapRow" , colorMapOverride );
+            else if ( _state != null ) Shader.SetGlobalFloat( "_ColorMapRow" , Mathf.Max( 0 , _state.currentSceneID ) );
 
             if ( Input.GetKey( "escape" ) ) {
                 Application.Quit();

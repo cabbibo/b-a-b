@@ -56,6 +56,13 @@ public class AbilityTutorial : TutorialCoroutine
     {
         uses = 0;
 
+        // not while you're on the ground ( Take Off's is about being on the ground )
+        waitingToBegin = true;
+        while (ability != WrenCanDo.Ability.TakeOff && God.wren != null && God.wren.physics.onGround) {
+            yield return null;
+        }
+        waitingToBegin = false;
+
         God.interfaceTutorial.ShowContinue( false );
         God.interfaceTutorial.ShowText();
 

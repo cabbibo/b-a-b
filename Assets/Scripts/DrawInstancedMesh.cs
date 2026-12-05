@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using IMMATERIA;
 
+[ExecuteAlways] // the sims it draws run in edit mode too
 public class DrawInstancedMesh : MonoBehaviour
 {
     public float    _Size;

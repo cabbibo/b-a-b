@@ -35,6 +35,13 @@ public class FlameDarkness : MonoBehaviour
     public float traceMaxDistance = 200;  // how far out it looks
     public float traceDensity     = .02f; // how thick the glowing air is
 
+    // how each pixel's ray start gets offset so the steps don't band
+    public enum TraceJitter { Noise , Dither }
+    [Tooltip( "Noise = interleaved gradient noise, Dither = 4x4 ordered ( Bayer ) pattern" )]
+    public TraceJitter traceJitter        = TraceJitter.Noise;
+    [Tooltip( "Shift the pattern every frame so it doesn't sit still on screen" )]
+    public bool        traceJitterAnimate = true;
+
     // the glowing air comes and goes in drifting puffs instead of being smooth
     [Range( 0 , 1 ) , Tooltip( "0 = smooth glow, 1 = all puffs ( gaps with nothing in them )" )]
     public float   traceNoise      = .5f;
@@ -307,6 +314,11 @@ public class FlameDarkness : MonoBehaviour
             if ( flames.torches[i] != null ) {
                 bool isLit = i < flames.lit.Count && flames.lit[i];
 
+                // edit mode : a flame switched on in the scene counts as lit too ( what you see is what lights )
+                if ( !Application.isPlaying && i < flames.flames.Count && flames.flames[i] != null && flames.flames[i].activeInHierarchy ) {
+                    isLit = true;
+                }
+
                 d.position = flames.TorchCenter( i );
                 d.radius = ( isLit ? litRadius : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
                 d.amount = Flicker( i + 500 ); // brightness flickers too, out of step with the size
@@ -354,6 +366,7 @@ public class FlameDarkness : MonoBehaviour
         Shader.SetGlobalFloat( "_FlameFalloffPow" , Mathf.Max( falloffPow , .01f ) );
         Shader.SetGlobalFloat( "_FlameFalloffMult" , Mathf.Max( falloffMult , .01f ) );
         Shader.SetGlobalFloat( "_FlameTraceNoise" , traceNoise );
+        Shader.SetGlobalVector( "_FlameTraceJitter" , new Vector4( (int)traceJitter , traceJitterAnimate ? Time.frameCount % 1024 : 0 , 0 , 0 ) );
         Shader.SetGlobalFloat( "_FlameFogFalloffDistance" , Mathf.Max( fogFalloffDistance , 0 ) );
         Shader.SetGlobalFloat( "_FlameFogFalloffPow" , fogFalloffPow );
         Shader.SetGlobalFloat( "_FlameFogBird" , fogIncludesBird ? 1 : 0 );

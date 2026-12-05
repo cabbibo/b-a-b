@@ -87,8 +87,12 @@ public class CurvesOnCurve : MonoBehaviour
     }
 
 
+    // something else draws these tubes ( CurveOptimizedRenderer, from GetTubePoint ) : don't build our own mesh too
+    [System.NonSerialized] public bool externallyRendered;
+
     void BuildMesh(Curve c)
     {
+        if (externallyRendered) return;
 
         totalVertCount = numTubes * lengthSegments * radialSegments;
         totalTriCount = numTubes * (lengthSegments - 1) * (radialSegments - 1) * 3 * 2;
@@ -131,7 +135,7 @@ public class CurvesOnCurve : MonoBehaviour
         // reset index of array
         index = 0;
 
-        float3 pos; float3 fwd; float3 up; float3 rit; float scale;
+        float3 fwd; float3 up; float3 rit;
 
         // seeded, so the tubes keep the same spirals every rebuild (the curve rebuilds while
         // you move or rotate it) instead of reshuffling. change seed for a different look
@@ -140,9 +144,7 @@ public class CurvesOnCurve : MonoBehaviour
         for (int i = 0; i < numTubes; i++)
         {
 
-            float randomVal1 = (float)rng.NextDouble() * .99f;
-            float randomVal2 = (float)rng.NextDouble() * .99f;
-            float randomVal3 = (float)rng.NextDouble() * .99f;
+            float3 randoms = float3((float)rng.NextDouble(), (float)rng.NextDouble(), (float)rng.NextDouble()) * .99f;
 
 
 
@@ -150,20 +152,7 @@ public class CurvesOnCurve : MonoBehaviour
             {
 
                 float lengthAlongTube = (float)j / (lengthSegments - 1);
-                curve.GetDataFromValueAlongCurve(lengthAlongTube, out pos, out fwd, out up, out rit, out scale);
-
-
-
-                float outAngle = lengthAlongTube * (spiralSpeed + spiralSpeedRandomness * randomVal1) + randomVal2 * 2 * Mathf.PI;
-                float offsetAngle = lengthAlongTube * (offsetOsscilateSpeed + offsetOsscilateSpeedRandomness * randomVal2) + randomVal3 * 2 * Mathf.PI;
-                float outRad = Mathf.Lerp(minOffsetRadius, maxOffsetRadius, (sin(offsetAngle) + 1) / 2);
-
-                float useCurveWidth = applyCurveSizeToOffsetSize ? scale : 1;
-                float3 centerPos = pos + (sin(outAngle) * rit - cos(outAngle) * up) * outRad * useCurveWidth;
-
-                float tubeAngle = lengthAlongTube * (tubeRadiusOsscilateSpeed + tubeRadiusOsscilateSpeedRandomness * randomVal3);
-                useCurveWidth = applyCurveSizeToTubeSize ? scale : 1;
-                float tubeRadius = Mathf.Lerp(minTubeRadius, maxTubeRadius, (sin(tubeAngle) + 1) / 2) * useCurveWidth;
+                GetTubePoint(randoms, lengthAlongTube, out float3 centerPos, out float tubeRadius, out fwd, out up, out rit);
 
 
                 for (int k = 0; k < radialSegments; k++)
@@ -211,6 +200,40 @@ public class CurvesOnCurve : MonoBehaviour
 
 
 
+    }
+
+
+    // the 3 random values tube i gets (same seed = same values, same as BuildMesh)
+    public float3 GetTubeRandoms(int tube)
+    {
+        var rng = new System.Random(seed);
+        float3 r = 0;
+        for (int i = 0; i <= tube; i++)
+        {
+            r = float3((float)rng.NextDouble(), (float)rng.NextDouble(), (float)rng.NextDouble()) * .99f;
+        }
+        return r;
+    }
+
+
+    // one tube's center, radius and frame at lengthAlongTube ( 0 - 1 ). BuildMesh uses this, and so
+    // can other renderers ( CurveOptimizedRenderer ) so they draw the exact same spirals
+    public void GetTubePoint(float3 randoms, float lengthAlongTube, out float3 centerPos, out float tubeRadius, out float3 fwd, out float3 up, out float3 rit)
+    {
+        if (curve == null) curve = GetComponent<Curve>();
+
+        curve.GetDataFromValueAlongCurve(lengthAlongTube, out float3 pos, out fwd, out up, out rit, out float scale);
+
+        float outAngle = lengthAlongTube * (spiralSpeed + spiralSpeedRandomness * randoms.x) + randoms.y * 2 * Mathf.PI;
+        float offsetAngle = lengthAlongTube * (offsetOsscilateSpeed + offsetOsscilateSpeedRandomness * randoms.y) + randoms.z * 2 * Mathf.PI;
+        float outRad = Mathf.Lerp(minOffsetRadius, maxOffsetRadius, (sin(offsetAngle) + 1) / 2);
+
+        float useCurveWidth = applyCurveSizeToOffsetSize ? scale : 1;
+        centerPos = pos + (sin(outAngle) * rit - cos(outAngle) * up) * outRad * useCurveWidth;
+
+        float tubeAngle = lengthAlongTube * (tubeRadiusOsscilateSpeed + tubeRadiusOsscilateSpeedRandomness * randoms.z);
+        useCurveWidth = applyCurveSizeToTubeSize ? scale : 1;
+        tubeRadius = Mathf.Lerp(minTubeRadius, maxTubeRadius, (sin(tubeAngle) + 1) / 2) * useCurveWidth;
     }
 
 }

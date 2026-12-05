@@ -158,6 +158,28 @@ float3 CurlAroundBirdForce( float3 pos , float3 wpos , float3 wvel )
 float  _Time;
 float3 _PhaseShiftDelta;
 
+// crown gather ( IslandCrystalCollection ) : the first _CrownCount shards ( the trail ) let go, kick out a bit,
+// then get pulled round to their own spot on the island's crown, damped so they arrive instead of springing about.
+// _Reset 3 : they've been handed over to the crown, so they go out ( life 0 )
+int    _CrownOn;
+int    _CrownCount;
+int    _CrownStartSlot; // slot the first one goes to ( the ones already collected fill the ones before )
+int    _CrownSlots;     // slots all the way round
+float3 _CrownCenter;
+float3 _CrownAxisA;     // the ring's flat directions
+float3 _CrownAxisB;
+float  _CrownRadius;
+float  _CrownTime;      // seconds since it started
+float  _CrownPush;      // the kick out, pushing while it fades
+float  _CrownPushTime;  // seconds of pushing
+float  _CrownPullIn;    // the pull's at full this far ( 0 - 1 ) into the push
+float  _CrownPull;      // spring to the spot
+float  _CrownDamping;   // velocity kept each step once pulling ( low enough it doesn't overshoot )
+float  _CrownStagger;   // seconds between the first and last getting pulled
+int    _CrownOrdered;   // 1 : pulled in one after the other round the ring ( it fills round ), 0 : any order
+float  _CrownScale;     // how big they grow on the way ( 1 = as they are )
+float  _CrownHandoffDistance; // this close to its spot = handed over ( debug.x = 1, then hidden ). 0 = never ( EndCrown does it )
+
 #define NR_THREADS 128
 
 [numthreads(NR_THREADS,1,1)]
@@ -175,6 +197,73 @@ void Flow( uint3 id : SV_DispatchThreadID )
         + ( hash( float( pID ) * 11 ) - .5 ) * float3( 0 , 1 , 0 ) * 2
         + ( hash( float( pID ) * 3 ) - .5 ) * float3( 0 , 0 , 1 ) * 2;
     offset = ( normalize( offset ) ) * 1;
+
+
+    // handed over to the crown : gone
+    if ( _Reset > 2.5 && _Reset < 3.5 && pID < _CrownCount )
+    {
+        vert.life       = 0;
+        _VertBuffer[ pID ] = vert;
+        return;
+    }
+
+    // a new gather starting : none handed over yet
+    if ( _Reset > 3.5 && _Reset < 4.5 && pID < _CrownCount )
+    {
+        vert.debug         = 0;
+        _VertBuffer[ pID ] = vert;
+        return;
+    }
+
+    // flying to the crown
+    if ( _CrownOn == 1 && pID < _CrownCount )
+    {
+        // got close enough a few steps ago ( debug.x ) : whoever's taking them over ( CrystalDrop ) draws it now
+        if ( vert.debug.x > .5 && vert.debug.y > 4 )
+        {
+            vert.life          = 0;
+            _VertBuffer[ pID ] = vert;
+            return;
+        }
+
+        // the same spot as the NewTruth crown's ( CollectionCrown.compute ) : round the ring, each time round a row further out
+        int    slot    = _CrownStartSlot + pID;
+        int    slots   = max( _CrownSlots , 1 );
+        float  angle   = float( slot ) / float( slots ) * 6.28318530718;
+        float  ringOut = 1 + floor( float( slot ) / float( slots ) ) * .1;
+        float3 target  = _CrownCenter + ( cos( angle ) * _CrownAxisA + sin( angle ) * _CrownAxisB ) * _CrownRadius * ringOut;
+        float3 tangent = -sin( angle ) * _CrownAxisA + cos( angle ) * _CrownAxisB;
+
+        // all kick out together, then each gets pulled in its own turn
+        float leaving = saturate( 1 - _CrownTime / max( _CrownPushTime , .01 ) );
+        float order   = _CrownOrdered == 1 ? float( pID ) / float( max( _CrownCount , 1 ) ) : hash( float( pID ) * 4.7 );
+        float turn    = _CrownTime - order * _CrownStagger;
+        float pull    = saturate( turn / max( _CrownPushTime * _CrownPullIn , .01 ) );
+
+        vert.vel += normalize( offset + float3( 0 , .5 , 0 ) ) * _CrownPush * leaving;
+        vert.vel += ( target - vert.pos ) * _CrownPull * pull;
+        vert.vel *= lerp( .95 , _CrownDamping , pull );
+
+        vert.vel += tangent * 1e-5; // never quite still, so it keeps lying along the ring ( drawn facing its velocity )
+        vert.pos += vert.vel;
+
+        // grown up quick so you can see them coming ( drawn at size x sqrt( life ) )
+        float grow = lerp( 1 , max( _CrownScale , .001 ) , saturate( _CrownTime / .4 ) );
+        vert.life  = grow * grow;
+
+        // close enough : flagged ( debug.x ) for taking over, still drawn a few more steps ( debug.y ) so it doesn't blink
+        if ( vert.debug.x > .5 )
+        {
+            vert.debug.y += 1;
+        }
+        else if ( _CrownHandoffDistance > 0 && pull > .5 && length( target - vert.pos ) < _CrownHandoffDistance )
+        {
+            vert.debug = float2( 1 , 0 );
+        }
+
+        _VertBuffer[ pID ] = vert;
+        return;
+    }
 
 
     float3 pos = vert.pos;

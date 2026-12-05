@@ -194,7 +194,8 @@ public class PointOfInterestCameraController : BaseCameraManager
             FreezeBird();
         }
 
-
+        // a new shot takes over : the last one's timer shouldn't end this one early
+        StopAllCoroutines();
         StartCoroutine( SetForTimePeriodCoroutine( time ) );
     }
 

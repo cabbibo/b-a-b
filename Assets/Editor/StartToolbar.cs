@@ -11,7 +11,7 @@ using UnityEngine.UIElements;
 
     Little dropdowns right of the play button :
 
-        [Start: Portal v] [Reset] [Scene: Use Game State v] [Tutorial: Use Game State v] [Audio: All Audio v]
+        [colours Canyon Island] [Start: Portal v] [Reset] [Scene: Use Game State v] [Tutorial: Use Game State v] [Audio: All Audio v]
 
     Start  - where the bird starts on play (Default / Portal / Scene Camera)
     Reset  - while playing, put the bird back at that start
@@ -19,6 +19,8 @@ using UnityEngine.UIElements;
     Tutorial - the loaded island's ability tutorial : as saved, Learned (skip it, ability on)
                or Not Learned (play it again). Applied whenever an island hard loads.
     Audio    - All Audio / Effects Only (music muted) / No Audio, in play mode, switches straight away
+    Colours  - the colour map the shaders are using right now ( SampleColorMap : the scene's row of GlobalColorMap,
+               or a SceneColorMap's own ), and whose it is. Click : select the texture
 
     The choices live in EditorStart (Assets/Scripts/EditorStart.cs), which the game reads.
 
@@ -36,6 +38,14 @@ public static class StartToolbar
     static ToolbarMenu   tutorialMenu;
     static ToolbarMenu   audioMenu;
     static ToolbarButton resetButton;
+
+    static VisualElement colorMapBox;
+    static VisualElement colorMapSwatch;
+    static Label         colorMapLabel;
+    static RenderTexture colorMapStrip;
+    static Texture       shownMap;
+    static float         shownRow = -1;
+    static double        nextColorMapCheck;
 
     static readonly string[] spawnNames = { "Default" , "Portal" , "Scene Camera" };
     static readonly string[] tutorialNames = { "Use Game State" , "Learned" , "Not Learned" };
@@ -56,6 +66,7 @@ public static class StartToolbar
     {
         EditorApplication.update += TryAttach;
         EditorApplication.update += ApplyAudio;
+        EditorApplication.update += UpdateColorMap;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
         UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += ( _ , _ ) => Refresh();
     }
@@ -182,11 +193,119 @@ public static class StartToolbar
                                          _ => EditorStart.audioMode == a ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal );
         }
 
+        // the colour map in use : its colours + whose
+        colorMapBox = new VisualElement { tooltip = "The colour map the shaders are using now. Click : pick whose colours to look at" };
+        colorMapBox.style.flexDirection = FlexDirection.Row;
+        colorMapBox.style.alignItems = Align.Center;
+        colorMapBox.style.marginRight = 6;
+
+        colorMapSwatch = new VisualElement();
+        colorMapSwatch.style.width = 64;
+        colorMapSwatch.style.height = 12;
+        colorMapSwatch.style.borderTopWidth = colorMapSwatch.style.borderBottomWidth = 1;
+        colorMapSwatch.style.borderLeftWidth = colorMapSwatch.style.borderRightWidth = 1;
+        colorMapSwatch.style.borderTopColor = colorMapSwatch.style.borderBottomColor = new Color( 0 , 0 , 0 , .6f );
+        colorMapSwatch.style.borderLeftColor = colorMapSwatch.style.borderRightColor = new Color( 0 , 0 , 0 , .6f );
+
+        colorMapLabel = new Label();
+        colorMapLabel.style.marginLeft = 4;
+        colorMapLabel.style.unityTextAlign = TextAnchor.MiddleLeft;
+
+        colorMapBox.Add( colorMapSwatch );
+        colorMapBox.Add( colorMapLabel );
+        colorMapBox.RegisterCallback<MouseDownEvent>( _ => ColorMapMenu() );
+
+        shownMap = null;
+        shownRow = -1;
+
+        box.Add( colorMapBox );
         box.Add( spawnMenu );
         box.Add( resetButton );
         box.Add( sceneMenu );
         box.Add( tutorialMenu );
         box.Add( audioMenu );
+    }
+
+
+    /*
+        Colours : the shaders' global colour map + row ( God sets them playing, ColorMapTools in edit mode ), drawn into a
+        little strip ( the map isn't readable, so a blit of the row the shaders sample )
+    */
+
+    static void UpdateColorMap()
+    {
+        if ( colorMapSwatch == null || EditorApplication.timeSinceStartup < nextColorMapCheck ) {
+            return;
+        }
+
+        nextColorMapCheck = EditorApplication.timeSinceStartup + .25;
+
+        var map = Shader.GetGlobalTexture( "_GlobalColorMap" );
+        float row = Shader.GetGlobalFloat( "_ColorMapRow" );
+
+        if ( map == shownMap && row == shownRow ) {
+            return;
+        }
+
+        shownMap = map;
+        shownRow = row;
+
+        if ( map == null ) {
+            colorMapSwatch.style.backgroundImage = StyleKeyword.None;
+            colorMapLabel.text = "No colour map";
+            return;
+        }
+
+        if ( colorMapStrip == null ) {
+            colorMapStrip = new RenderTexture( 128 , 1 , 0 ) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        // ( just the row : every line of the strip from v = ( row + .5 ) / 16, as SampleColorMap reads it )
+        Graphics.Blit( map , colorMapStrip , new Vector2( 1 , 0 ) , new Vector2( 0 , ( row + .5f ) / 16 ) );
+        colorMapSwatch.style.backgroundImage = Background.FromRenderTexture( colorMapStrip );
+        colorMapSwatch.MarkDirtyRepaint();
+
+        bool global = map.name == "GlobalColorMap";
+        var scenes = ColorMapTools.Scenes();
+        int r = Mathf.RoundToInt( row );
+
+        colorMapLabel.text = !global ? map.name
+                           : r >= 0 && r < scenes.Length ? ObjectNames.NicifyVariableName( scenes[r] )
+                           : "Row " + r;
+        if ( ColorMapTools.Override >= 0 ) colorMapLabel.text += " ( picked )";
+    }
+
+
+    // Auto ( the open scene's, playing the scene you're in ), or any scene's colours, held till you pick Auto again
+    static void ColorMapMenu()
+    {
+        var menu = new GenericMenu();
+        int picked = ColorMapTools.Override;
+
+        menu.AddItem( new GUIContent( "Auto ( the scene's own )" ) , picked < 0 , () => PickColorMap( -1 ) );
+        menu.AddSeparator( "" );
+
+        var scenes = ColorMapTools.Scenes();
+        for ( int i = 0; i < scenes.Length && i < 16; i++ ) {
+            int row = i;
+            menu.AddItem( new GUIContent( ObjectNames.NicifyVariableName( scenes[i] ) ) , picked == row , () => PickColorMap( row ) );
+        }
+
+        menu.AddSeparator( "" );
+        menu.AddItem( new GUIContent( "Select Texture" ) , false , () => {
+            if ( shownMap == null ) return;
+            Selection.activeObject = shownMap;
+            EditorGUIUtility.PingObject( shownMap );
+        } );
+
+        menu.DropDown( colorMapBox.worldBound );
+    }
+
+    static void PickColorMap( int row )
+    {
+        ColorMapTools.Override = row;
+        nextColorMapCheck = 0; // ( show it now, label too )
+        shownRow = -2;
     }
 
 

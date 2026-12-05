@@ -115,6 +115,10 @@ public class Slide : MonoBehaviour
 
     public PlayableDirector playableDirector;
 
+    [Tooltip( "Name of the island's IslandAudio section to play while this slide is up ( empty = leave the music as it is )" )]
+    [IslandAudioSection( "Default ( leave the music as it is )" )]
+    public string audioSection;
+
 
     // can we auto our playable Director here? 
 

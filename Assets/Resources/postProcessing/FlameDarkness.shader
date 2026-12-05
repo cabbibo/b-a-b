@@ -82,6 +82,7 @@ Shader "Hidden/Custom/FlameDarkness"
 
     float  _FlameTraceNoise;            // 0 = smooth, 1 = all puffs
     float4 _FlameTraceNoiseScaleSpeed;  // xyz = drift ( meters a second ), w = puffs per meter
+    float4 _FlameTraceJitter;           // x = 0 noise / 1 dither, y = frame ( 0 = still )
 
     float TraceHash(float3 p)
     {
@@ -129,7 +130,23 @@ Shader "Hidden/Custom/FlameDarkness"
         float stepLen = len / steps;
 
         // a different start along the ray per pixel, so the steps don't band ( the blur smooths it )
-        float jitter = frac(sin(dot(i.texcoord * 1000, float2(12.9898, 78.233))) * 43758.5453);
+        // x = 0 interleaved gradient noise ( evenly spread, no clumps ) , 1 = 4x4 ordered dither
+        // shifted by the golden ratio every frame ( y = frame ) so the pattern never sits still long enough to read
+        float pattern;
+        if (_FlameTraceJitter.x < .5)
+        {
+            pattern = frac(52.9829189 * frac(dot(i.vertex.xy, float2(0.06711056, 0.00583715))));
+        }
+        else
+        {
+            // 4x4 Bayer built from two 2x2 ones ( 0 2 / 3 1 ), no arrays so it compiles everywhere
+            float2 p  = floor(fmod(i.vertex.xy, 4));
+            float2 lo = fmod(p, 2);
+            float2 hi = floor(p / 2);
+            float  b  = 4 * fmod(lo.x * 2 + lo.y * 3, 4) + fmod(hi.x * 2 + hi.y * 3, 4);
+            pattern = (b + .5) / 16;
+        }
+        float jitter = frac(pattern + _FlameTraceJitter.y * 0.61803398875);
 
         float total = 0;
 

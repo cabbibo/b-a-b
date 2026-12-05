@@ -220,6 +220,25 @@ public class ShardTrail : MonoBehaviour
             shader.SetVector( "_CollectionPosition" , wren.shards.collectPosition );
             shader.SetFloat( "_CollectionType" , wren.shards.collectType );
 
+            shader.SetInt( "_CrownOn" , crownOn ? 1 : 0 );
+            shader.SetInt( "_CrownCount" , crownCount );
+            shader.SetInt( "_CrownStartSlot" , crownStartSlot );
+            shader.SetInt( "_CrownSlots" , crownSlots );
+            shader.SetVector( "_CrownCenter" , crownCenter );
+            shader.SetVector( "_CrownAxisA" , crownAxisA );
+            shader.SetVector( "_CrownAxisB" , crownAxisB );
+            shader.SetFloat( "_CrownRadius" , crownRadius );
+            shader.SetFloat( "_CrownTime" , Time.time - crownStartTime );
+            shader.SetFloat( "_CrownPush" , crownPush );
+            shader.SetFloat( "_CrownPushTime" , crownPushTime );
+            shader.SetFloat( "_CrownPullIn" , crownPullIn );
+            shader.SetFloat( "_CrownPull" , crownPull );
+            shader.SetFloat( "_CrownDamping" , crownDamping );
+            shader.SetFloat( "_CrownStagger" , crownFillTime >= 0 ? crownFillTime : crownStagger );
+            shader.SetInt( "_CrownOrdered" , crownFillTime >= 0 ? 1 : 0 );
+            shader.SetFloat( "_CrownScale" , crownScale );
+            shader.SetFloat( "_CrownHandoffDistance" , crownHandoffDistance );
+
 
             numGroups = (maxShards + ((int)numThreads - 1)) / (int)numThreads;
 
@@ -255,6 +274,70 @@ public class ShardTrail : MonoBehaviour
 
     }
 
+
+    /*
+        Crown gather ( IslandCrystalCollection ) : the trail's shards fly off to their own spots round an
+        island's crown. Kick out a bit, then pulled in, damped enough they just arrive
+    */
+
+    [Header( "Crown Gather" )]
+    public float crownPush     = .02f;  // the kick out ( per step, while it fades )
+    public float crownPushTime = .6f;   // seconds of kicking out
+    [Range( .01f , 1 )]
+    public float crownPullIn   = .5f;   // the pull's at full this far into the kick
+    public float crownPull     = .003f; // spring to its spot
+    [Range( 0 , 1 ) , Tooltip( "Velocity kept each step once pulling. Low enough and they just arrive, no springing round their spot" )]
+    public float crownDamping  = .88f;
+    public float crownStagger  = .8f;   // seconds between the first and last getting pulled in
+
+    bool    crownOn;
+    int     crownCount;
+    int     crownStartSlot;
+    int     crownSlots;
+    Vector3 crownCenter;
+    Vector3 crownAxisA;
+    Vector3 crownAxisB;
+    float   crownRadius;
+    float   crownStartTime;
+    float   crownFillTime = -1;
+    float   crownScale = 1;
+    float   crownHandoffDistance;
+
+    // the first count trail shards go to slots startSlot onwards, of slots all the way round the ring.
+    // fillTime : pulled in one after the other round the ring over this many seconds ( below 0 = crownStagger, any order )
+    // scale : they grow to this on the way. handoffDistance : this close to its spot, a shard gets flagged ( debug.x ) and
+    // hidden a few steps later, for whoever's reading the buffer back to take over ( 0 = they all stay till EndCrown )
+    public void StartCrown( int count , int startSlot , int slots , Vector3 center , Vector3 axisA , Vector3 axisB , float radius ,
+        float fillTime = -1 , float scale = 1 , float handoffDistance = 0 )
+    {
+        crownOn = true;
+        crownFillTime = fillTime;
+        crownScale = scale;
+        crownHandoffDistance = handoffDistance;
+        crownCount = count;
+        crownStartSlot = startSlot;
+        crownSlots = slots;
+        crownCenter = center;
+        crownAxisA = axisA;
+        crownAxisB = axisB;
+        crownRadius = radius;
+        crownStartTime = Time.time;
+
+        // none handed over yet
+        shader.SetFloat( "_Reset" , 4 );
+        UpdateShards();
+        shader.SetFloat( "_Reset" , 0 );
+    }
+
+    // the crown's drawing them now : ours go out
+    public void EndCrown()
+    {
+        crownOn = false;
+
+        shader.SetFloat( "_Reset" , 3 );
+        UpdateShards();
+        shader.SetFloat( "_Reset" , 0 );
+    }
 
     public void PhaseShift( Vector3 delta )
     {

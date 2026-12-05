@@ -42,6 +42,9 @@ public class Activity : MonoBehaviour, IPersistentState
 
     public bool canStartMidActivityOnLoad = false;
 
+    [Tooltip( "Its reward crystals ( Give Reward ) get dropped at this Crystal Drop, wherever it is, as soon as you're free to move again" )]
+    public CrystalDrop crystalDrop;
+
 
     public int   numCrystalsAward;
     public float crystalType;
@@ -108,6 +111,10 @@ public class Activity : MonoBehaviour, IPersistentState
 
 
     public Transform wrenPosition; // place to move the wren to when starting and finishing the activity
+
+    [Tooltip( "Name of the island's IslandAudio section to play while doing this activity ( empty = sections follow how complete it is )" )]
+    [IslandAudioSection( "Default ( follow how complete it is )" )]
+    public string audioSection;
 
 
     // are these necessary? maybe can add as needed?
@@ -779,6 +786,7 @@ public class Activity : MonoBehaviour, IPersistentState
         AlwaysEnd();
 
 
+
     }
 
 
@@ -813,6 +821,11 @@ public class Activity : MonoBehaviour, IPersistentState
 
     {
         print( "Activity Info Area Entered" );
+
+        // not in the middle of a tutorial ( come back once it's done )
+        if ( TutorialCoroutine.AnyRunning ) {
+            return;
+        }
 
         if ( !insideActivityInfoArea ) // need to be able to jump into the slides and not reactivate!
         {
@@ -1302,8 +1315,8 @@ public class Activity : MonoBehaviour, IPersistentState
             return true;
         }
 
-        // in the middle of slides, or doing some other activity
-        if ( inSlide || ( God.state.currentlyActiveActivity != null && God.state.currentlyActiveActivity != this ) ) {
+        // in the middle of slides, or doing some other activity, or a tutorial
+        if ( inSlide || TutorialCoroutine.AnyRunning || ( God.state.currentlyActiveActivity != null && God.state.currentlyActiveActivity != this ) ) {
             return false;
         }
 
@@ -1375,6 +1388,9 @@ public class Activity : MonoBehaviour, IPersistentState
     {
         print( "GIVE REWARD" );
         God.wren.shards.CollectShards( numCrystalsAward , crystalType , mainPointOfInterest.position );
+
+        // off to its crystal drop, once the slides are done and they've joined the trail
+        if ( crystalDrop != null && numCrystalsAward > 0 ) crystalDrop.DropWhenReady( 120 , 1.5f );
     }
 
 
