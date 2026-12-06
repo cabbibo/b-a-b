@@ -29,7 +29,8 @@ public class CrystalDropPreset : ComponentPreset<CrystalDrop>
     public float ringRandomness   = 1;
     [Range( 0 , 1 ), Tooltip( "How much each crystal's size can differ ( .3 = 70% - 130% )" )]
     public float scaleRandomness  = .3f;
-    [Range( 0 , 1 )] public float randomnessCenterWeight = 0;
+    public AnimationCurve randomnessWeight = AnimationCurve.Linear( 0 , 1 , 1 , 1 );
+    [Range( -1 , 1 )] public float randomnessCenterOffset = 0;
     [Tooltip( "Seconds for a drop to fill in round the ring, from the first to the last" )]
     public float fillTime         = 5;
     public float minFillTime      = 1;

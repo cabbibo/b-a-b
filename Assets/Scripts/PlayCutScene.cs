@@ -374,6 +374,57 @@ public class PlayCutScene : MonoBehaviour
 
     }
 
+    // Inspector buttons : everything the timeline animates set to how it is at its start / end ( edit mode too : kept,
+    // undoable, and the scene's marked changed so it saves )
+    [EasyButtons.Button( "Set To Start State" )]
+    public void SetToStartState() => SetToState( false );
+
+    [EasyButtons.Button( "Set To End State" )]
+    public void SetToEndState() => SetToState( true );
+
+    void SetToState( bool end )
+    {
+        if ( director == null ) director = GetComponent<PlayableDirector>();
+        if ( director == null ) {
+            Debug.LogWarning( "[PlayCutScene] No PlayableDirector" , this );
+            return;
+        }
+
+        if ( timeline != null ) director.playableAsset = timeline;
+        if ( director.playableAsset == null ) {
+            Debug.LogWarning( "[PlayCutScene] No timeline" , this );
+            return;
+        }
+
+#if UNITY_EDITOR
+        // what it animates ( its tracks' bindings, and everything under them ) : undoable, and saved
+        var bound = new List<UnityEngine.Object>();
+        foreach (var output in director.playableAsset.outputs) {
+            var b = output.sourceObject != null ? director.GetGenericBinding( output.sourceObject ) : null;
+            var go = b is GameObject g ? g : b is Component c ? c.gameObject : null;
+            if ( go != null ) bound.Add( go );
+        }
+
+        foreach (var o in bound) UnityEditor.Undo.RegisterFullObjectHierarchyUndo( o , end ? "Set To End State" : "Set To Start State" );
+#endif
+
+        if ( end ) SetEndValues();
+        else SetStartValues();
+
+#if UNITY_EDITOR
+        if ( !Application.isPlaying ) {
+            foreach (var o in bound) {
+                foreach (var comp in ( (GameObject)o ).GetComponentsInChildren<Component>( true )) {
+                    if ( comp != null ) UnityEditor.EditorUtility.SetDirty( comp );
+                }
+            }
+
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty( gameObject.scene );
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
+#endif
+    }
+
     public void OnEnd()
     {
 

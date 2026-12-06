@@ -18,8 +18,6 @@ using UnityEngine.Rendering;
                        width ) and pushed along it
         Dissolve     - Follow Curve, but they let go from the top of the mesh down ( over dissolveTime ),
                        the rest staying on the mesh until their turn
-        Remit        - toggle : crystals that reach the end of the curve go back onto the mesh
-                       and come round again ( off : they hang at the end )
 
     Works in edit mode too : it simulates + draws right before each camera renders.
 
@@ -79,7 +77,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
 
     public int seed = 1;
 
-    public enum Mode { Locked , Shattered , FollowCurve }
+    public enum Mode { Locked , Shattered , FollowCurve , Rebuild }
 
     // the cut : set by ID ( SetState ), from an event, the inspector or animated on a Timeline.
     // Going into a state does the thing that gets there from where it was :
@@ -87,18 +85,40 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     //   -> Shattered             : shatter
     //   Shattered -> Dissolving  : dissolve from right where they are ( no reset, just start pulling to the curve )
     //   Locked    -> Dissolving  : dissolve off the mesh
-    //   Dissolving -> Flowing    : remit on ( round and round )
-    public enum CrystalState { Locked = 0 , Shattered = 1 , Dissolving = 2 , Flowing = 3 }
+    //   -> Rebuilding            : a sphere of shards round the mesh grows in, they slide home bottom to top, then Locked
+    // Jumped to on load ( an Activity setting its timelines to how far along it is ) : just taken as it is, nothing kicked
+    // off and nothing given to the Crystal Drop
+    public enum CrystalState { Locked = 0 , Shattered = 1 , Dissolving = 2 , Rebuilding = 4 } // ( 3 was Flowing )
 
     [Header( "State" )]
     public CrystalState state;
 
     CrystalState appliedState;
     bool         stateApplied;
+    bool         takeStateQuietly; // the next state change is a jump ( Activity.SlideTimelinesJumped ), not played
+
+    [Header( "Rebuild" )]
+    [Tooltip( "The sphere of shards they start on, times the mesh's size" )]
+    public float rebuildSphereSize = 1.5f;
+    [Tooltip( "Seconds on the sphere ( growing in, Grow Time ) before the bottom ones start sliding home" )]
+    public float rebuildHoldTime   = 2;
+    [Tooltip( "Seconds from the bottom ones setting off for home to the top ones" )]
+    public float rebuildTime       = 3;
+
+    float rebuildDoneAt; // ( realtime ) all home by then : Locked
+
+    [Tooltip( "Optional : its Activity. Whenever that can be done ( never done yet, or done and ready to redo ) and the crystals " +
+              "are gone, they Rebuild back onto the mesh ( once its slides are over and it isn't being done )" )]
+    public Activity activity;
+
+    float canBeDoneSince;
+
+    // dissolved ( played, or already when it loaded ) : with an Activity, only a Rebuild brings them back ( playing ). A
+    // timeline reverting its values when a slide's done ( Dissolving -> Locked -> Dissolving ) can't respawn + dissolve them again
+    bool dissolved;
 
     [Header( "Simulation" )]
     public Mode mode;
-    public bool remit;
 
     // all forces, per frame like the other sims ( scaled to the real frame time, so edit mode matches )
     [Header( "Lock" )]
@@ -137,11 +157,13 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     public float joinForce      = .01f;  // how hard it chases it
     [Range( 0 , 1 ) , Tooltip( "They join at their nearest point in just the first this much of the curve ( 1 = anywhere on it )" )]
     public float joinEntryMax   = .25f;
-    [Header( "Dissolve / Remit" )]
+    [Header( "Dissolve / Rebuild" )]
     public float dissolveTime     = 5;    // seconds from the top crystals letting go to the bottom ones
-    public float remitGrowTime    = 1.5f; // remit : seconds to grow back in at its old spot before letting go again
+    [UnityEngine.Serialization.FormerlySerializedAs( "remitGrowTime" )]
+    public float growTime         = 1.5f; // rebuild : seconds to grow in on the sphere
     [Range( 0 , .9f )]
-    public float remitGrowRandom  = .6f;  // each one's grow time is remitGrowTime x ( 1 +- this ), so they take off apart
+    [UnityEngine.Serialization.FormerlySerializedAs( "remitGrowRandom" )]
+    public float growRandom       = .6f;  // each one's grow time is growTime x ( 1 +- this ), so they don't all pop in together
 
     // letting go of the mesh ( Dissolve, and again after growing back in ) : out along the normal and up,
     // then the curve takes over
@@ -151,6 +173,12 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     [Range( .01f , 1 )]
     public float dissolvePullIn   = .3f;  // the curve's pull is at full this far into the push : they overlap
     public float dissolveUp       = .5f;  // how much up goes with the out
+
+    [Header( "Crystal Drop" )]
+    [Tooltip( "Optional : each crystal that gets to the end of the curve goes into this Crystal Drop's ring right then ( from the " +
+              "curve's end ) and is gone from here. Playing only, and only after it's " +
+              "set dissolving / following ( not starting that way on load )" )]
+    public CrystalDrop crystalDrop;
 
 
     // one crystal's home : what Generate saves. Same layout as Home in the compute shader
@@ -197,7 +225,12 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     ComputeBuffer           crystalBuffer;
     ComputeBuffer           transformBuffer;
     ComputeBuffer           curveBuffer;
+    ComputeBuffer           arrivedBuffer; // [0] : how many have got to the end ( for the Crystal Drop )
     ComputeBuffer[]         argsBuffers;
+
+    bool delivering;      // counting arrivals for the Crystal Drop ( set off since load, not already going )
+    bool readingArrived;
+    int  givenToDrop;     // crystals handed to it so far ( one for each that's arrived )
     MaterialPropertyBlock[] blocks;
 
     bool  shatterNow;
@@ -205,6 +238,8 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     bool  dissolveNow;
     bool  dissolveInPlace;
     bool  lockNow;
+    bool  rebuildNow;
+    bool  hideNow;     // already dissolved ( jumped to ) : all gone, straight away
     float lastTime;
 
     Renderer sourceRenderer;
@@ -450,40 +485,46 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         States
     */
 
-    // the state by ID : 0 Locked, 1 Shattered, 2 Dissolving, 3 Flowing
+    // the state by ID : 0 Locked, 1 Shattered, 2 Dissolving, 4 Rebuilding ( 3, what was Flowing, is Dissolving )
     public void SetState( int id )
     {
-        state = (CrystalState)Mathf.Clamp( id , 0 , 3 );
+        state = (CrystalState)( id == 3 ? 2 : Mathf.Clamp( id , 0 , 4 ) );
         ApplyState();
     }
 
     [Button] public void StateLocked() => SetState( 0 );
     [Button] public void StateShattered() => SetState( 1 );
     [Button] public void StateDissolving() => SetState( 2 );
-    [Button] public void StateFlowing() => SetState( 3 );
+    [Button] public void StateRebuilding() => SetState( 4 );
+
+    // an Activity's just set its timelines to how far along it is ( loading, reset, completed from the menu ) : whatever
+    // state that leaves us in is a jump, not something happening now
+    void OnSlideTimelinesJumped()
+    {
+        if ( stateApplied ) takeStateQuietly = true;
+    }
 
     // runs the transition when state has changed ( set here, in the inspector, or by an animation )
     void ApplyState()
     {
-        // first time : take the state as it is, nothing kicked off
-        if ( !stateApplied ) {
+        // first time ( or jumped to ) : take the state as it is, nothing kicked off
+        if ( !stateApplied || takeStateQuietly ) {
+            bool changed = !stateApplied || state != appliedState;
+            takeStateQuietly = false;
             stateApplied = true;
             appliedState = state;
-            mode = state == CrystalState.Locked ? Mode.Locked : state == CrystalState.Shattered ? Mode.Shattered : Mode.FollowCurve;
-            remit = state == CrystalState.Flowing;
 
-            // starting already on the curve ( a completed activity's timeline set it, say ) : off the mesh
-            // properly, top to bottom, rather than all at once
-            if ( mode == Mode.FollowCurve && curve != null ) {
-                var keep = state;
-                Dissolve();
-                SetStateQuietly( keep );
-            }
-
+            if ( changed ) TakeStateQuietly();
             return;
         }
 
         if ( state == appliedState ) {
+            return;
+        }
+
+        // gone : stays gone till it can be done again ( Rebuild ), whatever the state's set to
+        if ( dissolved && activity != null && Application.isPlaying && state != CrystalState.Rebuilding ) {
+            appliedState = state;
             return;
         }
 
@@ -500,19 +541,46 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
                 break;
 
             case CrystalState.Dissolving:
-                remit = false;
                 if ( from == CrystalState.Locked ) Dissolve();
                 else DissolveInPlace();
                 break;
 
-            case CrystalState.Flowing:
-                remit = true;
-                if ( from == CrystalState.Locked ) Dissolve();
-                else if ( from == CrystalState.Shattered ) DissolveInPlace();
-                // from Dissolving : they're already going, now they come round again
+            case CrystalState.Rebuilding:
+                Rebuild();
                 break;
         }
 
+        RepaintEditor();
+    }
+
+    // there already, without playing the way there ( and nothing to the Crystal Drop : given before, not again every load )
+    void TakeStateQuietly()
+    {
+        // ( rebuilding when it loads : it's built )
+        if ( state == CrystalState.Rebuilding ) SetStateQuietly( CrystalState.Locked );
+
+        mode = state == CrystalState.Locked ? Mode.Locked : state == CrystalState.Shattered ? Mode.Shattered : Mode.FollowCurve;
+
+        // locked : straight onto the mesh ( even if they'd gone )
+        if ( mode == Mode.Locked ) lockNow = true;
+
+        // dissolved already ( a completed activity's timeline set it, say ) : gone, not dissolving again
+        if ( mode == Mode.FollowCurve ) hideNow = true;
+        dissolved = mode == Mode.FollowCurve;
+
+        delivering = false;
+    }
+
+    // a sphere of shards round the mesh grows in, then they slide into their spots from the bottom up, and it's Locked
+    [Button]
+    public void Rebuild()
+    {
+        dissolved = false;
+        mode = Mode.Rebuild;
+        rebuildNow = true;
+        delivering = false;
+        rebuildDoneAt = Time.realtimeSinceStartup + rebuildHoldTime + rebuildTime + 2; // ( + settling in )
+        SetStateQuietly( CrystalState.Rebuilding );
         RepaintEditor();
     }
 
@@ -527,6 +595,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     [Button]
     public void Lock()
     {
+        dissolved = false;
         mode = Mode.Locked;
         lockNow = true; // straight onto their transforms, not pulled back
         SetStateQuietly( CrystalState.Locked );
@@ -546,6 +615,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     // going back to the mesh and no kick off it, they just start being pulled to the curve
     public void DissolveInPlace()
     {
+        dissolved = true;
         if ( curve == null ) {
             Debug.LogWarning( "[MakeMeshOutOfCrystals] No curve to dissolve along" , this );
             return;
@@ -554,7 +624,8 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         mode = Mode.FollowCurve;
         dissolveNow = true;
         dissolveInPlace = true;
-        if ( state != CrystalState.Flowing ) SetStateQuietly( CrystalState.Dissolving );
+        delivering = true;
+        SetStateQuietly( CrystalState.Dissolving );
         LogCurve();
         RepaintEditor();
     }
@@ -569,6 +640,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
 
         mode = Mode.FollowCurve;
         followNow = true;
+        delivering = true;
         LogCurve();
         RepaintEditor();
     }
@@ -594,6 +666,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     [Button]
     public void Dissolve()
     {
+        dissolved = true;
         if ( curve == null ) {
             Debug.LogWarning( "[MakeMeshOutOfCrystals] No curve to dissolve along" , this );
             return;
@@ -602,18 +675,12 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         mode = Mode.FollowCurve;
         dissolveNow = true;
         dissolveInPlace = false;
-        if ( state != CrystalState.Flowing ) SetStateQuietly( CrystalState.Dissolving );
+        delivering = true;
+        SetStateQuietly( CrystalState.Dissolving );
         LogCurve();
         RepaintEditor();
     }
 
-    [Button]
-    public void Remit()
-    {
-        remit = !remit;
-        Debug.Log( "[MakeMeshOutOfCrystals] Remit " + ( remit ? "on" : "off" ) , this );
-        RepaintEditor();
-    }
 
 
     /*
@@ -628,6 +695,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         // simulate + draw right before each camera renders : edit mode doesn't run Update every
         // repaint, so this is what keeps them there ( and moving ) in the Scene view
         Camera.onPreCull += OnCameraPreCull;
+        Activity.SlideTimelinesJumped += OnSlideTimelinesJumped;
 
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update += EditorTick;
@@ -660,6 +728,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     private void OnDisable()
     {
         Camera.onPreCull -= OnCameraPreCull;
+        Activity.SlideTimelinesJumped -= OnSlideTimelinesJumped;
 
         if ( debugMaterial != null ) {
             DestroyImmediate( debugMaterial );
@@ -695,6 +764,10 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
 
         transformBuffer = new ComputeBuffer( n , 16 * sizeof(float) );
 
+        arrivedBuffer = new ComputeBuffer( 1 , sizeof(uint) );
+        arrivedBuffer.SetData( new uint[1] );
+        givenToDrop = 0;
+
         argsBuffers = new ComputeBuffer[MaxCrystalMeshes];
         blocks = new MaterialPropertyBlock[MaxCrystalMeshes];
 
@@ -718,8 +791,9 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         crystalBuffer?.Release();
         transformBuffer?.Release();
         curveBuffer?.Release();
+        arrivedBuffer?.Release();
 
-        homeBuffer = crystalBuffer = transformBuffer = curveBuffer = null;
+        homeBuffer = crystalBuffer = transformBuffer = curveBuffer = arrivedBuffer = null;
 
         if ( argsBuffers != null ) {
             foreach (var a in argsBuffers) {
@@ -746,7 +820,7 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
             return;
         }
 
-        status = $"{crystals.Count} crystals , {mode}{( remit ? " + remit" : "" )}";
+        status = $"{crystals.Count} crystals , {mode}";
 
         // not the little inspector previews
         if ( cam.cameraType == CameraType.Preview ) {
@@ -781,12 +855,25 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         // state changed from outside ( inspector, an animation / Timeline ) : run its transition
         ApplyState();
 
+        // rebuilt : all home, Locked
+        if ( mode == Mode.Rebuild && Time.realtimeSinceStartup > rebuildDoneAt ) {
+            mode = Mode.Locked;
+            SetStateQuietly( CrystalState.Locked );
+        }
+
+        // gone, but the activity can be done ( never done, or ready to redo ) : back onto the mesh. For a second, not just
+        // between two of its slides
+        bool canBeDone = Application.isPlaying && activity != null && ( mode == Mode.FollowCurve || mode == Mode.Shattered ) &&
+                         !activity.inSlide && !activity.doingActivity && ( activity.numTimesCompleted == 0 || activity.CanRecompleteNow );
+        if ( !canBeDone ) canBeDoneSince = Time.realtimeSinceStartup;
+        else if ( Time.realtimeSinceStartup - canBeDoneSince > 1 ) Rebuild();
+
         // real time, so it runs the same in edit mode. Several cameras in one frame only step it once
         // ( clamped too, so a hitch doesn't fling everything )
         float now = Time.realtimeSinceStartup;
         float elapsed = now - lastTime;
 
-        if ( elapsed < .001f && !shatterNow && !followNow && !dissolveNow && !lockNow ) {
+        if ( elapsed < .001f && !shatterNow && !followNow && !dissolveNow && !lockNow && !rebuildNow && !hideNow ) {
             return;
         }
 
@@ -814,6 +901,10 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         shader.SetBuffer( kernel , "_HomeBuffer" , homeBuffer );
         shader.SetBuffer( kernel , "_TransformBuffer" , transformBuffer );
         shader.SetBuffer( kernel , "_CurveBuffer" , curveBuffer ?? transformBuffer ); // something has to be bound
+        shader.SetBuffer( kernel , "_ArrivedBuffer" , arrivedBuffer );
+
+        bool deliver = delivering && crystalDrop != null && Application.isPlaying;
+        shader.SetInt( "_Deliver" , deliver ? 1 : 0 );
 
         var tf = mf.transform;
         var q = tf.rotation;
@@ -821,14 +912,24 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         shader.SetInt( "_VertBuffer_COUNT" , crystals.Count );
         shader.SetInt( "_CurveBuffer_COUNT" , curveCount );
         shader.SetInt( "_Mode" , (int)mode );
-        shader.SetInt( "_Remit" , remit ? 1 : 0 );
         shader.SetInt( "_Shatter" , shatterNow ? 1 : 0 );
         shader.SetInt( "_Follow" , followNow ? 1 : 0 );
         shader.SetInt( "_Dissolve" , dissolveNow ? 1 : 0 );
         shader.SetInt( "_LockNow" , lockNow ? 1 : 0 );
         shader.SetInt( "_DissolveInPlace" , dissolveInPlace ? 1 : 0 );
+        shader.SetInt( "_Rebuild" , rebuildNow ? 1 : 0 );
+        shader.SetInt( "_HideAll" , hideNow ? 1 : 0 );
 
-        if ( dissolveNow ) {
+        if ( rebuildNow ) {
+            // the sphere round the mesh they start on
+            var b = mf.sharedMesh.bounds;
+            shader.SetVector( "_RebuildCenter" , tf.TransformPoint( b.center ) );
+            shader.SetFloat( "_RebuildRadius" , b.extents.magnitude * tf.lossyScale.x * rebuildSphereSize );
+            shader.SetFloat( "_RebuildHold" , rebuildHoldTime );
+            shader.SetFloat( "_RebuildSpread" , rebuildTime );
+        }
+
+        if ( dissolveNow || rebuildNow ) {
             // top and bottom of the crystals as they sit on the mesh now
             float top = float.MinValue, bottom = float.MaxValue;
 
@@ -876,8 +977,8 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         shader.SetFloat( "_JoinForce" , joinForce );
         shader.SetFloat( "_CurveForce" , curveForce );
         shader.SetFloat( "_CurveFlowForce" , curveFlowForce );
-        shader.SetFloat( "_RemitGrow" , 1f / Mathf.Max( .01f , remitGrowTime * 60 ) ); // per frame
-        shader.SetFloat( "_RemitGrowRandom" , remitGrowRandom );
+        shader.SetFloat( "_Grow" , 1f / Mathf.Max( .01f , growTime * 60 ) ); // per frame
+        shader.SetFloat( "_GrowRandom" , growRandom );
         shader.SetFloat( "_DissolveKick" , dissolveKick );
         shader.SetFloat( "_DissolvePush" , dissolvePush );
         shader.SetFloat( "_DissolvePushTime" , dissolvePushTime );
@@ -887,11 +988,38 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         shader.GetKernelThreadGroupSizes( kernel , out uint threads , out _ , out _ );
         shader.Dispatch( kernel , ( crystals.Count + (int)threads - 1 ) / (int)threads , 1 , 1 );
 
+        if ( deliver ) ReadArrived();
+
         shatterNow = false;
         followNow = false;
         dissolveNow = false;
         dissolveInPlace = false;
         lockNow = false;
+        rebuildNow = false;
+        hideNow = false;
+    }
+
+    // how many have got to the end ( off the GPU, a frame or two behind ) : each new one goes into the Crystal Drop's
+    // ring as it arrives, from the end of the curve
+    void ReadArrived()
+    {
+        if ( readingArrived ) return;
+        readingArrived = true;
+
+        var buffer = arrivedBuffer;
+
+        AsyncGPUReadback.Request( buffer , request => {
+            readingArrived = false;
+            if ( this == null || request.hasError || buffer != arrivedBuffer || crystalDrop == null ) return; // ( rebuilt since )
+
+            uint arrived = request.GetData<uint>()[0];
+            int owed = (int)arrived;
+
+            var m = curve != null ? curve.bakedMatrices : null;
+            Vector3 end = m != null && m.Length > 0 ? (Vector3)m[m.Length - 1].GetColumn( 3 ) : transform.position;
+
+            for ( ; givenToDrop < owed; givenToDrop++ ) crystalDrop.ReceiveFrom( end );
+        } );
     }
 
     // the curve's baked points ( position, rotation, width ) on the GPU. Returns how many

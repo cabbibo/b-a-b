@@ -11099,11 +11099,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Torch (5)
       objectReference: {fileID: 0}
-    - target: {fileID: 2587372407457955723, guid: f188f3aae7189e64f9ad6865fdf37307,
-        type: 3}
-      propertyPath: m_Materials.Array.data[0]
-      value: 
-      objectReference: {fileID: 2100000, guid: decf872139f240f0aeab6d98c94c0012, type: 2}
     - target: {fileID: 2605556206946591278, guid: f188f3aae7189e64f9ad6865fdf37307,
         type: 3}
       propertyPath: m_IsActive

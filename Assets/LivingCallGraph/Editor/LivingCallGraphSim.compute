@@ -1,0 +1,178 @@
+// Living Call Graph - GPU force layout + activity propagation.
+
+#pragma kernel Simulate
+#pragma kernel Decay
+#pragma kernel Fire
+#pragma kernel ClearGroups
+#pragma kernel AccumGroups
+#pragma kernel RadiusGroups
+
+#define TILE 256
+
+// ---------------- layout ----------------
+StructuredBuffer<float4>   _PosIn;
+RWStructuredBuffer<float4> _PosOut;
+RWStructuredBuffer<float4> _Vel;
+StructuredBuffer<int2>     _NodeRange;   // x = start in _Adj, y = count
+StructuredBuffer<int2>     _Adj;         // x = neighbour, y = flags (1 = I call it, 2 = it calls me, 4 = same class)
+
+uint   _NodeCount;
+uint   _EdgeCount;
+uint   _EventCount;
+float  _Repulsion;
+float  _SpringK;
+float  _SpringLength;
+float  _SiblingK;
+float  _Flow;
+float3 _FlowDir;
+float  _Gravity;
+float  _Damping;
+float  _Dt;
+float  _MaxSpeed;
+float  _Flatten;
+float  _Alpha;
+float  _Condense;
+
+// per group (file): [sumX, sumY, sumZ, count, radiusBits] in fixed point -> centroid + radius
+StructuredBuffer<int>   _NodeGroup;
+RWStructuredBuffer<int> _GroupAccum;
+uint _GroupCount;
+#define FIXED 64.0
+
+groupshared float3 tile[TILE];
+
+[numthreads(TILE, 1, 1)]
+void Simulate(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex)
+{
+    uint i = id.x;
+    bool valid = i < _NodeCount;
+    float3 p = valid ? _PosIn[i].xyz : float3(0, 0, 0);
+    float3 f = 0;
+
+    // all-pairs repulsion, tiled through groupshared memory
+    for (uint base = 0; base < _NodeCount; base += TILE)
+    {
+        uint j = base + gi;
+        tile[gi] = j < _NodeCount ? _PosIn[j].xyz : float3(1e9, 1e9, 1e9);
+        GroupMemoryBarrierWithGroupSync();
+        [loop] for (uint k = 0; k < TILE; k++)
+        {
+            float3 d = p - tile[k];
+            float r2 = dot(d, d) + 0.05;
+            f += d * (rsqrt(r2) / r2);
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (!valid) return;
+    f *= _Repulsion;
+
+    // springs + directional flow (callers drift "upstream", callees "downstream")
+    int2 range = _NodeRange[i];
+    for (int a = 0; a < range.y; a++)
+    {
+        int2 nb = _Adj[range.x + a];
+        float3 d = _PosIn[nb.x].xyz - p;
+        float r = length(d) + 1e-4;
+        float k = (nb.y & 4) ? _SiblingK : _SpringK;
+        f += d / r * (r - _SpringLength) * k;
+        if (nb.y & 1) f -= _FlowDir * _Flow;
+        if (nb.y & 2) f += _FlowDir * _Flow;
+    }
+
+    f -= p * _Gravity;
+
+    // condense: pull toward this file's centroid (computed last tick) so files read as clumps
+    if (_Condense > 0)
+    {
+        int gb = _NodeGroup[i] * 5;
+        float cnt = _GroupAccum[gb + 3];
+        if (cnt > 1)
+        {
+            float3 c = float3(_GroupAccum[gb], _GroupAccum[gb + 1], _GroupAccum[gb + 2]) / (FIXED * cnt);
+            f += (c - p) * _Condense;
+        }
+    }
+    f.z -= p.z * _Flatten * 4.0;
+
+    // _Alpha is the cooling "energy": forces fade to zero as the layout settles, so it actually stops
+    float3 v = _Vel[i].xyz;
+    v = (v + f * _Dt * _Alpha) * _Damping;
+    float s = length(v);
+    if (s > _MaxSpeed) v *= _MaxSpeed / s;
+    p += v * _Dt;
+
+    _Vel[i] = float4(v, 0);
+    _PosOut[i] = float4(p, 1);
+}
+
+// ---------------- activity ----------------
+// heat is stored as float bits so InterlockedMax works (valid for positive floats)
+RWStructuredBuffer<uint> _NodeHeat;
+RWStructuredBuffer<uint> _EdgeHeat;
+RWStructuredBuffer<uint> _NodeHits;
+RWStructuredBuffer<uint> _EdgeHits;
+float _DecayMul;
+
+[numthreads(256, 1, 1)]
+void Decay(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i < _NodeCount) _NodeHeat[i] = asuint(asfloat(_NodeHeat[i]) * _DecayMul);
+    if (i < _EdgeCount) _EdgeHeat[i] = asuint(asfloat(_EdgeHeat[i]) * _DecayMul);
+}
+
+struct Ev { int node; int edge; float t; float w; };
+StructuredBuffer<Ev> _Events;
+float _T0;
+float _T1;
+
+// fires every event whose time falls in (_T0, _T1] - sweeping the playhead makes the chain propagate
+[numthreads(64, 1, 1)]
+void Fire(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _EventCount) return;
+    Ev e = _Events[id.x];
+    if (e.t > _T0 && e.t <= _T1)
+    {
+        InterlockedMax(_NodeHeat[e.node], asuint(e.w));
+        InterlockedAdd(_NodeHits[e.node], 1);
+        if (e.edge >= 0)
+        {
+            InterlockedMax(_EdgeHeat[e.edge], asuint(e.w));
+            InterlockedAdd(_EdgeHits[e.edge], 1);
+        }
+    }
+}
+
+// ---------------- file hulls ----------------
+
+[numthreads(256, 1, 1)]
+void ClearGroups(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _GroupCount * 5) _GroupAccum[id.x] = 0;
+}
+
+[numthreads(256, 1, 1)]
+void AccumGroups(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _NodeCount) return;
+    int b = _NodeGroup[i] * 5;
+    float3 p = _PosIn[i].xyz;
+    InterlockedAdd(_GroupAccum[b + 0], (int)round(p.x * FIXED));
+    InterlockedAdd(_GroupAccum[b + 1], (int)round(p.y * FIXED));
+    InterlockedAdd(_GroupAccum[b + 2], (int)round(p.z * FIXED));
+    InterlockedAdd(_GroupAccum[b + 3], 1);
+}
+
+[numthreads(256, 1, 1)]
+void RadiusGroups(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= _NodeCount) return;
+    int b = _NodeGroup[i] * 5;
+    float cnt = max(1, _GroupAccum[b + 3]);
+    float3 c = float3(_GroupAccum[b], _GroupAccum[b + 1], _GroupAccum[b + 2]) / (FIXED * cnt);
+    float d = distance(_PosIn[i].xyz, c);
+    InterlockedMax(_GroupAccum[b + 4], asint(d));
+}

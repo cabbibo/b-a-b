@@ -9,6 +9,7 @@ Shader "Islands/Island/Model"
         _BackfaceColor("BackfaceColor", Color )= (1,1,1,1)
         _Size ("Size", float) = .01
         _Fade ("Fade", float) = 1
+        _Saturation ("Saturation", Range(0,1)) = 1
         _FadeLocation ("_FadeLocation",Vector) = (0,0,0)
         _WindDirection ("_WindDirection",Vector) = (1,0,0)
         _WindAmount ("_WindAmount",float) = 1
@@ -55,6 +56,7 @@ Shader "Islands/Island/Model"
 
     CGINCLUDE
     #include "Assets/Resources/Shaders/Chunks/QuillShaderIncludes.cginc"
+    float _Saturation; // ( QuillFadeMaterialController )
     ENDCG
 
 
@@ -161,6 +163,8 @@ Shader "Islands/Island/Model"
                 }
 
                 DoWrenDiscard( v.worldPos );
+
+                col = lerp( dot( col , float3( .299 , .587 , .114 ) ).xxx , col , _Saturation ); // ( 0 = grey )
 
                 return float4( col , 1 );
             }

@@ -42,8 +42,11 @@ public class Activity : MonoBehaviour, IPersistentState
 
     public bool canStartMidActivityOnLoad = false;
 
-    [Tooltip( "Its reward crystals ( Give Reward ) get dropped at this Crystal Drop, wherever it is, as soon as you're free to move again" )]
+    [Tooltip( "Its reward crystals ( Give Reward ) go straight to this Crystal Drop : the camera cuts there and they fall into its ring ( any it hasn't room for are the bird's )" )]
     public CrystalDrop crystalDrop;
+
+    [Tooltip( "Optional : the reward crystals come into the Crystal Drop along this curve ( toward its end nearest the ring ) instead of falling in" )]
+    public MagicCurve.Curve crystalDropPath;
 
 
     public int   numCrystalsAward;
@@ -155,8 +158,9 @@ public class Activity : MonoBehaviour, IPersistentState
 
     public float activityCooldownTime; // TIME BEFORE WE CAN REDO THE ACTIVITY AGAIN
 
-    // seconds of game time left before it can be done again ( 0 = now )
-    public float TimeTilRecomplete => Mathf.Max( 0 , timeCompleted + activityCooldownTime - God.state.totalTimeInGame );
+    // seconds of game time left before it can be done again ( 0 = now ). Not counting down while we're still in it ( its
+    // complete slides ) : the cooldown starts once they're done ( OnCompleteEnd )
+    public float TimeTilRecomplete => doingActivity ? activityCooldownTime : Mathf.Max( 0 , timeCompleted + activityCooldownTime - God.state.totalTimeInGame );
 
     public bool CanRecompleteNow => canRecomplete && TimeTilRecomplete <= 0;
 
@@ -416,7 +420,13 @@ public class Activity : MonoBehaviour, IPersistentState
         if ( numTimesCompleted > 0 ) {
             EvaluateSlides( director , completeSlides , true );
         }
+
+        SlideTimelinesJumped?.Invoke();
     }
+
+    // an Activity's set its slide timelines to how far along it is : whatever they animate got there by a jump, not by
+    // playing ( MakeMeshOutOfCrystals : takes its state quietly, no Crystal Drop filling )
+    public static event Action SlideTimelinesJumped;
 
     static void EvaluateSlides( UnityEngine.Playables.PlayableDirector director , Slide[] slides , bool atEnd )
     {
@@ -733,6 +743,8 @@ public class Activity : MonoBehaviour, IPersistentState
     public void OnActivityAreaExited()
     {
 
+        // never counted as in it ( started inside it during a slide, e.g. at the portal ) : nothing to leave
+        if ( !inActivityArea && !doingActivity ) return;
 
         if ( doingActivity ) {
             // only need buffer for exiting if we are already in the activity
@@ -1088,6 +1100,8 @@ public class Activity : MonoBehaviour, IPersistentState
         } else {
             print( "ON COMPLETE END" );
 
+            timeCompleted = God.state.totalTimeInGame; // the redo cooldown starts now, the last complete slide done
+
             QuitActivity(); // turn off the doing activity stuff
             SaveState();
             EndSlide( currentSlide );
@@ -1387,10 +1401,15 @@ public class Activity : MonoBehaviour, IPersistentState
     public void GiveReward()
     {
         print( "GIVE REWARD" );
-        God.wren.shards.CollectShards( numCrystalsAward , crystalType , mainPointOfInterest.position );
+        // straight to its crystal drop ( the camera cuts there to watch them go in ), the rest to the bird
+        int delivered = crystalDrop != null && numCrystalsAward > 0 ? crystalDrop.DeliverFromAfar( numCrystalsAward , crystalDropPath ) : 0;
+        int left = numCrystalsAward - delivered;
+        if ( left <= 0 ) return;
 
-        // off to its crystal drop, once the slides are done and they've joined the trail
-        if ( crystalDrop != null && numCrystalsAward > 0 ) crystalDrop.DropWhenReady( 120 , 1.5f );
+        God.wren.shards.CollectShards( left , crystalType , mainPointOfInterest.position );
+
+        // ( an unlocked mini takes none straight : dropped there the usual way, once the slides are done )
+        if ( crystalDrop != null && delivered == 0 ) crystalDrop.DropWhenReady( 120 , 1.5f );
     }
 
 

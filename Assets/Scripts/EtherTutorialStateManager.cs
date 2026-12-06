@@ -173,9 +173,19 @@ public class EtherTutorialStateManager : TutorialStateManager
             if ( God.state.tmpCrystalsCollectedPerIsland[i] > 0 ) {
                 print( "GOT ONE" );
                 numWithMoreThanZero++;
-                whichIslandAdded = i;
+
+                // ( more than one island's waiting - jumped between islands without coming back here - : the most is the one shown )
+                if ( whichIslandAdded < 0 || God.state.tmpCrystalsCollectedPerIsland[i] > God.state.tmpCrystalsCollectedPerIsland[whichIslandAdded] ) {
+                    whichIslandAdded = i;
+                }
             }
 
+        }
+
+        if ( numWithMoreThanZero > 1 ) {
+            Debug.LogWarning( "[EtherTutorial] New crystals from " + numWithMoreThanZero + " islands ( jumped between islands without " +
+                              "coming back to the Ether ) : showing island " + whichIslandAdded + "'s, counting them all" );
+            numWithMoreThanZero = 1; // ( ConsumeCrystals below counts every island's )
         }
 
         if ( numWithMoreThanZero == 1 ) {

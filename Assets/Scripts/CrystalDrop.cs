@@ -63,6 +63,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     [Tooltip( "Which island the crystals count toward ( like IslandCrystalCollection )" )]
     public Portal portal;
     public bool   isEther;
+    [Tooltip( "Island Crystals To Complete : how many crystals this island needs, all told, to be complete ( the island's portal " +
+              "dropper only, not the Ether's ). Written to Resources/IslandCrystalsNeeded as you edit it, which the game state reads. " +
+              "The island's count only goes up a whole ring at a time, so a multiple of Crystals To Fill" )]
+    public int    islandCrystalsToComplete = 1000;
 
     [Section( "On Fill ( first time, stays that way )" )]
     public GameObject[] turnOnWhenFilled;
@@ -84,9 +88,13 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     public float ringRandomness   = 1;
     [Range( 0 , 1 ), Tooltip( "How much each crystal's size can differ ( .3 = 70% - 130% )" )]
     public float scaleRandomness  = .3f;
-    [Range( 0 , 1 ), Tooltip( "Weight Towards Center : the ring + scale randomness bunched up toward no change ( most near the ring " +
-              "line, near their size ), the far ends rarer. 0 = flat, any amount as likely" )]
-    public float randomnessCenterWeight = 0;
+    [Tooltip( "Randomness Weight : how many crystals land how far from no change, for the ring + scale randomness. Left ( 0 ) = right " +
+              "at the ring's radius / their own size, right ( 1 ) = the full randomness. Flat = any amount as likely, high on the " +
+              "left = bunched up at the radius, high on the right = mostly out at the edges" )]
+    public AnimationCurve randomnessWeight = AnimationCurve.Linear( 0 , 1 , 1 , 1 );
+    [Range( -1 , 1 ), Tooltip( "Randomness Center Offset : which way the ring randomness goes from the ring's radius. 0 = in and out " +
+              "round it, 1 = only outward ( thickest at the radius, thinning out ), -1 = only inward" )]
+    public float randomnessCenterOffset = 0;
     [Tooltip( "Seconds for a whole ring's worth to fill in round the ring, from the first to the last. Fewer take that much " +
               "less ( 2 of a 50 ring : 2 / 50 of it ), down to Min Fill Time" )]
     public float fillTime         = 5;
@@ -195,12 +203,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             int total = IslandTotal;
             int fill = Mathf.Max( 1 , crystalsToFill );
 
-            // its full rings as saved, but only as many as the island's count allows, and enough that the ring's not
-            // more than full ( so a full ring that hasn't gone yet stays full, and goes )
-            int most = total / fill;
-            int least = Mathf.Max( 0 , ( total + fill - 1 ) / fill - 1 );
-            fullRings = Mathf.Clamp( PlayerPrefs.GetInt( Key( "FullRings" ) , 0 ) , least , most );
-            count = total - fullRings * fill;
+            // the island's count only goes up a whole ring at a time ( a quantized add, when one's given ) : that's the
+            // full rings. What's in the ring now is its own, saved here ( an old count part way through a ring : that bit )
+            fullRings = total / fill;
+            count = Mathf.Clamp( Mathf.Max( PlayerPrefs.GetInt( Key( "Count" ) , 0 ) , total % fill ) , 0 , fill );
             unlocked = fullRings > 0;
             return;
         }
@@ -253,19 +259,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     }
 
     // how many the island needs ( all of them = complete ), or a ring's worth without the game state to ask
-    int IslandNeeded
-    {
-        get
-        {
-            int id = IslandID;
-            if ( God.instance != null && God.state != null && God.state.crystalsNeededForIslandCompletion != null &&
-                 id >= 0 && id < God.state.crystalsNeededForIslandCompletion.Length ) {
-                return Mathf.Max( crystalsToFill , God.state.crystalsNeededForIslandCompletion[id] );
-            }
-
-            return crystalsToFill;
-        }
-    }
+    int IslandNeeded => Mathf.Max( crystalsToFill , islandCrystalsToComplete );
 
     // ( the ones that just arrived, onto the island's count before it's read )
     void FlushIslandCrystals()
@@ -315,6 +309,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         if ( CountsForIsland ) {
             IslandTotal = IslandNeeded;
+            PlayerPrefs.SetInt( Key( "Count" ) , 0 );
             Refresh();
             return;
         }
@@ -337,7 +332,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
     void WriteSaved( int ringCount , bool isUnlocked , int rings )
     {
-        if ( CountsForIsland ) IslandTotal = rings * Mathf.Max( 1 , crystalsToFill ) + ringCount;
+        if ( CountsForIsland ) IslandTotal = rings * Mathf.Max( 1 , crystalsToFill ); // ( the ring's own count : below )
         PlayerPrefs.SetInt( Key( "Count" ) , ringCount );
         PlayerPrefs.SetInt( Key( "Unlocked" ) , isUnlocked ? 1 : 0 );
         PlayerPrefs.SetInt( Key( "FullRings" ) , rings );
@@ -359,10 +354,17 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
     void SetFill( int n )
     {
-        if ( CountsForIsland ) IslandTotal = fullRings * Mathf.Max( 1 , crystalsToFill ) + Mathf.Min( n , crystalsToFill ); // ( its full rings kept )
+        if ( CountsForIsland ) IslandTotal = fullRings * Mathf.Max( 1 , crystalsToFill ); // ( its full rings kept : the ring's count is its own )
         PlayerPrefs.SetInt( Key( "Count" ) , n );
         Rebuild();
     }
+
+#if UNITY_EDITOR
+    void WriteIslandNeeded()
+    {
+        if ( this != null && CountsForIsland && !isEther ) IslandCrystalsNeeded.Write( IslandID , IslandNeeded );
+    }
+#endif
 
     void OnValidate()
     {
@@ -382,6 +384,12 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
 #if UNITY_EDITOR
         GenerationOnValidate();
+
+        // the island's portal dropper : how many the island needs, for everyone ( the Ether too )
+        if ( CountsForIsland && !isEther && !Application.isPlaying && !IsPrefabAsset ) {
+            UnityEditor.EditorApplication.delayCall -= WriteIslandNeeded;
+            UnityEditor.EditorApplication.delayCall += WriteIslandNeeded;
+        }
 #endif
 
         if ( Look != null && !IsPrefabAsset ) {
@@ -548,12 +556,73 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         Vector3 center = centralCrystal.position;
         Vector3 spot = SlotPosition( slot );
-        float spread = Weighted( ( Hash( slot * 1.37f ) - .5f ) * 2 ) * ringRandomness;
+        float spread = Weighted( Offset( Hash( slot * 1.37f ) ) ) * ringRandomness;
         return spot + ( spot - center ).normalized * spread;
     }
 
-    // a random -1 ... 1, bunched toward 0 by Randomness Center Weight ( CrystalDrop.compute's Weighted : the same )
-    float Weighted( float u ) => Mathf.Sign( u ) * Mathf.Pow( Mathf.Abs( u ) , 1 + randomnessCenterWeight * 3 );
+    // a random -1 ... 1, spread out like the Randomness Weight curve ( CrystalDrop.compute's Weighted : the same table )
+    float Weighted( float u )
+    {
+        var t = WeightTable;
+        float f = Mathf.Clamp01( Mathf.Abs( u ) ) * ( WeightSamples - 1 );
+        int i = Mathf.Min( (int)f , WeightSamples - 2 );
+        return Mathf.Sign( u ) * Mathf.Lerp( t[i] , t[i + 1] , f - i );
+    }
+
+    // the Weight curve as where a random 0 - 1 lands ( 0 - 1 out ) : more of them where the curve's higher. Built again
+    // when the curve changes ( and sent to the GPU )
+    const int WeightSamples = 64;
+    readonly float[] weightTable = new float[WeightSamples];
+    int  weightTableKey;
+    bool weightTableBuilt , weightBufferStale = true;
+
+    float[] WeightTable
+    {
+        get
+        {
+            int key = CurveKey( randomnessWeight );
+            if ( weightTableBuilt && key == weightTableKey ) return weightTable;
+
+            weightTableBuilt = true;
+            weightTableKey = key;
+            weightBufferStale = true;
+
+            // how many land up to each point out, then where each even step of that is reached
+            const int steps = 256;
+            var sum = new float[steps + 1];
+            for ( int i = 1; i <= steps; i++ ) {
+                float w = randomnessWeight != null && randomnessWeight.length > 0 ? randomnessWeight.Evaluate( ( i - .5f ) / steps ) : 1;
+                sum[i] = sum[i - 1] + Mathf.Max( 0 , w );
+            }
+
+            float total = sum[steps];
+            int k = 0;
+
+            for ( int j = 0; j < WeightSamples; j++ ) {
+                float even = (float)j / ( WeightSamples - 1 );
+                if ( total <= 0 ) { weightTable[j] = even; continue; } // ( all zero : flat )
+
+                float target = even * total;
+                while ( k < steps - 1 && sum[k + 1] < target ) k++;
+                float span = sum[k + 1] - sum[k];
+                weightTable[j] = ( k + ( span > 0 ? Mathf.Clamp01( ( target - sum[k] ) / span ) : 0 ) ) / steps;
+            }
+
+            return weightTable;
+        }
+    }
+
+    static int CurveKey( AnimationCurve c )
+    {
+        if ( c == null ) return 0;
+        int h = 17;
+        foreach (var k in c.keys) h = h * 31 + ( k.time , k.value , k.inTangent , k.outTangent , k.inWeight , k.outWeight , (int)k.weightedMode ).GetHashCode();
+        return h;
+    }
+
+    // a random 0 - 1 as somewhere from -1 to 1, shifted by Randomness Center Offset ( 1 : 0 to 1, -1 : -1 to 0 ). 0 stays
+    // the ring's radius, so Weighted still bunches them there ( CrystalDrop.compute's Offset : the same )
+    float Offset( float r ) => Mathf.Lerp( -Mathf.Min( 1 , 1 - randomnessCenterOffset ) , Mathf.Min( 1 , 1 + randomnessCenterOffset ) , r );
 
     static float Hash( float n ) => Mathf.Abs( Mathf.Sin( n * 12.9898f + 4.1414f ) * 43758.5453f ) % 1;
 
@@ -1273,6 +1342,16 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         }
     }
 
+    // one from somewhere else ( MakeMeshOutOfCrystals : its crystals getting to the end of their curve ) : into the
+    // ring from there, like one up a meta curve
+    public void ReceiveFrom( Vector3 pos )
+    {
+        if ( !Application.isPlaying || centralCrystal == null ) return;
+
+        incoming++; // ( Receive takes it off again )
+        Receive( pos , litBrightness );
+    }
+
     // one crystal's come up a meta curve into our ring
     void Receive( Vector3 pos , float brightness )
     {
@@ -1284,7 +1363,6 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         Spawn( pos , Vector3.zero , count , NoKick , brightness ); // no kick : straight in
         count++;
 
-        CountTowardIsland( 1 );
         SaveState();
         UpdatePoints( false );
     }
@@ -1302,10 +1380,14 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     void Evaluate( double now )
     {
         if ( IsRoot ) {
-            // full ( and nothing still on its way ) : bright, then down the point curves
-            if ( !firing && count >= crystalsToFill && incoming == 0 ) {
+            // full ( and nothing still on its way ) : bright, then down the point curves. Always watched : the camera cuts
+            // here ( however it filled, wherever the bird is ), so it waits for the camera to be free of slides / loading
+            bool live = Application.isPlaying && !testing;
+            if ( !firing && count >= crystalsToFill && incoming == 0 && ( !live || anyDropping || CameraFree ) ) {
                 firing = true;
                 fireAt = now + brightTime;
+
+                if ( live && !anyDropping ) StartCoroutine( WatchFire() ); // ( a drop going : already watching )
 
                 foreach (var c in crystals) {
                     if ( c.mode != Ring || c.slot >= crystalsToFill ) continue;
@@ -1348,6 +1430,30 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             sending = false;
             SendUp();
         }
+    }
+
+    // no slide or loading using the camera
+    static bool CameraFree => ( God.cameraManager == null || God.cameraManager.slideManager == null || !God.cameraManager.slideManager.inSlide ) &&
+                              ( God.sceneController == null || !God.sceneController.inLoadingTransition );
+
+    // the full ring going off, filled from somewhere with no drop watching ( crystals up a meta curve, a mesh's crystals,
+    // ... ) : cut here, see them go bright, explode off and flow down the curves ( the pull out ), then back to the bird
+    IEnumerator WatchFire()
+    {
+        anyDropping = true;
+        armed = false;
+
+        FrameShot();
+        Shot( shotLookAt , shotFrom , MaxShotTime );
+
+        float giveUp = Time.time + MaxShotTime;
+        yield return null; // ( firing's set : Busy from here till they've all gone down )
+        while ( NetworkBusy && Time.time < giveUp ) yield return null;
+
+        yield return new WaitForSeconds( cameraHoldTime );
+
+        God.cameraManager.pointOfInterestManager.ClearPointOfInterest();
+        anyDropping = false;
     }
 
     void SendUp()
@@ -1404,6 +1510,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
         count -= crystalsToFill;
         fullRings++;
+        CountTowardIsland( crystalsToFill ); // the island's only gets a whole ring, given ( a quantized add )
 
         if ( !unlocked ) {
             unlocked = true;
@@ -1769,6 +1876,107 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         }
     }
 
+    // given straight here from somewhere else ( an Activity with this as its Crystal Drop, giving its reward ) : the
+    // camera cuts here, and they fall in from just above the shot ( or come along path, from just out of shot ).
+    // Returns how many it's taking ( the room in the ring ) : the rest are the bird's. An unlocked mini ( straight up
+    // its meta curve ) takes none : those go the usual way, with the bird
+    public int DeliverFromAfar( int n , Curve path = null )
+    {
+        if ( !Application.isPlaying || !isActiveAndEnabled || centralCrystal == null || PassesThrough ) return 0;
+
+        n = Mathf.Min( n , RoomInRing );
+        if ( n > 0 ) StartCoroutine( DeliverRoutine( n , path ) );
+        return n;
+    }
+
+    IEnumerator DeliverRoutine( int n , Curve path )
+    {
+        // after any other drop, and once the slides are over ( given mid slides : the shot would take the camera from the
+        // next one ). Out of them for a moment, not just between two
+        float clearSince = Time.time;
+        while ( anyDropping || Time.time - clearSince < .3f ) {
+            bool inSlide = God.cameraManager != null && God.cameraManager.slideManager != null && God.cameraManager.slideManager.inSlide;
+            bool loading = God.sceneController != null && God.sceneController.inLoadingTransition;
+            if ( anyDropping || inSlide || loading ) clearSince = Time.time;
+            yield return null;
+        }
+
+        n = Mathf.Min( n , RoomInRing );
+        if ( n <= 0 ) yield break;
+
+        anyDropping = true;
+        armed = false;
+
+        FrameShot();
+        Shot( shotLookAt , shotFrom , MaxShotTime );
+
+        int startSlot = count;
+        float fill = Scaled( FillTimeFor( n ) ); // ( fewer, quicker )
+        bool goingUp = !IsRoot && count + n >= crystalsToFill;
+        bool firstUnlock = goingUp && !unlocked;
+
+        Vector3 ring = centralCrystal.position;
+        float seeDistance = ringRadius * cameraDistance;
+        float halfHeight = seeDistance * Mathf.Tan( cameraFOV * .5f * Mathf.Deg2Rad ); // ( of the shot, at the ring )
+
+        if ( path == null ) {
+            // a row just above the top of the shot, falling in one after another ( counted as they get there )
+            for ( int i = 0; i < n; i++ ) {
+                float across = ( n > 1 ? (float)i / ( n - 1 ) - .5f : 0 ) * halfHeight;
+                Vector3 from = ring + shotFrom.up * halfHeight * 1.3f + shotFrom.right * across + Random.insideUnitSphere * ringRadius * .2f;
+
+                var c = Spawn( from , Vector3.zero , startSlot + i , NoKick , litBrightness );
+                c.delay = (float)i / n * fill;
+                c.pending = true;
+                Sync( c );
+            }
+        } else {
+            // along the path, toward its end nearest the ring, the front one starting just out of shot. Moved along it
+            // from here ( held in the ring waiting, delay ), let go at its end to be pulled into their spots
+            bool backwards = ( path.GetPositionFromValueAlongCurve( 0 ) - ring ).sqrMagnitude < ( path.GetPositionFromValueAlongCurve( 1 ) - ring ).sqrMagnitude;
+            float length = Mathf.Max( 1 , path.totalCurveLength );
+            float startT = Mathf.Clamp01( 1 - seeDistance * 1.2f / length );
+            float gap = travelSpeed * fill / n / length; // ( arriving across the fill time )
+
+            System.Func<float , Vector3> along = t => path.GetPositionFromValueAlongCurve( backwards ? 1 - t : t );
+
+            var moving = new List<(Crystal c , float t0)>();
+            for ( int i = 0; i < n; i++ ) {
+                float t0 = startT - i * gap;
+                var c = Spawn( along( Mathf.Max( 0 , t0 ) ) , Vector3.zero , startSlot + i , Settled , litBrightness );
+                c.delay = 1e6f;
+                c.pending = true;
+                Sync( c );
+                moving.Add( (c , t0) );
+            }
+
+            double start = simTime;
+            float travelGiveUp = Time.time + MaxShotTime;
+
+            while ( moving.Count > 0 && Time.time < travelGiveUp ) {
+                float gone = (float)( ( simTime - start ) * travelSpeed / length );
+
+                for ( int k = moving.Count - 1; k >= 0; k-- ) {
+                    var (c , t0) = moving[k];
+                    float t = t0 + gone;
+
+                    if ( t >= 1 ) {
+                        c.delay = (float)( simTime - c.spawnTime ); // there : pulled in now, counts in a moment
+                        moving.RemoveAt( k );
+                    }
+
+                    Teleport( c , along( Mathf.Clamp01( t ) ) );
+                }
+
+                yield return null;
+            }
+
+            foreach (var (c , _) in moving) c.delay = (float)( simTime - c.spawnTime ); // ( never got there : in anyway )
+        }
+
+        yield return FinishDrop( goingUp , firstUnlock );
+    }
+
     IEnumerator Drop()
     {
         anyDropping = true;
@@ -1859,6 +2067,12 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         trail.EndCrown();
         shards.SpendExtraShards();
 
+        yield return FinishDrop( goingUp , firstUnlock );
+    }
+
+    // the end of a drop : minis going up, the camera after them ; then held till it's all played out, and let go
+    IEnumerator FinishDrop( bool goingUp , bool firstUnlock )
+    {
         float giveUp = Time.time + MaxShotTime;
 
         // going up the meta curve : watch them leave ( the ring empties ), a moment more, then cut to the parent
@@ -2021,7 +2235,6 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     void Arrived( int n )
     {
         count += n;
-        CountTowardIsland( n );
         SaveState();
         UpdatePoints( false );
     }
@@ -2291,6 +2504,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     ComputeShader simShader;
     int           stepKernel;
     ComputeBuffer stateBuffer , physBuffer , particleBuffer , pathBuffer , pathLengthBuffer , argsBuffer;
+    ComputeBuffer weightBuffer; // the Randomness Weight table ( WeightTable )
     readonly uint[] args = new uint[5];
     Vector3[]     pathPoints;
     float[]       pathLengths = new float[0];
@@ -2410,7 +2624,17 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         cs.SetInt( "_Slots" , Mathf.Max( 1 , crystalsToFill ) );
         cs.SetFloat( "_RingRandomness" , ringRandomness );
         cs.SetFloat( "_ScaleRandomness" , scaleRandomness );
-        cs.SetFloat( "_CenterWeight" , randomnessCenterWeight );
+        var table = WeightTable;
+        if ( weightBuffer == null ) {
+            weightBuffer = new ComputeBuffer( WeightSamples , sizeof(float) );
+            weightBufferStale = true;
+        }
+        if ( weightBufferStale ) {
+            weightBuffer.SetData( table );
+            weightBufferStale = false;
+        }
+        cs.SetBuffer( stepKernel , "_WeightTable" , weightBuffer );
+        cs.SetFloat( "_CenterOffset" , randomnessCenterOffset );
         cs.SetFloat( "_Push" , Push );
         cs.SetFloat( "_PushTime" , PushTime );
         cs.SetFloat( "_PullIn" , PullIn );
@@ -2611,6 +2835,8 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         pathLengthBuffer = null;
         argsBuffer?.Release();
         argsBuffer = null;
+        weightBuffer?.Release();
+        weightBuffer = null;
     }
 
     /*

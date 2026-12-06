@@ -236,6 +236,10 @@ public class FullState : MonoBehaviour
         tmpCrystalsCollectedPerIsland = PlayerPrefsX.GetIntArray( "_TMPCrystalsCollectedPerIsland" );
         islandsCompleted = PlayerPrefsX.GetBoolArray( "_IslandsCompleted" );
 
+        // how many each island needs : as its portal Crystal Drop says ( where it's said )
+        var needed = IslandCrystalsNeeded.Load();
+        if ( needed != null ) needed.ApplyTo( crystalsNeededForIslandCompletion );
+
 /*        print( "currentSCeneID" );
         print( currentSceneID );
         print( "currentBiomeID" );

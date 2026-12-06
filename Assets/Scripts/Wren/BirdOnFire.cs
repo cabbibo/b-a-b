@@ -44,6 +44,16 @@ public class BirdOnFire : MonoBehaviour
     public float vortexSwirl  = 25;
     public float vortexPush   = 15;
 
+    [Header( "Clear Of The Middle" )]
+    // pushed out from the middle of the screen ( across it, at whatever depth ), so they ring round the flight path
+    // instead of covering it : the bird in the middle, they shoot straight out to the edges
+    [Tooltip( "How far out the clear middle goes, in half screen heights ( 1 = to the top / bottom edge ). 0 = off" )]
+    public float   clearRadius = .7f;
+    [Tooltip( "How hard they're pushed out of it ( half screen heights a second, per second )" )]
+    public float   clearPush   = 60;
+    [Tooltip( "The clear middle's offset from the screen's centre, in half screen heights ( x right, y up )" )]
+    public Vector2 clearCenter = Vector2.zero;
+
     const int StructSize = 8; // pos , vel , life , seed
 
     ComputeBuffer         particleBuffer;
@@ -57,6 +67,15 @@ public class BirdOnFire : MonoBehaviour
         particleBuffer.SetData( new float[count * StructSize] ); // all start burnt out
         mpb = new MaterialPropertyBlock();
         kernel = shader.FindKernel( "Fire" );
+    }
+
+    // out, right now ( crashed ) : no dying off, every flame gone
+    public void PutOut()
+    {
+        fireAmount = 0;
+        shownAmount = 0;
+        burnOutTime = -1000; // ( stops drawing them )
+        if ( particleBuffer != null ) particleBuffer.SetData( new float[count * StructSize] ); // ( none left to come back )
     }
 
     private void OnDisable()
@@ -128,6 +147,14 @@ public class BirdOnFire : MonoBehaviour
         shader.SetFloat( "_VortexRadius" , cam != null ? vortexRadius : 0 );
         shader.SetFloat( "_VortexSwirl" , vortexSwirl );
         shader.SetFloat( "_VortexPush" , vortexPush );
+
+        var camera = God.camera;
+        shader.SetVector( "_CameraRight" , cam != null ? cam.right : Vector3.right );
+        shader.SetVector( "_CameraUp" , cam != null ? cam.up : Vector3.up );
+        shader.SetFloat( "_ScreenTan" , camera != null ? Mathf.Tan( camera.fieldOfView * .5f * Mathf.Deg2Rad ) : .58f );
+        shader.SetFloat( "_ClearRadius" , cam != null ? clearRadius : 0 );
+        shader.SetFloat( "_ClearPush" , clearPush );
+        shader.SetVector( "_ClearCenter" , clearCenter );
 
         shader.GetKernelThreadGroupSizes( kernel , out uint threads , out _ , out _ );
         shader.Dispatch( kernel , ( count + (int)threads - 1 ) / (int)threads , 1 , 1 );

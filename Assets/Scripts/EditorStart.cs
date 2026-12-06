@@ -32,6 +32,7 @@ public static class EditorStart
     public const string SceneKey = "BeABird.EditorStart.Scene";
     public const string TutorialKey = "BeABird.EditorStart.Tutorial";
     public const string OpenSceneIDKey = "BeABird.EditorStart.OpenSceneID";
+    public const string SceneCameraKey = "BeABird.EditorStart.SceneCamera"; // where the Scene view camera last was ( x,y,z )
 
     // "Open Scene" : the toolbar works out which island is open right before play starts
     // ( SceneController unloads the open islands as soon as play starts, so it can't be looked up after )
@@ -73,6 +74,35 @@ public static class EditorStart
     {
         get => (AudioMode)UnityEditor.EditorPrefs.GetInt( AudioKey , 0 );
         set => UnityEditor.EditorPrefs.SetInt( AudioKey , (int)value );
+    }
+
+    // the Scene view camera, remembered ( StartToolbar, as it moves and right before play ) : so Start at Scene Camera
+    // still works with the Scene view closed
+    public static void RememberSceneCamera( Vector3 p )
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        UnityEditor.EditorPrefs.SetString( SceneCameraKey , p.x.ToString( c ) + "," + p.y.ToString( c ) + "," + p.z.ToString( c ) );
+    }
+
+    public static bool TryGetRememberedSceneCamera( out Vector3 p )
+    {
+        p = default;
+        var parts = UnityEditor.EditorPrefs.GetString( SceneCameraKey , "" ).Split( ',' );
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        var n = System.Globalization.NumberStyles.Float;
+
+        if ( parts.Length != 3 || !float.TryParse( parts[0] , n , c , out p.x ) || !float.TryParse( parts[1] , n , c , out p.y ) ||
+             !float.TryParse( parts[2] , n , c , out p.z ) ) return false;
+
+        return true;
+    }
+
+    // a Scene view that's actually open ( a closed one can still be the "last active", its camera at 0,0,0 )
+    public static UnityEditor.SceneView OpenSceneView()
+    {
+        var v = UnityEditor.SceneView.lastActiveSceneView;
+        if ( v == null || v.camera == null || !UnityEditor.SceneView.sceneViews.Contains( v ) ) return null;
+        return v;
     }
 #else
     public static Spawn    spawn       => Spawn.Default;
@@ -228,14 +258,20 @@ public static class EditorStart
 
 #if UNITY_EDITOR
         if ( spawn == Spawn.SceneCamera ) {
-            var sceneView = UnityEditor.SceneView.lastActiveSceneView;
+            var sceneView = OpenSceneView();
 
-            if ( sceneView != null && sceneView.camera != null ) {
+            if ( sceneView != null ) {
                 position = sceneView.camera.transform.position;
                 return true;
             }
 
-            Debug.LogWarning( "[EditorStart] Start at Scene Camera but there's no Scene view open, using the default start" );
+            // closed : where it was last
+            if ( TryGetRememberedSceneCamera( out position ) ) {
+                return true;
+            }
+
+            position = defaultStart;
+            Debug.LogWarning( "[EditorStart] Start at Scene Camera but there's no Scene view open ( or remembered ), using the default start" );
         }
 #endif
 

@@ -44,7 +44,10 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public static void WrenCrashed()
     {
         foreach (var flames in active) {
-            if ( flames != null && flames.wrenCarryingFlame ) flames.OnWrenDropFlame();
+            if ( flames != null && flames.wrenCarryingFlame ) {
+                flames.OnWrenDropFlame();
+                if ( flames.birdOnFire != null ) flames.birdOnFire.PutOut(); // ( straight out, no dying off )
+            }
         }
     }
 
@@ -83,6 +86,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         if ( Application.isPlaying ) {
             activity.onRedoEvent.AddListener( ResetSavedState );
         }
+
+        wasRedoable = redoable;
 
         if ( redoable ) {
             ResetSavedState();
@@ -125,6 +130,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public float          fireScaleMultiplier;
 
     bool wasDoingActivity;
+    bool wasRedoable; // done and ready to do again ( last frame )
 
     // Update is called once per frame
     private void Update()
@@ -155,6 +161,12 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             }
 
             wasDoingActivity = activity.doingActivity;
+
+            // just became doable again ( its cooldown's up ) : the torches go back out to how it starts, right away
+            // ( not only once it's started again )
+            bool redoable = activity.completed && activity.CanRecompleteNow && !activity.doingActivity;
+            if ( redoable && !wasRedoable ) ResetSavedState();
+            wasRedoable = redoable;
         }
 
         // only while doing the activity, or ( lightWithoutStarting ) any time it could start ( edit mode still works for testing ).

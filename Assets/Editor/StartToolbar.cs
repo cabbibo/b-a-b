@@ -69,6 +69,21 @@ public static class StartToolbar
         EditorApplication.update += UpdateColorMap;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
         UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += ( _ , _ ) => Refresh();
+        SceneView.duringSceneGui += RememberSceneCamera;
+    }
+
+    // Start at Scene Camera : where the Scene view camera is, kept for when the Scene view's closed ( edit mode, as it moves )
+    static Vector3 rememberedCamera = new( float.NaN , 0 , 0 );
+
+    static void RememberSceneCamera( SceneView view )
+    {
+        if ( Application.isPlaying || view == null || view.camera == null ) return;
+
+        Vector3 p = view.camera.transform.position;
+        if ( p == rememberedCamera ) return;
+
+        rememberedCamera = p;
+        EditorStart.RememberSceneCamera( p );
     }
 
 
@@ -82,6 +97,12 @@ public static class StartToolbar
             }
 
             mutedMusic.Clear();
+        }
+
+        // Start at Scene Camera : where it is right as play starts
+        if ( state == PlayModeStateChange.ExitingEditMode ) {
+            var view = EditorStart.OpenSceneView();
+            if ( view != null ) EditorStart.RememberSceneCamera( view.camera.transform.position );
         }
 
         // "Open Scene" : remember which island is open now, before play unloads it

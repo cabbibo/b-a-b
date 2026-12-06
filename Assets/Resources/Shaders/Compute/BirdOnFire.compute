@@ -50,6 +50,14 @@ float  _VortexRadius;
 float  _VortexSwirl;
 float  _VortexPush;
 
+// pushed out of the middle of the screen ( measured across it, so at any depth ) : a ring round the flight path
+float3 _CameraRight;
+float3 _CameraUp;
+float  _ScreenTan;   // tan( half the field of view ) : a half screen height, per unit away
+float  _ClearRadius; // half screen heights ( 0 = off )
+float  _ClearPush;   // half screen heights a second, per second
+float2 _ClearCenter; // its offset from the centre, half screen heights
+
 
 // any feather on the bird, picked by a random number
 float3 FeatherPos(float r)
@@ -114,6 +122,26 @@ void Fire(uint3 id : SV_DispatchThreadID)
 
         p.vel += (cross(_CameraForward, outward) * _VortexSwirl + outward * _VortexPush) * near * near * _DT;
     }
+    // out of the middle of the screen : harder the nearer the middle it is, so ones born on the bird ( there, flying )
+    // shoot straight out toward the edges
+    float along = dot(fromCam, _CameraForward);
+
+    if (_ClearRadius > 0 && along > .01)
+    {
+        float  perScreen = along * _ScreenTan; // world units in a half screen height, at its depth
+        float2 sp = float2(dot(fromCam, _CameraRight), dot(fromCam, _CameraUp)) / perScreen - _ClearCenter;
+        float  r  = length(sp);
+
+        if (r < _ClearRadius)
+        {
+            float  a   = p.seed * 6.2831;
+            float2 dir = r > 1e-4 ? sp / r : float2(cos(a), sin(a)); // ( dead centre : its own way out )
+            float  in_ = 1 - r / _ClearRadius;
+
+            p.vel += (_CameraRight * dir.x + _CameraUp * dir.y) * _ClearPush * perScreen * in_ * _DT;
+        }
+    }
+
     p.vel *= saturate(1 - _Drag * _DT);
     p.pos += p.vel * _DT;
 

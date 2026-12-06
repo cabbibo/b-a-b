@@ -66,12 +66,23 @@ float  _RingRadius;
 int    _Slots;
 float  _RingRandomness;
 float  _ScaleRandomness;
-float  _CenterWeight; // ( Randomness Center Weight )
+StructuredBuffer<float> _WeightTable; // ( 64 : the Randomness Weight curve, CrystalDrop.WeightTable )
 
-// a random -1 ... 1, bunched toward 0 ( CrystalDrop.Weighted : the same )
+// a random -1 ... 1, spread out like the Randomness Weight curve ( CrystalDrop.Weighted : the same )
 float Weighted( float u )
 {
-    return sign( u ) * pow( abs( u ) , 1 + _CenterWeight * 3 );
+    float f = saturate( abs( u ) ) * 63;
+    int   i = min( (int)f , 62 );
+    return sign( u ) * lerp( _WeightTable[i] , _WeightTable[i + 1] , f - i );
+}
+
+float  _CenterOffset; // ( Randomness Center Offset )
+
+// a random 0 - 1 as somewhere from -1 to 1, shifted by the offset ( 1 : 0 to 1 outward, -1 : -1 to 0 inward ). 0 stays
+// the ring's radius, so Weighted still bunches them there ( CrystalDrop.Offset : the same )
+float Offset( float r )
+{
+    return lerp( -min( 1 , 1 - _CenterOffset ) , min( 1 , 1 + _CenterOffset ) , r );
 }
 float  _Push;
 float  _PushTime;
@@ -136,7 +147,7 @@ float3 SlotPosition( int slot )
 float3 RingTarget( int slot )
 {
     float3 spot   = SlotPosition( slot );
-    float  spread = Weighted( ( CpuHash( slot * 1.37 ) - .5 ) * 2 ) * _RingRandomness;
+    float  spread = Weighted( Offset( CpuHash( slot * 1.37 ) ) ) * _RingRandomness;
     float3 out_   = spot - _Center;
     return spot + ( dot( out_ , out_ ) > 1e-8 ? normalize( out_ ) : 0 ) * spread;
 }

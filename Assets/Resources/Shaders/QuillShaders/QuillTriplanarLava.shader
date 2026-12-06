@@ -7,6 +7,8 @@ Shader "Quill/TriplanarLava" {
     _BackfaceColor("BackfaceColor", Color )= (1,1,1,1)
     _Size ("Size", float) = .01
     _Fade ("Fade", float) = 1
+    _Multiplier ("Multiplier", float) = 1
+    _Saturation ("Saturation", Range(0,1)) = 1
     _FadeLocation ("_FadeLocation",Vector) = (0,0,0)
     
     _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
@@ -64,6 +66,8 @@ Shader "Quill/TriplanarLava" {
       uniform float3 _Color;
 
       float _Fade;
+      float _Multiplier;
+      float _Saturation;
 
       float3 _FadeLocation;
 
@@ -204,6 +208,9 @@ Shader "Quill/TriplanarLava" {
       // if( sin(v.worldPos.x * .1 ) > -.9 && sin(v.worldPos.z * .1 ) > -.9 ){ col = 0;}
 
       // UNITY_APPLY_FOG(v.fogCoord, col);
+      // ( QuillFadeMaterialController ) 0 = grey, then brighter / darker
+      col = lerp( dot( col , float3( .299 , .587 , .114 ) ).xxx , col , _Saturation ) * _Multiplier;
+
       return float4(col,length(col));
     }
 

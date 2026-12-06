@@ -8,6 +8,9 @@ using WrenUtils;
 public class WrenShardManager : MonoBehaviour
 {
     public int numShards = 0;
+
+    // set by a game state preset : a full body + this many extra, next time the bird loads
+    public const string FullBodyPlusKey = "ShardsFullBodyPlus";
     public int maxShards = 100000;
 
     public int numExtraShards => Mathf.Max( 0 , numShards - numShardsInBody );
@@ -166,6 +169,13 @@ public class WrenShardManager : MonoBehaviour
     {
         numShardsInBody = fullBird.totalShards;
         numShards = PlayerPrefs.GetInt( "Shards" , 0 );
+
+        // a game state preset asked for a full body of feathers ( + this many extra ) : it didn't know how many that is
+        if ( PlayerPrefs.HasKey( FullBodyPlusKey ) ) {
+            numShards = numShardsInBody + Mathf.Max( 0 , PlayerPrefs.GetInt( FullBodyPlusKey ) );
+            PlayerPrefs.DeleteKey( FullBodyPlusKey );
+            PlayerPrefs.SetInt( "Shards" , numShards );
+        }
         LoadCollectedByType();
     }
 

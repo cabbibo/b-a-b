@@ -7,6 +7,7 @@ Shader "Quill/TriplanarUVFade" {
     _BackfaceColor("BackfaceColor", Color )= (1,1,1,1)
     _Size ("Size", float) = .01
     _Fade ("Fade", float) = 1
+    _Saturation ("Saturation", Range(0,1)) = 1
     _FadeLocation ("_FadeLocation",Vector) = (0,0,0)
     
          _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
@@ -57,6 +58,7 @@ Shader "Quill/TriplanarUVFade" {
     float3 _FadeLocation;
 
     float _Multiplier;
+    float _Saturation;
 
 
       //uniform float4x4 worldMat;
@@ -208,6 +210,7 @@ shadowCol += .5;
 
     shadowCol /=  clamp( (.1 + .1* length( v.eye)), 2, 3);
     col = shadowStep * col * float3(1,1,.6) +  clamp( (1-shadowStep) * length(col) * length(col) * 10 , .1, 1) * shadowCol +.1*floor( pow(1-m,4) * 5)/5;// float3(.1,.2,.5);
+    col = lerp( dot( col , float3( .299 , .587 , .114 ) ).xxx , col , _Saturation ); // ( 0 = grey : its shadow colours too, before it's brightened up past white )
 
 
 

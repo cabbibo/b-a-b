@@ -5,7 +5,8 @@
 //   0 Locked    : a spring back home, snapping onto the exact transform once it's there
 //   1 Shattered : kicked off the surface ( once ), then curl noise + gravity
 //   2 Curve     : pulled onto its own spot along the curve ( staggered, spread across the width ),
-//                 pushed along it. At the end : _Remit puts it back home to go round again
+//                 pushed along it. At the end : it hangs there ( or, _Deliver, counts and is gone )
+//   3 Rebuild   : waiting on a sphere round the mesh ( growing in ), then sprung home in its turn, bottom first
 
 struct Vert
 {
@@ -14,7 +15,7 @@ struct Vert
     float4 rot;      // world quaternion
     float3 spin;     // axis * radians per frame
     float  life;     // > 0 once it's been set up
-    float  scale;    // grows back in after a remit
+    float  scale;    // grows in ( Rebuild )
     float  progress; // along the curve ( < 0 waiting to set off )
     float4 debug;
 };
@@ -36,8 +37,11 @@ StructuredBuffer<Home>       _HomeBuffer;
 RWStructuredBuffer<float4x4> _TransformBuffer;
 StructuredBuffer<float4x4>   _CurveBuffer; // the curve's baked matrices ( pos, look rotation, width )
 
+RWStructuredBuffer<uint>     _ArrivedBuffer; // [0] : how many have got to the end of the curve ( _Deliver )
+
 int _VertBuffer_COUNT;
 int _CurveBuffer_COUNT;
+int _Deliver; // 1 : going to a Crystal Drop. Each one that gets to the end counts, and is gone ( debug.x + 2 ) till set off again
 
 #include "../Chunks/safeID.cginc"
 #include "../Chunks/snoise.cginc"
@@ -46,7 +50,6 @@ int _CurveBuffer_COUNT;
 
 
 int _Mode;
-int _Remit;
 int _Shatter; // 1 for the frame Shatter is pressed
 int _Follow;  // 1 for the frame Follow Curve is pressed
 int _Dissolve; // 1 for the frame Dissolve is pressed
@@ -56,6 +59,13 @@ int _DissolveInPlace; // 1 : from where they are now ( after a shatter ), not of
 float _DissolveTop;    // world y of the highest crystal ( goes first )
 float _DissolveBottom; // and the lowest ( goes last )
 float _DissolveSpread; // seconds after the top that the bottom lets go
+
+int    _Rebuild;       // 1 for the frame Rebuild is pressed : out onto a sphere round the mesh, size 0
+int    _HideAll;       // 1 for the frame : already dissolved ( jumped to ) : every one gone, as if delivered
+float3 _RebuildCenter; // the sphere's middle ( world )
+float  _RebuildRadius;
+float  _RebuildHold;   // seconds on the sphere ( growing in ) before the bottom ones head home
+float  _RebuildSpread; // seconds after the bottom ones that the top ones go
 
 float    _Time;
 float    _Delta;        // frames this step is worth ( 1 at 60fps ), forces are per frame like the other sims
@@ -90,8 +100,8 @@ float _JoinSpeed;      // dissolving in place : how fast its target runs along t
 float _JoinEntryMax;   // dissolving in place : they join somewhere in the first this much ( 0 - 1 ) of the curve
 float _JoinForce;      // and how hard it chases it
 
-float _RemitGrow;       // scale back in per frame
-float _RemitGrowRandom; // each one's grow time is off from that by up to this much ( so they take off apart )
+float _Grow;       // scale in per frame ( Rebuild )
+float _GrowRandom; // each one's grow time is off from that by up to this much ( so they don't all pop in together )
 
 float _DissolveKick;     // letting go of the mesh : a kick out ( along the normal ) and up
 float _DissolvePush;     // then keeps pushing that way
@@ -269,25 +279,13 @@ void DoInit( inout Vert vert , Home h , int pID )
     vert.debug    = float4( hash( float( pID ) * 1.618 ) , 0 , 0 , 0 );
 }
 
-// back on the mesh at its old spot, size 0 : it grows back in there ( debug.w ), then lets go again
-void DoRemit( inout Vert vert , Home h , int pID )
-{
-    vert.pos      = HomePosition( h );
-    vert.rot      = HomeRotation( h );
-    vert.vel      = 0;
-    vert.spin     = 0;
-    vert.scale    = 0;
-    vert.progress = 0;
-    vert.debug.w  = 1;
-}
-
 // out and a bit up from the surface : the way it leaves the mesh
 float3 LeaveDirection( Home h )
 {
     return SafeNormalize( HomeNormal( h ) + float3( 0 , _DissolveUp , 0 ) , float3( 0 , 1 , 0 ) );
 }
 
-// letting go of the mesh ( a dissolve's turn, or grown back in after a remit ) : a kick out and up,
+// letting go of the mesh ( a dissolve's turn ) : a kick out and up,
 // and the push timer ( debug.y ) so it keeps going out before the curve takes over
 void LetGo( inout Vert vert , Home h , int pID )
 {
@@ -307,6 +305,18 @@ float3 DoForce( inout Vert vert , Home h , int pID )
         // locked : spring home
         force += ( HomePosition( h ) - vert.pos ) * _LockForce;
     }
+    else if ( _Mode == 3 )
+    {
+        // rebuilding : still on the sphere till its turn ( progress counting up in seconds ), then sprung home
+        if ( vert.progress < 0 )
+        {
+            vert.progress += _Delta / 60;
+            vert.vel = 0;
+            return 0;
+        }
+
+        force += ( HomePosition( h ) - vert.pos ) * _LockForce;
+    }
     else if ( _Mode == 1 )
     {
         // shattered : first out along the surface normal ( debug.y counts down from the kick ), then drifting
@@ -318,23 +328,15 @@ float3 DoForce( inout Vert vert , Home h , int pID )
     }
     else if ( _Mode == 2 && _CurveBuffer_COUNT > 1 )
     {
+        // delivered : gone into the Crystal Drop
+        if ( vert.debug.x >= 2 )
+        {
+            vert.vel = 0;
+            return 0;
+        }
+
         // waiting to set off ( progress < 0 ) counts up in seconds
         float wait = _Delta / 60;
-
-        // remitted : sitting exactly at its old spot, growing back in. Fully grown : lets go again
-        if ( vert.debug.w > .5 )
-        {
-            vert.pos = HomePosition( h );
-            vert.rot = HomeRotation( h );
-            vert.vel = 0;
-
-            if ( vert.scale < 1 )
-            {
-                return 0;
-            }
-
-            LetGo( vert , h , pID );
-        }
 
         // dissolving : held on the mesh ( debug.z ) until its turn comes, top first, then lets go
         // ( debug.z 2 : dissolving in place, waiting right where it is, then just pulled to the curve )
@@ -433,10 +435,14 @@ float3 DoForce( inout Vert vert , Home h , int pID )
         // ( never fully off : a bit of it even before it's caught up, so nothing can sit still on the curve )
         force += fwd * _CurveFlowForce * lerp( .35 , 1 , inClose ) * pull * ( atEnd ? 0 : 1 );
 
-        // reached the end
-        if ( atEnd && inClose > .5 && _Remit == 1 )
+        // reached the end : counted for the Crystal Drop, and gone into it
+        if ( atEnd && inClose > .5 && _Deliver == 1 )
         {
-            DoRemit( vert , h , pID );
+            uint before;
+            InterlockedAdd( _ArrivedBuffer[0] , 1 , before );
+
+            vert.debug.x += 2;
+            vert.vel = 0;
             return 0;
         }
 
@@ -448,12 +454,12 @@ float3 DoForce( inout Vert vert , Home h , int pID )
 
 float DoDampening( Vert vert , int pID )
 {
-    return _Mode == 0 ? _LockDampening : _Dampening;
+    return _Mode == 0 || _Mode == 3 ? _LockDampening : _Dampening;
 }
 
 void DoRotation( inout Vert vert , Home h )
 {
-    if ( _Mode == 0 )
+    if ( _Mode == 0 || _Mode == 3 )
     {
         // ease back to the home rotation ( exact once it snaps )
         float4 homeRot = HomeRotation( h );
@@ -508,6 +514,12 @@ void Flow( uint3 id : SV_DispatchThreadID )
     }
 
     // Follow Curve pressed : everyone sets off, staggered
+    // set off again ( or shattered ) : back from the Crystal Drop ( it grows back in )
+    if ( ( _Follow == 1 || _Dissolve == 1 || _Shatter == 1 || _Rebuild == 1 ) && vert.debug.x >= 2 )
+    {
+        vert.debug.x -= 2;
+    }
+
     if ( _Follow == 1 )
     {
         vert.progress = -hash( float( pID ) * 3.9 ) * _CurveStagger;
@@ -527,6 +539,35 @@ void Flow( uint3 id : SV_DispatchThreadID )
         vert.debug.w  = 0;
     }
 
+    // Rebuild pressed : out onto the sphere round the mesh ( straight out from its spot ), size 0 to grow in, waiting
+    // its turn : the bottom ones first
+    if ( _Rebuild == 1 )
+    {
+        float3 homePos    = HomePosition( home );
+        float  fromBottom = saturate( ( homePos.y - _DissolveBottom ) / max( _DissolveTop - _DissolveBottom , 1e-4 ) );
+        float3 outward    = SafeNormalize( homePos - _RebuildCenter , SafeNormalize( hash3( float( pID ) * 2.9 ) , float3( 0 , 1 , 0 ) ) );
+
+        vert.pos      = _RebuildCenter + outward * _RebuildRadius;
+        vert.rot      = HomeRotation( home );
+        vert.vel      = 0;
+        vert.spin     = 0;
+        vert.scale    = 0;
+        vert.progress = -_RebuildHold - fromBottom * _RebuildSpread - hash( float( pID ) * 3.9 ) * .1;
+        vert.debug.y  = 0;
+        vert.debug.z  = 0;
+        vert.debug.w  = 0;
+    }
+
+    // already dissolved : all gone ( till set off again / rebuilt / locked )
+    if ( _HideAll == 1 )
+    {
+        if ( vert.debug.x < 2 ) vert.debug.x += 2;
+        vert.scale    = 0;
+        vert.vel      = 0;
+        vert.progress = 1;
+        vert.debug.z  = 0;
+    }
+
     float3 force = DoForce( vert , home , pID );
 
     if ( isnan( force.x ) || isnan( force.y ) || isnan( force.z ) )
@@ -541,17 +582,17 @@ void Flow( uint3 id : SV_DispatchThreadID )
     DoRotation( vert , home );
 
     // locked and basically home : exactly home
-    if ( _Mode == 0 && length( HomePosition( home ) - vert.pos ) < _SnapDistance )
+    if ( ( _Mode == 0 || ( _Mode == 3 && vert.progress >= 0 ) ) && length( HomePosition( home ) - vert.pos ) < _SnapDistance )
     {
         vert.pos = HomePosition( home );
         vert.rot = HomeRotation( home );
         vert.vel = 0;
     }
 
-    // each crystal grows back at its own speed ( remitGrowTime times somewhere in 1 +- _RemitGrowRandom ),
-    // so ones that got back together don't all take off together
-    float growTime = max( .1 , 1 + ( hash( float( pID ) * 13.7 ) * 2 - 1 ) * _RemitGrowRandom );
-    vert.scale = saturate( vert.scale + _RemitGrow / growTime * _Delta );
+    // each crystal grows in at its own speed ( growTime times somewhere in 1 +- _GrowRandom ),
+    // so they don't all pop in together
+    float growTime = max( .1 , 1 + ( hash( float( pID ) * 13.7 ) * 2 - 1 ) * _GrowRandom );
+    vert.scale = vert.debug.x >= 2 ? 0 : saturate( vert.scale + _Grow / growTime * _Delta ); // ( delivered : gone )
 
     _VertBuffer[ pID ]      = vert;
     _TransformBuffer[ pID ] = TRS( vert.pos , vert.rot , home.scale * vert.scale * _MeshScale );

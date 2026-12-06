@@ -7,11 +7,12 @@ using UnityEngine.Splines;
 using static Unity.Mathematics.math;
 
 /*
- * Curve Optimized Renderer : draws a curve ( Magic Curve, Curves On Curve, Unity Spline, later
- * Quill strokes ) as tubes or ribbons with lots of triangles near the camera and few far away.
+ * Curve Optimized Renderer : draws a curve ( Magic Curve, Curves On Curve, Unity Spline, Quill
+ * strokes ) as tubes or ribbons with lots of triangles near the camera and few far away.
  *
  * How : every curve gets sampled once at the NEAR resolution into strands ( a list of points with
- * a frame + width ). Each strand gets cut into chunks, and each chunk gets a few meshes baked :
+ * a frame + width ). Strands get cut into pieces, the pieces get gathered into chunkLength sized
+ * cells ( so a long curve is many chunks, lots of tiny strokes are one ), and each chunk gets a few meshes baked :
  * LOD 0 uses every sample, LOD 1 every 2nd, LOD 2 every 4th ... down to the FAR resolution, with
  * the radial segments going from near to far too. Right before each camera renders, every chunk
  * draws the mesh that fits how far it is from THAT camera ( so the Scene view gets its own LOD ).
@@ -24,7 +25,7 @@ using static Unity.Mathematics.math;
 [ExecuteAlways]
 public class CurveOptimizedRenderer : MonoBehaviour
 {
-    public enum Source { MagicCurve, CurvesOnCurve, UnitySpline }
+    public enum Source { MagicCurve, CurvesOnCurve, UnitySpline, Quill }
     public enum Shape { Tube, Ribbon }
 
     [Header( "Source" )]
@@ -32,6 +33,10 @@ public class CurveOptimizedRenderer : MonoBehaviour
     [Tooltip( "Found on this object if empty" )] public Curve magicCurve;
     [Tooltip( "Found on this object if empty" )] public CurvesOnCurve curvesOnCurve;
     [Tooltip( "Found on this object if empty" )] public SplineContainer spline;
+    [Tooltip( "An imported Quill.qbin ( copy the whole export folder, qbin + Quill.json, into Assets )" )]
+    public QuillStrokes quill;
+    [Tooltip( "Saved chunks ( Bake button ). While set, these get drawn and nothing is rebuilt : change settings, then Bake again" )]
+    public CurveOptimizedBake baked;
     [Tooltip( "Turn off the source's own MeshRenderer ( TubeAlongCurve etc ) while this is on" )]
     public bool hideSourceRenderer = true;
 
@@ -65,6 +70,14 @@ public class CurveOptimizedRenderer : MonoBehaviour
     [Min( .1f )] public float chunkLength = 20;
     [Tooltip( "Overlap neighbouring chunks a step so different radial counts don't show a gap" )]
     public bool hideSeams = true;
+    [Tooltip( "Strokes shorter than one ring step at a LOD aren't drawn at that LOD ( tiny far away bits )" )]
+    public bool dropTinyStrokes = true;
+
+    [Header( "Quill" )]
+    [Tooltip( "Shape comes from each stroke's brush ( ribbon / cylinder / ellipse ) instead of Shape above" )]
+    public bool useQuillBrushShape = true;
+    [Tooltip( "How flat the ellipse brush is ( 1 = round like a cylinder )" )]
+    [Range( .05f , 1 )] public float quillEllipseFlatten = .35f;
 
     [Header( "Debug" )]
     public bool showChunks;
@@ -80,6 +93,20 @@ public class CurveOptimizedRenderer : MonoBehaviour
         public float3 pos, fwd, up;
         public float  width;
         public float  along; // 0 - 1 along its curve
+        public Color  color;
+    }
+
+    class Strand
+    {
+        public List<Sample> samples;
+        public Shape shape;
+        public float flatten = 1; // tube squashed along up ( Quill's ellipse brush )
+    }
+
+    // a stretch of one strand : chunks are made of these
+    struct Piece
+    {
+        public int strand, start, end;
     }
 
     class Chunk
@@ -89,7 +116,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         public int    lastLod;
     }
 
-    readonly List<List<Sample>> strands = new();
+    readonly List<Strand> strands = new();
     readonly List<Chunk> chunks = new();
 
     MeshRenderer hiddenRenderer;
@@ -231,6 +258,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
             c.lastLod = lod;
             var mesh = c.lods[lod];
+            if ( mesh.GetIndexCount( 0 ) == 0 ) continue; // all tiny strokes, dropped at this LOD
 
             Graphics.DrawMesh( mesh , m , mat , gameObject.layer , cam , 0 , drawMpb , shadows , receiveShadows );
             drawnTriangles += (int)mesh.GetIndexCount( 0 ) / 3;
@@ -242,11 +270,17 @@ public class CurveOptimizedRenderer : MonoBehaviour
         Build
     */
 
-    void Build()
+    void Build( bool ignoreBake = false )
     {
         ClearChunks();
         FindSources();
         HideSourceRenderer();
+
+        if ( baked != null && !ignoreBake ) {
+            LoadBaked();
+            return;
+        }
+
         SampleSources();
 
         float far = Mathf.Min( farSegmentsPerMeter , nearSegmentsPerMeter );
@@ -258,98 +292,125 @@ public class CurveOptimizedRenderer : MonoBehaviour
         // chunks a whole number of coarsest steps long, so every LOD lands on the chunk ends
         int chunkSteps = Mathf.Max( 1 , Mathf.RoundToInt( chunkLength * nearSegmentsPerMeter / coarsest ) ) * coarsest;
 
-        fullResTriangles = 0;
+        /*
+         * Cut every strand into pieces chunkLength long, then gather the pieces into chunkLength
+         * sized cells : a curve across the whole landscape gets split up along its length, and lots
+         * of little strokes close together ( Quill ) share one mesh instead of a draw call each.
+         */
+        float cell = chunkLength / Mathf.Max( 1e-6f , Space.lossyScale.x );
+        var cells = new Dictionary<Vector3Int , List<Piece>>();
 
         for ( int s = 0; s < strands.Count; s++ ) {
-            var strand = strands[s];
+            var samples = strands[s].samples;
 
-            for ( int start = 0; start < strand.Count - 1; start += chunkSteps ) {
-                int end = Mathf.Min( start + chunkSteps , strand.Count - 1 );
+            for ( int start = 0; start < samples.Count - 1; start += chunkSteps ) {
+                int end = Mathf.Min( start + chunkSteps , samples.Count - 1 );
 
-                var chunk = new Chunk { lods = new Mesh[lodCount] };
-
-                for ( int lod = 0; lod < lodCount; lod++ ) {
-                    float l = lodCount == 1 ? 0 : (float)lod / ( lodCount - 1 );
-                    int radial = Mathf.Max( 2 , Mathf.RoundToInt( Mathf.Lerp( nearRadialSegments , farRadialSegments , l ) ) );
-                    chunk.lods[lod] = BuildChunkMesh( strand , s , start , end , 1 << lod , radial );
-                }
-
-                chunk.bounds = chunk.lods[0].bounds;
-                fullResTriangles += (int)chunk.lods[0].GetIndexCount( 0 ) / 3;
-                chunks.Add( chunk );
+                var key = Vector3Int.FloorToInt( (Vector3)samples[( start + end ) / 2].pos / cell );
+                if ( !cells.TryGetValue( key , out var pieces ) ) cells[key] = pieces = new List<Piece>();
+                pieces.Add( new Piece { strand = s , start = start , end = end } );
             }
+        }
+
+        fullResTriangles = 0;
+
+        foreach (var pieces in cells.Values) {
+            var chunk = new Chunk { lods = new Mesh[lodCount] };
+
+            for ( int lod = 0; lod < lodCount; lod++ ) {
+                float l = lodCount == 1 ? 0 : (float)lod / ( lodCount - 1 );
+                int radial = Mathf.Max( 2 , Mathf.RoundToInt( Mathf.Lerp( nearRadialSegments , farRadialSegments , l ) ) );
+                chunk.lods[lod] = BuildChunkMesh( pieces , 1 << lod , radial );
+            }
+
+            chunk.bounds = chunk.lods[0].bounds;
+            fullResTriangles += (int)chunk.lods[0].GetIndexCount( 0 ) / 3;
+            chunks.Add( chunk );
         }
 
         chunkCount = chunks.Count;
     }
 
 
-    // samples [ start - end ] every 'step', plus the end ( and a step past each end for hideSeams )
+    // each piece : samples [ start - end ] every 'step', plus the end ( and a step past each end for hideSeams )
     readonly List<int> rows = new();
     readonly List<Vector3> verts = new();
     readonly List<Vector3> norms = new();
     readonly List<Vector4> tans = new();
     readonly List<Vector2> uvs = new();
     readonly List<Vector2> uvs2 = new();
+    readonly List<Color> cols = new();
     readonly List<int> tris = new();
 
-    Mesh BuildChunkMesh( List<Sample> strand , int strandID , int start , int end , int step , int radial )
+    Mesh BuildChunkMesh( List<Piece> pieces , int step , int radial )
     {
-        rows.Clear(); verts.Clear(); norms.Clear(); tans.Clear(); uvs.Clear(); uvs2.Clear(); tris.Clear();
+        verts.Clear(); norms.Clear(); tans.Clear(); uvs.Clear(); uvs2.Clear(); cols.Clear(); tris.Clear();
 
-        int last = strand.Count - 1;
-        int from = hideSeams ? Mathf.Max( 0 , start - step ) : start;
-        int to = hideSeams ? Mathf.Min( last , end + step ) : end;
+        foreach (var piece in pieces) {
+            var strand = strands[piece.strand];
+            var samples = strand.samples;
+            int last = samples.Count - 1;
 
-        for ( int i = from; i < to; i += step ) rows.Add( i );
-        rows.Add( to );
+            // the whole stroke is shorter than one ring step here : too small to see
+            if ( dropTinyStrokes && step > 1 && last < step ) continue;
 
-        bool tube = shape == Shape.Tube;
-        int across = tube ? radial + 1 : radial; // tube rings repeat their first vert for the uv seam
+            rows.Clear();
+            int from = hideSeams ? Mathf.Max( 0 , piece.start - step ) : piece.start;
+            int to = hideSeams ? Mathf.Min( last , piece.end + step ) : piece.end;
 
-        foreach (int i in rows) {
-            var p = strand[i];
-            float3 rit = normalize( cross( p.up , p.fwd ) );
-            float3 up = cross( p.fwd , rit );
-            float w = p.width * radius;
+            for ( int i = from; i < to; i += step ) rows.Add( i );
+            rows.Add( to );
 
-            for ( int j = 0; j < across; j++ ) {
-                float a = (float)j / ( across - 1 );
-                float3 pos, normal;
+            bool tube = strand.shape == Shape.Tube;
+            int across = tube ? radial + 1 : radial; // tube rings repeat their first vert for the uv seam
+            int baseVert = verts.Count;
 
-                if ( tube ) {
-                    float angle = a * PI * 2;
-                    normal = rit * cos( angle ) + up * sin( angle );
-                    pos = p.pos + normal * w;
-                } else {
-                    normal = flipFaces ? -up : up;
-                    pos = p.pos + rit * ( a - .5f ) * w;
+            foreach (int i in rows) {
+                var p = samples[i];
+                float3 rit = normalize( cross( p.up , p.fwd ) );
+                float3 up = cross( p.fwd , rit );
+                float w = p.width * radius;
+
+                for ( int j = 0; j < across; j++ ) {
+                    float a = (float)j / ( across - 1 );
+                    float3 pos, normal;
+
+                    if ( tube ) {
+                        // an ellipse squashed along up ( flatten 1 = round )
+                        float angle = a * PI * 2;
+                        pos = p.pos + ( rit * cos( angle ) + up * sin( angle ) * strand.flatten ) * w;
+                        normal = normalize( rit * cos( angle ) * strand.flatten + up * sin( angle ) );
+                    } else {
+                        normal = flipFaces ? -up : up;
+                        pos = p.pos + rit * ( a - .5f ) * w;
+                    }
+
+                    verts.Add( pos );
+                    norms.Add( normal );
+                    tans.Add( new Vector4( p.fwd.x , p.fwd.y , p.fwd.z , 1 ) );
+                    uvs.Add( new Vector2( p.along , a ) );
+                    uvs2.Add( new Vector2( piece.strand , (float)piece.strand / strands.Count ) );
+                    cols.Add( p.color );
                 }
-
-                verts.Add( pos );
-                norms.Add( normal );
-                tans.Add( new Vector4( p.fwd.x , p.fwd.y , p.fwd.z , 1 ) );
-                uvs.Add( new Vector2( p.along , a ) );
-                uvs2.Add( new Vector2( strandID , (float)strandID / strands.Count ) );
             }
-        }
 
-        // tube outsides face out with this order, a ribbon's up side needs it the other way
-        bool flip = !tube && !flipFaces;
+            // tube outsides face out with this order, a ribbon's up side needs it the other way
+            bool flip = !tube && !flipFaces;
 
-        for ( int r = 0; r < rows.Count - 1; r++ ) {
-            for ( int j = 0; j < across - 1; j++ ) {
-                int id1 = r * across + j;
-                int id2 = id1 + 1;
-                int id3 = id1 + across;
-                int id4 = id3 + 1;
+            for ( int r = 0; r < rows.Count - 1; r++ ) {
+                for ( int j = 0; j < across - 1; j++ ) {
+                    int id1 = baseVert + r * across + j;
+                    int id2 = id1 + 1;
+                    int id3 = id1 + across;
+                    int id4 = id3 + 1;
 
-                if ( !flip ) {
-                    tris.Add( id1 ); tris.Add( id2 ); tris.Add( id4 );
-                    tris.Add( id1 ); tris.Add( id4 ); tris.Add( id3 );
-                } else {
-                    tris.Add( id1 ); tris.Add( id4 ); tris.Add( id2 );
-                    tris.Add( id1 ); tris.Add( id3 ); tris.Add( id4 );
+                    if ( !flip ) {
+                        tris.Add( id1 ); tris.Add( id2 ); tris.Add( id4 );
+                        tris.Add( id1 ); tris.Add( id4 ); tris.Add( id3 );
+                    } else {
+                        tris.Add( id1 ); tris.Add( id4 ); tris.Add( id2 );
+                        tris.Add( id1 ); tris.Add( id3 ); tris.Add( id4 );
+                    }
                 }
             }
         }
@@ -361,6 +422,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         mesh.SetTangents( tans );
         mesh.SetUVs( 0 , uvs );
         mesh.SetUVs( 1 , uvs2 );
+        mesh.SetColors( cols );
         mesh.SetTriangles( tris , 0 );
         mesh.RecalculateBounds();
         return mesh;
@@ -369,7 +431,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
     /*
         Sampling : every source becomes strands of evenly spaced samples ( in Space ), at the near
-        resolution. Quill strokes will just be another one of these.
+        resolution.
     */
 
     void SampleSources()
@@ -380,6 +442,76 @@ public class CurveOptimizedRenderer : MonoBehaviour
             case Source.MagicCurve: SampleMagicCurve(); break;
             case Source.CurvesOnCurve: SampleCurvesOnCurve(); break;
             case Source.UnitySpline: SampleUnitySpline(); break;
+            case Source.Quill: SampleQuill(); break;
+        }
+    }
+
+    // every Quill stroke is a strand : its painted points evenly respaced at the near resolution
+    // ( so the LODs can halve them like any other curve ). Already in our space, from the importer
+    void SampleQuill()
+    {
+        if ( quill == null || quill.StrokeCount == 0 ) {
+            return;
+        }
+
+        float scale = Space.lossyScale.x;
+
+        for ( int s = 0; s < quill.StrokeCount; s++ ) {
+            int first = quill.strokeStarts[s];
+            int count = quill.strokeCounts[s];
+            if ( count < 2 ) continue;
+
+            var brush = (QuillStrokes.Brush)quill.strokeBrushes[s];
+            var strand = new Strand { shape = shape };
+
+            if ( useQuillBrushShape ) {
+                strand.shape = brush == QuillStrokes.Brush.Ribbon ? Shape.Ribbon : Shape.Tube;
+                if ( brush == QuillStrokes.Brush.Ellipse ) strand.flatten = quillEllipseFlatten;
+            }
+
+            // Quill's width is half across : a ribbon here is the whole width
+            float widthScale = strand.shape == Shape.Ribbon ? 2 : 1;
+
+            float length = 0;
+            for ( int i = 1; i < count; i++ ) length += Vector3.Distance( quill.positions[first + i - 1] , quill.positions[first + i] );
+
+            Vector3 strokeDir = quill.positions[first + count - 1] - quill.positions[first];
+            int n = SampleCount( length * scale );
+            strand.samples = new List<Sample>( n );
+
+            // walk along the painted points, dropping a sample every length / ( n - 1 )
+            int seg = 0;
+            float segStart = 0;
+            float segLength = Vector3.Distance( quill.positions[first] , quill.positions[first + 1] );
+
+            for ( int i = 0; i < n; i++ ) {
+                float d = length * i / ( n - 1 );
+
+                while ( seg < count - 2 && segStart + segLength < d ) {
+                    segStart += segLength;
+                    seg++;
+                    segLength = Vector3.Distance( quill.positions[first + seg] , quill.positions[first + seg + 1] );
+                }
+
+                int a = first + seg;
+                int b = a + 1;
+                float t = segLength > 1e-6f ? Mathf.Clamp01( ( d - segStart ) / segLength ) : 0;
+
+                Vector3 fwd = quill.positions[b] - quill.positions[a];
+                if ( fwd.sqrMagnitude < 1e-12f ) fwd = strokeDir;
+
+                var sample = MakeSample(
+                    Vector3.Lerp( quill.positions[a] , quill.positions[b] , t ) ,
+                    fwd ,
+                    Vector3.Lerp( quill.normals[a] , quill.normals[b] , t ) ,
+                    Mathf.Lerp( quill.widths[a] , quill.widths[b] , t ) * widthScale ,
+                    (float)i / ( n - 1 ) );
+
+                sample.color = Color.Lerp( quill.colors[a] , quill.colors[b] , t );
+                strand.samples.Add( sample );
+            }
+
+            strands.Add( strand );
         }
     }
 
@@ -400,7 +532,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
             strand.Add( ToSpace( pos , fwd , up , scale , t ) );
         }
 
-        strands.Add( strand );
+        strands.Add( new Strand { samples = strand , shape = shape } );
     }
 
     void SampleCurvesOnCurve()
@@ -421,7 +553,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
                 strand.Add( ToSpace( pos , fwd , up , tubeRadius , t ) );
             }
 
-            strands.Add( strand );
+            strands.Add( new Strand { samples = strand , shape = shape } );
         }
     }
 
@@ -448,7 +580,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
                 strand.Add( MakeSample( pos , tan , up , 1 , along ) );
             }
 
-            strands.Add( strand );
+            strands.Add( new Strand { samples = strand , shape = shape } );
         }
     }
 
@@ -468,7 +600,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
             up = abs( fwd.y ) > .99f ? float3( 0 , 0 , 1 ) : float3( 0 , 1 , 0 );
         }
 
-        return new Sample { pos = pos , fwd = fwd , up = up , width = width , along = along };
+        return new Sample { pos = pos , fwd = fwd , up = up , width = width , along = along , color = Color.white };
     }
 
 
@@ -502,15 +634,107 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
     void ClearChunks()
     {
-        foreach (var c in chunks) {
-            foreach (var mesh in c.lods) {
-                var m = mesh;
-                Curve.DestroyMesh( ref m );
+        // baked meshes belong to the bake asset, not us
+        if ( !chunksFromBake ) {
+            foreach (var c in chunks) {
+                foreach (var mesh in c.lods) {
+                    var m = mesh;
+                    Curve.DestroyMesh( ref m );
+                }
             }
         }
 
         chunks.Clear();
         chunkCount = 0;
+        chunksFromBake = false;
+    }
+
+
+    /*
+        Baking : save the chunks into an asset so they don't get rebuilt every time
+    */
+
+    bool chunksFromBake;
+
+    void LoadBaked()
+    {
+        lodCount = baked.lodCount;
+        fullResTriangles = baked.fullResTriangles;
+
+        for ( int c = 0; c < baked.ChunkCount; c++ ) {
+            var chunk = new Chunk { lods = new Mesh[lodCount] };
+            System.Array.Copy( baked.meshes , c * lodCount , chunk.lods , 0 , lodCount );
+            if ( chunk.lods[0] == null ) continue;
+
+            chunk.bounds = chunk.lods[0].bounds;
+            chunks.Add( chunk );
+        }
+
+        chunkCount = chunks.Count;
+        chunksFromBake = true;
+    }
+
+    [EasyButtons.Button( "Bake" )]
+    public void Bake()
+    {
+#if UNITY_EDITOR
+        // bake again into the same asset ( keeps every reference to it ), or pick where the first time
+        string path = baked != null ? UnityEditor.AssetDatabase.GetAssetPath( baked ) : null;
+
+        if ( string.IsNullOrEmpty( path ) ) {
+            string dir = quill != null ? System.IO.Path.GetDirectoryName( UnityEditor.AssetDatabase.GetAssetPath( quill ) ) : "Assets";
+            path = UnityEditor.EditorUtility.SaveFilePanelInProject( "Bake optimized curve" , name + "_optimized" , "asset" , "Where to save the baked chunks" , dir );
+            if ( string.IsNullOrEmpty( path ) ) return;
+        }
+
+        Build( ignoreBake: true );
+
+        var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<CurveOptimizedBake>( path );
+
+        if ( asset == null ) {
+            asset = ScriptableObject.CreateInstance<CurveOptimizedBake>();
+            UnityEditor.AssetDatabase.CreateAsset( asset , path );
+        } else {
+            // out with the old meshes
+            foreach (var sub in UnityEditor.AssetDatabase.LoadAllAssetRepresentationsAtPath( path )) {
+                if ( sub is Mesh ) {
+                    UnityEditor.AssetDatabase.RemoveObjectFromAsset( sub );
+                    DestroyImmediate( sub , true );
+                }
+            }
+        }
+
+        var meshes = new Mesh[chunks.Count * lodCount];
+
+        for ( int c = 0; c < chunks.Count; c++ ) {
+            for ( int l = 0; l < lodCount; l++ ) {
+                var mesh = chunks[c].lods[l];
+                mesh.name = name + " chunk " + c + " lod " + l;
+                mesh.hideFlags = HideFlags.None;
+                UnityEditor.AssetDatabase.AddObjectToAsset( mesh , asset );
+
+                // not read / write : builds keep it on the GPU only, no CPU copy
+                var so = new UnityEditor.SerializedObject( mesh );
+                so.FindProperty( "m_IsReadable" ).boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                meshes[c * lodCount + l] = mesh;
+            }
+        }
+
+        asset.lodCount = lodCount;
+        asset.meshes = meshes;
+        asset.fullResTriangles = fullResTriangles;
+
+        UnityEditor.EditorUtility.SetDirty( asset );
+        UnityEditor.AssetDatabase.SaveAssets();
+
+        // the meshes are the asset's now
+        chunksFromBake = true;
+        baked = asset;
+        UnityEditor.EditorUtility.SetDirty( this );
+
+        Debug.Log( "[CurveOptimizedRenderer] baked " + chunks.Count + " chunks x " + lodCount + " LODs to " + path , this );
+#endif
     }
 
     void OnDrawGizmosSelected()

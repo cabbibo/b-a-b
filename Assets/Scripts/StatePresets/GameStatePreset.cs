@@ -187,7 +187,10 @@ public class GameStatePreset : ScriptableObject
     public int newIslandDiscovered = -1;
     public int newIslandCompleted  = -1;
 
+    [Tooltip( "Crystals the bird has. With a full body ( below, or once the tutorial island's done ) : extra ones carried, on top of a full body of feathers" )]
     public int   shards;
+    [Tooltip( "A full body of feathers ( always, once the tutorial island's done ) : Shards are then just the extras on top" )]
+    public bool  fullBody;
     public float totalTimeInGame;
 
     [Header( "Bird" )]
@@ -266,7 +269,14 @@ public class GameStatePreset : ScriptableObject
         PlayerPrefsX.SetIntArray( "_TMPCrystalsCollectedPerIsland" , Sized( tmpCrystalsCollectedPerIsland , NumIslands ) );
         PlayerPrefsX.SetBoolArray( "_IslandsCompleted" , Sized( islandsCompleted , NumIslands ) );
 
-        PlayerPrefs.SetInt( "Shards" , shards );
+        // a full body ( past the tutorial island ) : the bird works out how many that is when it loads, Shards on top
+        if ( fullBody || tutorialIslandFinished ) {
+            PlayerPrefs.DeleteKey( "Shards" );
+            PlayerPrefs.SetInt( WrenShardManager.FullBodyPlusKey , shards );
+        } else {
+            PlayerPrefs.DeleteKey( WrenShardManager.FullBodyPlusKey );
+            PlayerPrefs.SetInt( "Shards" , shards );
+        }
 
         abilities.Save();
 
@@ -317,6 +327,13 @@ public class GameStatePreset : ScriptableObject
         islandsCompleted = Sized( PlayerPrefsX.GetBoolArray( "_IslandsCompleted" ) , NumIslands );
 
         shards = PlayerPrefs.GetInt( "Shards" , 0 );
+
+        // playing : the bird knows its body, so just the extras ( and whether the body's full )
+        if ( Application.isPlaying && WrenUtils.God.wren != null && WrenUtils.God.wren.shards != null ) {
+            var s = WrenUtils.God.wren.shards;
+            fullBody = s.numShards >= s.numShardsInBody;
+            if ( fullBody ) shards = s.numExtraShards;
+        }
 
         abilities.Load();
 

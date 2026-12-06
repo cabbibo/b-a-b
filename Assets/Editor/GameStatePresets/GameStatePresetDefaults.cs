@@ -58,6 +58,7 @@ public static class GameStatePresetDefaults
             "All start crystals collected (ping / collect tutorial done) on Tutorial Island, portal to the Ether open. Spawns at the portal." ,
             p =>
             {
+                p.fullBody = true; // ( every start crystal collected )
                 PostFlying( p );
                 p.abilities.hasLearnedPing = true;
                 p.abilities.hasLearnedTakeOff = true;
