@@ -55,6 +55,7 @@ Shader "Quill/TriplanarTextureFade" {
     
 
       #include "../Chunks/hsv.cginc"
+      #include "../Chunks/newTruthGlow.cginc"
       #include "../Chunks/noise.cginc"
 #include "../Chunks/snoise3D.cginc"
 
@@ -326,6 +327,7 @@ float _DistanceMax = .5;
    // if( sin(v.worldPos.x * .1 ) > -.9 && sin(v.worldPos.z * .1 ) > -.9 ){ col = 0;}
 
    // UNITY_APPLY_FOG(v.fogCoord, col);
+    col = ApplyNewTruthGlow( col , v.worldPos ); // ( near the new truth adder : brighter, more chromatic )
     return float4(col,1);
 }
 

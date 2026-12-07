@@ -287,8 +287,138 @@ public class GameStateParametersWindow : EditorWindow
         DrawIntArray("Crystals Collected", crystalsCollectedPerIsland);
         DrawIntArray("TMP Crystals Collected", tmpCrystalsCollectedPerIsland);
 
+        DrawCrystalHelpers();
+
         EditorGUI.indentLevel--;
         EditorGUILayout.Space();
+    }
+
+    // ---------- crystal helpers ----------
+
+    private int tmpToGive = 3;
+
+    // how many each island needs : the IslandCrystalsNeeded asset ( what the portals' Crystal Drops wrote ), else the
+    // open scene's FullState's own values
+    private int[] GetNeeded(out string[] names)
+    {
+        var fullState = Object.FindFirstObjectByType<FullState>();
+        names = fullState != null ? fullState.islandNames : null;
+
+        int count = Mathf.Max(
+            crystalsCollectedPerIsland != null ? crystalsCollectedPerIsland.arraySize : 0,
+            tmpCrystalsCollectedPerIsland != null ? tmpCrystalsCollectedPerIsland.arraySize : 0);
+        if (fullState != null) count = Mathf.Max(count, fullState.numIslands);
+
+        int[] needed = new int[count];
+        if (fullState != null && fullState.crystalsNeededForIslandCompletion != null)
+        {
+            for (int i = 0; i < count && i < fullState.crystalsNeededForIslandCompletion.Length; i++)
+                needed[i] = fullState.crystalsNeededForIslandCompletion[i];
+        }
+
+        var asset = IslandCrystalsNeeded.Load();
+        if (asset != null) asset.ApplyTo(needed);
+
+        return needed;
+    }
+
+    private void SetInt(SerializedProperty arrayProp, int i, int value)
+    {
+        if (arrayProp == null || !arrayProp.isArray) return;
+        if (arrayProp.arraySize <= i) arrayProp.arraySize = i + 1;
+        arrayProp.GetArrayElementAtIndex(i).intValue = Mathf.Max(0, value);
+    }
+
+    private int GetInt(SerializedProperty arrayProp, int i)
+    {
+        if (arrayProp == null || !arrayProp.isArray || i >= arrayProp.arraySize) return 0;
+        return arrayProp.GetArrayElementAtIndex(i).intValue;
+    }
+
+    private void DrawCrystalHelpers()
+    {
+        EditorGUILayout.LabelField("Helpers", EditorStyles.miniBoldLabel);
+
+        int[] needed = GetNeeded(out string[] names);
+
+        if (needed.Length == 0)
+        {
+            EditorGUILayout.HelpBox("No islands found ( open a scene with God / FullState, or size the arrays ).", MessageType.None);
+            return;
+        }
+
+        tmpToGive = Mathf.Max(1, EditorGUILayout.IntField(new GUIContent("TMP To Give",
+            "How many the +TMP buttons add as carried-back ( tmp ) crystals : what the Ether animates in"), tmpToGive));
+
+        for (int i = 0; i < needed.Length; i++)
+        {
+            string name = names != null && i < names.Length && !string.IsNullOrEmpty(names[i]) ? names[i] : "Island";
+            int have = GetInt(crystalsCollectedPerIsland, i);
+            int tmp = GetInt(tmpCrystalsCollectedPerIsland, i);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                string need = needed[i] > 0 ? needed[i].ToString() : "?";
+                EditorGUILayout.LabelField($"[{i}] {name}", $"{have} (+{tmp}) / {need}");
+
+                using (new EditorGUI.DisabledScope(needed[i] <= 0))
+                {
+                    if (GUILayout.Button(new GUIContent("Full", "Collected = needed"), EditorStyles.miniButtonLeft, GUILayout.Width(44)))
+                        SetInt(crystalsCollectedPerIsland, i, needed[i]);
+
+                    if (GUILayout.Button(new GUIContent("Almost", "One short of needed ( bring one back to complete it )"), EditorStyles.miniButtonMid, GUILayout.Width(52)))
+                        SetInt(crystalsCollectedPerIsland, i, needed[i] - 1);
+                }
+
+                if (GUILayout.Button(new GUIContent("Empty", "Collected and tmp to 0"), EditorStyles.miniButtonMid, GUILayout.Width(48)))
+                {
+                    SetInt(crystalsCollectedPerIsland, i, 0);
+                    SetInt(tmpCrystalsCollectedPerIsland, i, 0);
+                }
+
+                if (GUILayout.Button(new GUIContent("+TMP", "Add TMP To Give as carried-back crystals"), EditorStyles.miniButtonRight, GUILayout.Width(44)))
+                    SetInt(tmpCrystalsCollectedPerIsland, i, tmp + tmpToGive);
+            }
+        }
+
+        EditorGUILayout.Space(2);
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("All Full"))
+                for (int i = 0; i < needed.Length; i++) if (needed[i] > 0) SetInt(crystalsCollectedPerIsland, i, needed[i]);
+
+            if (GUILayout.Button("All Almost"))
+                for (int i = 0; i < needed.Length; i++) if (needed[i] > 0) SetInt(crystalsCollectedPerIsland, i, needed[i] - 1);
+
+            if (GUILayout.Button("All Empty"))
+                for (int i = 0; i < needed.Length; i++) SetInt(crystalsCollectedPerIsland, i, 0);
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Clear All TMP", "Drop every carried-back crystal")))
+                for (int i = 0; i < needed.Length; i++) SetInt(tmpCrystalsCollectedPerIsland, i, 0);
+
+            if (GUILayout.Button(new GUIContent("Bank All TMP", "Move carried-back crystals into collected ( as if delivered )")))
+            {
+                for (int i = 0; i < needed.Length; i++)
+                {
+                    SetInt(crystalsCollectedPerIsland, i, GetInt(crystalsCollectedPerIsland, i) + GetInt(tmpCrystalsCollectedPerIsland, i));
+                    SetInt(tmpCrystalsCollectedPerIsland, i, 0);
+                }
+            }
+
+            if (GUILayout.Button(new GUIContent("Sync Completed", "islandsCompleted = collected >= needed, for each island")) && islandsCompleted != null && islandsCompleted.isArray)
+            {
+                for (int i = 0; i < needed.Length; i++)
+                {
+                    if (needed[i] <= 0) continue;
+                    if (islandsCompleted.arraySize <= i) islandsCompleted.arraySize = i + 1;
+                    islandsCompleted.GetArrayElementAtIndex(i).boolValue = GetInt(crystalsCollectedPerIsland, i) >= needed[i];
+                }
+            }
+        }
     }
 
     private void DrawIntArray(string label, SerializedProperty arrayProp)

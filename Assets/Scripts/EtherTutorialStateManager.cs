@@ -375,7 +375,7 @@ public class EtherTutorialStateManager : TutorialStateManager
         if ( completed ) {
             phrase = phrases.alreadyCompletedPhrases[Random.Range( 0 , phrases.alreadyCompletedPhrases.Length )];
         } else {
-            phrase = phrases.phrases[Random.Range( 0 , phrases.alreadyCompletedPhrases.Length )];
+            phrase = phrases.phrases[Random.Range( 0 , phrases.phrases.Length )];
         }
 
         for ( int i = 0; i < textAssets.Length; i++ ) {
@@ -401,7 +401,21 @@ public class EtherTutorialStateManager : TutorialStateManager
         var p2 = Vector3.Lerp( mid , p3 , 0.33f ) + Vector3.up * archHeight;
 
 
-        var curve = new BezierCurve( p0 , p1 , p2 , p3 );
+        // the portal's path back in if it has one ( whichever end's nearer the truth is where we finish ),
+        // otherwise the arch
+        var returnPath = scene.portals[whichIslandAdded].returnPath;
+        System.Func<float , Vector3> along;
+
+        if ( returnPath != null ) {
+            bool backwards = ( returnPath.GetPositionFromValueAlongCurve( 0 ) - p3 ).sqrMagnitude <
+                             ( returnPath.GetPositionFromValueAlongCurve( 1 ) - p3 ).sqrMagnitude;
+            along = v => returnPath.GetPositionFromValueAlongCurve( backwards ? 1 - v : v );
+            p0 = along( 0 );
+        } else {
+            var curve = new BezierCurve( p0 , p1 , p2 , p3 );
+            along = v => CurveUtility.EvaluatePosition( curve , v );
+        }
+
         PopulateTextFromPhrase( whichIslandAdded , numAdded );
 
         float[] textAssetPoints = new float[textAssets.Length];
@@ -411,7 +425,7 @@ public class EtherTutorialStateManager : TutorialStateManager
             float value = (float)i / textAssets.Length * .65f + .3f;
             textAssetPoints[i] = value;
 
-            Vector3 position = CurveUtility.EvaluatePosition( curve , value );
+            Vector3 position = along( value );
             var startPos = p0;
 
             var offset = position + Random.onUnitSphere * 3;
@@ -442,8 +456,8 @@ public class EtherTutorialStateManager : TutorialStateManager
             t = Mathf.Clamp01( elapsed / duration );
             tOld = Mathf.Clamp01( t - .05f );
 
-            Vector3 curvePoint = CurveUtility.EvaluatePosition( curve , t );
-            Vector3 curvePointOld = CurveUtility.EvaluatePosition( curve , tOld );
+            Vector3 curvePoint = along( t );
+            Vector3 curvePointOld = along( tOld );
 
             var blendedTextPoint = Vector3.zero;
             float totalWeight = 0f;

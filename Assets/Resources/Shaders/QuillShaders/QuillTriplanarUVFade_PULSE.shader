@@ -47,6 +47,7 @@ Shader "Quill/TriplanarUVFade_PULSE" {
     
 
       #include "../Chunks/hsv.cginc"
+      #include "../Chunks/newTruthGlow.cginc"
       #include "../Chunks/noise.cginc"
 
 
@@ -237,6 +238,7 @@ col *= 10;
    // if( sin(v.worldPos.x * .1 ) > -.9 && sin(v.worldPos.z * .1 ) > -.9 ){ col = 0;}
 
    // UNITY_APPLY_FOG(v.fogCoord, col);
+    col = ApplyNewTruthGlow( col , v.worldPos ); // ( near the new truth adder : brighter, more chromatic )
     return float4(col,1);
 }
 

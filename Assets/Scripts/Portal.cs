@@ -16,6 +16,11 @@ public class Portal : MonoBehaviour
     public int       biome;
     public int       questID;
     public Transform startPoint;
+
+    [Tooltip( "Optional : the path back in from this portal ( Ether ). Brought crystals fly along it to the truth " +
+              "instead of the default arch. Either end can be the truth's" )]
+    public MagicCurve.Curve returnPath;
+
     public Transform portalBase;
 
     public PortalCollision portalCollision;

@@ -57,6 +57,7 @@ Shader "Quill/TriplanarLava" {
       
 
       #include "../Chunks/hsv.cginc"
+      #include "../Chunks/newTruthGlow.cginc"
       #include "../Chunks/noise.cginc"
 
 
@@ -210,6 +211,8 @@ Shader "Quill/TriplanarLava" {
       // UNITY_APPLY_FOG(v.fogCoord, col);
       // ( QuillFadeMaterialController ) 0 = grey, then brighter / darker
       col = lerp( dot( col , float3( .299 , .587 , .114 ) ).xxx , col , _Saturation ) * _Multiplier;
+
+      col = ApplyNewTruthGlow( col , v.worldPos ); // ( near the new truth adder : brighter, more chromatic )
 
       return float4(col,length(col));
     }

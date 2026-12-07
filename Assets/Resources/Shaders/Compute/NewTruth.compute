@@ -40,6 +40,9 @@ float4x4 _TruthAdder;
 int _ToAdd;
 int _ToAddID;
 
+// 0 -> 1 : the ones being added join the truth, one by one ( each at its own point along the way )
+float _AddBlend;
+
 
 float _Time;
 
@@ -122,6 +125,12 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
 
         currCrystals += _NumCrystalsBuffer[ i ];
 
+    }
+
+    // joined already : it's part of the truth now, pulled in like the rest
+    if ( isBeingAdded && hash( float2( pID * 7.13 , 3 ) ) < _AddBlend )
+    {
+        isBeingAdded = false;
     }
 
     if ( isBeingAdded )
