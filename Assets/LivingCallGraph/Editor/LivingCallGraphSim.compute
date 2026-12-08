@@ -14,7 +14,9 @@ StructuredBuffer<float4>   _PosIn;
 RWStructuredBuffer<float4> _PosOut;
 RWStructuredBuffer<float4> _Vel;
 StructuredBuffer<int2>     _NodeRange;   // x = start in _Adj, y = count
-StructuredBuffer<int2>     _Adj;         // x = neighbour, y = flags (1 = I call it, 2 = it calls me, 4 = same class)
+StructuredBuffer<int4>     _Adj;         // x = neighbour, y = flags (1 = I call it, 2 = it calls me, 4 = same class), z = edge index or -1
+StructuredBuffer<int4>     _Edges;       // x = src, y = dst
+RWStructuredBuffer<uint>   _EdgeHits;    // how many times each call has fired (the learned "use" strength)
 
 uint   _NodeCount;
 uint   _EdgeCount;
@@ -32,6 +34,8 @@ float  _MaxSpeed;
 float  _Flatten;
 float  _Alpha;
 float  _Condense;
+float  _Learn;   // how much firing strengthens a call spring
+float  _Tug;     // instant pull between caller and callee each time it fires
 
 // per group (file): [sumX, sumY, sumZ, count, radiusBits] in fixed point -> centroid + radius
 StructuredBuffer<int>   _NodeGroup;
@@ -70,11 +74,19 @@ void Simulate(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex)
     int2 range = _NodeRange[i];
     for (int a = 0; a < range.y; a++)
     {
-        int2 nb = _Adj[range.x + a];
+        int4 nb = _Adj[range.x + a];
         float3 d = _PosIn[nb.x].xyz - p;
         float r = length(d) + 1e-4;
         float k = (nb.y & 4) ? _SiblingK : _SpringK;
-        f += d / r * (r - _SpringLength) * k;
+        float rest = _SpringLength;
+        // hebbian: calls that fire a lot get stiffer, shorter springs so a structure of use builds up
+        if (nb.z >= 0 && _Learn > 0)
+        {
+            float w = log2(1.0 + _EdgeHits[nb.z]) * _Learn;
+            k *= 1.0 + w;
+            rest /= 1.0 + w * 0.5;
+        }
+        f += d / r * (r - rest) * k;
         if (nb.y & 1) f -= _FlowDir * _Flow;
         if (nb.y & 2) f += _FlowDir * _Flow;
     }
@@ -110,8 +122,8 @@ void Simulate(uint3 id : SV_DispatchThreadID, uint gi : SV_GroupIndex)
 RWStructuredBuffer<uint> _NodeHeat;
 RWStructuredBuffer<uint> _EdgeHeat;
 RWStructuredBuffer<uint> _NodeHits;
-RWStructuredBuffer<uint> _EdgeHits;
 float _DecayMul;
+int   _CountHits;   // 0 = just light it up (scrubbing), don't count it as use
 
 [numthreads(256, 1, 1)]
 void Decay(uint3 id : SV_DispatchThreadID)
@@ -135,11 +147,25 @@ void Fire(uint3 id : SV_DispatchThreadID)
     if (e.t > _T0 && e.t <= _T1)
     {
         InterlockedMax(_NodeHeat[e.node], asuint(e.w));
-        InterlockedAdd(_NodeHits[e.node], 1);
+        if (_CountHits) InterlockedAdd(_NodeHits[e.node], 1);
         if (e.edge >= 0)
         {
             InterlockedMax(_EdgeHeat[e.edge], asuint(e.w));
-            InterlockedAdd(_EdgeHits[e.edge], 1);
+            if (_CountHits) InterlockedAdd(_EdgeHits[e.edge], 1);
+
+            // tug the two together (racy read-modify-write is fine here, it's just a nudge)
+            if (_Tug > 0 && _CountHits)
+            {
+                int4 ed = _Edges[e.edge];
+                float3 d = _PosIn[ed.y].xyz - _PosIn[ed.x].xyz;
+                float r = length(d);
+                if (r > _SpringLength * 0.5)
+                {
+                    float3 dv = d / r * (_Tug * min(r, 6.0));
+                    _Vel[ed.x] += float4(dv, 0);
+                    _Vel[ed.y] -= float4(dv, 0);
+                }
+            }
         }
     }
 }
