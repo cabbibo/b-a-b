@@ -95,15 +95,27 @@ public class PlayCutScene : MonoBehaviour
     public  bool playing = false;
 
 
-    [Tooltip("In edit mode, the game camera looks through cameraTarget while this cut scene is selected or open in the Timeline window. The camera goes back where it was when you click away.")]
-    public bool stealCameraInEditMode;
-
 #if UNITY_EDITOR
     /*
+     * The cut scene being edited : the last one you pressed Edit In Timeline on ( till Stop Editing, or play ). Only it
+     * steals the game camera, and only its CutScenePathFollow moves things, so several cut scenes don't fight.
+     * Editing bumps each time Edit In Timeline's pressed ( so anything that worked out what it animates looks again )
+     */
+    public static PlayCutScene Editing { get; private set; }
+    public static int          EditingVersion { get; private set; }
+
+    [EasyButtons.Button( "Stop Editing" )]
+    public void StopEditing()
+    {
+        if ( Editing == this ) Editing = null;
+        EditingVersion++;
+    }
+
+    /*
      * Runs every editor tick (not just on repaint), so the game view follows cameraTarget
-     * while you scrub or preview the Timeline. Only steals while this cut scene is the one
-     * you are looking at, so several cut scenes with the box ticked do not fight, and the
-     * camera is put back afterwards so the scene is not saved with it parked on a cut scene.
+     * while you scrub or preview the Timeline. Only steals while this is the cut scene being
+     * edited, and the camera is put back afterwards so the scene is not saved with it parked
+     * on a cut scene.
      */
     private Camera     stolenCamera;
     private Vector3    stolenFromPosition;
@@ -117,10 +129,7 @@ public class PlayCutScene : MonoBehaviour
             return;
         }
 
-        bool lookingAtUs = UnityEditor.Selection.activeGameObject == gameObject
-                           || ( director != null && UnityEditor.Timeline.TimelineEditor.inspectedDirector == director );
-
-        if ( stealCameraInEditMode == false || cameraTarget == null || lookingAtUs == false ) {
+        if ( Editing != this || cameraTarget == null ) {
             ReleaseStolenCamera();
             return;
         }
@@ -424,6 +433,64 @@ public class PlayCutScene : MonoBehaviour
         }
 #endif
     }
+
+#if UNITY_EDITOR
+    // Inspector button : makes this the cut scene being edited ( its camera, its path follower ), the Timeline window on
+    // it ( locked, so clicking around doesn't lose it ),
+    // and its main animation ( the longest clip on an animation track, else a recorded track ) in the
+    // Animation window, linked to the timeline like the Timeline's own "Edit in Animation Window"
+    [EasyButtons.Button( "Edit In Timeline" )]
+    public void EditInTimeline()
+    {
+        if ( director == null ) director = GetComponent<PlayableDirector>();
+        if ( director == null ) {
+            Debug.LogWarning( "[PlayCutScene] No PlayableDirector" , this );
+            return;
+        }
+
+        if ( timeline != null ) director.playableAsset = timeline;
+        var asset = director.playableAsset as TimelineAsset;
+        if ( asset == null ) {
+            Debug.LogWarning( "[PlayCutScene] No timeline" , this );
+            return;
+        }
+
+        // this is the cut scene being edited now ( its camera, its path follower )
+        Editing = this;
+        EditingVersion++;
+
+        var window = UnityEditor.Timeline.TimelineEditor.GetOrCreateWindow();
+        window.SetTimeline( director );
+        window.locked = true;
+        window.Show();
+        window.Focus();
+
+        // the main animation
+        TimelineClip mainClip  = null;
+        TrackAsset   mainTrack = null;
+        foreach (var track in asset.GetOutputTracks()) {
+            if ( !( track is AnimationTrack anim ) ) continue;
+            foreach (var c in anim.GetClips()) {
+                if ( c.animationClip != null && ( mainClip == null || c.duration > mainClip.duration ) ) mainClip = c;
+            }
+            if ( mainTrack == null && anim.infiniteClip != null ) mainTrack = anim;
+        }
+
+        if ( mainClip == null && mainTrack == null ) return;
+
+        // a frame later, once the Timeline window is on our director ( the animation window follows its time )
+        UnityEditor.EditorApplication.delayCall += () => {
+            var timelineEditor = typeof( UnityEditor.Timeline.TimelineEditor ).Assembly;
+            if ( mainClip != null ) {
+                var action = Activator.CreateInstance( timelineEditor.GetType( "UnityEditor.Timeline.EditClipInAnimationWindow" ) , true );
+                action.GetType().GetMethod( "Execute" ).Invoke( action , new object[] { new[] { mainClip } } );
+            } else {
+                timelineEditor.GetType( "UnityEditor.Timeline.EditTrackInAnimationWindow" )
+                              .GetMethod( "Do" ).Invoke( null , new object[] { mainTrack } );
+            }
+        };
+    }
+#endif
 
     public void OnEnd()
     {

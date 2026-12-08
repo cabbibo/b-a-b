@@ -140,6 +140,7 @@ varyings vert (appdata_full2 vert){
           o.worldPos = wPos + _WindDirection * noiseVal * _WindAmount;//windAmount;
       
 
+      o.worldPos = ApplyNewTruthPush( o.worldPos ); // ( out from the new truth adder )
       o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));
       o.eye = _WorldSpaceCameraPos - o.worldPos;
       o.nor = normalize(mul( unity_ObjectToWorld,  float4(vert.normal,0)).xyz);

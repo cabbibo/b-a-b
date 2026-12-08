@@ -15,9 +15,62 @@ using UnityEngine.Timeline;
     Tools / Timeline / Fix Rotation Spins
         the timeline open in the Timeline window, else whatever's selected ( a Timeline asset, a PlayableDirector,
         an Animation Clip )
+
+    Tools / Timeline / Auto Fix Rotation Spins ( on by default )
+        does it by itself to any clip whose rotation keys change ( recording, the Animation window, the Timeline ),
+        so going from -350 to 10 turns the 20 degrees, not 340
 */
+[InitializeOnLoad]
 public static class FixTimelineRotationSpins
 {
+    const string AutoKey = "BeABird.FixRotationSpins.Auto";
+    const string AutoMenu = "Tools/Timeline/Auto Fix Rotation Spins";
+
+    static bool Auto
+    {
+        get => EditorPrefs.GetBool( AutoKey , true );
+        set => EditorPrefs.SetBool( AutoKey , value );
+    }
+
+    [MenuItem( AutoMenu )]
+    static void ToggleAuto() => Auto = !Auto;
+
+    [MenuItem( AutoMenu , true )]
+    static bool ToggleAutoCheck()
+    {
+        Menu.SetChecked( AutoMenu , Auto );
+        return true;
+    }
+
+    static FixTimelineRotationSpins() => AnimationUtility.onCurveWasModified += CurveModified;
+
+    // a clip's curves changed : once the change is done ( not inside it ), its rotation keys the short way round
+    static readonly HashSet<AnimationClip> toFix = new HashSet<AnimationClip>();
+
+    static void CurveModified( AnimationClip clip , EditorCurveBinding binding , AnimationUtility.CurveModifiedType type )
+    {
+        if ( !Auto || clip == null ) return;
+        if ( type == AnimationUtility.CurveModifiedType.CurveModified && !IsRotation( binding ) ) return;
+
+        if ( toFix.Count == 0 ) EditorApplication.delayCall += FixPending;
+        toFix.Add( clip );
+    }
+
+    static void FixPending()
+    {
+        int curves = 0 , moved = 0;
+        foreach (var clip in toFix) if ( clip != null ) moved += FixClip( clip , ref curves );
+        toFix.Clear();
+
+        if ( moved > 0 ) {
+            TimelineEditor.Refresh( RefreshReason.ContentsModified );
+            Debug.Log( $"[FixRotationSpins] Auto : {moved} rotation keys moved by whole turns, so they go the short way ( Tools / Timeline / Auto Fix Rotation Spins to turn off )" );
+        }
+    }
+
+    static bool IsRotation( EditorCurveBinding binding ) =>
+        binding.propertyName.StartsWith( "localEulerAngles" ) || binding.propertyName.StartsWith( "m_LocalEulerAngles" );
+
     [MenuItem( "Tools/Timeline/Fix Rotation Spins" )]
     static void Fix()
     {
@@ -64,7 +117,7 @@ public static class FixTimelineRotationSpins
 
         foreach (var binding in AnimationUtility.GetCurveBindings( clip )) {
             // angle curves : localEulerAnglesRaw.x ( what recording writes ), localEulerAngles.x, ...
-            if ( !binding.propertyName.StartsWith( "localEulerAngles" ) && !binding.propertyName.StartsWith( "m_LocalEulerAngles" ) ) continue;
+            if ( !IsRotation( binding ) ) continue;
 
             var curve = AnimationUtility.GetEditorCurve( clip , binding );
             if ( curve == null || curve.length < 2 ) continue;

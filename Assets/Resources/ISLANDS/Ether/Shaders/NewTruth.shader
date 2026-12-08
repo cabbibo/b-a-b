@@ -63,6 +63,7 @@
 
             float _Size;
             float _Saturation;
+            float _NewTruthAlignAttempt; // ( global )
 
             sampler2D _ColorMap;
 
@@ -165,7 +166,10 @@
 
 
                 float3   z = normalize( p.vel );
-                float3   x = normalize( cross( p.vel , float3( 0 , 1 , 0 ) ) );
+                // ( pointing straight up or down : across from that instead )
+                float3   across = cross( p.vel , float3( 0 , 1 , 0 ) );
+                if ( dot( across , across ) < 1e-12 ) across = cross( p.vel , float3( 1 , 0 , 0 ) );
+                float3   x = normalize( across );
                 float3   y = normalize( cross( z , x ) );
                 float4x4 m = WorldMatrix(
                     p.pos ,
@@ -305,6 +309,9 @@
 
 
                 col = generic_desaturate( col , v.debug.x + ( sin( v.id ) * .1 ) );
+
+                // attempting to align : greyed out ( BindNewTruthData's Align Attempt Amount )
+                col = generic_desaturate( col , _NewTruthAlignAttempt );
                 col *= sin( v.id * 10 ) * .5 + .6;
 
                 col *= normalize( tex2D( _ColorMap , float2( -offset + length( fog ) * 100 + v.id * .01 , 0 ) )

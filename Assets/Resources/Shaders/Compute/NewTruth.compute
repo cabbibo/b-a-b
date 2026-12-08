@@ -37,6 +37,77 @@ float _StreamHeight;
 float4x4 _Transform;
 float4x4 _TruthAdder;
 
+// how the truth adder moved since last time ( last's inverse, then now ) : the ones being added are carried along
+// by _AddFollow of it ( 1 = right with it ), and sit _AddSpread * cube root of how many there are out round it
+float4x4 _TruthAdderMove;
+float    _AddFollow;
+float    _AddTrail; // 0 = all right with it, 1 = some hardly carried at all ( a trail behind )
+float    _AddSpread;
+
+// once one joins the truth : thrown out from its center ( _JoinBurst ), then sucked hard back in ( _JoinSuck ), over
+// _JoinTime seconds, then the usual
+float _JoinBurst;
+float _JoinSuck;
+float _JoinTime;
+
+// attempting to align : 0 = the usual, 1 = all of them on their spots, still, all pointing the same way.
+// _AlignType : 0 = a grid _AlignSize across ( in the truth's space ), 1 = onto a mesh ( a point each on its surface,
+// pointing out along its normal ), 2 = all at exactly the truth's center
+float _AlignAttempt;
+float _AlignSize;
+int   _AlignType;
+
+struct AlignPoint
+{
+    float3 pos;
+    float3 nor;
+};
+
+StructuredBuffer<AlignPoint> _AlignPoints; // ( the mesh's points, in its own space )
+int                          _AlignPoints_COUNT;
+float4x4                     _AlignMesh;   // ( where the mesh is )
+int                          _AlignMeshOnTruth; // ( no transform for it : on the truth, _Transform )
+
+// letting go of aligning : how much it's just dropped ( fading off ), times how hard that throws them out
+float _AlignRelease;
+float _AlignBurst;
+
+// and after that : pulled back in to the center for a bit ( lags the throw out, so it comes after )
+float _AlignPull;
+float _AlignSuck;
+float _AlignClump;     // ( and clumped up : one clump an island's crystals, _AlignClumpSize out from the center )
+float _AlignClumpSize;
+
+// super simulation : 0 -> 1 ( eased ). Attractors drifting about ( pulling, swirling, now and then pushing ),
+// repellers carving through, the whole thing breathing. _SuperStrength how hard, _SuperSpeed how fast it all moves
+float _Super;
+float _SuperStrength;
+float _SuperSpeed;
+float _SuperSize; // ( how far out it all reaches, world units : the basic simulation's size comes from its forces, not _Transform )
+
+// ( the rest in Super Size units : 1 = Super Size )
+int   _SuperAttractors;     // how many ( up to 8 )
+float _SuperAttractRange;   // how far out they wander
+float _SuperAttractRadius;  // how far round each they reach
+float _SuperAttractPull;
+float _SuperAttractSwirl;
+float _SuperAttractPulse;   // how fast their pulls swell / fade / flip
+int   _SuperRepellers;      // how many ( up to 8 )
+float _SuperRepelRange;
+float _SuperRepelRadius;
+float _SuperRepelPush;
+float _SuperBreathe;
+float _SuperBreatheSpeed;
+float _SuperHold;           // pulled back to the center, so it stays together
+float _SuperUsual;          // how much of the usual forces are kept ( 1 = all )
+float _SuperSpread;         // each crystal's own offset to every attractor / repeller, so they gather in volumes, not lines
+float _SuperSpreadPulse;    // how fast that spread goes down to 0 and back up ( each color at its own time )
+float _SuperNoise;          // smooth curl noise on top
+float _SuperHeight;         // ( world units ) how far up from the truth's center it all is
+float _SuperColorClump;      // each island's crystals pulled together, round their own drifting spot
+float _SuperColorClumpRange; // how far out those spots wander
+float _SuperColorClumpPulse; // how fast each color's pull comes and goes
+
 int _ToAdd;
 int _ToAddID;
 
@@ -133,14 +204,27 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
         isBeingAdded = false;
     }
 
+    // isBeingAdded keeps where it's at : 1 = being added, -1 -> 0 = just joined ( the burst ), 0 = settled
+    float wasAdded = vert.isBeingAdded;
     if ( isBeingAdded )
     {
         vert.isBeingAdded = 1;
+    }
+    else if ( wasAdded > .5 )
+    {
+        vert.isBeingAdded = -1;
+    }
+    else if ( wasAdded < 0 && _JoinTime > 0 )
+    {
+        vert.isBeingAdded = min( 0 , wasAdded + _DT / _JoinTime );
     }
     else
     {
         vert.isBeingAdded = 0;
     }
+
+    // 0 -> 1 over the burst ( 1 = not bursting )
+    float joinAge = vert.isBeingAdded < 0 ? 1 + vert.isBeingAdded : 1;
 
 
 
@@ -157,12 +241,34 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
     float3 rand = float3( hash( float2( pID , 0 ) ) , hash( float2( pID * 10 , 1 ) ) , hash( float2( pID * 20 , 2 ) ) );
     rand -= .5;
 
+    // how much this one trails behind the adder while being added ( most hardly at all, a few a lot )
+    float trailer = pow( hash( float2( pID * 17 , 8 ) ) , 3 ) * _AddTrail;
+
 
     // rand *= 100;
     // pull towards the being added target
     if ( isBeingAdded )
     {
-        targetPos = mul( _TruthAdder , float4( rand , 1 ) ).xyz;
+        // round it in a ball ( not a box ), most of them in towards the middle, bigger the more there are
+        float3 dir   = normalize( rand + .0001 );
+        float  r     = pow( hash( float2( pID * 30 , 4 ) ) , 1.5 ) * .5;
+        float3 local = dir * r;
+
+        // moving about : swirling round it ( the inner ones quicker, each its own way up ), breathing in and out,
+        // and wobbling with curl noise
+        float  ph    = hash( float2( pID * 11 , 6 ) ) * 6.28318;
+        float  spin  = _Time * ( .4 + .8 * ( 1 - r * 2 ) ) * ( hash( float2( pID * 13 , 7 ) ) < .2 ? -1 : 1 );
+        float3 axis  = normalize( float3( sin( ph ) * .4 , 1 , cos( ph ) * .4 ) );
+        local = local * cos( spin ) + cross( axis , local ) * sin( spin ) + axis * dot( axis , local ) * ( 1 - cos( spin ) );
+
+        local *= 1 + .15 * sin( _Time * 1.3 + ph );
+        local += curlNoise( local * 3 + float3( 0 , _Time * .4 , pID * .001 ) ) * .3 * ( .3 + r * 2 );
+
+        float spread = _AddSpread * pow( max( _ToAdd , 1 ) , 1.0 / 3 );
+        targetPos = mul( _TruthAdder , float4( local * spread , 1 ) ).xyz;
+
+        // carried along with the adder : most right with it, some ( up to _AddTrail ) less, so they trail behind
+        vert.pos = lerp( vert.pos , mul( _TruthAdderMove , float4( vert.pos , 1 ) ).xyz , _AddFollow * ( 1 - trailer ) );
 
     }
     else
@@ -206,7 +312,7 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
         force += ( length( toTarget ), 4 ) * toTarget * 10 / ( 1 + 10 * totalNormalized );
         if ( isBeingAdded )
         {
-            force += toTarget * 3000;
+            force += toTarget * 3000 * ( 1 - .85 * trailer ); // ( the trailers pulled softer, so they lag more )
         }
         else
         {
@@ -230,9 +336,174 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
             * 500;
     }
 
+    // attempting to align : the ones in the truth head for their spot ( grid / mesh / center ), and the nearer to
+    // fully aligned the more they're just put there ( after moving, below ), still and all pointing the same way.
+    // Part way, their spots slip about now and then, so it's an attempt, not a lock
+    bool   aligning  = !isBeingAdded && _AlignAttempt > 0;
+    float3 alignPos  = trueCenter;
+    float3 alignDir  = normalize( mul( _Transform , float4( 0 , 0 , 1 , 0 ) ).xyz + float3( 0 , 0 , .0001 ) );
+
+    if ( aligning )
+    {
+        if ( _AlignType == 0 )
+        {
+            float  side = ceil( pow( max( _Total , 1 ) , 1.0 / 3 ) - .001 );
+            float3 cell = float3( pID % side , floor( pID / side ) % side , floor( pID / ( side * side ) ) );
+            float  spacing = 1 / max( side , 1 );
+            float3 grid = ( cell - ( side - 1 ) * .5 ) * spacing * _AlignSize;
+
+            float slip = saturate( sin( _Time * .7 + hash( float2( pID * 5 , 9 ) ) * 6.28318 ) * 2 - 1 );
+            grid += curlNoise( grid * 4 + float3( 0 , _Time * .3 , 0 ) ) * spacing * _AlignSize * ( .1 + .5 * slip ) * ( 1 - _AlignAttempt );
+
+            alignPos = mul( _Transform , float4( grid , 1 ) ).xyz;
+        }
+        else if ( _AlignType == 1 && _AlignPoints_COUNT > 0 )
+        {
+            AlignPoint ap    = _AlignPoints[ pID % _AlignPoints_COUNT ];
+            float4x4   meshM = _AlignMeshOnTruth == 1 ? _Transform : _AlignMesh;
+            alignPos = mul( meshM , float4( ap.pos , 1 ) ).xyz;
+            alignDir = normalize( mul( meshM , float4( ap.nor , 0 ) ).xyz + float3( 0 , 0 , .0001 ) );
+        }
+
+        float3 toAlign    = alignPos - vert.pos;
+        float3 alignForce = toAlign * 3000 + curlNoise( vert.pos * .5 + float3( 0 , _Time * .2 , 0 ) ) * 150 * ( 1 - _AlignAttempt );
+
+        force = lerp( force , alignForce , _AlignAttempt );
+    }
+
+    // letting go of the grid : thrown out from the truth's center ( the grid pulls them back if it comes back : a bounce )
+    if ( !isBeingAdded && _AlignRelease > 0 )
+    {
+        float3 fromCenter = normalize( vert.pos - trueCenter + .0001 );
+        force += fromCenter * _AlignBurst * _AlignRelease * ( .5 + hash( float2( pID * 2.3 , 10 ) ) );
+    }
+
+    if ( !isBeingAdded && _AlignPull > 0 )
+    {
+        float3 fromCenter = normalize( vert.pos - trueCenter + .0001 );
+        force -= fromCenter * _AlignSuck * _AlignPull;
+
+        // clumping up while they come back in : each island's crystals to their own spot round the center
+        float  type     = vert.type;
+        float3 clumpDir = normalize( float3( hash( float2( type , 11 ) ) , hash( float2( type * 3 , 12 ) ) , hash( float2( type * 7 , 13 ) ) ) - .5 + .0001 );
+        float3 clumpPos = mul( _Transform , float4( clumpDir * _AlignClumpSize , 1 ) ).xyz;
+        force += ( clumpPos - vert.pos ) * _AlignClump * _AlignPull;
+    }
+
+    // super simulation : worked out in _SuperSize ( so it looks the same however big it's set ), round the truth's
+    // center. Smooth fields ( not noise ) so it's alive without being jittery
+    if ( !isBeingAdded && _Super > 0 )
+    {
+        float  scale = max( _SuperSize , .0001 );
+        float  st    = _Time * _SuperSpeed;
+        float3 superForce = 0;
+
+        // lifted up ( it's bigger than the usual cloud, so it'd go through the floor )
+        float3 superCenter = trueCenter + float3( 0 , _SuperHeight , 0 );
+
+        // this crystal's own offset to everything, so they don't all pile onto the same spots. A ball ( thicker in the
+        // middle, not a box ), turning slowly round its color's own axis, stretching and squashing, and warped by
+        // flowing noise, so the clumps keep changing shape
+        float3 own;
+        {
+            float3 h    = float3( hash( float2( pID * 1.7 , 40 ) ) , hash( float2( pID * 2.9 , 41 ) ) , hash( float2( pID * 3.3 , 42 ) ) );
+            float3 dir  = normalize( h - .5 + .0001 );
+            float  rad  = pow( hash( float2( pID * 4.1 , 43 ) ) , .6 );
+
+            float  ct   = vert.type;
+            float3 axis = normalize( float3( hash( float2( ct , 44 ) ) - .5 , 1 , hash( float2( ct , 45 ) ) - .5 ) );
+            float  spin = st * ( .15 + .25 * hash( float2( ct , 46 ) ) );
+            dir = dir * cos( spin ) + cross( axis , dir ) * sin( spin ) + axis * dot( axis , dir ) * ( 1 - cos( spin ) );
+
+            // stretching along the axis and squashing across it, then the other way
+            float stretch = sin( st * .23 + ct * 1.7 ) * .45;
+            float along   = dot( dir , axis );
+            dir = dir - axis * along + axis * along * ( 1 + stretch );
+            dir *= 1 - stretch * .4;
+
+            dir += curlNoise( dir * 1.3 + float3( ct , st * .12 , 0 ) ) * .35;
+
+            // the spread going down to nothing ( tight ) and back up to Super Spread, each color at its own time
+            float spreadNow = _SuperSpread * ( .5 - .5 * cos( st * _SuperSpreadPulse + hash( float2( ct , 47 ) ) * 6.28318 ) );
+
+            own = dir * rad * spreadNow * scale;
+        }
+
+        // attractors : each on its own slow looping path, its pull swelling and fading ( and flipping to a push
+        // for a while ), with the crystals swirling round it
+        for ( int a = 0; a < min( _SuperAttractors , 8 ); a++ )
+        {
+            float  fa   = a + 1;
+            float3 ph   = float3( hash( float2( fa , 20 ) ) , hash( float2( fa , 21 ) ) , hash( float2( fa , 22 ) ) ) * 6.28318;
+            float3 fr   = .1 + float3( hash( float2( fa , 23 ) ) , hash( float2( fa , 24 ) ) , hash( float2( fa , 25 ) ) ) * .3;
+            float3 aPos = superCenter + own + sin( st * fr + ph ) * _SuperAttractRange * scale;
+
+            float  pull = sin( st * ( .15 + fa * .06 ) * _SuperAttractPulse + ph.x * 3 );
+            pull = sign( pull ) * pow( abs( pull ) , .5 );
+
+            float3 toA  = ( aPos - vert.pos ) / scale;
+            float  w    = exp( -dot( toA , toA ) / max( _SuperAttractRadius * _SuperAttractRadius , .0001 ) );
+            float3 axis = normalize( float3( sin( ph.y ) , 1 , cos( ph.z ) ) );
+
+            superForce += toA * _SuperAttractPull * pull * w;
+            superForce += cross( normalize( toA + .0001 ) , axis ) * _SuperAttractSwirl * abs( pull ) * w;
+        }
+
+        // repellers : smaller, quicker, pushing hard out of their way
+        for ( int r = 0; r < min( _SuperRepellers , 8 ); r++ )
+        {
+            float  fr   = r + 7;
+            float3 ph   = float3( hash( float2( fr , 30 ) ) , hash( float2( fr , 31 ) ) , hash( float2( fr , 32 ) ) ) * 6.28318;
+            float3 fq   = .25 + float3( hash( float2( fr , 33 ) ) , hash( float2( fr , 34 ) ) , hash( float2( fr , 35 ) ) ) * .4;
+            float3 rPos = superCenter + own + sin( st * fq + ph ) * _SuperRepelRange * scale;
+
+            float3 fromR = ( vert.pos - rPos ) / scale;
+            float  w     = exp( -dot( fromR , fromR ) / max( _SuperRepelRadius * _SuperRepelRadius , .0001 ) ) * ( .6 + .4 * sin( st * .8 + ph.y ) );
+            superForce += normalize( fromR + .0001 ) * _SuperRepelPush * w;
+        }
+
+        // breathing in and out, and held together
+        float3 fromC = ( vert.pos - superCenter - own ) / scale;
+        superForce += normalize( fromC + .0001 ) * sin( st * _SuperBreatheSpeed ) * _SuperBreathe;
+        superForce -= fromC * _SuperHold;
+
+        // each color clumping together : round its own drifting spot, its pull coming and going ( each color at its
+        // own times, sometimes not at all )
+        {
+            float  type     = vert.type;
+            float3 tph      = float3( hash( float2( type , 50 ) ) , hash( float2( type , 51 ) ) , hash( float2( type , 52 ) ) ) * 6.28318;
+            float3 tfr      = .08 + float3( hash( float2( type , 53 ) ) , hash( float2( type , 54 ) ) , hash( float2( type , 55 ) ) ) * .2;
+            float3 colorPos = superCenter + own + sin( st * tfr + tph ) * _SuperColorClumpRange * scale;
+
+            float on = saturate( sin( st * _SuperColorClumpPulse + tph.x * 2 ) * .5 + .5 );
+            on *= on;
+
+            superForce += ( colorPos - vert.pos ) / scale * _SuperColorClump * on;
+        }
+
+        // and smooth curl noise, flowing slowly ( in Super Size, so the same however big )
+        superForce += curlNoise( ( vert.pos - superCenter ) / scale * 2 + float3( 0 , st * .1 , pID % 7 ) ) * _SuperNoise;
+
+        // the usual forces turned down, this in their place
+        force = lerp( force , force * _SuperUsual , _Super ) + superForce * scale * _SuperStrength * _Super;
+    }
+
+    // just joined : out from the truth's center at first ( dying off over the first quarter ), then sucked hard back in
+    // ( building and easing off over the rest ), then just the usual
+    if ( joinAge < 1 )
+    {
+        float3 fromCenter = normalize( vert.pos - trueCenter + .0001 );
+        float  outPhase   = saturate( 1 - joinAge / .25 );
+        float  inPhase    = sin( saturate( ( joinAge - .2 ) / .8 ) * 3.14159 );
+
+        force += fromCenter * _JoinBurst * outPhase * ( .5 + hash( float2( pID * 3.1 , 5 ) ) );
+        force -= fromCenter * _JoinSuck * inPhase;
+    }
+
     if ( isBeingAdded )
     {
-        if ( length( toTarget ) > 100 )
+        // ( further than this from its spot : put straight back on it. More room the bigger the spread )
+        if ( length( toTarget ) > 100 * max( 1 , _AddSpread * pow( max( _ToAdd , 1 ) , 1.0 / 3 ) ) )
         {
 
             vert.pos = targetPos;
@@ -281,6 +552,15 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
     vert.vel += force * dt;
     vert.pos += vert.vel * dt;
     vert.vel *= .9;
+
+    // aligning : put onto its spot ( all the way at 1, gently further down ), with its velocity turned to the one
+    // direction, almost nothing ( it's what it points along, so they all point the same and stay still )
+    if ( aligning )
+    {
+        float snap = _AlignAttempt * _AlignAttempt * _AlignAttempt;
+        vert.pos = lerp( vert.pos , alignPos , snap );
+        vert.vel = lerp( vert.vel , alignDir * .001 , snap );
+    }
 
 
 

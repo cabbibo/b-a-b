@@ -90,6 +90,7 @@ varyings vert (appdata_full vert){
     varyings o;
      
       o.worldPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;
+      o.worldPos = ApplyNewTruthPush( o.worldPos ); // ( out from the new truth adder )
       o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));
       o.eye = _WorldSpaceCameraPos - o.worldPos;
       o.nor = normalize(mul( unity_ObjectToWorld,  float4(vert.normal,0)).xyz);
