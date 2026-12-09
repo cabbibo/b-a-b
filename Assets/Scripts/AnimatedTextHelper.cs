@@ -8,6 +8,7 @@ using UnityEngine;
     turn texts on and off themselves.
 
         activeID   - which text ( in hierarchy order, 0 first ). -1 = none
+        showAll    - all of them on ( for laying them out )
         fadeTime   - seconds to fade in / out
         visibility - 0 - 1 on top of it all ( animate it to fade the whole lot )
 
@@ -18,6 +19,9 @@ using UnityEngine;
 public class AnimatedTextHelper : MonoBehaviour
 {
     public int activeID = 0;
+
+    [Tooltip( "All of them on, whatever activeID is ( for laying them out )" )]
+    public bool showAll;
 
     public float fadeTime = .5f;
 
@@ -37,7 +41,7 @@ public class AnimatedTextHelper : MonoBehaviour
 
         // start already showing the right one, no fade
         for ( int i = 0; i < fades.Length; i++ ) {
-            fades[i] = i == activeID ? 1 : 0;
+            fades[i] = showAll || i == activeID ? 1 : 0;
         }
 
         Apply();
@@ -73,7 +77,7 @@ public class AnimatedTextHelper : MonoBehaviour
         bool moving = false;
 
         for ( int i = 0; i < fades.Length; i++ ) {
-            float target = i == activeID ? 1 : 0;
+            float target = showAll || i == activeID ? 1 : 0;
             float next = Mathf.MoveTowards( fades[i] , target , step );
             moving |= next != target;
             fades[i] = next;

@@ -41,6 +41,9 @@ public class BoostSim : Binder
         toBind.BindMatrix("_Transform", () => this.transformMatrix);
         toBind.BindVector3("_BoostVal", () => this.lifeBoostVal);
 
+        // set wren buffer right before dispatch (WhileLiving runs after the Life dispatches)
+        toBind.OnSetValues += (shader, kernel) => WrenUtils.God.instance.SetWrenCompute(kernel, shader);
+
     }
 
 
@@ -49,7 +52,6 @@ public class BoostSim : Binder
 
         transformMatrix = whichTransform.localToWorldMatrix;
         lifeBoostVal *= lifeBoostFalloff;
-        WrenUtils.God.instance.SetWrenCompute(0, toBind.shader);
     }
 
 }

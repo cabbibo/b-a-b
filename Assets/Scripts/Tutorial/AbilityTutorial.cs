@@ -125,6 +125,10 @@ public class AbilityTutorial : TutorialCoroutine
                 hintShowing = false;
             }
 
+            // only in the way ( blocking activities ) while the hint is up : e.g. leaving the
+            // Lighthouse mid magnetize tutorial mustn't lock every activity on the other islands
+            waitingToBegin = !hintShowing;
+
             int usesSeen = God.wren.UsesOf( ability );
             yield return null;
 

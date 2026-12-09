@@ -917,6 +917,10 @@ namespace MagicCurve
             bakedIDs = new Vector2[evenPoints.Count];
             int id = 0;
 
+            // fallback for degenerate (zero / NaN) directions, e.g. a zero-scale control point
+            Quaternion lastRotation = Quaternion.identity;
+            bool warnedZeroDirection = false;
+
             foreach (float3 v in evenPoints)
             {
 
@@ -926,9 +930,19 @@ namespace MagicCurve
                 bakedWidths[id] = evenWidths[id];
                 bakedNormals[id] = -cross(evenDirections[id], evenTangents[id]);
 
+                if (bakedDirections[id].sqrMagnitude > 1e-12f)
+                {
+                    lastRotation = Quaternion.LookRotation(bakedDirections[id], bakedNormals[id]);
+                }
+                else if (!warnedZeroDirection)
+                {
+                    Debug.LogWarning("Curve '" + gameObject.name + "' has a zero direction at baked point " + id + " (zero-scale or stacked control point?)", this);
+                    warnedZeroDirection = true;
+                }
+
                 bakedMatrices[id].SetTRS(
                   bakedPoints[id],
-                  Quaternion.LookRotation(bakedDirections[id], bakedNormals[id]),
+                  lastRotation,
                   Vector3.one * bakedWidths[id]
                 );
 

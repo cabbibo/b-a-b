@@ -1807,7 +1807,7 @@ AnimationClip:
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
       - serializedVersion: 3
         time: 132.61667
-        value: {x: 3.9550002, y: -532.404, z: -27.848001}
+        value: {x: 3.9550002, y: -172.40399, z: -27.848001}
         inSlope: {x: 0, y: 0, z: 0}
         outSlope: {x: 0, y: 0, z: 0}
         tangentMode: 0
@@ -19230,7 +19230,7 @@ AnimationClip:
         value: -18.144001
         inSlope: 0
         outSlope: 0
-        tangentMode: 136
+        tangentMode: 137
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
@@ -19239,16 +19239,16 @@ AnimationClip:
         value: -18.144001
         inSlope: 0
         outSlope: 0
-        tangentMode: 136
+        tangentMode: 137
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
         time: 132.61667
-        value: -532.404
+        value: -172.40399
         inSlope: 0
         outSlope: 0
-        tangentMode: 136
+        tangentMode: 137
         weightedMode: 0
         inWeight: 0.33333334
         outWeight: 0.33333334
@@ -22182,10 +22182,10 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Central Crystal/crystalPiece
-    classID: 4
+    path: Second Cut Scene/Text (1)/Text (TMP) (15)
+    classID: 224
     script: {fileID: 0}
-    flags: 16
+    flags: 0
   - serializedVersion: 2
     curve:
       serializedVersion: 2
@@ -22194,10 +22194,10 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Central Crystal/crystalPiece
-    classID: 4
+    path: Second Cut Scene/Text (1)/Text (TMP) (15)
+    classID: 224
     script: {fileID: 0}
-    flags: 16
+    flags: 0
   - serializedVersion: 2
     curve:
       serializedVersion: 2
@@ -22206,10 +22206,10 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Central Crystal/crystalPiece
-    classID: 4
+    path: Second Cut Scene/Text (1)/Text (TMP) (15)
+    classID: 224
     script: {fileID: 0}
-    flags: 16
+    flags: 0
   - serializedVersion: 2
     curve:
       serializedVersion: 2
@@ -22542,8 +22542,8 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.x
-    path: Second Cut Scene/Text (1)/Text (TMP) (15)
-    classID: 224
+    path: Central Crystal/crystalPiece
+    classID: 4
     script: {fileID: 0}
     flags: 0
   - serializedVersion: 2
@@ -22554,8 +22554,8 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.y
-    path: Second Cut Scene/Text (1)/Text (TMP) (15)
-    classID: 224
+    path: Central Crystal/crystalPiece
+    classID: 4
     script: {fileID: 0}
     flags: 0
   - serializedVersion: 2
@@ -22566,8 +22566,8 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalEulerAngles.z
-    path: Second Cut Scene/Text (1)/Text (TMP) (15)
-    classID: 224
+    path: Central Crystal/crystalPiece
+    classID: 4
     script: {fileID: 0}
     flags: 0
   m_HasGenericRootTransform: 0

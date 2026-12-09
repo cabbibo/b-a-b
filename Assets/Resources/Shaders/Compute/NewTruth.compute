@@ -56,6 +56,7 @@ float _JoinTime;
 float _AlignAttempt;
 float _AlignSize;
 int   _AlignType;
+float _AlignTurn; // how fast they turn to point the one way ( a second )
 
 struct AlignPoint
 {
@@ -63,10 +64,60 @@ struct AlignPoint
     float3 nor;
 };
 
+// the grid : a box of spots _AlignGridDims across ( turned and sized by _AlignGrid ). Crystal id's spot =
+// ( id * _AlignPerm.x + _AlignPerm.y ) % _Total, then pairs of spots swapped ( spot xor a key : _AlignPerm.z before,
+// .w now, each pair swapping or not by a seed : _AlignShuffle.x before, .y now, about _AlignShuffle.z of them ).
+// _AlignShuffle.w how far through moving from before to now. _AlignShake how hard they shake ( in spots )
+int      _Total;
+float4x4 _AlignGrid;
+float3   _AlignGridDims;
+float4   _AlignPerm;
+float4   _AlignShuffle;
+float    _AlignShake;
+
+uint AlignSwap( uint spot , uint key , float seed , float amount , uint n )
+{
+    uint other = spot ^ key;
+    if ( key > 0 && other < n && hash( min( spot , other ) * 1.37 + seed ) < amount ) return other;
+    return spot;
+}
+
+// which spot it's moving from and to ( the same for the grid and the points ), and how far along it is ( each
+// starting at its own time )
+float AlignMove( uint pID , out uint from , out uint to )
+{
+    uint n    = max( _Total , 1 );
+    uint spot = ( ( pID % n ) * (uint)_AlignPerm.x + (uint)_AlignPerm.y ) % n;
+    from = AlignSwap( spot , (uint)_AlignPerm.z , _AlignShuffle.x , _AlignShuffle.z , n );
+    to   = AlignSwap( spot , (uint)_AlignPerm.w , _AlignShuffle.y , _AlignShuffle.z , n );
+    return smoothstep( 0 , 1 , saturate( _AlignShuffle.w * 2 - hash( pID * 6.1 ) ) );
+}
+
+// arcing out of the way while it moves
+float3 AlignArc( uint pID , float move , float size )
+{
+    return normalize( float3( hash( pID * 1.9 + 15 ) , hash( pID * 2.7 + 16 ) , hash( pID * 3.9 + 17 ) ) - .5 + .0001 ) * sin( move * 3.14159 ) * size * 3;
+}
+
+float3 AlignSpot( uint spot , float3 dims )
+{
+    float3 cell = float3( spot % (uint)dims.x , ( spot / (uint)dims.x ) % (uint)dims.y , spot / (uint)( dims.x * dims.y ) );
+    return ( cell - ( dims - 1 ) * .5 ) / max( dims.x , max( dims.y , dims.z ) );
+}
+
 StructuredBuffer<AlignPoint> _AlignPoints; // ( the mesh's points, in its own space )
 int                          _AlignPoints_COUNT;
 float4x4                     _AlignMesh;   // ( where the mesh is )
 int                          _AlignMeshOnTruth; // ( no transform for it : on the truth, _Transform )
+
+// the final crystal ( the mesh above ) : once it's turned off, _FinalLetGo 0 -> 1 and they let go bottom to top
+// ( _FinalHeight.xy its bottom and top, world y ), each blown away like dust by curl noise ( the only force on it ),
+// getting back to normal over about _FinalGrowTime. Kept in the particle : uv.y 1 when it lets go -> just above 0
+int    _AlignFinal;
+float  _FinalLetGo;
+float4 _FinalHeight;
+float  _FinalGrowTime;
+float4 _FinalNoise; // ( the wind : its swirls' size, strength, speed )
 
 // letting go of aligning : how much it's just dropped ( fading off ), times how hard that throws them out
 float _AlignRelease;
@@ -154,8 +205,6 @@ float3 CurlAroundBirdForce( float3 pos , float3 wrenPos , float3 wrenVel )
 
 float3 _WrenPos;
 float3 _WrenVel;
-
-int _Total;
 
 
 [numthreads(NR_THREADS,1,1)]
@@ -342,33 +391,87 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
     bool   aligning  = !isBeingAdded && _AlignAttempt > 0;
     float3 alignPos  = trueCenter;
     float3 alignDir  = normalize( mul( _Transform , float4( 0 , 0 , 1 , 0 ) ).xyz + float3( 0 , 0 , .0001 ) );
+    float    shakeSize  = .05;        // ( about how far apart they are, in alignSpace )
+    float4x4 alignSpace = _Transform; // ( what they're placed in )
+    float    attempt    = _AlignAttempt; // ( this one's : 0 once it's let go of the final crystal )
+    float    blown      = 0;             // ( 1 just let go of the final crystal, the wind all there is -> 0 back to normal )
+
+    if ( _AlignFinal == 0 || !aligning ) vert.uv = 0;
 
     if ( aligning )
     {
+        uint  from , to;
+        float move = AlignMove( pID , from , to );
+
         if ( _AlignType == 0 )
         {
-            float  side = ceil( pow( max( _Total , 1 ) , 1.0 / 3 ) - .001 );
-            float3 cell = float3( pID % side , floor( pID / side ) % side , floor( pID / ( side * side ) ) );
-            float  spacing = 1 / max( side , 1 );
-            float3 grid = ( cell - ( side - 1 ) * .5 ) * spacing * _AlignSize;
+            float3 dims    = max( _AlignGridDims , 1 );
+            float  spacing = 1 / max( dims.x , max( dims.y , dims.z ) );
+
+            float3 grid = lerp( AlignSpot( from , dims ) , AlignSpot( to , dims ) , move );
+            if ( from != to ) grid += AlignArc( pID , move , spacing );
+
+            grid *= _AlignSize;
 
             float slip = saturate( sin( _Time * .7 + hash( float2( pID * 5 , 9 ) ) * 6.28318 ) * 2 - 1 );
             grid += curlNoise( grid * 4 + float3( 0 , _Time * .3 , 0 ) ) * spacing * _AlignSize * ( .1 + .5 * slip ) * ( 1 - _AlignAttempt );
 
-            alignPos = mul( _Transform , float4( grid , 1 ) ).xyz;
+            alignSpace = mul( _Transform , _AlignGrid );
+            shakeSize  = spacing * _AlignSize;
+            alignPos   = mul( alignSpace , float4( grid , 1 ) ).xyz;
         }
         else if ( _AlignType == 1 && _AlignPoints_COUNT > 0 )
         {
-            AlignPoint ap    = _AlignPoints[ pID % _AlignPoints_COUNT ];
-            float4x4   meshM = _AlignMeshOnTruth == 1 ? _Transform : _AlignMesh;
-            alignPos = mul( meshM , float4( ap.pos , 1 ) ).xyz;
-            alignDir = normalize( mul( meshM , float4( ap.nor , 0 ) ).xyz + float3( 0 , 0 , .0001 ) );
+            // ( the attempts' shapes are on the truth, turned and sized by _AlignGrid )
+            AlignPoint a = _AlignPoints[ from % _AlignPoints_COUNT ];
+            AlignPoint b = _AlignPoints[ to % _AlignPoints_COUNT ];
+            float spacing = 1.5 / sqrt( _AlignPoints_COUNT );
+
+            float3 local = lerp( a.pos , b.pos , move );
+            if ( from != to ) local += AlignArc( pID , move , spacing );
+
+            alignSpace = _AlignMeshOnTruth == 1 ? mul( _Transform , _AlignGrid ) : _AlignMesh;
+            shakeSize  = spacing;
+            alignPos   = mul( alignSpace , float4( local , 1 ) ).xyz;
+            alignDir   = normalize( mul( alignSpace , float4( lerp( a.nor , b.nor , move ) , 0 ) ).xyz + float3( 0 , 0 , .0001 ) );
+        }
+
+        // shaking : quick wobbles about its spot ( each its own ), and in which way it points
+        if ( _AlignShake > 0 )
+        {
+            float3 ph    = float3( hash( float2( pID * 7.7 , 18 ) ) , hash( float2( pID * 8.3 , 19 ) ) , hash( float2( pID * 9.1 , 20 ) ) );
+            float3 shake = sin( _Time * ( 40 + 30 * ph ) + ph * 6.28318 );
+            alignPos += mul( alignSpace , float4( shake * shakeSize * _AlignShake , 0 ) ).xyz;
+            alignDir  = normalize( alignDir + shake.yzx * _AlignShake * .5 );
+        }
+
+        // letting go of the final crystal : bottom to top ( a little ragged ), each once, then back to normal ( the
+        // usual forces, its size, no rainbow ) over its own grow time
+        if ( _AlignFinal == 1 )
+        {
+            float h    = saturate( ( alignPos.y - _FinalHeight.x ) / max( _FinalHeight.y - _FinalHeight.x , .0001 ) );
+            float turn = h * .9 + hash( pID * 4.7 + 21 ) * .1;
+
+            if ( _FinalLetGo > turn )
+            {
+                if ( vert.uv.y <= 0 ) vert.uv = float2( 0 , 1 );
+                vert.uv.x += _DT; // ( seconds since it let go : its flash to white )
+                attempt = 0;
+
+                // ( 1 -> just above 0, so it's still known to have let go )
+                vert.uv.y = max( .0001 , vert.uv.y - _DT / max( _FinalGrowTime * ( .6 + .8 * hash( pID * 7.3 + 24 ) ) , .0001 ) );
+                blown     = smoothstep( 0 , 1 , vert.uv.y );
+            }
+            else
+            {
+                vert.uv = 0;
+            }
         }
 
         float3 toAlign    = alignPos - vert.pos;
-        float3 alignForce = toAlign * 3000 + curlNoise( vert.pos * .5 + float3( 0 , _Time * .2 , 0 ) ) * 150 * ( 1 - _AlignAttempt );
+        float3 alignForce = toAlign * 3000 + curlNoise( vert.pos * .5 + float3( 0 , _Time * .2 , 0 ) ) * 150 * ( 1 - attempt );
 
-        force = lerp( force , alignForce , _AlignAttempt );
+        force = lerp( force , alignForce , attempt );
     }
 
     // letting go of the grid : thrown out from the truth's center ( the grid pulls them back if it comes back : a bounce )
@@ -524,6 +627,15 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
 
     force += CurlAroundBirdForce( vert.pos , _WrenPos , wv ) * 100 * ( rand * .2 + 1 ) * 1;
 
+    // let go of the final crystal : blown away like dust, the wind ( curl noise ) the only force on it, the usual
+    // coming back in late ( squared ) as it gets back to normal
+    if ( blown > 0 )
+    {
+        float3 wind  = curlNoise( vert.pos / max( _FinalNoise.x , .0001 ) + float3( 0 , _Time * _FinalNoise.z , 0 ) ) * _FinalNoise.y;
+        float  usual = ( 1 - blown ) * ( 1 - blown );
+        force = lerp( wind , force , usual );
+    }
+
 
     float dt = .002;
 
@@ -555,11 +667,24 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
 
     // aligning : put onto its spot ( all the way at 1, gently further down ), with its velocity turned to the one
     // direction, almost nothing ( it's what it points along, so they all point the same and stay still )
-    if ( aligning )
+    // ( which way it's facing, kept in nor : turned smoothly towards the one direction at _AlignTurn a second,
+    // instead of snapping, else just following its velocity )
+    float  speed  = length( vert.vel );
+    float3 velDir = speed > 1e-6 ? vert.vel / speed : float3( 0 , 0 , 1 );
+    float3 facing = dot( vert.nor , vert.nor ) > .5 ? normalize( vert.nor ) : velDir;
+
+    if ( aligning && attempt > 0 )
     {
-        float snap = _AlignAttempt * _AlignAttempt * _AlignAttempt;
+        float snap = attempt * attempt * attempt;
+        float turn = 1 - exp( -_DT * _AlignTurn * attempt );
+        facing   = normalize( lerp( facing , alignDir , turn ) + float3( 0 , 0 , .0001 ) );
         vert.pos = lerp( vert.pos , alignPos , snap );
-        vert.vel = lerp( vert.vel , alignDir * .001 , snap );
+        vert.vel = normalize( lerp( velDir , facing , snap ) + float3( 0 , 0 , .0001 ) ) * lerp( speed , .001 , snap );
+        vert.nor = facing;
+    }
+    else
+    {
+        vert.nor = velDir;
     }
 
 

@@ -44,7 +44,13 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     public string saveID;
     [Tooltip( "The ring goes round this, in its x / y" )]
     public Transform centralCrystal;
+    [Tooltip( "Meters at scale 1 : times the dropper's own scale, like everything it generates" )]
     public float ringRadius = 6;
+
+    // its own scale ( x : keep it even ), and the ring's real radius with it
+    public float DropScale  => Mathf.Max( 1e-5f , Mathf.Abs( transform.lossyScale.x ) );
+    public float RingRadius => ringRadius * DropScale;
+
     [Min( 1 )] public int crystalsToFill = 50;
     [Tooltip( "Each one : the point, with its curve to the Focus Point as a child ( animates in when it lights, the root's " +
               "crystals fly down it ). Any other mesh renderers under it turn on while it's lit" )]
@@ -482,9 +488,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             Vector3 a = FillA , b = FillB;
             Vector3 f = Vector3.Cross( a , b ).normalized;
             var m = Matrix4x4.identity;
-            m.SetColumn( 0 , a * ringRadius );
-            m.SetColumn( 1 , b * ringRadius );
-            m.SetColumn( 2 , f * ringRadius );
+            m.SetColumn( 0 , a * RingRadius );
+            m.SetColumn( 1 , b * RingRadius );
+            m.SetColumn( 2 , f * RingRadius );
             m.SetColumn( 3 , new Vector4( centralCrystal.position.x , centralCrystal.position.y , centralCrystal.position.z , 1 ) );
             return m;
         }
@@ -548,7 +554,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         int   slots = Mathf.Max( 1 , crystalsToFill );
         float angle = (float)slot / slots * Mathf.PI * 2;
         float ringOut = 1 + Mathf.Floor( (float)slot / slots ) * .1f;
-        return centralCrystal.position + ( Mathf.Cos( angle ) * FillA + Mathf.Sin( angle ) * FillB ) * ringRadius * ringOut;
+        return centralCrystal.position + ( Mathf.Cos( angle ) * FillA + Mathf.Sin( angle ) * FillB ) * RingRadius * ringOut;
     }
 
     // where it sits in the ring : its spot, in or out a bit ( ring randomness, the same every time for that spot )
@@ -1294,7 +1300,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
         // the bird's close enough to swirl them about : keep stepping
         if ( Application.isPlaying && birdVortex > 0 && God.wren != null && centralCrystal != null &&
-             ( God.wren.transform.position - centralCrystal.position ).sqrMagnitude < Sq( ringRadius * 2 + birdVortexReach ) ) {
+             ( God.wren.transform.position - centralCrystal.position ).sqrMagnitude < Sq( RingRadius * 2 + birdVortexReach ) ) {
             Wake();
         }
 
@@ -1794,7 +1800,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         Vector3 middle = ( ring + focus ) * .5f;
 
         // far enough back along the way it's looking now to fit them both ( and the ring round the crystal )
-        float radius = Vector3.Distance( ring , focus ) * .5f + ringRadius;
+        float radius = Vector3.Distance( ring , focus ) * .5f + RingRadius;
         float distance = radius / Mathf.Tan( cameraFOV * .5f * Mathf.Deg2Rad ) * pullOutFraming;
 
         Vector3 back = shotFromBase - shotLookAt.position;
@@ -1916,14 +1922,14 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         bool firstUnlock = goingUp && !unlocked;
 
         Vector3 ring = centralCrystal.position;
-        float seeDistance = ringRadius * cameraDistance;
+        float seeDistance = RingRadius * cameraDistance;
         float halfHeight = seeDistance * Mathf.Tan( cameraFOV * .5f * Mathf.Deg2Rad ); // ( of the shot, at the ring )
 
         if ( path == null ) {
             // a row just above the top of the shot, falling in one after another ( counted as they get there )
             for ( int i = 0; i < n; i++ ) {
                 float across = ( n > 1 ? (float)i / ( n - 1 ) - .5f : 0 ) * halfHeight;
-                Vector3 from = ring + shotFrom.up * halfHeight * 1.3f + shotFrom.right * across + Random.insideUnitSphere * ringRadius * .2f;
+                Vector3 from = ring + shotFrom.up * halfHeight * 1.3f + shotFrom.right * across + Random.insideUnitSphere * RingRadius * .2f;
 
                 var c = Spawn( from , Vector3.zero , startSlot + i , NoKick , litBrightness );
                 c.delay = (float)i / n * fill;
@@ -2006,7 +2012,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             trail.StartCrown( n , 0 , crystalsToFill , PathPoint( -1 , 0 ) , FillA , FillB , 0 , dropFillTime ,
                 trailCrystalScale , arriveDistance );
         } else {
-            trail.StartCrown( n , startSlot , crystalsToFill , centralCrystal.position , FillA , FillB , ringRadius , dropFillTime ,
+            trail.StartCrown( n , startSlot , crystalsToFill , centralCrystal.position , FillA , FillB , RingRadius , dropFillTime ,
                 trailCrystalScale , arriveDistance );
         }
 
@@ -2089,7 +2095,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             Shot( dropParent.shotLookAt , dropParent.shotFrom , MaxShotTime );
 
             // no waiting for them to come the whole way : they're just out of shot already
-            SkipAheadOnMeta( dropParent.ringRadius * dropParent.cameraDistance * 1.2f );
+            SkipAheadOnMeta( dropParent.RingRadius * dropParent.cameraDistance * 1.2f );
         }
 
         // only let go once everything's done : here, and everywhere it sets off up the network
@@ -2283,7 +2289,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
         if ( cameraFromBack ) side = -side;
 
-        Vector3 from = ring + centralCrystal.forward * side * ringRadius * cameraDistance;
+        Vector3 from = ring + centralCrystal.forward * side * RingRadius * cameraDistance;
 
         shotLookAt.position = ring;
         SetShotFrom( from );
@@ -2620,7 +2626,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         cs.SetVector( "_FillB" , fillB );
         cs.SetVector( "_Forward" , centralCrystal.forward );
         cs.SetVector( "_Right" , centralCrystal.right );
-        cs.SetFloat( "_RingRadius" , ringRadius );
+        cs.SetFloat( "_RingRadius" , RingRadius );
         cs.SetInt( "_Slots" , Mathf.Max( 1 , crystalsToFill ) );
         cs.SetFloat( "_RingRandomness" , ringRandomness );
         cs.SetFloat( "_ScaleRandomness" , scaleRandomness );
@@ -2811,7 +2817,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         args[4] = 0;
         argsBuffer.SetData( args );
 
-        var bounds = new Bounds( centralCrystal.position , Vector3.one * ( ringRadius * 4 + 10000 ) );
+        var bounds = new Bounds( centralCrystal.position , Vector3.one * ( RingRadius * 4 + 10000 ) );
         Graphics.DrawMeshInstancedIndirect( mesh , 0 , mat , bounds , argsBuffer , 0 , UsesFormBuffer ? null : drawMpb ,
             UnityEngine.Rendering.ShadowCastingMode.On , true , gameObject.layer , cam );
     }
@@ -2892,7 +2898,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         Vector3 last = SlotPosition( 0 );
         for ( int i = 1; i <= 64; i++ ) {
             float a = i / 64f * Mathf.PI * 2;
-            Vector3 p = centralCrystal.position + ( Mathf.Cos( a ) * AxisA + Mathf.Sin( a ) * AxisB ) * ringRadius;
+            Vector3 p = centralCrystal.position + ( Mathf.Cos( a ) * AxisA + Mathf.Sin( a ) * AxisB ) * RingRadius;
             Gizmos.DrawLine( last , p );
             last = p;
         }
@@ -2927,7 +2933,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             UnityEditor.Undo.RecordObject( p.transform , "Place Points Round Ring" );
 #endif
             float angle = (float)k / crystalPoints.Length * Mathf.PI * 2;
-            p.transform.position = centralCrystal.position + ( Mathf.Cos( angle ) * a + Mathf.Sin( angle ) * b ) * ringRadius;
+            p.transform.position = centralCrystal.position + ( Mathf.Cos( angle ) * a + Mathf.Sin( angle ) * b ) * RingRadius;
         }
 
         FitArmLines();

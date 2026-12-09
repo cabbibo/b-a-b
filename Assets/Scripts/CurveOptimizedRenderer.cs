@@ -282,6 +282,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         }
 
         SampleSources();
+        DropBadSamples();
 
         float far = Mathf.Min( farSegmentsPerMeter , nearSegmentsPerMeter );
 
@@ -515,6 +516,24 @@ public class CurveOptimizedRenderer : MonoBehaviour
         }
     }
 
+    // NaN / infinite samples ( bad points in the source, or a zero scale ) : dropped, else the whole chunk's mesh
+    // and bounds go NaN. Says where, so the source can be fixed
+    void DropBadSamples()
+    {
+        int dropped = 0, strandWithBad = -1;
+
+        for ( int s = 0; s < strands.Count; s++ ) {
+            int n = strands[s].samples.RemoveAll( p => !( all( isfinite( p.pos ) ) && all( isfinite( p.fwd ) ) && all( isfinite( p.up ) ) && isfinite( p.width ) ) );
+            if ( n > 0 && strandWithBad < 0 ) strandWithBad = s;
+            dropped += n;
+        }
+
+        if ( dropped > 0 ) {
+            Debug.LogWarning( $"[CurveOptimizedRenderer] {name} : dropped {dropped} NaN / infinite samples from its {source} " +
+                              $"( first in strand {strandWithBad}, Space scale {Space.lossyScale} )" , this );
+        }
+    }
+
     int SampleCount( float length ) => Mathf.Max( 2 , Mathf.CeilToInt( length * nearSegmentsPerMeter ) + 1 );
 
     void SampleMagicCurve()
@@ -596,7 +615,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         fwd = normalizesafe( fwd , float3( 0 , 0 , 1 ) );
 
         // up straight along the curve ( or missing ) : pick any up that isn't
-        if ( abs( dot( normalizesafe( up ) , fwd ) ) > .999f ) {
+        if ( lengthsq( up ) < 1e-12f || abs( dot( normalizesafe( up ) , fwd ) ) > .999f ) {
             up = abs( fwd.y ) > .99f ? float3( 0 , 0 , 1 ) : float3( 0 , 1 , 0 );
         }
 
@@ -667,6 +686,10 @@ public class CurveOptimizedRenderer : MonoBehaviour
             if ( chunk.lods[0] == null ) continue;
 
             chunk.bounds = chunk.lods[0].bounds;
+            if ( !( all( isfinite( (float3)chunk.bounds.center ) ) && all( isfinite( (float3)chunk.bounds.extents ) ) ) ) {
+                Debug.LogWarning( $"[CurveOptimizedRenderer] {name} : baked chunk {c} has NaN in it, skipped. Bake again", this );
+                continue;
+            }
             chunks.Add( chunk );
         }
 

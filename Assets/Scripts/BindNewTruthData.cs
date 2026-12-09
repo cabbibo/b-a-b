@@ -55,6 +55,9 @@ public class BindNewTruthData : Binder
     [Tooltip( "How long letting go takes after it's turned off ( seconds : short, so it's a snap )" )]
     public float alignOutTime = .1f;
 
+    [Tooltip( "How fast they turn to point the way their spot does once aligning ( a second : lower = slower, smoother )" )]
+    public float alignTurnSpeed = 3;
+
     // how aligned they are now, 0 - 1 ( heads up / down to Aligning over the times above )
     float alignAmount;
 
@@ -93,19 +96,103 @@ public class BindNewTruthData : Binder
     public float alignClumpSize = .3f;
 
     [Header( "Continuous Alignment Attempts" )]
-    [Tooltip( "On : it keeps trying to align by itself ( Aligning / Align Type ignored ) : a few attempts at each type " +
-              "that pop apart before they get there ( each getting further, popping harder ), then one that locks and " +
-              "holds, then a pop on to the next type ( Grid, Mesh if there's an Align Mesh, Center, round again )" )]
+    [Tooltip( "On : it keeps trying to align by itself ( Aligning / Align Type ignored ) : quick into a grid ( its shape, " +
+              "turn, size, crystal size and who goes where different every time ), moving some crystals about, shaking " +
+              "more and more, then exploding. Never locks" )]
     public bool continuousAlignmentAttempts;
 
-    [Tooltip( "How many attempts at each type pop apart before one locks" )]
-    public int attemptsBeforeLock = 3;
+    public enum AttemptShape { Grid , Sphere , Tetrahedron , Pyramid , Cube , Octahedron , Icosahedron , Dodecahedron , RiemannSpiral , LorenzAttractor }
 
-    [Tooltip( "How long it's held, locked, before moving on ( seconds )" )]
-    public float lockTime = 2.5f;
+    [Tooltip( "What it can try to align to, one picked each time ( and any Attempt Meshes )" )]
+    public AttemptShape[] attemptShapes = {
+        AttemptShape.Grid , AttemptShape.Sphere , AttemptShape.Tetrahedron , AttemptShape.Pyramid , AttemptShape.Cube ,
+        AttemptShape.Octahedron , AttemptShape.Icosahedron , AttemptShape.Dodecahedron , AttemptShape.RiemannSpiral ,
+        AttemptShape.LorenzAttractor
+    };
 
-    [Tooltip( "How long each pop lasts before the next attempt ( seconds )" )]
-    public float popTime = .5f;
+    [Tooltip( "Meshes it can try to align to too ( fitted to the same size : need Read/Write on in their import settings for builds )" )]
+    public Mesh[] attemptMeshes;
+
+    [Tooltip( "How often a shape's done along its edges instead of over its surface ( a sphere : three rings round it )" )]
+    [Range( 0 , 1 )] public float attemptEdgeChance = .4f;
+
+    [Tooltip( "How long it takes to get into each one ( seconds : quick )" )]
+    public float attemptInTime = .3f;
+
+    [Tooltip( "How long it's in each configuration ( seconds, once it's there ), shaking more and more till it explodes" )]
+    public float timeInConfiguration = 3;
+
+    [Tooltip( "How much that varies each time ( 0 = always the same, .5 = anywhere from half to one and a half times it )" )]
+    [Range( 0 , 1 )] public float timeInConfigurationNoise = .4f;
+
+    [Tooltip( "How long it's out between them ( seconds )" )]
+    public float timeOutsideConfiguration = 2;
+
+    [Tooltip( "How much that varies each time ( 0 = always the same, .5 = anywhere from half to one and a half times it )" )]
+    [Range( 0 , 1 )] public float timeOutsideConfigurationNoise = .5f;
+
+    [Tooltip( "How big each grid is, times Align Size ( picked between these, each time )" )]
+    public Vector2 attemptSize = new Vector2( .7f , 1.5f );
+
+    [Tooltip( "How big the crystals get while in it ( picked between these, each time : 1 = as usual )" )]
+    public Vector2 attemptCrystalScale = new Vector2( .4f , 2 );
+
+    [Tooltip( "Up to how many times in each it tries moving crystals to different spots" )]
+    public int attemptShuffles = 3;
+
+    [Tooltip( "About how many of them move each time ( 0 - 1 )" )]
+    [Range( 0 , 1 )] public float attemptShuffleAmount = .3f;
+
+    [Tooltip( "How long each move takes ( seconds )" )]
+    public float attemptShuffleTime = .6f;
+
+    [Tooltip( "How hard it's shaking by the end, just before it explodes ( in grid spots : 1 = a whole spot either way )" )]
+    public float attemptShake = .6f;
+
+    [Tooltip( "How the shaking builds ( 1 = steadily, higher = saved more for the end )" )]
+    public float attemptShakeBuild = 2.5f;
+
+    [Header( "Align To Final Crystal" )]
+    [Tooltip( "On : slowly pulled onto Final Crystal ( spread all over its surface, pointing out along it ), shrinking " +
+              "to Final Crystal Scale ( over everything else, attempts too ). Off : they let go bottom to top, each " +
+              "blown away like dust, flashing white" )]
+    public bool alignToFinalCrystal;
+
+    [Tooltip( "The crystal to make ( its mesh, where it is, its turn and scale : needs Read/Write on in its import settings for builds )" )]
+    public MeshFilter finalCrystal;
+
+    [Tooltip( "How long the pull onto it takes to build up ( seconds : slow )" )]
+    public float finalCrystalInTime = 6;
+
+    [Tooltip( "How big the crystals get once on it ( 1 = as usual )" )]
+    public float finalCrystalScale = .3f;
+
+    [Header( "Align To Final Crystal : Letting Go" )]
+    [Tooltip( "Once it's turned off : seconds from the bottom ones letting go to the top ones" )]
+    public float finalLetGoTime = 8;
+
+    [Tooltip( "How big the wind's swirls are ( world units ) : once they let go, curl noise is the only force on them, " +
+              "like dust blown away" )]
+    public float finalNoiseSize = 5;
+
+    [Tooltip( "How hard the wind blows them" )]
+    public float finalNoiseStrength = 200;
+
+    [Tooltip( "How fast the wind's swirls change and flow" )]
+    public float finalNoiseSpeed = .2f;
+
+    [Tooltip( "How long each takes to get back to normal after it lets go : the wind giving way to the usual forces, " +
+              "growing back to its usual size ( seconds : each its own, +- 40% )" )]
+    public float finalGrowTime = 12;
+
+    [Tooltip( "As each lets go it flashes to white over this many seconds ..." )]
+    public float finalWhiteInTime = .2f;
+
+    [Tooltip( "... then fades back to its own color over this many" )]
+    public float finalWhiteOutTime = 1;
+
+    [Tooltip( "How white the flash goes ( 0 = none, 1 = all the way )" )]
+    [Range( 0 , 1 )] public float finalWhiteStrength = 1;
 
     [Header( "Super Simulation" )]
     [Tooltip( "On : extra alive. Attractors drift through it ( pulling, swirling, now and then pushing ), repellers carve " +
@@ -224,54 +311,49 @@ public class BindNewTruthData : Binder
     }
 
     /*
-        For the Mesh alignment : a point each on the mesh's surface ( spread by area, the same every time ), and its
-        normal. Remade when the mesh or how many crystals there are changes
+        For the Mesh alignment ( and the attempts' shapes ) : a point each, and which way it points. Spread evenly over
+        the surface ( pointing out along it ), or along its edges ( pointing out from its middle ), or along a curve
+        ( pointing along it ). Remade when what it's aligning to or how many crystals there are changes
     */
     ComputeBuffer alignPoints;
-    Mesh          alignPointsMesh;
-    int           alignPointsCount;
+    ( object source , bool edges , bool fit , int count ) alignPointsMade;
+
+    // what it's aligning to now ( a Mesh, an AttemptShape, or null = nothing ), along its edges, fitted to 1 across
+    ( object source , bool edges , bool fit ) alignPointsWant;
 
     ComputeBuffer AlignPoints()
     {
-        int count = alignMesh != null ? Mathf.Max( 1 , total ) : 1;
-        if ( alignPoints != null && alignPointsMesh == alignMesh && alignPointsCount == count ) return alignPoints;
+        int count = Mathf.Max( 1 , total );
+        var want = ( alignPointsWant.source , alignPointsWant.edges , alignPointsWant.fit , count );
+        if ( alignPoints != null && alignPointsMade.Equals( want ) ) return alignPoints;
 
         alignPoints?.Release();
-        alignPointsMesh = alignMesh;
-        alignPointsCount = count;
+        alignPointsMade = want;
 
         var data = new Vector3[count * 2];
+        var src  = want.source;
 
-        if ( alignMesh != null ) {
-            var verts = alignMesh.vertices;
-            var norms = alignMesh.normals;
-            var tris = alignMesh.triangles;
+        if ( src is AttemptShape shape && shape == AttemptShape.Sphere ) {
+            SpherePoints( data , count , want.edges );
+        } else if ( src is AttemptShape curve && ( curve == AttemptShape.RiemannSpiral || curve == AttemptShape.LorenzAttractor ) ) {
+            CurvePoints( data , count , curve == AttemptShape.RiemannSpiral ? RiemannSpiral() : LorenzAttractor() , curve == AttemptShape.RiemannSpiral );
+        } else if ( src != null ) {
+            Vector3[] verts;
+            int[]     tris;
+            Vector3[] norms = null;
 
-            // how far along the total area each triangle ends
-            var areaUpTo = new float[tris.Length / 3];
-            float area = 0;
-            for ( int t = 0; t < areaUpTo.Length; t++ ) {
-                Vector3 a = verts[tris[t * 3]] , b = verts[tris[t * 3 + 1]] , c = verts[tris[t * 3 + 2]];
-                area += Vector3.Cross( b - a , c - a ).magnitude * .5f;
-                areaUpTo[t] = area;
+            if ( src is Mesh mesh ) {
+                verts = mesh.vertices;
+                tris = mesh.triangles;
+                norms = mesh.normals;
+            } else {
+                Solid( (AttemptShape)src , out verts , out tris );
             }
 
-            var random = new System.Random( 1234 );
-            for ( int i = 0; i < count && areaUpTo.Length > 0; i++ ) {
-                int t = System.Array.BinarySearch( areaUpTo , (float)random.NextDouble() * area );
-                if ( t < 0 ) t = ~t;
-                t = Mathf.Min( t , areaUpTo.Length - 1 );
+            if ( want.fit ) Fit( verts );
 
-                // a random spot on it
-                float u = (float)random.NextDouble() , v = (float)random.NextDouble();
-                if ( u + v > 1 ) { u = 1 - u; v = 1 - v; }
-
-                int i0 = tris[t * 3] , i1 = tris[t * 3 + 1] , i2 = tris[t * 3 + 2];
-                data[i * 2] = verts[i0] + ( verts[i1] - verts[i0] ) * u + ( verts[i2] - verts[i0] ) * v;
-                data[i * 2 + 1] = norms.Length == verts.Length
-                    ? ( norms[i0] * ( 1 - u - v ) + norms[i1] * u + norms[i2] * v ).normalized
-                    : Vector3.Cross( verts[i1] - verts[i0] , verts[i2] - verts[i0] ).normalized;
-            }
+            if ( want.edges ) EdgePoints( data , count , verts , tris );
+            else SurfacePoints( data , count , verts , tris , norms );
         }
 
         alignPoints = new ComputeBuffer( count , sizeof( float ) * 6 );
@@ -279,75 +361,519 @@ public class BindNewTruthData : Binder
         return alignPoints;
     }
 
+    // centered, and the longest side 1 across
+    static void Fit( Vector3[] verts )
+    {
+        if ( verts.Length == 0 ) return;
+
+        var b = new Bounds( verts[0] , Vector3.zero );
+        foreach ( var v in verts ) b.Encapsulate( v );
+
+        float s = 1 / Mathf.Max( Mathf.Max( b.size.x , b.size.y ) , Mathf.Max( b.size.z , .0001f ) );
+        for ( int i = 0; i < verts.Length; i++ ) verts[i] = ( verts[i] - b.center ) * s;
+    }
+
+    static Vector3 Middle( Vector3[] verts )
+    {
+        var sum = Vector3.zero;
+        foreach ( var v in verts ) sum += v;
+        return verts.Length > 0 ? sum / verts.Length : sum;
+    }
+
+    // evenly over the surface : each triangle gets its share by area, spread over it with an R2 sequence
+    static void SurfacePoints( Vector3[] data , int count , Vector3[] verts , int[] tris , Vector3[] norms )
+    {
+        var   areaUpTo = new float[tris.Length / 3];
+        float area     = 0;
+        for ( int t = 0; t < areaUpTo.Length; t++ ) {
+            Vector3 a = verts[tris[t * 3]] , b = verts[tris[t * 3 + 1]] , c = verts[tris[t * 3 + 2]];
+            area += Vector3.Cross( b - a , c - a ).magnitude * .5f;
+            areaUpTo[t] = area;
+        }
+
+        if ( area <= 0 ) return;
+
+        bool smooth = norms != null && norms.Length == verts.Length;
+        var  middle = Middle( verts );
+
+        for ( int i = 0; i < count; i++ ) {
+            int t = System.Array.BinarySearch( areaUpTo , ( i + .5f ) / count * area );
+            if ( t < 0 ) t = ~t;
+            t = Mathf.Min( t , areaUpTo.Length - 1 );
+
+            float u = ( .5f + i * .7548776662f ) % 1 , v = ( .5f + i * .5698402910f ) % 1;
+            if ( u + v > 1 ) { u = 1 - u; v = 1 - v; }
+
+            int     i0  = tris[t * 3] , i1 = tris[t * 3 + 1] , i2 = tris[t * 3 + 2];
+            Vector3 pos = verts[i0] + ( verts[i1] - verts[i0] ) * u + ( verts[i2] - verts[i0] ) * v;
+            Vector3 nor;
+
+            if ( smooth ) {
+                nor = ( norms[i0] * ( 1 - u - v ) + norms[i1] * u + norms[i2] * v ).normalized;
+            } else {
+                nor = Vector3.Cross( verts[i1] - verts[i0] , verts[i2] - verts[i0] ).normalized;
+                if ( Vector3.Dot( nor , pos - middle ) < 0 ) nor = -nor; // ( pointing out )
+            }
+
+            data[i * 2] = pos;
+            data[i * 2 + 1] = nor;
+        }
+    }
+
+    // evenly along the edges where the surface folds ( or ends ), not the ones across flat faces
+    static void EdgePoints( Vector3[] data , int count , Vector3[] verts , int[] tris )
+    {
+        var info = new Dictionary<( Vector3Int , Vector3Int ) , ( Vector3 a , Vector3 b , Vector3 n , int faces , bool fold )>();
+
+        for ( int t = 0; t + 2 < tris.Length; t += 3 ) {
+            Vector3 a = verts[tris[t]] , b = verts[tris[t + 1]] , c = verts[tris[t + 2]];
+            Vector3 n = Vector3.Cross( b - a , c - a );
+            if ( n.sqrMagnitude < 1e-12f ) continue;
+            n.Normalize();
+
+            foreach ( var (p, q) in new[] { ( a , b ) , ( b , c ) , ( c , a ) } ) {
+                // ( by where they are, so meshes split at their seams still join up )
+                var kp  = Vector3Int.RoundToInt( p * 10000 );
+                var kq  = Vector3Int.RoundToInt( q * 10000 );
+                bool pFirst = kp.x != kq.x ? kp.x < kq.x : kp.y != kq.y ? kp.y < kq.y : kp.z < kq.z;
+                var key = pFirst ? ( kp , kq ) : ( kq , kp );
+
+                if ( info.TryGetValue( key , out var e ) ) {
+                    e.faces++;
+                    if ( Vector3.Dot( e.n , n ) < .999f ) e.fold = true;
+                    info[key] = e;
+                } else {
+                    info[key] = ( p , q , n , 1 , false );
+                }
+            }
+        }
+
+        var   edges     = new List<( Vector3 a , Vector3 b )>();
+        var   lengthUpTo = new List<float>();
+        float length    = 0;
+        foreach ( var e in info.Values ) {
+            if ( e.faces != 1 && !e.fold ) continue;
+            edges.Add( ( e.a , e.b ) );
+            length += Vector3.Distance( e.a , e.b );
+            lengthUpTo.Add( length );
+        }
+
+        if ( length <= 0 ) return;
+
+        var middle = Middle( verts );
+        var upTo   = lengthUpTo.ToArray();
+
+        for ( int i = 0; i < count; i++ ) {
+            float s = ( i + .5f ) / count * length;
+            int   k = System.Array.BinarySearch( upTo , s );
+            if ( k < 0 ) k = ~k;
+            k = Mathf.Min( k , upTo.Length - 1 );
+
+            float start = k > 0 ? upTo[k - 1] : 0;
+            float along = ( s - start ) / Mathf.Max( upTo[k] - start , .00001f );
+            var   pos   = Vector3.Lerp( edges[k].a , edges[k].b , along );
+            var   out_  = pos - middle;
+
+            data[i * 2] = pos;
+            data[i * 2 + 1] = out_.sqrMagnitude > 1e-10f ? out_.normalized : Vector3.up;
+        }
+    }
+
+    // a sphere 1 across : evenly over it ( a Fibonacci spiral ), or three rings round it
+    static void SpherePoints( Vector3[] data , int count , bool rings )
+    {
+        int perRing = Mathf.CeilToInt( count / 3f );
+
+        for ( int i = 0; i < count; i++ ) {
+            Vector3 p;
+
+            if ( rings ) {
+                float a = ( i / 3 + .5f ) / perRing * Mathf.PI * 2;
+                float x = Mathf.Cos( a ) * .5f , y = Mathf.Sin( a ) * .5f;
+                p = ( i % 3 ) == 0 ? new Vector3( x , y , 0 ) : ( i % 3 ) == 1 ? new Vector3( x , 0 , y ) : new Vector3( 0 , x , y );
+            } else {
+                float y = 1 - 2 * ( i + .5f ) / count;
+                float r = Mathf.Sqrt( Mathf.Max( 0 , 1 - y * y ) );
+                float a = i * 2.3999632f;
+                p = new Vector3( Mathf.Cos( a ) * r , y , Mathf.Sin( a ) * r ) * .5f;
+            }
+
+            data[i * 2] = p;
+            data[i * 2 + 1] = p.normalized;
+        }
+    }
+
+    // evenly along a line through these points ( fitted to 1 across ), pointing along it ( or out from the middle )
+    static void CurvePoints( Vector3[] data , int count , Vector3[] line , bool pointOut )
+    {
+        Fit( line );
+
+        var   upTo   = new float[line.Length];
+        float length = 0;
+        for ( int i = 1; i < line.Length; i++ ) {
+            length += Vector3.Distance( line[i - 1] , line[i] );
+            upTo[i] = length;
+        }
+
+        if ( length <= 0 ) return;
+
+        for ( int i = 0; i < count; i++ ) {
+            float s = ( i + .5f ) / count * length;
+            int   k = System.Array.BinarySearch( upTo , s );
+            if ( k < 0 ) k = ~k;
+            k = Mathf.Clamp( k , 1 , line.Length - 1 );
+
+            float along = ( s - upTo[k - 1] ) / Mathf.Max( upTo[k] - upTo[k - 1] , .00001f );
+            var   pos   = Vector3.Lerp( line[k - 1] , line[k] , along );
+            var   dir   = pointOut ? pos : line[k] - line[k - 1];
+
+            data[i * 2] = pos;
+            data[i * 2 + 1] = dir.sqrMagnitude > 1e-12f ? dir.normalized : Vector3.up;
+        }
+    }
+
+    // a log spiral in the plane, put onto the Riemann sphere ( stereographically ) : winding from pole to pole
+    static Vector3[] RiemannSpiral()
+    {
+        const int   steps = 4000;
+        const float turns = 40 , grow = .15f;
+
+        var line = new Vector3[steps];
+        for ( int i = 0; i < steps; i++ ) {
+            float a  = ( i / ( steps - 1f ) * 2 - 1 ) * turns;
+            float r  = Mathf.Exp( grow * a );
+            float r2 = r * r;
+            line[i] = new Vector3( 2 * r * Mathf.Cos( a ) , ( r2 - 1 ) , 2 * r * Mathf.Sin( a ) ) / ( 1 + r2 );
+        }
+
+        return line;
+    }
+
+    // the Lorenz attractor ( sigma 10, rho 28, beta 8/3 ), once it's settled onto it
+    static Vector3[] LorenzAttractor()
+    {
+        const int   settle = 1000 , steps = 12000;
+        const float dt     = .005f;
+
+        var p    = new Vector3( .1f , 0 , 0 );
+        var line = new Vector3[steps];
+
+        for ( int i = -settle; i < steps; i++ ) {
+            p += new Vector3( 10 * ( p.y - p.x ) , p.x * ( 28 - p.z ) - p.y , p.x * p.y - 8f / 3 * p.z ) * dt;
+            if ( i >= 0 ) line[i] = new Vector3( p.x , p.z , p.y ); // ( its wings stood up )
+        }
+
+        return line;
+    }
+
+    // the platonic solids ( and a square pyramid ) : their corners, then their faces worked out ( the hull )
+    static void Solid( AttemptShape shape , out Vector3[] verts , out int[] tris )
+    {
+        float phi = ( 1 + Mathf.Sqrt( 5 ) ) / 2;
+        var   pts = new List<Vector3>();
+
+        switch ( shape ) {
+            case AttemptShape.Tetrahedron:
+                pts.AddRange( new[] { new Vector3( 1 , 1 , 1 ) , new Vector3( 1 , -1 , -1 ) , new Vector3( -1 , 1 , -1 ) , new Vector3( -1 , -1 , 1 ) } );
+                break;
+            case AttemptShape.Pyramid:
+                pts.AddRange( new[] { new Vector3( 1 , -1 , 1 ) , new Vector3( 1 , -1 , -1 ) , new Vector3( -1 , -1 , 1 ) , new Vector3( -1 , -1 , -1 ) , new Vector3( 0 , 1 , 0 ) } );
+                break;
+            case AttemptShape.Cube:
+                Signs( pts , new Vector3( 1 , 1 , 1 ) );
+                break;
+            case AttemptShape.Octahedron:
+                Signs( pts , new Vector3( 1 , 0 , 0 ) );
+                Signs( pts , new Vector3( 0 , 1 , 0 ) );
+                Signs( pts , new Vector3( 0 , 0 , 1 ) );
+                break;
+            case AttemptShape.Icosahedron:
+                Signs( pts , new Vector3( 0 , 1 , phi ) );
+                Signs( pts , new Vector3( 1 , phi , 0 ) );
+                Signs( pts , new Vector3( phi , 0 , 1 ) );
+                break;
+            default: // Dodecahedron
+                Signs( pts , new Vector3( 1 , 1 , 1 ) );
+                Signs( pts , new Vector3( 0 , 1 / phi , phi ) );
+                Signs( pts , new Vector3( 1 / phi , phi , 0 ) );
+                Signs( pts , new Vector3( phi , 0 , 1 / phi ) );
+                break;
+        }
+
+        verts = pts.ToArray();
+        tris = Hull( verts );
+    }
+
+    // every +/- of v
+    static void Signs( List<Vector3> pts , Vector3 v )
+    {
+        for ( int s = 0; s < 8; s++ ) {
+            var p = new Vector3( ( s & 1 ) == 0 ? v.x : -v.x , ( s & 2 ) == 0 ? v.y : -v.y , ( s & 4 ) == 0 ? v.z : -v.z );
+            if ( !pts.Contains( p ) ) pts.Add( p );
+        }
+    }
+
+    // the faces round points that make a convex shape round the origin : each plane with them all on one side, its
+    // points in order round it, fanned into triangles ( all facing out )
+    static int[] Hull( Vector3[] pts )
+    {
+        var tris   = new List<int>();
+        var planes = new List<Vector3>();
+
+        for ( int i = 0; i < pts.Length; i++ )
+        for ( int j = i + 1; j < pts.Length; j++ )
+        for ( int k = j + 1; k < pts.Length; k++ ) {
+            var n = Vector3.Cross( pts[j] - pts[i] , pts[k] - pts[i] );
+            if ( n.sqrMagnitude < 1e-8f ) continue;
+            n.Normalize();
+
+            float d = Vector3.Dot( n , pts[i] );
+            if ( d < 0 ) { n = -n; d = -d; }
+
+            bool outside = false;
+            foreach ( var p in pts ) if ( Vector3.Dot( n , p ) > d + 1e-4f ) { outside = true; break; }
+            if ( outside || planes.Exists( q => Vector3.Dot( q , n ) > .9999f ) ) continue;
+            planes.Add( n );
+
+            var face = new List<int>();
+            var mid  = Vector3.zero;
+            for ( int m = 0; m < pts.Length; m++ ) {
+                if ( Mathf.Abs( Vector3.Dot( n , pts[m] ) - d ) < 1e-4f ) { face.Add( m ); mid += pts[m]; }
+            }
+            mid /= face.Count;
+
+            var x = ( pts[face[0]] - mid ).normalized;
+            var y = Vector3.Cross( n , x );
+            face.Sort( ( a , b ) => Mathf.Atan2( Vector3.Dot( pts[a] - mid , y ) , Vector3.Dot( pts[a] - mid , x ) )
+                .CompareTo( Mathf.Atan2( Vector3.Dot( pts[b] - mid , y ) , Vector3.Dot( pts[b] - mid , x ) ) ) );
+
+            for ( int f = 1; f + 1 < face.Count; f++ ) tris.AddRange( new[] { face[0] , face[f] , face[f + 1] } );
+        }
+
+        return tris.ToArray();
+    }
+
     void OnDestroy() => alignPoints?.Release();
 
     static readonly int AlignAttemptID = Shader.PropertyToID( "_NewTruthAlignAttempt" );
+    static readonly int AlignScaleID   = Shader.PropertyToID( "_NewTruthAlignScale" );
+    static readonly int WhiteID        = Shader.PropertyToID( "_NewTruthWhite" );
+    // on the final crystal, or still letting go of it ( finalLetGo 0 -> 1 : bottom to top ), the last let go was it
+    // ( no burst or pull back in after : they drift off by themselves )
+    bool  finalOn;
+    bool  finalNow;
+    bool  finalLast;
+    float finalLetGo;
 
-    // how aligned they are, heading to Aligning ( asked once a dispatch, first ). The greying's on the crystals'
-    // material, so it's a global
+    // how aligned they are, heading to Aligning ( asked once a dispatch, first ). The greying and crystal size are on
+    // the crystals' material, so they're globals ( each one's let go and rainbow are in the particles )
     float AlignAmount()
     {
         float dt = Mathf.Max( Time.deltaTime , .0001f );
 
-        // what it's heading for : Aligning / Align Type, or the attempts doing it by themselves
+        // the final crystal over everything : kept till they've all let go of it, so they don't jump to another shape
+        bool canFinal = finalCrystal != null && finalCrystal.sharedMesh != null;
+        finalOn = canFinal && alignToFinalCrystal;
+
+        if ( finalOn ) {
+            finalNow = true;
+            finalLetGo = 0;
+        } else if ( finalNow ) {
+            // ( held till the last ones' rainbows are done too, so they've all grown back before it lets go of the scale )
+            float letGoTime = Mathf.Max( finalLetGoTime , .0001f );
+            finalLetGo += dt / letGoTime;
+            if ( finalLetGo >= 1 + finalGrowTime * 1.4f / letGoTime || !canFinal ) {
+                finalNow = false;
+                alignAmount = 0; // ( all gone already )
+            }
+        }
+
+        bool letting = finalNow && !finalOn;
+
+        // what it's heading for : the final crystal, Aligning / Align Type, or the attempts doing it by themselves
         bool on = aligning;
         alignTypeNow = alignType;
-        if ( continuousAlignmentAttempts ) StepAttempts( dt , out on );
+        if ( finalNow ) {
+            FinalCrystal();
+            on = finalOn;
+        } else if ( continuousAlignmentAttempts ) {
+            StepAttempts( dt , out on );
+        } else {
+            PlainGrid();
+            alignPointsWant = ( alignMesh != null ? alignMesh : null , false , false );
+        }
 
-        float time = on ? alignInTime : alignOutTime;
-        alignAmount = time > 0 ? Mathf.MoveTowards( alignAmount , on ? 1 : 0 , dt / time ) : ( on ? 1 : 0 );
+        if ( finalNow ) finalLast = true;
+        else if ( on ) finalLast = false;
+
+        float time = on ? ( finalNow ? finalCrystalInTime : continuousAlignmentAttempts ? attemptInTime : alignInTime ) : alignOutTime;
+        if ( !letting ) alignAmount = time > 0 ? Mathf.MoveTowards( alignAmount , on ? 1 : 0 , dt / time ) : ( on ? 1 : 0 );
 
         Shader.SetGlobalFloat( AlignAttemptID , alignAmount );
+        Shader.SetGlobalFloat( AlignScaleID , alignCrystalScale );
+        Shader.SetGlobalVector( WhiteID , new Vector4( finalWhiteInTime , finalWhiteOutTime , finalWhiteStrength , 0 ) );
         return alignAmount;
     }
 
-    void OnDisable() => Shader.SetGlobalFloat( AlignAttemptID , 0 );
+    // onto the final crystal's surface where it is, each its own spot, still, shrunk. The attempts wait till after
+    void FinalCrystal()
+    {
+        alignTypeNow = AlignType.Mesh;
+        alignPointsWant = ( finalCrystal.sharedMesh , false , false );
+        alignPerm = new Vector4( 1 , 0 , 0 , 0 );
+        alignShuffle = new Vector4( 0 , 0 , 0 , 1 );
+        alignShake = 0;
+        alignCrystalScale = finalCrystalScale;
+
+        attemptOn = false;
+        attemptTimer = 0;
+        attemptFor = timeOutsideConfiguration;
+    }
+
+    void OnDisable()
+    {
+        Shader.SetGlobalFloat( AlignAttemptID , 0 );
+        Shader.SetGlobalFloat( AlignScaleID , 1 );
+    }
+
+    // the final crystal's bottom and top ( world y ), so they let go bottom to top
+    Vector4 FinalHeight()
+    {
+        if ( !finalNow ) return new Vector4( 0 , 1 , 0 , 0 );
+
+        var   b  = finalCrystal.sharedMesh.bounds;
+        var   m  = finalCrystal.transform.localToWorldMatrix;
+        float lo = float.MaxValue , hi = float.MinValue;
+        for ( int i = 0; i < 8; i++ ) {
+            var c = b.center + Vector3.Scale( b.extents , new Vector3( ( i & 1 ) == 0 ? -1 : 1 , ( i & 2 ) == 0 ? -1 : 1 , ( i & 4 ) == 0 ? -1 : 1 ) );
+            float y = m.MultiplyPoint3x4( c ).y;
+            lo = Mathf.Min( lo , y );
+            hi = Mathf.Max( hi , y );
+        }
+
+        return new Vector4( lo , hi , 0 , 0 );
+    }
 
     /*
-        Continuous attempts : on for a while ( attempt k of n gets k / ( n + 1 ) of the way there, the last all the way,
-        then held Lock Time ), off for Pop Time ( the pop : letting go throws them out, harder the further they got ),
-        and again. After the one that locks, on to the next type
+        The grid they align to : a box of spots alignGridDims across ( turned and sized by alignGrid ), crystal id's
+        spot = ( id * a + b ) % total ( alignPerm.xy ). Moving some about = swapping pairs of spots ( spot xor a key,
+        alignPerm.z before, .w now, each pair swapping or not by its seed, alignShuffle.x before, .y now, alignShuffle.z
+        of them ), alignShuffle.w how far through the move
+    */
+    Matrix4x4 alignGrid = Matrix4x4.identity;
+    Vector3   alignGridDims = Vector3.one;
+    Vector4   alignPerm = new Vector4( 1 , 0 , 0 , 0 );
+    Vector4   alignShuffle = new Vector4( 0 , 0 , 0 , 1 );
+    float     alignShake;
+    float     alignCrystalScale = 1;
+
+    // just Aligning : the plain cube grid
+    void PlainGrid()
+    {
+        float side = Mathf.Ceil( Mathf.Pow( Mathf.Max( total , 1 ) , 1f / 3 ) - .001f );
+        alignGrid = Matrix4x4.identity;
+        alignGridDims = Vector3.one * side;
+        alignPerm = new Vector4( 1 , 0 , 0 , 0 );
+        alignShuffle = new Vector4( 0 , 0 , 0 , 1 );
+        alignShake = 0;
+        alignCrystalScale = 1;
+    }
+
+    /*
+        Continuous attempts : quick into a new grid, held Time In Configuration ( moving some crystals about, shaking
+        more and more ), then let go ( the explosion : letting go throws them out ), out for Time Outside Configuration,
+        and again. Both times noisy, so it's not a steady cycle
     */
     AlignType alignTypeNow;
-    int       attemptType;    // ( which of AttemptTypes )
-    int       attempt;        // ( this type's attempt : attemptsBeforeLock = the one that locks )
-    bool      attemptOn = true;
+    AlignType attemptTypeNow; // ( Grid, or Mesh for the shapes )
+    bool      attemptOn;
     float     attemptTimer;
-
-    AlignType[] AttemptTypes() => alignMesh != null
-        ? new[] { AlignType.Grid , AlignType.Mesh , AlignType.Center }
-        : new[] { AlignType.Grid , AlignType.Center };
+    float     attemptFor;
+    int       shufflesLeft;
+    float     nextShuffle;
 
     void StepAttempts( float dt , out bool on )
     {
-        var types = AttemptTypes();
-        attemptType %= types.Length;
-        int n = Mathf.Max( 0 , attemptsBeforeLock );
-
         attemptTimer += dt;
 
-        if ( attemptOn ) {
-            bool locking = attempt >= n;
-            float onFor = locking ? alignInTime + lockTime : alignInTime * ( attempt + 1f ) / ( n + 1f );
-
-            if ( attemptTimer >= onFor ) {
-                attemptOn = false;
-                attemptTimer = 0;
-
-                if ( locking ) {
-                    attempt = 0;
-                    attemptType = ( attemptType + 1 ) % types.Length;
-                } else {
-                    attempt++;
-                }
-            }
-        } else if ( attemptTimer >= popTime ) {
-            attemptOn = true;
+        if ( attemptTimer >= attemptFor ) {
+            attemptOn = !attemptOn;
             attemptTimer = 0;
+            attemptFor = attemptOn
+                ? attemptInTime + timeInConfiguration * ( 1 + Random.Range( -1f , 1f ) * timeInConfigurationNoise )
+                : timeOutsideConfiguration * ( 1 + Random.Range( -1f , 1f ) * timeOutsideConfigurationNoise );
+
+            if ( attemptOn ) NewConfiguration();
         }
 
+        alignTypeNow = attemptTypeNow;
         on = attemptOn;
-        alignTypeNow = types[attemptType];
+        if ( !attemptOn ) return;
+
+        float held    = Mathf.Max( 0 , attemptTimer - attemptInTime );
+        float holdFor = Mathf.Max( .0001f , attemptFor - attemptInTime );
+
+        // shaking more and more till it goes
+        alignShake = attemptShake * Mathf.Pow( Mathf.Clamp01( held / holdFor ) , attemptShakeBuild );
+
+        // moving some about, now and then ( one move at a time )
+        alignShuffle.z = attemptShuffleAmount;
+        alignShuffle.w = attemptShuffleTime > 0 ? Mathf.Min( 1 , alignShuffle.w + dt / attemptShuffleTime ) : 1;
+
+        if ( shufflesLeft > 0 && held >= nextShuffle && alignShuffle.w >= 1 ) {
+            shufflesLeft--;
+            nextShuffle = held + holdFor * Random.Range( .15f , .35f );
+
+            alignPerm.z = alignPerm.w;
+            alignPerm.w = Random.Range( 1 , Mathf.Max( 2 , Mathf.NextPowerOfTwo( Mathf.Max( 1 , total ) ) ) );
+            alignShuffle.x = alignShuffle.y;
+            alignShuffle.y = Random.Range( 0f , 1000f );
+            alignShuffle.w = 0;
+        }
+    }
+
+    void NewConfiguration()
+    {
+        int n = Mathf.Max( 1 , total );
+
+        // what it's trying for : one of the shapes or meshes ( a grid if there's none, or that's what's picked )
+        int    shapes = attemptShapes != null ? attemptShapes.Length : 0;
+        int    meshes = attemptMeshes != null ? attemptMeshes.Length : 0;
+        int    pick   = Random.Range( 0 , Mathf.Max( 1 , shapes + meshes ) );
+        object shape  = pick < shapes ? attemptShapes[pick] : pick - shapes < meshes && attemptMeshes[pick - shapes] != null ? attemptMeshes[pick - shapes] : null;
+        bool   grid   = shape == null || ( shape is AttemptShape picked && picked == AttemptShape.Grid );
+
+        attemptTypeNow = grid ? AlignType.Grid : AlignType.Mesh;
+        alignPointsWant = ( grid ? null : shape , Random.value < attemptEdgeChance , true );
+
+        // its shape : each side its own length ( long, flat, cube - ish ... ), with enough spots for all of them
+        var   aspect = new Vector3( Random.Range( .2f , 1f ) , Random.Range( .2f , 1f ) , Random.Range( .2f , 1f ) );
+        float s      = Mathf.Pow( n / ( aspect.x * aspect.y * aspect.z ) , 1f / 3 );
+        alignGridDims = new Vector3( Mathf.Ceil( aspect.x * s ) , Mathf.Ceil( aspect.y * s ) , Mathf.Ceil( aspect.z * s ) );
+
+        // ( the grid's times Align Size in the compute, the shapes' here )
+        alignGrid = Matrix4x4.TRS( Vector3.zero , Random.rotation , Vector3.one * Random.Range( attemptSize.x , attemptSize.y ) * ( grid ? 1 : alignSize ) );
+        alignCrystalScale = Random.Range( attemptCrystalScale.x , attemptCrystalScale.y );
+
+        // who goes where : a sharing no factor with n, so each gets its own spot
+        int a = 1;
+        for ( int i = 0; i < 20 && n > 1; i++ ) {
+            int t = Random.Range( 1 , n );
+            if ( Gcd( t , n ) == 1 ) { a = t; break; }
+        }
+
+        alignPerm = new Vector4( a , Random.Range( 0 , n ) , 0 , 0 );
+        alignShuffle = new Vector4( 0 , 0 , attemptShuffleAmount , 1 );
+        alignShake = 0;
+
+        shufflesLeft = Mathf.Min( attemptShuffles , Random.Range( 1 , attemptShuffles + 1 ) );
+        nextShuffle = ( attemptFor - attemptInTime ) * Random.Range( .1f , .3f );
+    }
+
+    static int Gcd( int a , int b )
+    {
+        while ( b != 0 ) { int t = a % b; a = b; b = t; }
+        return a;
     }
 
     // how much it's just let go ( how aligned it was ), fading off over Align Burst Time ( asked once a dispatch )
@@ -355,7 +881,7 @@ public class BindNewTruthData : Binder
     {
         float dt = Mathf.Max( Time.deltaTime , .0001f );
         alignRelease *= alignBurstTime > 0 ? Mathf.Exp( -dt / alignBurstTime ) : 0;
-        alignRelease += Mathf.Max( 0 , lastAlign - alignAmount );
+        alignRelease += finalLast ? 0 : Mathf.Max( 0 , lastAlign - alignAmount );
         lastAlign = alignAmount;
         return alignRelease;
     }
@@ -406,6 +932,7 @@ public class BindNewTruthData : Binder
         toBind.BindFloat( "_JoinTime" , () => joinTime );
         toBind.BindFloat( "_AlignAttempt" , AlignAmount );
         toBind.BindFloat( "_AlignSize" , () => alignSize );
+        toBind.BindFloat( "_AlignTurn" , () => alignTurnSpeed );
         toBind.BindFloat( "_AlignRelease" , AlignRelease );
         toBind.BindFloat( "_AlignBurst" , () => alignBurst );
         toBind.BindFloat( "_AlignPull" , AlignPull );
@@ -438,10 +965,20 @@ public class BindNewTruthData : Binder
         toBind.BindFloat( "_SuperBreatheSpeed" , () => superBreatheSpeed );
         toBind.BindFloat( "_SuperHold" , () => superHold );
         toBind.BindInt( "_AlignType" , () => (int)alignTypeNow );
+        toBind.BindMatrix( "_AlignGrid" , () => alignGrid );
+        toBind.BindVector3( "_AlignGridDims" , () => alignGridDims );
+        toBind.BindVector4( "_AlignPerm" , () => alignPerm );
+        toBind.BindVector4( "_AlignShuffle" , () => alignShuffle );
+        toBind.BindFloat( "_AlignShake" , () => alignShake );
         toBind.BindBuffer( "_AlignPoints" , AlignPoints );
-        toBind.BindInt( "_AlignPoints_COUNT" , () => alignMesh != null ? alignPointsCount : 0 ); // ( 0 = no mesh )
-        toBind.BindMatrix( "_AlignMesh" , () => alignMeshTransform != null ? alignMeshTransform.localToWorldMatrix : Matrix4x4.identity );
-        toBind.BindInt( "_AlignMeshOnTruth" , () => alignMeshTransform != null ? 0 : 1 );
+        toBind.BindInt( "_AlignPoints_COUNT" , () => alignPointsWant.source != null ? Mathf.Max( 1 , total ) : 0 ); // ( 0 = nothing to align to )
+        toBind.BindMatrix( "_AlignMesh" , () => finalNow ? finalCrystal.transform.localToWorldMatrix : alignMeshTransform != null ? alignMeshTransform.localToWorldMatrix : Matrix4x4.identity );
+        toBind.BindInt( "_AlignMeshOnTruth" , () => finalNow ? 0 : continuousAlignmentAttempts || alignMeshTransform == null ? 1 : 0 );
+        toBind.BindInt( "_AlignFinal" , () => finalNow ? 1 : 0 );
+        toBind.BindFloat( "_FinalLetGo" , () => finalLetGo );
+        toBind.BindVector4( "_FinalHeight" , FinalHeight );
+        toBind.BindFloat( "_FinalGrowTime" , () => finalGrowTime );
+        toBind.BindVector4( "_FinalNoise" , () => new Vector4( finalNoiseSize , finalNoiseStrength , finalNoiseSpeed , 0 ) );
 
     }
 

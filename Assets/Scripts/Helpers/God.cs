@@ -342,12 +342,24 @@ namespace WrenUtils
         }
 
 
+        // bound when no wrens exist yet, so shaders never see an unset _WrenBuffer
+        private ComputeBuffer emptyWrenBuffer;
+
         public void SetWrenCompute( int kernel , ComputeShader shader )
         {
             if ( wrenMaker.wrenBuffer != null ) {
                 shader.SetBuffer( 0 , "_WrenBuffer" , wrenMaker.wrenBuffer );
                 shader.SetInt( "_NumWrens" , wrenMaker.numWrens );
+            } else {
+                if ( emptyWrenBuffer == null ) { emptyWrenBuffer = new ComputeBuffer( 1 , sizeof( float ) * wrenMaker.wrenBufferStructSize ); }
+                shader.SetBuffer( 0 , "_WrenBuffer" , emptyWrenBuffer );
+                shader.SetInt( "_NumWrens" , 0 );
             }
+        }
+
+        void OnDestroy()
+        {
+            if ( emptyWrenBuffer != null ) { emptyWrenBuffer.Release(); emptyWrenBuffer = null; }
         }
 
 

@@ -96,7 +96,7 @@ public partial class CrystalDrop
 
         for ( int k = 0; k < generator.pointCount; k++ ) {
             angles[k] = ( k + ( Rand() - .5f ) * generator.pointAngleRandomness ) / generator.pointCount * Mathf.PI * 2;
-            radii[k] = drop.ringRadius + ( Rand() - .5f ) * 2 * generator.pointRadiusRandomness;
+            radii[k] = drop.RingRadius + ( Rand() - .5f ) * 2 * generator.pointRadiusRandomness * DropScale;
         }
 
         // the middle : a crystal pointing out toward each point, and two flat ones forward + back hiding where they meet
@@ -152,9 +152,10 @@ public partial class CrystalDrop
 
                 Vector3 along = point.position - central.position;
                 quad.transform.SetPositionAndRotation( central.position + along * .5f , Quaternion.LookRotation( central.forward , along ) );
-                // ( its length is the real distance : undo whatever scale it's sitting in, the dropper's own included )
+                // ( its length is the real distance : undo whatever scale it's sitting in, the dropper's own included. Its
+                // width scales with the dropper )
                 float parentScale = Mathf.Max( 1e-5f , point.lossyScale.x );
-                quad.transform.localScale = new Vector3( generator.armLineWidth , along.magnitude , 1 ) / parentScale;
+                quad.transform.localScale = new Vector3( generator.armLineWidth * DropScale , along.magnitude , 1 ) / parentScale;
 
                 var quadRenderer = quad.GetComponent<MeshRenderer>();
                 quadRenderer.sharedMaterial = ArmLineMaterial;
@@ -182,6 +183,7 @@ public partial class CrystalDrop
 
 #if UNITY_EDITOR
         builtRingRadius = drop.ringRadius;
+        builtScale = DropScale;
         builtFocus = drop.focusPoint;
 #endif
 
@@ -231,7 +233,7 @@ public partial class CrystalDrop
         meta.pointsPerCurve = generator.metaPointsPerCurve;
         meta.spreadShape = generator.metaSpreadShape;
         meta.widthShape = generator.metaWidthShape;
-        meta.endTaperLength = generator.metaEndTaper;
+        meta.endTaperLength = generator.metaEndTaper * DropScale;
         meta.endResolutionWeight = generator.metaEndResolutionWeight;
         meta.GenerateNow();
 
@@ -248,6 +250,7 @@ public partial class CrystalDrop
     [SerializeField, HideInInspector] int setupVersion = 1;
     [SerializeField, HideInInspector] float       builtRingRadius; // what it was built from ( edit mode builds again when they change )
     [SerializeField, HideInInspector] Transform   builtFocus;
+    [SerializeField, HideInInspector] float       builtScale;
 
 #if UNITY_EDITOR
     // edit mode : the Drop Parent changed ( it's on the CrystalDrop, so our OnValidate doesn't hear it ), or there's
@@ -273,8 +276,11 @@ public partial class CrystalDrop
             return;
         }
 
-        // what we build from that lives on the CrystalDrop ( the ring's size, where the curves go ) changed : build again
-        if ( regenerateOnChange && ( drop.ringRadius != builtRingRadius || drop.focusPoint != builtFocus ) ) {
+        // what we build from that lives on the CrystalDrop ( the ring's size, its scale, where the curves go ) changed :
+        // build again ( scale : past a little rounding. Built before it knew its scale = built at 1 )
+        float built        = builtScale > 0 ? builtScale : 1;
+        bool  scaleChanged = Mathf.Abs( DropScale - built ) > built * .001f;
+        if ( regenerateOnChange && ( drop.ringRadius != builtRingRadius || scaleChanged || drop.focusPoint != builtFocus ) ) {
             RequestRegenerate();
             return;
         }
@@ -366,22 +372,25 @@ public partial class CrystalDrop
         var go = new GameObject( name );
         go.transform.SetParent( parent , false );
 
+        // ( the curves are in meters, wherever they sit : the dropper's scale goes on them here )
+        float s = DropScale;
+
         var c = go.AddComponent<ConnectWithMagicCurves>();
         c.pointA = a;
         c.pointB = b;
         c.curvePrefab = prefab;
         c.count = count;
         c.seed = connectSeed;
-        c.spread = spread;
+        c.spread = spread * s;
         c.twist = twist;
-        c.noiseAmount = noise;
-        c.noiseSize = noiseSize;
-        c.width = width;
-        c.forwardOffsetStart = forwardStart;
-        c.forwardOffsetEnd = forwardEnd;
+        c.noiseAmount = noise * s;
+        c.noiseSize = noiseSize * s;
+        c.width = width * s;
+        c.forwardOffsetStart = forwardStart * s;
+        c.forwardOffsetEnd = forwardEnd * s;
         c.optimizedRenderer = generator.optimizedRenderer;
         c.optimizedMaterial = material;
-        c.optimizedRadius = radius;
+        c.optimizedRadius = radius * s;
         return c;
     }
 

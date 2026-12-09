@@ -101,6 +101,12 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
 
     private void OnDisable()
     {
+        // give the main camera back everything ( it's only set back in LateUpdate, so turned off mid splat it'd stay
+        // rendering just Splats + Wren, and that gets saved into the scene )
+        if ( Camera.main != null ) {
+            Camera.main.clearFlags = CameraClearFlags.Skybox;
+            Camera.main.cullingMask = ~0;
+        }
 
         depthTexture.Release();
         colorTexture.Release();

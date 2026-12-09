@@ -1,4 +1,4 @@
-﻿Shader "Islands/Ether/NewTruth"
+﻿ Shader "Islands/Ether/NewTruth"
 {
     Properties
     {
@@ -42,6 +42,15 @@
             LOD 100
             Cull Off
 
+            // ( marked so Master Darkness leaves it lit : the top stencil bit, the islands' own stencil values are below it )
+            Stencil
+            {
+                Ref 128
+                WriteMask 128
+                Comp Always
+                Pass Replace
+            }
+
             CGPROGRAM
             #pragma target 4.5
             #pragma vertex vert
@@ -64,6 +73,8 @@
             float _Size;
             float _Saturation;
             float _NewTruthAlignAttempt; // ( global )
+            float _NewTruthAlignScale;   // ( global : how big they are once aligned, 1 = as usual )
+            float4 _NewTruthWhite; // ( global : letting go of the final crystal, seconds to white, seconds back, how white )
 
             sampler2D _ColorMap;
 
@@ -79,6 +90,7 @@
                 float3 localPos : TEXCOORD5;
                 float3 localRD : TEXCOORD6;
                 float2 debug :TEXCOORD8;
+                float2 truth : TEXCOORD9; // ( how white it's flashed, how grey : 0 once it's let go of the final crystal )
             };
 
             /*  float4x4 WorldMatrix(
@@ -164,6 +176,13 @@
 
                 Particle p = _FormBuffer[ instanceID ];
 
+                // ( the compute keeps uv.y above 0 once it's let go of the final crystal, 1 -> 0 as it grows back, and
+                // uv.x seconds since : white over _NewTruthWhite.x, back to its color over .y, no grey once it's gone )
+                bool  gone    = p.uv.y > 0;
+                float aligned = _NewTruthAlignAttempt * ( gone ? smoothstep( 0 , 1 , saturate( p.uv.y ) ) : 1 );
+                float t       = p.uv.x;
+                float white   = gone ? saturate( min( t / max( _NewTruthWhite.x , .0001 ) , 1 - ( t - _NewTruthWhite.x ) / max( _NewTruthWhite.y , .0001 ) ) ) : 0;
+                o.truth = float2( white * _NewTruthWhite.z , gone ? 0 : _NewTruthAlignAttempt );
 
                 float3   z = normalize( p.vel );
                 // ( pointing straight up or down : across from that instead )
@@ -174,7 +193,7 @@
                 float4x4 m = WorldMatrix(
                     p.pos ,
                     x , y , z ,
-                    _Size * ( snoise( float2( float( instanceID ) , _Time.x ) + 2 ) )
+                    _Size * ( snoise( float2( float( instanceID ) , _Time.x ) + 2 ) ) * lerp( 1 , _NewTruthAlignScale , aligned )
                 );
 
                 float3 localPos = v.vertex.xzy - float3( 0 , 0 , .3 );
@@ -285,8 +304,6 @@
                     offset = .9;
                 }
 
-
-
                 for ( int i = 0; i < 30; i++ )
                 {
                     float3 fPos = ro - rd * float( i ) * .01;
@@ -311,7 +328,7 @@
                 col = generic_desaturate( col , v.debug.x + ( sin( v.id ) * .1 ) );
 
                 // attempting to align : greyed out ( BindNewTruthData's Align Attempt Amount )
-                col = generic_desaturate( col , _NewTruthAlignAttempt );
+                col = generic_desaturate( col , v.truth.y );
                 col *= sin( v.id * 10 ) * .5 + .6;
 
                 col *= normalize( tex2D( _ColorMap , float2( -offset + length( fog ) * 100 + v.id * .01 , 0 ) )
@@ -320,6 +337,9 @@
 
                 col *= float3( 1 , .7 , 1 );
                 col *= 4;
+
+                // let go of the final crystal : a quick flash to white, then back to its own color
+                col = lerp( col , max( 1 , max( col.r , max( col.g , col.b ) ) ) , v.truth.x );
 
 
 
