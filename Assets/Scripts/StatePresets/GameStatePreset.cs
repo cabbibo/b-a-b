@@ -344,6 +344,55 @@ public class GameStatePreset : ScriptableObject
 
     /*
 
+        Window > Game State Presets' toggles set an island Crystals Filled / Level Complete ( or back off ) : what's
+        saved in that island's own scene ( crystal drops, activities, shards ... ) can't be set from out here, so it's
+        left as this, + the scene's index : 1 = everything in it finished, 0 = fresh. WrenUtils.Scene does it the next
+        time that scene loads, once
+
+    */
+    public const string SceneStateKey = "_PresetSceneState_";
+
+    public static void ConsumeSceneStateOverride( WrenUtils.Scene sceneRoot , int sceneIndex )
+    {
+        string key = SceneStateKey + sceneIndex;
+
+        if ( !PlayerPrefs.HasKey( key ) ) {
+            return;
+        }
+
+        bool finished = PlayerPrefs.GetInt( key ) == 1;
+        PlayerPrefs.DeleteKey( key );
+
+        // the island counts are the save's : the crystal drops' own reset / complete set them too, so they go back after
+        var state = WrenUtils.God.state;
+        int[] collected = state != null ? (int[])state.crystalsCollectedPerIsland.Clone() : null;
+        int[] tmp = state != null ? (int[])state.tmpCrystalsCollectedPerIsland.Clone() : null;
+
+        int n = 0;
+
+        foreach (var root in sceneRoot.gameObject.scene.GetRootGameObjects()) {
+            foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>( true )) {
+                if ( mb is IPersistentState s ) {
+                    if ( finished ) s.CompleteSavedState();
+                    else s.ResetSavedState();
+                    n++;
+                }
+            }
+        }
+
+        if ( state != null ) {
+            Array.Copy( collected , state.crystalsCollectedPerIsland , Mathf.Min( collected.Length , state.crystalsCollectedPerIsland.Length ) );
+            Array.Copy( tmp , state.tmpCrystalsCollectedPerIsland , Mathf.Min( tmp.Length , state.tmpCrystalsCollectedPerIsland.Length ) );
+            state.UpdateState();
+        }
+
+        PlayerPrefs.Save();
+        Debug.Log( $"[GameStatePreset] {( finished ? "Finished" : "Cleared" )} {n} saved things in {sceneRoot.gameObject.scene.name}" );
+    }
+
+
+    /*
+
         Called by WrenUtils.Scene when placing the bird after a hard load.
         Only fires once per applied preset, then the normal last-position saving takes over.
 

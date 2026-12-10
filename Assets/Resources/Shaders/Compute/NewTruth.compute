@@ -221,7 +221,7 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
 
     int  type    = 6;
     int  isExtra = -1;
-    int  currCrystals;
+    int  currCrystals = 0;
     bool isBeingAdded = false;
     for ( int i = 0; i < 7; i++ )
     {
@@ -233,7 +233,7 @@ void NewTruth( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID , ui
             if ( _ToAddID == i )
             {
 
-                if ( pID > currCrystals + _NumCrystalsBuffer[ i ] - _ToAdd )
+                if ( pID >= currCrystals + _NumCrystalsBuffer[ i ] - _ToAdd )
                 {
                     isBeingAdded = true;
                 }

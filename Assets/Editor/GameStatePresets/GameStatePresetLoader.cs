@@ -22,6 +22,9 @@ public static class GameStatePresetLoader
 
     public static string LastLoadedGuid => SessionState.GetString( LastKey , "" );
 
+    // the save's been changed some other way ( the progress toggles ) : no preset's the last loaded any more
+    public static void ClearLastLoaded() => SessionState.EraseString( LastKey );
+
 
     static GameStatePresetLoader()
     {
@@ -98,6 +101,22 @@ public static class GameStatePresetLoader
         SessionState.SetString( LastKey , AssetDatabase.AssetPathToGUID( AssetDatabase.GetAssetPath( preset ) ) );
 
         Debug.Log( $"[GameStatePreset] Loading '{preset.name}' -> {preset.scene}" );
+
+        EditorApplication.EnterPlaymode();
+    }
+
+
+    // Starts the game from BaseScene with the save as it is ( the State Presets window's toggles )
+    public static void PlaySave()
+    {
+        if ( EditorApplication.isPlayingOrWillChangePlaymode ) {
+            return;
+        }
+
+        if ( !EnsureBaseSceneOpen() ) {
+            Debug.Log( "[GameStatePreset] Cancelled" );
+            return;
+        }
 
         EditorApplication.EnterPlaymode();
     }

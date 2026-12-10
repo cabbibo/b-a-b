@@ -45,6 +45,16 @@ public class GameStatePresetsWindow : EditorWindow
     private void OnFocus() => Refresh();
     private void OnProjectChange() => Refresh();
 
+    // playing : the progress toggles follow the game
+    private void OnInspectorUpdate()
+    {
+        if ( EditorApplication.isPlaying ) {
+            Repaint();
+        }
+    }
+
+    private const string ShowPresetsKey = "GameStatePresets.ShowPresets";
+
 
     private void Refresh()
     {
@@ -74,6 +84,20 @@ public class GameStatePresetsWindow : EditorWindow
     {
         BuildStyles();
 
+        scroll = EditorGUILayout.BeginScrollView( scroll );
+
+        GameProgressToggles.Draw();
+
+        GUILayout.Space( 10 );
+
+        bool showPresets = EditorGUILayout.Foldout( EditorPrefs.GetBool( ShowPresetsKey , false ) , "Presets" , true );
+        EditorPrefs.SetBool( ShowPresetsKey , showPresets );
+
+        if ( !showPresets ) {
+            EditorGUILayout.EndScrollView();
+            return;
+        }
+
         EditorGUILayout.HelpBox(
             EditorApplication.isPlaying
                 ? "Playing: clicking a preset stops the game, loads the state, and starts again."
@@ -81,8 +105,6 @@ public class GameStatePresetsWindow : EditorWindow
             MessageType.None );
 
         string lastGuid = GameStatePresetLoader.LastLoadedGuid;
-
-        scroll = EditorGUILayout.BeginScrollView( scroll );
 
         int lastGroup = int.MinValue;
 

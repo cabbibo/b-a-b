@@ -210,12 +210,13 @@ public class EtherTutorialStateManager : TutorialStateManager
 
         for ( int i = 0; i < God.state.numIslands; i++ ) {
 
-            if ( God.state.islandsCompleted[i] == false &&
-                 God.state.crystalsCollectedPerIsland[i] > God.state.crystalsNeededForIslandCompletion[i] ) {
+            // ( one new island a visit : and the rest still get their state, not left how the scene was saved )
+            if ( !newIslandCompleted && God.state.islandsCompleted[i] == false &&
+                 God.state.crystalsCollectedPerIsland[i] >= God.state.crystalsNeededForIslandCompletion[i] ) {
 
                 DoNewIslandCompleted( i );
                 newIslandCompleted = true;
-                break;
+                continue;
             }
 
             if ( God.state.islandsCompleted[i] == true ) {

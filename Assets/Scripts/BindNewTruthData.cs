@@ -905,10 +905,21 @@ public class BindNewTruthData : Binder
     public void GetTotal()
     {
 
-        total = WrenUtils.God.state.TotalCrystals;
+        // the ones waiting to be added ( tmp ) counted too : this can run before StateCheck's ConsumeCrystals, and then
+        // they'd have no particles
+        var state = WrenUtils.God.state;
+        var perIsland = (int[])state.crystalsCollectedPerIsland.Clone();
+        if ( state.tmpCrystalsCollectedPerIsland != null ) {
+            for ( int i = 0; i < perIsland.Length && i < state.tmpCrystalsCollectedPerIsland.Length; i++ ) {
+                perIsland[i] += state.tmpCrystalsCollectedPerIsland[i];
+            }
+        }
+
+        total = 0;
+        foreach (var n in perIsland) total += n;
 
         numCrystalsBuffer = new ComputeBuffer( 7 , sizeof(int) );
-        numCrystalsBuffer.SetData( WrenUtils.God.state.crystalsCollectedPerIsland );
+        numCrystalsBuffer.SetData( perIsland );
 
 
     }

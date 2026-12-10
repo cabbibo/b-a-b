@@ -53,7 +53,12 @@ public class CutSceneCameraManager : BaseCameraManager
             Debug.LogError( "Already a cut scene playing ya DOINK" );
         }
 
-        RequestPriority();
+        // no transition in : straight to the cut scene's camera ( else the weights fade over a few seconds anyway )
+        if ( cs.transitionInSpeed <= 0 ) {
+            RequestPriority( 1 );
+        } else {
+            RequestPriority();
+        }
 
 
         FOV = cs.FOV;

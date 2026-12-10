@@ -73,6 +73,9 @@ namespace WrenUtils
             }
 
 
+            // the State Presets window's toggles : this scene's saved things finished / cleared ( once )
+            GameStatePreset.ConsumeSceneStateOverride( this , newScene );
+
             postSettings.Set();
             activityManager.Initialize();
 

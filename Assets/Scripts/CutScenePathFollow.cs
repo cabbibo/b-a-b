@@ -398,6 +398,10 @@ public class CutScenePathFollow : MonoBehaviour
     */
     static CutScenePathFollow current;
     static int enabledCount;
+
+    // a new cut scene's starting : the one a timeline last animated lets go ( else it keeps holding the camera / truth
+    // at its end, over a cut scene that doesn't use one ). The new one's timeline takes it again if it animates one
+    public static void ClearCurrent() => current = null;
     static readonly List<CutScenePathFollow> all = new List<CutScenePathFollow>();
 
     bool InCharge()

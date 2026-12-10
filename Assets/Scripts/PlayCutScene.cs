@@ -329,6 +329,7 @@ public class PlayCutScene : MonoBehaviour
             God.instance.inCutScene = true;
             CutSceneStarted.Invoke();
 
+            CutScenePathFollow.ClearCurrent();
 
             //evaluate to get original position
             director.time = 0;
