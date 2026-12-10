@@ -14,6 +14,10 @@ using UnityEngine;
 
     Works in edit mode too ( scrubbing a Timeline shows it ).
 
+        textFile   - optional. one .txt with a line of underscores ( ___ or more ) between each
+                     section. section 0 goes in text 0, section 1 in text 1, ... ( hierarchy order )
+                     leave empty to keep whatever the texts already say.
+
 */
 [ExecuteAlways]
 public class AnimatedTextHelper : MonoBehaviour
@@ -31,12 +35,20 @@ public class AnimatedTextHelper : MonoBehaviour
     [Tooltip( "Found under this object if empty ( in hierarchy order )" )]
     public TMP_Text[] texts;
 
+    [Tooltip( "Optional : one text file, sections split by a line of underscores ( ___ ), fills the texts in order" )]
+    public TextAsset textFile;
+
     float[] fades = new float[0];
     float   lastTime;
+
+    TextAsset loadedFile;
+    string    loadedText;
 
     private void OnEnable()
     {
         Collect();
+        loadedFile = null; // force a reload
+        LoadTextFile();
         lastTime = Time.realtimeSinceStartup;
 
         // start already showing the right one, no fade
@@ -64,9 +76,83 @@ public class AnimatedTextHelper : MonoBehaviour
         }
     }
 
+    // splits textFile on underscore lines and puts each section in its text
+    void LoadTextFile()
+    {
+        if ( textFile == null ) {
+            loadedFile = null;
+            return;
+        }
+
+        string raw = textFile.text;
+
+        // only redo it when the file ( or what's in it, edited in edit mode ) changed
+        if ( textFile == loadedFile && raw == loadedText ) {
+            return;
+        }
+
+        loadedFile = textFile;
+        loadedText = raw;
+
+        string[] sections = Split( raw );
+
+        for ( int i = 0; i < texts.Length && i < sections.Length; i++ ) {
+            if ( texts[i] != null && texts[i].text != sections[i] ) {
+                texts[i].text = sections[i];
+            }
+        }
+
+        if ( sections.Length != texts.Length ) {
+            Debug.LogWarning( $"AnimatedTextHelper ( {name} ) : {textFile.name} has {sections.Length} sections but there are {texts.Length} texts" , this );
+        }
+    }
+
+    public static string[] Split( string raw )
+    {
+        string[] lines = raw.Replace( "\r\n" , "\n" ).Replace( '\r' , '\n' ).Split( '\n' );
+
+        var sections = new System.Collections.Generic.List<string>();
+        var current  = new System.Text.StringBuilder();
+
+        void Finish()
+        {
+            sections.Add( current.ToString().Trim( '\n' ) );
+            current.Clear();
+        }
+
+        foreach ( string line in lines ) {
+            string t = line.Trim();
+
+            // a line that's only underscores ( 3+ ) splits sections
+            if ( t.Length >= 3 && t.Trim( '_' ).Length == 0 ) {
+                Finish();
+                continue;
+            }
+
+            if ( current.Length > 0 ) {
+                current.Append( '\n' );
+            }
+            current.Append( line );
+        }
+
+        Finish();
+
+        // a trailing separator / blank end shouldn't make an empty last section
+        if ( sections.Count > 1 && sections[sections.Count - 1].Length == 0 ) {
+            sections.RemoveAt( sections.Count - 1 );
+        }
+
+        return sections.ToArray();
+    }
+
     private void Update()
     {
         Collect();
+
+        // in edit mode keep checking so editing the .txt shows up straight away
+        if ( !Application.isPlaying || textFile != loadedFile ) {
+            LoadTextFile();
+        }
 
         // real time, so it fades the same in edit mode
         float now = Time.realtimeSinceStartup;
