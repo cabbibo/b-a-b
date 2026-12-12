@@ -82,7 +82,7 @@ public class EtherTutorialStateManager : TutorialStateManager
 
         // No MATTER WHAT we can do these
         God.state.wrenCanDo.ping = true;
-        God.state.wrenCanDo.takeOff = true;
+        God.state.wrenCanDo.takeOff = God.state.wrenCanDo.hasLearnedWalk; // ( no flying off in the walking tutorial )
 
         walkingTutorial.CheckState();
 
@@ -95,6 +95,14 @@ public class EtherTutorialStateManager : TutorialStateManager
             print( "hiii" );
 
             God.wren.shards.SetToBodyShards();
+
+            // ( StateCheck doesn't run on the first visit : the islands' and finish cut scenes still need their start )
+            for ( int i = 0; i < cutScenes.Length; i++ ) {
+                DoIslandNotComplete( i );
+            }
+
+            finishCutScene.SetStartValues();
+
             postTutorialIslandCutScene.SetStartValues();
             postWalkingCutScene.SetStartValues();
             postTutorialIslandCutScene.Play();

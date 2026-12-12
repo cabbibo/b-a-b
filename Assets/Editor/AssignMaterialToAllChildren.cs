@@ -17,7 +17,7 @@ public class AssignMaterialToAllChildren : EditorWindow
 
         material = (Material)EditorGUILayout.ObjectField( "Material" , material , typeof(Material) , false );
 
-        EditorGUILayout.HelpBox( "Meshes only ( mesh + skinned mesh renderers ) : particles, lines, trails etc are left alone. Undo-able.", MessageType.None );
+        EditorGUILayout.HelpBox( "Meshes only ( mesh + skinned mesh renderers ) : particles, lines, trails, TextMeshPro texts etc are left alone. Undo-able.", MessageType.None );
 
         if ( GUILayout.Button( "Assign To Children" ) && material ) {
             int n = 0;
@@ -26,6 +26,11 @@ public class AssignMaterialToAllChildren : EditorWindow
                 foreach (var r in go.GetComponentsInChildren<Renderer>( true )) {
                     // just meshes, not particle systems / line / trail / sprite renderers
                     if ( !( r is MeshRenderer ) && !( r is SkinnedMeshRenderer ) ) {
+                        continue;
+                    }
+
+                    // text ( TextMeshPro draws with a mesh renderer too ) : keeps its font's material
+                    if ( r.GetComponent<TMPro.TMP_Text>() != null || r.GetComponent<TMPro.TMP_SubMesh>() != null ) {
                         continue;
                     }
 

@@ -216,6 +216,9 @@ public class PingTutorial : TutorialCoroutine
 
         God.wren.interfaceUtils.ClearPointers();
 
+        // ( else COLLECT stays in the hint text through the portal cut scene )
+        God.interfaceTutorial.SetControllerHint( InterfaceTutorial.ControllerHint.None );
+
 
         //  print("WE DONE NOW");
 

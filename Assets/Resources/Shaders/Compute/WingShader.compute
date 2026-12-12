@@ -158,6 +158,8 @@ float4x4 _SpecialTarget;
 float3 _SpecialLockPos;
 float3 _ResetLocation;
 
+#include "../Chunks/FeatherOnMesh.cginc"
+
 #define NR_THREADS 64
 [numthreads(NR_THREADS,1,1)]
 void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3 id : SV_DispatchThreadID) {
@@ -403,6 +405,9 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
 
   //fPos = lockPos;
+
+  // on / off a mesh ( WrenSimulationController On Mesh ) : nothing unless it's set
+  ApplyOnMesh( feather.id , lockPos , chest , fPos , fFwd , fUp , fScale , vel );
 
   float sNoiseSlow = snoise( feather.ogPos * _NoiseSizeForFlutter + _MinFlutterSpeed * _Time) * _MinFlutter;
   float sNoiseFast = snoise( feather.ogPos * _NoiseSizeForFlutter + _MaxFlutterSpeed * _Time) * _MaxFlutter;

@@ -109,6 +109,47 @@ public class PlayCutScene : MonoBehaviour
     {
         if ( Editing == this ) Editing = null;
         EditingVersion++;
+        StopAnimationWindowPreview();
+    }
+
+    /*
+        The Timeline window ( open , even as a hidden tab ) previews whatever director's selected : its preview remembers
+        everything it animates as it was , and puts it all back when it stops ( selecting anything else ) . So it's
+        stopped first ( putting things back now ) , and what's set after stays . Timeline's own way to do it
+        ( BindingUtility : TimelineWindow.instance.state.previewMode = false ) is internal , so reflection ; else the
+        window's cleared
+    */
+    static void StopTimelinePreview()
+    {
+        const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic |
+                                                   System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+        try {
+            var windowType = typeof( UnityEditor.Timeline.TimelineEditor ).Assembly.GetType( "UnityEditor.Timeline.TimelineWindow" );
+            var window = windowType?.GetProperty( "instance" , any )?.GetValue( null );
+            var state = window?.GetType().GetProperty( "state" , any )?.GetValue( window );
+            var preview = state?.GetType().GetProperty( "previewMode" , any );
+
+            if ( preview != null ) {
+                if ( (bool)preview.GetValue( state ) ) Debug.Log( "[PlayCutScene] Timeline preview was on : turned it off" );
+                preview.SetValue( state , false );
+                return;
+            }
+
+            if ( window == null ) return; // ( no Timeline window : no preview )
+        } catch (System.Exception e) {
+            Debug.LogWarning( "[PlayCutScene] Couldn't stop the Timeline preview the usual way : " + e.Message );
+        }
+
+        foreach (var w in Resources.FindObjectsOfTypeAll<UnityEditor.Timeline.TimelineEditorWindow>()) w.ClearTimeline();
+    }
+
+    // Edit In Timeline opens the clip in the Animation window : left open it follows the selection, previewing
+    // whatever clip the selected thing's Animator has ( over everything under it ) till its preview's turned off
+    static void StopAnimationWindowPreview()
+    {
+        foreach (var w in Resources.FindObjectsOfTypeAll<UnityEditor.AnimationWindow>()) {
+            if ( w.previewing ) w.previewing = false;
+        }
     }
 
     /*
@@ -416,6 +457,14 @@ public class PlayCutScene : MonoBehaviour
         }
 
         foreach (var o in bound) UnityEditor.Undo.RegisterFullObjectHierarchyUndo( o , end ? "Set To End State" : "Set To Start State" );
+
+        // the Timeline window's preview : anything set while it's on gets put back when it stops ( clicking off the
+        // timeline ) , so off first
+        if ( !Application.isPlaying ) {
+            StopTimelinePreview();
+            StopAnimationWindowPreview();
+            if ( UnityEditor.AnimationMode.InAnimationMode() ) UnityEditor.AnimationMode.StopAnimationMode();
+        }
 #endif
 
         if ( end ) SetEndValues();
@@ -423,6 +472,12 @@ public class PlayCutScene : MonoBehaviour
 
 #if UNITY_EDITOR
         if ( !Application.isPlaying ) {
+            // the director's graph puts the old values back when it goes ( its Animators remember them , activation
+            // tracks too ) , which deselecting this does : so it goes now , then the values written onto the objects
+            // themselves , with nothing left to undo them
+            director.Stop();
+            WriteAnimatedValues( end ? director.playableAsset.duration : 0 );
+
             foreach (var o in bound) {
                 foreach (var comp in ( (GameObject)o ).GetComponentsInChildren<Component>( true )) {
                     if ( comp != null ) UnityEditor.EditorUtility.SetDirty( comp );
@@ -436,6 +491,93 @@ public class PlayCutScene : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    // every animation track's curves at this time , put on what they animate ( serialized : undoable , saved ) .
+    // Like Tools / Timeline / Bake Values At Playhead , but the curves are left alone
+    void WriteAnimatedValues( double time )
+    {
+        var asset = director.playableAsset as TimelineAsset;
+        if ( asset == null ) return;
+
+        var eulers = new Dictionary<Transform, Vector3>();
+
+        foreach (var track in asset.GetOutputTracks()) {
+            if ( track.muted ) continue;
+
+            // on while a clip's over the time
+            if ( track is ActivationTrack ) {
+                var go = director.GetGenericBinding( track ) as GameObject;
+                if ( go == null ) continue;
+
+                bool on = false;
+                foreach (var tc in track.GetClips()) on |= tc.start <= time && time <= tc.end;
+
+                var so = new UnityEditor.SerializedObject( go );
+                so.FindProperty( "m_IsActive" ).boolValue = on;
+                so.ApplyModifiedProperties();
+                continue;
+            }
+
+            if ( !( track is AnimationTrack anim ) ) continue;
+
+            var b = director.GetGenericBinding( track );
+            var root = b is Component c ? c.gameObject : b as GameObject;
+            if ( root == null ) continue;
+
+            var sources = new List<(AnimationClip clip , float t)>();
+            if ( anim.infiniteClip != null ) sources.Add( (anim.infiniteClip , (float)time) );
+
+            // the clip under the time , else the last one before it ( else the first )
+            TimelineClip at = null;
+            foreach (var tc in anim.GetClips()) {
+                if ( tc.animationClip == null ) continue;
+                if ( tc.start <= time || at == null ) at = tc;
+            }
+
+            if ( at != null ) {
+                double local = System.Math.Min( System.Math.Max( time , at.start ) , at.end );
+                sources.Add( (at.animationClip , (float)( ( local - at.start ) * at.timeScale + at.clipIn )) );
+            }
+
+            foreach (var (clip , t) in sources) {
+                foreach (var binding in UnityEditor.AnimationUtility.GetCurveBindings( clip )) {
+                    var target = UnityEditor.AnimationUtility.GetAnimatedObject( root , binding );
+                    var curve = UnityEditor.AnimationUtility.GetEditorCurve( clip , binding );
+                    if ( target == null || curve == null || curve.length == 0 ) continue;
+
+                    float v = curve.Evaluate( t );
+
+                    // recorded rotations ( localEulerAnglesRaw.x ... ) go on together at the end
+                    if ( target is Transform tr && binding.propertyName.StartsWith( "localEulerAngles" ) ) {
+                        if ( !eulers.TryGetValue( tr , out var e ) ) e = tr.localEulerAngles;
+                        char axis = binding.propertyName[binding.propertyName.Length - 1];
+                        if ( axis == 'x' ) e.x = v; else if ( axis == 'y' ) e.y = v; else e.z = v;
+                        eulers[tr] = e;
+                        continue;
+                    }
+
+                    var so = new UnityEditor.SerializedObject( target );
+                    var p = so.FindProperty( binding.propertyName );
+                    if ( p == null ) continue;
+
+                    switch (p.propertyType) {
+                        case UnityEditor.SerializedPropertyType.Boolean: p.boolValue = v > .5f; break;
+                        case UnityEditor.SerializedPropertyType.Integer:
+                        case UnityEditor.SerializedPropertyType.Enum:    p.intValue = Mathf.RoundToInt( v ); break;
+                        case UnityEditor.SerializedPropertyType.Float:   p.floatValue = v; break;
+                        default:                                          continue;
+                    }
+
+                    so.ApplyModifiedProperties();
+                }
+            }
+        }
+
+        foreach (var e in eulers) {
+            UnityEditor.Undo.RecordObject( e.Key , "Set Cut Scene State" );
+            e.Key.localEulerAngles = e.Value;
+        }
+    }
+
     // Inspector button : makes this the cut scene being edited ( its camera, its path follower ), the Timeline window on
     // it ( locked, so clicking around doesn't lose it ),
     // and its main animation ( the longest clip on an animation track, else a recorded track ) in the

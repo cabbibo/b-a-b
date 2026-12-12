@@ -103,8 +103,10 @@ public class IslandAudio : MonoBehaviour
         return s;
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "IslandAudio.Update" , "Audio" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if ( sections == null || sections.Length == 0 ) {
             return;
         }

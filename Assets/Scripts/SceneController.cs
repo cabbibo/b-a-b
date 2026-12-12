@@ -437,6 +437,17 @@ public class SceneController : MonoBehaviour
 
         menuAreaWanted = on;
 
+        // closing, but there's no menu area to come back from ( started at it, and a new game / continue loaded from
+        // right there ) : nothing will give the bird back after a wormhole, so do it now
+        if ( !on && !menuAreaShown && menuAreaRunner == null ) {
+            if ( God.wren != null ) {
+                God.wren.FreezeForMenu( false );
+                God.wren.canMove = true;
+            }
+
+            return;
+        }
+
         if ( menuAreaRunner == null ) {
             menuAreaRunner = StartCoroutine( MenuAreaRunner() );
         }

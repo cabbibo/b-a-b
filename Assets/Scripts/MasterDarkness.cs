@@ -68,8 +68,10 @@ public class MasterDarkness : MonoBehaviour
         }
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "MasterDarkness.Update" , "Rendering" );
     void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         // only on while it's dark at all ( coming on : what's on the layers now )
         bool wasOn = onCamera != null;
         Attach(darkness > 0 ? (Application.isPlaying && God.camera != null ? God.camera : Camera.main) : null);

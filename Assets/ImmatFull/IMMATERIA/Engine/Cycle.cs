@@ -408,11 +408,16 @@ namespace IMMATERIA
         {
         }
 
+        [NonSerialized] private PerfSampler _perfLiving;
+
         protected void DoLiving( float v )
         {
 
             if ( active ) {
-                WhileLiving( v );
+                _perfLiving ??= Perf.ForType( GetType() , "WhileLiving" , "Cycles" );
+                using ( _perfLiving.Auto() ) {
+                    WhileLiving( v );
+                }
 
                 foreach (var c in Cycles) {
                     CheckSelfCycle( c );

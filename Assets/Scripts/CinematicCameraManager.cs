@@ -115,8 +115,10 @@ public class CinematicCameraManager : BaseCameraManager
 
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "CinematicCameraManager.Update" , "Camera" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
         if ( currentDescriptor == null || God.wren == null ) {
             return;
@@ -194,7 +196,8 @@ public class CinematicCameraManager : BaseCameraManager
                 pos = cam.orbitCenter.position;
                 break;
             case CinematicCameraDescriptor.CameraType.Location:
-                pos = GetBirdPosition( cam );
+                // ( looking at its look at target if it has one , else the bird )
+                pos = cam.lookAtTarget != null ? cam.lookAtTarget.position + cam.lookOffset : GetBirdPosition( cam );
                 break;
             case CinematicCameraDescriptor.CameraType.LockToBird:
                 pos = GetBirdPosition( cam );

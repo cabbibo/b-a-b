@@ -82,6 +82,7 @@ public class PostController : MonoBehaviour
     public HeatWaveEffect       heatWaveEffect_Reference;
     public LensFlareEffect      lensFlareEffect_Reference;
     public OutlineEffect        outlineEffect_Reference;
+    public FrameVignette        frameVignette_Reference;
 
 
     // Other controllers
@@ -125,6 +126,7 @@ public class PostController : MonoBehaviour
         heatWaveEffect_Reference = null;
         lensFlareEffect_Reference = null;
         outlineEffect_Reference = null;
+        frameVignette_Reference = null;
 
         // Reset the working instance too (optional)
         DestroyWorkingInstance();
@@ -214,8 +216,10 @@ public class PostController : MonoBehaviour
 
 #if UNITY_EDITOR
         AddToProfileIfMissing<OutlineEffect>();
+        AddToProfileIfMissing<FrameVignette>();
 #endif
         CachePersistentSetting( ref outlineEffect_Reference );
+        CachePersistentSetting( ref frameVignette_Reference );
 
         EnsureWorkingInstanceInitialized();
         SafeApplyToPipeline();
@@ -226,8 +230,10 @@ public class PostController : MonoBehaviour
         DestroyWorkingInstance();
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "PostController.Update" , "Rendering" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         SafeApplyToPipeline();
     }
 
@@ -327,6 +333,7 @@ public class PostController : MonoBehaviour
             heatWaveEffect_Reference ,
             lensFlareEffect_Reference ,
             outlineEffect_Reference ,
+            frameVignette_Reference ,
             placeParticlesOnDepthMap
         );
     }

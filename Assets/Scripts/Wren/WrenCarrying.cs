@@ -165,8 +165,10 @@ public class WrenCarrying : MonoBehaviour
 
     }
 
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "WrenCarrying.LateUpdate" , "Wren" );
     public void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
         UpdateLineRenderers();
     }
 

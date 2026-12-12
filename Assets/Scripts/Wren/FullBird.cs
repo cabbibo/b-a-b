@@ -195,6 +195,23 @@ public class FullBird : MonoBehaviour
 
     public Vector3 _ResetLocation;
 
+
+    // WrenSimulationController's On Mesh ( feathers on a mesh's surface ) : set by it, all 0 = off ( FeatherOnMesh.cginc )
+    [HideInInspector] public ComputeBuffer onMeshPoints;
+    [HideInInspector] public int           onMeshCount;
+    [HideInInspector] public Matrix4x4     onMeshTransform = Matrix4x4.identity;
+    [HideInInspector] public float         onMeshActive;
+    [HideInInspector] public float         onMeshToMesh;
+    [HideInInspector] public float         onMeshExplode;
+    [HideInInspector] public float         onMeshReturn;
+    [HideInInspector] public float         onMeshDistance;
+    [HideInInspector] public float         onMeshNoise;
+    [HideInInspector] public float         onMeshScale = 1;
+    [HideInInspector] public float         onMeshScaleBoost;
+    [HideInInspector] public float         onMeshBrightnessBoost;
+
+    ComputeBuffer noOnMeshPoints; // ( the shaders need something bound )
+
     public int totalShards;
 
     public int featherStructSize = 36;
@@ -369,6 +386,9 @@ public class FullBird : MonoBehaviour
         leftWingTrailFromFeathers_gpu.Destroy();
         rightWingTrailFromFeathers_gpu.Destroy();
 
+        noOnMeshPoints?.Release();
+        noOnMeshPoints = null;
+
 
     }
 
@@ -481,8 +501,10 @@ public class FullBird : MonoBehaviour
 
     public bool debug;
 
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "FullBird.LateUpdate" , "Wren" );
     public void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
 
 
         // leftWing.UpdatePositions();
@@ -820,7 +842,30 @@ public class FullBird : MonoBehaviour
         shader.SetFloat( "_Time" , Time.time );
         shader.SetFloat( "_DT" , Time.deltaTime );
 
+        SetOnMeshParameters( shader );
 
+
+    }
+
+
+    void SetOnMeshParameters( ComputeShader shader )
+    {
+        // ( the trail shaders come through here too : only the feather ones have it )
+        if ( !shader.HasKernel( "Feathers" ) ) return;
+
+        if ( onMeshPoints == null && noOnMeshPoints == null ) noOnMeshPoints = new ComputeBuffer( 2 , sizeof( float ) * 3 );
+
+        shader.SetBuffer( shader.FindKernel( "Feathers" ) , "_OnMeshPoints" , onMeshPoints ?? noOnMeshPoints );
+        shader.SetInt( "_OnMeshCount" , onMeshPoints != null ? onMeshCount : 0 );
+        shader.SetMatrix( "_OnMeshTransform" , onMeshTransform );
+        shader.SetFloat( "_OnMeshActive" , onMeshPoints != null ? onMeshActive : 0 );
+        shader.SetFloat( "_OnMeshToMesh" , onMeshToMesh );
+        shader.SetFloat( "_OnMeshExplode" , onMeshExplode );
+        shader.SetFloat( "_OnMeshReturn" , onMeshReturn );
+        shader.SetFloat( "_OnMeshDistance" , onMeshDistance );
+        shader.SetFloat( "_OnMeshNoise" , onMeshNoise );
+        shader.SetFloat( "_OnMeshScale" , onMeshScale );
+        shader.SetFloat( "_OnMeshScaleBoost" , onMeshScaleBoost );
     }
 
 
@@ -937,6 +982,8 @@ public class FullBird : MonoBehaviour
         shader.SetVector( "_CollectionPosition" , wren.shards.collectPosition );
         shader.SetFloat( "_CollectionType" , wren.shards.collectType );
         //      print(wren.shards.numShards);
+
+        shader.SetFloat( "_OnMeshBrightnessBoost" , onMeshBrightnessBoost );
 
 
     }

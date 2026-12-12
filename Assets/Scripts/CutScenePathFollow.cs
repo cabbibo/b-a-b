@@ -167,7 +167,7 @@ public class CutScenePathFollow : MonoBehaviour
         all.Remove( this );
         if ( current == this ) current = null;
 
-        foreach (var l in labels) if ( l != null ) DestroyImmediate( l.gameObject );
+        foreach (var l in labels) if ( l != null ) DestroyLabel( l );
         labels.Clear();
     }
 
@@ -221,12 +221,19 @@ public class CutScenePathFollow : MonoBehaviour
     }
 #endif
 
+    // ( in play mode this can be from a timeline evaluating, where DestroyImmediate isn't allowed )
+    static void DestroyLabel( TextMeshPro l )
+    {
+        if ( Application.isPlaying ) Destroy( l.gameObject );
+        else DestroyImmediate( l.gameObject );
+    }
+
     // one label a chunk ( not in OnValidate / Apply : Unity won't make objects in there )
     void MakeLabels()
     {
         if ( labels.Count == textChunks.Count && !labels.Contains( null ) ) return;
 
-        foreach (var l in labels) if ( l != null ) DestroyImmediate( l.gameObject );
+        foreach (var l in labels) if ( l != null ) DestroyLabel( l );
         labels.Clear();
 
         foreach (var chunk in textChunks) {
@@ -520,6 +527,9 @@ public class CutScenePathFollow : MonoBehaviour
                 float fromSpot = FromSpot( chunk );
                 float turned = Mathf.SmoothStep( 0 , 1 , 1 - fromSpot / textWindow );
                 float faded = Mathf.SmoothStep( 0 , 1 , 1 - fromSpot / textFadeWindow );
+
+                // not started yet : no text ( even one near the start )
+                if ( t <= 0 ) faded = 0;
 
                 label.text = chunk.text;
                 label.alpha = faded;

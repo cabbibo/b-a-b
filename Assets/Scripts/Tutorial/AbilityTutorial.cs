@@ -102,38 +102,44 @@ public class AbilityTutorial : TutorialCoroutine
             usesToComplete = 3;
         }
 
+        int usesSeen = God.wren.UsesOf( ability );
+
         while (uses < usesToComplete) {
 
-            // like TakeOffTutorial : only show the hint while you could actually do it
-            // (once you're mid-go, e.g. hovering, keep showing CONTINUE)
-            bool wantHint = onSecondTap || CanUseNow();
+            // only goes made while the hint is up ( or fading in ) count. Looked at first, before anything can hide the
+            // hint : magnetizing pulls the shard in, so it's out of range ( no hint ) the moment you've done it
+            int usesNow = God.wren.UsesOf( ability );
+            bool used = hintShowing && usesNow != usesSeen;
+            usesSeen = usesNow;
 
-            // hovered on your own while the hint was away : pick up at CONTINUE
-            if ( !hintShowing && ability == WrenCanDo.Ability.Hover && !string.IsNullOrEmpty( text2 ) ) {
-                onSecondTap = God.wren.physics.hovering;
-            }
+            if ( !used ) {
 
-            if ( wantHint && !hintShowing ) {
-                ui.SetControllerHint( HintFor( ability ) , onSecondTap ? text2 : text , false );
-                yield return ui.FadeGroup( ui.groupContainer , ui.groupContainer.alpha , 1 );
-                hintShowing = true;
-                continue;
-            }
+                // like TakeOffTutorial : only show the hint while you could actually do it
+                // (once you're mid-go, e.g. hovering, keep showing CONTINUE)
+                bool wantHint = onSecondTap || CanUseNow();
 
-            if ( !wantHint && hintShowing ) {
-                ui.SetControllerHint( InterfaceTutorial.ControllerHint.None );
-                hintShowing = false;
-            }
+                // hovered on your own while the hint was away : pick up at CONTINUE
+                if ( !hintShowing && ability == WrenCanDo.Ability.Hover && !string.IsNullOrEmpty( text2 ) ) {
+                    onSecondTap = God.wren.physics.hovering;
+                }
 
-            // only in the way ( blocking activities ) while the hint is up : e.g. leaving the
-            // Lighthouse mid magnetize tutorial mustn't lock every activity on the other islands
-            waitingToBegin = !hintShowing;
+                if ( wantHint && !hintShowing ) {
+                    ui.SetControllerHint( HintFor( ability ) , onSecondTap ? text2 : text , false );
+                    hintShowing = true; // ( a go while it fades in counts )
+                    yield return ui.FadeGroup( ui.groupContainer , ui.groupContainer.alpha , 1 );
+                    continue;
+                }
 
-            int usesSeen = God.wren.UsesOf( ability );
-            yield return null;
+                if ( !wantHint && hintShowing ) {
+                    ui.SetControllerHint( InterfaceTutorial.ControllerHint.None );
+                    hintShowing = false;
+                }
 
-            // only goes made while the hint is up count
-            if ( !hintShowing || God.wren.UsesOf( ability ) == usesSeen ) {
+                // only in the way ( blocking activities ) while the hint is up : e.g. leaving the
+                // Lighthouse mid magnetize tutorial mustn't lock every activity on the other islands
+                waitingToBegin = !hintShowing;
+
+                yield return null;
                 continue;
             }
 

@@ -109,8 +109,10 @@ public class ConnectToCenter : MonoBehaviour
     }
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "ConnectToCenter.Update" , "Crystals" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if ( Application.isPlaying ) {
             Tick( Time.deltaTime );
         } else {

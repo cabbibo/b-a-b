@@ -238,8 +238,10 @@ public class PreyManager : MonoBehaviour
 
     bool warnedNoConfig;
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "PreyManager.Update" , "Birds" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         // every bird spawned from here would have no parameters (and was throwing every frame)
         if ( preyConfig == null && !warnedNoConfig ) {
             warnedNoConfig = true;
@@ -259,9 +261,13 @@ public class PreyManager : MonoBehaviour
         TickBirds();
     }
 
+    private static readonly PerfSampler s_perfTickBirds = Perf.Sampler( "PreyManager.TickBirds" , "Birds" );
+    private static readonly PerfChannel s_perfBirdCount = Perf.Counter( "Birds alive" , "Birds" );
     private void TickBirds()
     {
+        using var _perf = s_perfTickBirds.Auto();
         int n = _birds.Count;
+        Perf.AddCount( s_perfBirdCount , n );
         if ( n == 0 ) return;
 
         // snapshot: a bird may despawn (and Unregister itself) inside Tick()

@@ -1771,8 +1771,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     bool        armed;
     Transform   shotLookAt , shotFrom;
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "CrystalDrop.Update" , "Crystals" );
     void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if ( Application.isPlaying ) {
             Simulate();
             TryDrop();
@@ -2434,8 +2436,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     }
 #endif
 
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "CrystalDrop.LateUpdate" , "Crystals" );
     void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
         if ( Application.isPlaying && testing && Now > testEndTime ) {
             EndTest();
         }
