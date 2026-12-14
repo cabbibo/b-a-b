@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿#if UNITY_EDITOR // material inspector only, keeps it out of the game build
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEditor;
 
@@ -360,3 +361,4 @@ public class MyLightingShaderGUI : ShaderGUI {
 		editor.RegisterPropertyChangeUndo(label);
 	}
 }
+#endif

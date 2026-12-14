@@ -18,6 +18,7 @@ using UnityEngine.UIElements;
     Perf - overlay Off / Compact / Full ( kept between plays ) , target fps , record every play ,
            find script markers , open the Perf Captures window , write + copy the latest report , open the folder
     Rec  - start / stop a capture while playing. Stopping writes the csv + the _report.md
+    Perf Build - a release player with the perf tools in , run outside the editor , see PerfBuild.cs
 
 */
 [InitializeOnLoad]
@@ -61,6 +62,7 @@ public static class PerfToolbar
     static ToolbarMenu   perfMenu;
     static ToolbarButton recButton;
     static ToolbarButton fullButton;
+    static ToolbarButton buildButton;
     static double        nextUpdate;
     static PerfOverlay   appliedTo;
 
@@ -119,20 +121,26 @@ public static class PerfToolbar
         m.AppendSeparator();
 
         m.AppendAction( "Open Perf Captures window" , _ => PerfCaptureWindow.Open() );
+        m.AppendAction( "Heavy Meshes (what's on screen)" , _ => PerfMeshWindow.Open() );
         m.AppendAction( "Latest report → clipboard" , _ => LatestReport() ,
                         _ => LatestCapture() != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled );
+        m.AppendAction( "Run last perf build" , _ => PerfBuild.Run() );
         m.AppendAction( "Open captures folder" , _ => {
             Directory.CreateDirectory( PerfCapture.Folder );
             EditorUtility.RevealInFinder( PerfCapture.Folder + "/" );
         } );
 
-        recButton = new ToolbarButton( ToggleRecord ) { tooltip = "Record a perf capture ( F10 in game ). Stopping saves the csv + a readable _report.md" };
+        recButton = new ToolbarButton( ToggleRecord ) { tooltip = "Record a perf capture ( F7 in game ). Stopping saves the csv + a readable _report.md" };
 
         fullButton = new ToolbarButton( () => { FullscreenGameView.Toggle(); Refresh(); } ) { tooltip = "Game view over the whole monitor ( F11 ). Click again / F11 to come back" };
+
+        buildButton = new ToolbarButton( () => EditorApplication.delayCall += PerfBuild.BuildAndRun ) { text = "Perf Build" ,
+            tooltip = "Build a release player ( no editor overhead , perf tools still in ) and run it. Its captures land in Perf Captures too" };
 
         box.Add( fullButton );
         box.Add( perfMenu );
         box.Add( recButton );
+        box.Add( buildButton );
 
         EditorApplication.update -= Update;
         EditorApplication.update += Update;
@@ -216,6 +224,7 @@ public static class PerfToolbar
         }
 
         recButton.SetEnabled( Application.isPlaying );
+        buildButton.SetEnabled( !Application.isPlaying );
     }
 
 

@@ -802,7 +802,7 @@ public class CaptureRig : MonoBehaviour
     }
 
 
-    static Transform BirdTransform( Wren w )
+    public static Transform BirdTransform( Wren w )
     {
         return w.physics != null && w.physics.rb != null ? w.physics.rb.transform : w.transform;
     }
@@ -995,7 +995,7 @@ public class CaptureRig : MonoBehaviour
      * then squashed to 8 bit and copied into its slot in the shot's frame. HDR because
      * the bloom and other threshold effects need values over one to survive until the end.
      */
-    void RenderShot( CaptureShot s , float scale , int onlyPanel )
+    public void RenderShot( CaptureShot s , float scale , int onlyPanel ) // also used by LiveCapture
     {
         Camera main = GameCamera();
 

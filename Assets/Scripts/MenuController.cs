@@ -230,6 +230,8 @@ public class MenuController : MonoBehaviour
         exitMenu.gameObject.SetActive(false);
         menuOn = true;
         currentMenu = "options";
+
+        PerfLevelOption.AddTo(optionsMenu);
     }
 
     public void ActivateCredits()

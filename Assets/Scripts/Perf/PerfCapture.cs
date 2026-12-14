@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 
 // ------------------------------------------------------------------------------------------------
 // PerfCapture : records every Perf channel, every frame, along with where the bird is.
-// Start / Stop from the overlay ( F10 ) or code. Saves a csv that the
+// Start / Stop from the overlay ( F7 ) or code. Saves a csv that the
 // "Window / BE A BIRD / Perf Captures" editor window turns into maps + graphs.
 //
 // While recording it only writes floats into preallocated arrays. The file is written
@@ -54,6 +54,13 @@ public static class PerfCapture
 #if UNITY_EDITOR
             return Path.GetFullPath( Path.Combine( Application.dataPath , "../PerfCaptures" ) );
 #else
+            // the toolbar's Perf Build runs us with -perfCaptures <project>/PerfCaptures , so they land next to the editor's
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf( args , "-perfCaptures" );
+            if ( i >= 0 && i + 1 < args.Length ) {
+                return args[i + 1];
+            }
+
             return Path.Combine( Application.persistentDataPath , "PerfCaptures" );
 #endif
         }

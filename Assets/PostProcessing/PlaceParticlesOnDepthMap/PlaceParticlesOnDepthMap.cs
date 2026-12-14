@@ -40,6 +40,9 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
     private RenderTexture colorTexture;
     public  Vector2       renderSize = new(1920 , 1080);
 
+    [Tooltip( "On : the scene's rendered once for the splats ( colour + depth together ). Off : the old way , twice ( depth , then colour with no depth test )" )]
+    public bool singleRender = true;
+
     public MeshRenderer debugDepthRenderer;
 
     public float splatSize;
@@ -169,12 +172,18 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
             camera.transform.position = Camera.main.transform.position;
             camera.transform.rotation = Camera.main.transform.rotation;
 
-            camera.SetTargetBuffers( depthTexture.colorBuffer , depthTexture.depthBuffer );
-            //camera.depthTextureMode = DepthTextureMode.DepthNormals;
-            camera.Render();
+            if ( singleRender ) {
+                // colour + depth in one go ( the colour depth tested too )
+                camera.SetTargetBuffers( colorTexture.colorBuffer , depthTexture.depthBuffer );
+                camera.Render();
+            } else {
+                camera.SetTargetBuffers( depthTexture.colorBuffer , depthTexture.depthBuffer );
+                //camera.depthTextureMode = DepthTextureMode.DepthNormals;
+                camera.Render();
 
-            camera.targetTexture = colorTexture;
-            camera.Render();
+                camera.targetTexture = colorTexture;
+                camera.Render();
+            }
 
             debugDepthRenderer.sharedMaterial.SetTexture( "_MainTex" , depthTexture );
 

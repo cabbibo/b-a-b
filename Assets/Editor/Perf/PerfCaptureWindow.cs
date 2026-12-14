@@ -9,7 +9,7 @@ using UnityEngine;
 // ------------------------------------------------------------------------------------------------
 // Bird Island / Perf Captures
 //
-// Opens the csv files PerfCapture writes ( F10 in game ) and shows :
+// Opens the csv files PerfCapture writes ( F7 in game ) and shows :
 //   - a top down MAP of where you flew , colored by any metric  ( where is it slow )
 //   - a TIMELINE of that metric , scrub + shift drag to pick a range
 //   - HOTSPOTS : the worst places , and which systems got more expensive there
@@ -275,7 +275,7 @@ public class PerfCaptureWindow : EditorWindow
 
         if ( cap == null ) {
             EditorGUILayout.HelpBox(
-                "No captures yet.\n\nIn play mode press F9 to open the perf overlay and F10 to start / stop recording " +
+                "No captures yet.\n\nIn play mode press F9 to open the perf overlay and F7 to start / stop recording " +
                 "( F8 drops a bookmark ). Captures are saved to :\n" + PerfCapture.Folder , MessageType.Info );
             return;
         }

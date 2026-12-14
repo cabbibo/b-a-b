@@ -98,8 +98,11 @@ public class Carryable : RealtimeComponent<CarryableModel>
         if ( _realtimeView == null ) _realtimeView = GetComponent<RealtimeView>();
         if ( _realtimeTransform == null ) _realtimeTransform = GetComponent<RealtimeTransform>();
 
-        if ( _realtimeView != null ) _realtimeView.RequestOwnership();
-        if ( _realtimeTransform != null ) _realtimeTransform.RequestOwnership();
+        // Only take ownership once Normcore has given us a model (not yet connected / offline otherwise)
+        if ( model != null ) {
+            if ( _realtimeView != null ) _realtimeView.RequestOwnership();
+            if ( _realtimeTransform != null ) _realtimeTransform.RequestOwnership();
+        }
 
         _transform.position = position;
         if ( _rigidbody != null ) {

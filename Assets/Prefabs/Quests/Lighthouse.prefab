@@ -334,7 +334,6 @@ MonoBehaviour:
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   playing: 0
-  stealCameraInEditMode: 0
   playNextFrame: 0
 --- !u!320 &765258990186232864
 PlayableDirector:
@@ -853,6 +852,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   fade: 669.49
   multiplier: 1
+  saturation: 1
   color: {r: 1, g: 1, b: 1, a: 0}
   fadeLocation: {fileID: 3277861776912537239}
   renderers:
@@ -1205,6 +1205,7 @@ MonoBehaviour:
   biome: 4
   questID: 4
   startPoint: {fileID: 2846930700305855252}
+  returnPath: {fileID: 0}
   portalBase: {fileID: 0}
   portalCollision: {fileID: 845279542618386787}
   collider: {fileID: 6909338387207914761}
@@ -1269,6 +1270,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   fade: 1111
   multiplier: 1
+  saturation: 1
   color: {r: 0.33041117, g: 0.47935167, b: 0.7075472, a: 0}
   fadeLocation: {fileID: 4813688599620838206}
   renderers:
@@ -2072,7 +2074,6 @@ MonoBehaviour:
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   playing: 0
-  stealCameraInEditMode: 0
   playNextFrame: 0
 --- !u!320 &2481374520125145819
 PlayableDirector:
@@ -2342,7 +2343,6 @@ MonoBehaviour:
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   playing: 0
-  stealCameraInEditMode: 0
   playNextFrame: 0
 --- !u!320 &9080477931542213712
 PlayableDirector:
@@ -2925,6 +2925,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   fade: 111111
   multiplier: 1
+  saturation: 1
   color: {r: 1, g: 1, b: 1, a: 0}
   fadeLocation: {fileID: 3277861776912537239}
   renderers:
@@ -3727,6 +3728,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   fade: 111111
   multiplier: 1
+  saturation: 1
   color: {r: 1, g: 1, b: 1, a: 0}
   fadeLocation: {fileID: 3277861776912537239}
   renderers:

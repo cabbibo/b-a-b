@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Builds the Windows game that gets uploaded to Steam, as a debug, demo or release build.
@@ -34,7 +35,8 @@ public static class SteamDemoBuild
         }
     }
 
-    public static bool Build( BuildType type )
+    // strip : leave out Resources / StreamingAssets the build scenes don't use (BuildStrip)
+    public static bool Build( BuildType type , bool strip = true )
     {
         string[] scenes = EditorBuildSettings.scenes
             .Where( s => s.enabled )
@@ -52,8 +54,16 @@ public static class SteamDemoBuild
             Directory.Delete( outputDir , true );
         }
 
+        // ask now , like the Build Settings window does , not halfway through the build
+        if ( !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) {
+            return false;
+        }
+
         string oldProductName = PlayerSettings.productName;
         PlayerSettings.productName = ProductName;
+
+        ClearBurstLeftovers();
+        string[][] opened = LoadScenesForBuild();
 
         try {
             var options = new BuildPlayerOptions {
@@ -63,6 +73,10 @@ public static class SteamDemoBuild
                 options = type == BuildType.Debug ? BuildOptions.Development : BuildOptions.None,
                 extraScriptingDefines = new[] { "BUILD_" + type.ToString().ToUpper() }
             };
+
+            if ( strip ) {
+                BuildStrip.Strip( scenes );
+            }
 
             BuildReport report = BuildPipeline.BuildPlayer( options );
 
@@ -80,7 +94,62 @@ public static class SteamDemoBuild
             return true;
         }
         finally {
+            BuildStrip.Restore();
+            PutScenesBack( opened );
             PlayerSettings.productName = oldProductName;
+        }
+    }
+
+
+    // Normcore's EasySync pre-build step reads the scenes and throws "The scene is not loaded" on any
+    // that aren't , so load every unloaded scene in the hierarchy and every Build Settings scene for the
+    // build , then put the hierarchy back how it was ( changes made to them while loaded are dropped ).
+    // [0] = were in the hierarchy unloaded , [1] = weren't open at all
+    public static string[][] LoadScenesForBuild()
+    {
+        var unloaded = Enumerable.Range( 0 , EditorSceneManager.sceneCount )
+                                 .Select( EditorSceneManager.GetSceneAt )
+                                 .Where( s => !s.isLoaded ).Select( s => s.path ).ToList();
+        var added = EditorBuildSettings.scenes.Where( s => s.enabled && !EditorSceneManager.GetSceneByPath( s.path ).IsValid() )
+                                       .Select( s => s.path ).ToList();
+
+        foreach ( var path in unloaded.Concat( added ) ) {
+            EditorSceneManager.OpenScene( path , OpenSceneMode.Additive );
+        }
+        return new[] { unloaded.ToArray() , added.ToArray() };
+    }
+
+    // Burst's output from the last build. Unity deletes it at the start of a build and fails the whole
+    // build with "Access is denied" if something ( Google Drive syncing the Desktop , antivirus ) has a
+    // file open for a moment , so clear it first and keep trying for a bit
+    public static void ClearBurstLeftovers()
+    {
+        string root = "Library/Bee/artifacts/WinPlayerBuildProgram";
+        if ( !Directory.Exists( root ) ) return;
+
+        foreach ( string dir in Directory.GetDirectories( root , "AsyncPluginsFromLinker*" ) ) {
+            for ( int tries = 0; Directory.Exists( dir ); tries++ ) {
+                try {
+                    Directory.Delete( dir , true );
+                }
+                catch ( System.Exception e ) {
+                    if ( tries >= 20 ) {
+                        Debug.LogWarning( "SteamDemoBuild: couldn't clear " + dir + " ( " + e.Message + " ), the build may fail. Is Google Drive syncing the project?" );
+                        break;
+                    }
+                    System.Threading.Thread.Sleep( 500 );
+                }
+            }
+        }
+    }
+
+    public static void PutScenesBack( string[][] opened )
+    {
+        foreach ( var path in opened[0] ) {
+            EditorSceneManager.CloseScene( EditorSceneManager.GetSceneByPath( path ) , false );
+        }
+        foreach ( var path in opened[1] ) {
+            EditorSceneManager.CloseScene( EditorSceneManager.GetSceneByPath( path ) , true );
         }
     }
 }

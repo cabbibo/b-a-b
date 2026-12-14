@@ -11,7 +11,7 @@ using UnityEngine;
 //
 //   F9        cycle : off -> compact -> full -> off
 //   Shift+F9  find unity's per script markers ( every MonoBehaviour's Update , no code changes )
-//   F10       start / stop recording a capture ( see Window / BE A BIRD / Perf Captures )
+//   F7        start / stop recording a capture ( see Window / BE A BIRD / Perf Captures )
 //   F8        drop a bookmark into the recording
 //
 // When it is off it does nothing at all. When it is on , its own cost is shown at the bottom.
@@ -28,7 +28,7 @@ public class PerfOverlay : MonoBehaviour
 
     [Header( "Keys" )]
     public KeyCode toggleKey   = KeyCode.F9;
-    public KeyCode recordKey   = KeyCode.F10;
+    public KeyCode recordKey   = KeyCode.F7;
     public KeyCode bookmarkKey = KeyCode.F8;
 
     [Header( "Budget" )]
@@ -310,9 +310,9 @@ public class PerfOverlay : MonoBehaviour
         var sb = new StringBuilder();
         sb.AppendFormat( "overlay {0:0.00} ms   timing overhead ~{1:0.00} ms ({2:0} ns/scope)" , tools , Perf.overheadMs.shownAvg , Perf.nsPerScope );
         if ( PerfCapture.recording ) {
-            sb.AppendFormat( "\n<color=#ff5555>● REC</color> {0:0}s  {1} frames  {2} marks   F10 stop  F8 mark" , PerfCapture.seconds , PerfCapture.frames , PerfCapture.marks );
+            sb.AppendFormat( "\n<color=#ff5555>● REC</color> {0:0}s  {1} frames  {2} marks   F7 stop  F8 mark" , PerfCapture.seconds , PerfCapture.frames , PerfCapture.marks );
         } else {
-            sb.Append( "\nF10 record   F9 mode   Shift+F9 find script markers" );
+            sb.Append( "\nF7 record   F9 mode   Shift+F9 find script markers" );
             if ( !string.IsNullOrEmpty( PerfCapture.status ) ) {
                 sb.Append( "   " ).Append( PerfCapture.status );
             }

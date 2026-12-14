@@ -94,3 +94,7 @@ Assets/StreamingAssets/DNA/
 
 # Wren asset staging folder (Quill sources, zips, renders) - keep local only
 WrenAssets/
+
+# Renders and screenshots for social media / pitch decks - keep local only
+/social media/
+/PitchDeck_2026/
