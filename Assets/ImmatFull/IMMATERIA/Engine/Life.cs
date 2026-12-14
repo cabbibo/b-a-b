@@ -224,10 +224,21 @@ namespace IMMATERIA
             primaryName = name;
         }
 
+        [NonSerialized] private PerfSampler _perfLive;
+
         public override void _WhileLiving( float v )
         {
             if ( active ) {
-                Live();
+                // one sampler per shader + kernel so each compute pass shows up on its own
+                _perfLive ??= Perf.Sampler( "Life." + ( shader != null ? shader.name : name ) + "." + kernelName ,
+                    ( shader != null ? shader.name : name ) + " : " + kernelName , "Compute" );
+                using ( _perfLive.Auto() ) {
+                    Live();
+                }
+
+                if ( primaryForm != null ) {
+                    _perfLive.AddWork( primaryForm.count );
+                }
             }
 
             if ( selfStop ) {

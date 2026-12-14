@@ -92,8 +92,10 @@ public class Shard : MonoBehaviour, IPersistentState
     {
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "Shard.Update" , "Crystals" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         float timeSinceHit = God.state.totalTimeInGame - timeHit;
 
         if ( timeSinceHit > respawnTime && collected && respawnAfterTime ) {

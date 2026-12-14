@@ -2104,8 +2104,10 @@ public class WrenPhysics : MonoBehaviour
     }
 
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "WrenPhysics.Update" , "Wren" );
     public void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
         if ( forceBuffer != null && showDebugForces ) {
             if ( mpb == null ) {

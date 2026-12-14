@@ -40,6 +40,9 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
     private RenderTexture colorTexture;
     public  Vector2       renderSize = new(1920 , 1080);
 
+    [Tooltip( "On : the scene's rendered once for the splats ( colour + depth together ). Off : the old way , twice ( depth , then colour with no depth test )" )]
+    public bool singleRender = true;
+
     public MeshRenderer debugDepthRenderer;
 
     public float splatSize;
@@ -62,6 +65,24 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
     public float colorMultiplier;
 
     public Color backgroundColor = Color.black;
+    public float backgroundColorMultiplier = 1;
+
+    // render background off + this : the scene is still drawn , but only its outlines show ( over the background colour ),
+    // done right before transparents so the splats land on top
+    public bool          backgroundOutlineOnly;
+    public OutlineEffect outlineSettings;
+
+    // these layers stay as they are , on top of the splats ( render background off / outline only )
+    public LayerMask foregroundLayers = ( 1 << 10 ) | ( 1 << 21 );
+
+    private Camera        foregroundCamera;  // renders just the foreground's depth , so we know where it is
+    private RenderTexture foregroundDepth;
+    private Mesh          fullscreenTriangle;
+
+    private CommandBuffer outlineBuffer;
+    private CommandBuffer outlineOverBuffer; // the outlines , drawn after the splats so they sit on top
+    private Camera        outlineCamera;
+    private Material      outlineMaterial;
 
 
     public Color splatDiscardColor  = Color.black;
@@ -108,6 +129,8 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
             Camera.main.cullingMask = ~0;
         }
 
+        SetOutlineOnly( null , false );
+
         depthTexture.Release();
         colorTexture.Release();
 
@@ -132,8 +155,10 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
 
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "PlaceParticlesOnDepthMap.LateUpdate" , "Rendering" );
     private void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
 
         if ( isActive ) {
 
@@ -147,12 +172,18 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
             camera.transform.position = Camera.main.transform.position;
             camera.transform.rotation = Camera.main.transform.rotation;
 
-            camera.SetTargetBuffers( depthTexture.colorBuffer , depthTexture.depthBuffer );
-            //camera.depthTextureMode = DepthTextureMode.DepthNormals;
-            camera.Render();
+            if ( singleRender ) {
+                // colour + depth in one go ( the colour depth tested too )
+                camera.SetTargetBuffers( colorTexture.colorBuffer , depthTexture.depthBuffer );
+                camera.Render();
+            } else {
+                camera.SetTargetBuffers( depthTexture.colorBuffer , depthTexture.depthBuffer );
+                //camera.depthTextureMode = DepthTextureMode.DepthNormals;
+                camera.Render();
 
-            camera.targetTexture = colorTexture;
-            camera.Render();
+                camera.targetTexture = colorTexture;
+                camera.Render();
+            }
 
             debugDepthRenderer.sharedMaterial.SetTexture( "_MainTex" , depthTexture );
 
@@ -213,13 +244,15 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
                 splatAmount * 3 * 2 , 1 , null , mpb , ShadowCastingMode.Off , true , LayerMask.NameToLayer( "Splats" ) );
 
 
-            // turn off main camera if renderBackground is false
-            if ( renderBackground == false ) {
-                Camera.main.clearFlags = CameraClearFlags.SolidColor;
-                Camera.main.backgroundColor = backgroundColor;
+            SetOutlineOnly( Camera.main , renderBackground == false && backgroundOutlineOnly );
 
-                // turn off all the rendering of all the layers but "Splats" and "Wren"
-                Camera.main.cullingMask = LayerMask.GetMask( "Splats" , "Wren" );
+            // turn off main camera if renderBackground is false
+            if ( renderBackground == false && !backgroundOutlineOnly ) {
+                Camera.main.clearFlags = CameraClearFlags.SolidColor;
+                Camera.main.backgroundColor = backgroundColor * backgroundColorMultiplier;
+
+                // turn off all the rendering of all the layers but "Splats" and the foreground ( bird , crystals .. )
+                Camera.main.cullingMask = LayerMask.GetMask( "Splats" ) | foregroundLayers;
 
             } else {
                 Camera.main.clearFlags = CameraClearFlags.Skybox;
@@ -231,8 +264,122 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
         } else {
             Camera.main.clearFlags = CameraClearFlags.Skybox;
             Camera.main.cullingMask = ~0;
+            SetOutlineOnly( null , false );
         }
 
+    }
+
+
+    /*
+        Outline only : right before transparents ( the splats ) , redraw the screen through the outline shader :
+          - foreground pixels ( bird , crystals .. : wherever the foreground depth camera saw them in front ) stay as they are
+          - everything else becomes background colour + outlines , and its depth is pushed to the far plane
+        so the splats always draw over the background , but still go behind the foreground.
+    */
+    private void SetOutlineOnly( Camera cam , bool on )
+    {
+        if ( outlineCamera != null && ( !on || outlineCamera != cam ) ) {
+            outlineCamera.RemoveCommandBuffer( CameraEvent.BeforeForwardAlpha , outlineBuffer );
+            outlineCamera.RemoveCommandBuffer( CameraEvent.AfterForwardAlpha , outlineOverBuffer );
+            outlineCamera = null;
+            Camera.onPreCull -= RenderForegroundDepth;
+        }
+
+        if ( !on || cam == null ) {
+            if ( foregroundCamera != null ) {
+                DestroyImmediate( foregroundCamera.gameObject );
+            }
+
+            if ( foregroundDepth != null ) {
+                foregroundDepth.Release();
+                foregroundDepth = null;
+            }
+
+            return;
+        }
+
+        if ( outlineMaterial == null ) {
+            outlineMaterial = new Material( Shader.Find( "PostProcessing/OutlineEffect" ) ) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        if ( fullscreenTriangle == null ) {
+            fullscreenTriangle = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+            fullscreenTriangle.SetVertices( new List<Vector3> { new( -1 , -1 , 0 ) , new( -1 , 3 , 0 ) , new( 3 , -1 , 0 ) } );
+            fullscreenTriangle.SetIndices( new[] { 0 , 1 , 2 } , MeshTopology.Triangles , 0 , false );
+            fullscreenTriangle.bounds = new Bounds( Vector3.zero , Vector3.one * 100000 );
+        }
+
+        if ( outlineBuffer == null ) {
+            outlineBuffer = new CommandBuffer { name = "Splats : background outline only" };
+            int tmp = Shader.PropertyToID( "_SplatOutlineTemp" );
+            outlineBuffer.GetTemporaryRT( tmp , -1 , -1 , 0 , FilterMode.Point , RenderTextureFormat.DefaultHDR );
+            outlineBuffer.Blit( BuiltinRenderTextureType.CameraTarget , tmp );
+            outlineBuffer.SetGlobalTexture( "_MainTex" , tmp );
+
+            // back onto the camera's colour AND depth ( pass 2 writes depth too )
+            outlineBuffer.SetRenderTarget( BuiltinRenderTextureType.CameraTarget );
+            outlineBuffer.DrawMesh( fullscreenTriangle , Matrix4x4.identity , outlineMaterial , 0 , 2 );
+
+            // the scene copy ( tmp ) stays alive till after the splats : the outlines over the top use its colours
+            outlineOverBuffer = new CommandBuffer { name = "Splats : outlines over the top" };
+            outlineOverBuffer.SetGlobalTexture( "_MainTex" , tmp );
+            outlineOverBuffer.DrawMesh( fullscreenTriangle , Matrix4x4.identity , outlineMaterial , 0 , 3 );
+            outlineOverBuffer.ReleaseTemporaryRT( tmp );
+        }
+
+        if ( outlineCamera == null ) {
+            cam.AddCommandBuffer( CameraEvent.BeforeForwardAlpha , outlineBuffer );
+            cam.AddCommandBuffer( CameraEvent.AfterForwardAlpha , outlineOverBuffer );
+            outlineCamera = cam;
+            Camera.onPreCull += RenderForegroundDepth;
+        }
+
+        outlineMaterial.SetTexture( "_ForegroundDepth" , foregroundDepth != null ? foregroundDepth : Texture2D.whiteTexture );
+        outlineMaterial.SetFloat( "_HasForeground" , foregroundLayers.value != 0 && foregroundDepth != null ? 1 : 0 );
+
+        cam.depthTextureMode |= DepthTextureMode.Depth;
+
+        if ( outlineSettings != null ) {
+            outlineSettings.SetOn( outlineMaterial );
+        }
+
+        outlineMaterial.SetFloat( "_OnlyOutline" , 1 );
+        outlineMaterial.SetColor( "_BackgroundColor" , backgroundColor * backgroundColorMultiplier );
+    }
+
+    // just before the main camera culls ( so it's exactly where the main camera is this frame ) : the foreground's depth
+    private void RenderForegroundDepth( Camera cam )
+    {
+        if ( cam != outlineCamera || foregroundLayers.value == 0 ) {
+            return;
+        }
+
+        int w = cam.pixelWidth , h = cam.pixelHeight;
+        if ( foregroundDepth == null || foregroundDepth.width != w || foregroundDepth.height != h ) {
+            if ( foregroundDepth != null ) {
+                foregroundDepth.Release();
+            }
+
+            foregroundDepth = new RenderTexture( w , h , 24 , RenderTextureFormat.Depth ) { name = "Splat Foreground Depth" , hideFlags = HideFlags.HideAndDontSave };
+            foregroundDepth.Create();
+            outlineMaterial.SetTexture( "_ForegroundDepth" , foregroundDepth );
+            outlineMaterial.SetFloat( "_HasForeground" , 1 );
+        }
+
+        if ( foregroundCamera == null ) {
+            var go = new GameObject( "Splat Foreground Depth Camera" ) { hideFlags = HideFlags.HideAndDontSave };
+            foregroundCamera = go.AddComponent<Camera>();
+            foregroundCamera.enabled = false;
+        }
+
+        foregroundCamera.CopyFrom( cam );
+        foregroundCamera.cullingMask = foregroundLayers & ~LayerMask.GetMask( "Splats" );
+        foregroundCamera.clearFlags = CameraClearFlags.Depth;
+        foregroundCamera.depthTextureMode = DepthTextureMode.None;
+        foregroundCamera.allowHDR = false;
+        foregroundCamera.allowMSAA = false;
+        foregroundCamera.targetTexture = foregroundDepth;
+        foregroundCamera.Render();
     }
 
     public void Reset()

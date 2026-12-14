@@ -130,10 +130,10 @@ public class CutSceneCameraManager : BaseCameraManager
     private IEnumerator TransitionOut()
     {
 
-        while (Time.time - transitionStartTime < cutScene.transitionInSpeed) {
+        while (Time.time - transitionStartTime < cutScene.transitionOutSpeed) {
 
             //      print( "transitioning out" );
-            float nTime = (Time.time - transitionStartTime) / cutScene.transitionInSpeed;
+            float nTime = (Time.time - transitionStartTime) / cutScene.transitionOutSpeed;
             transform.position = Vector3.Lerp( startPos , targetPos , nTime );
             transform.rotation = Quaternion.Lerp( startRot , targetRot , nTime );
             yield return null;

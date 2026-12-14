@@ -318,8 +318,10 @@ public class Wren : MonoBehaviour
 
     public float lastFlapTime;
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "Wren.Update" , "Wren" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
         if ( state.isLocal ) {
 
@@ -576,8 +578,10 @@ public class Wren : MonoBehaviour
 
     }
 
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "Wren.LateUpdate" , "Wren" );
     private void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
         if ( state.isLocal ) {
 
             bird.UpdateBody();
@@ -585,8 +589,10 @@ public class Wren : MonoBehaviour
         }
     }
 
+    private static readonly PerfSampler s_perfFixedUpdate = Perf.Sampler( "Wren.FixedUpdate" , "Wren" );
     private void FixedUpdate()
     {
+        using var _perf = s_perfFixedUpdate.Auto();
 
         if ( state.isLocal && canMove ) {
             physics.UpdatePhysics();

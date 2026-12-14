@@ -183,8 +183,10 @@ public class ButterflySpawner : MonoBehaviour
     }
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "ButterflySpawner.Update" , "Creatures" );
     void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
         if (WrenUtils.God.wren)
         {

@@ -21,6 +21,10 @@ public class ScenePostSettings : MonoBehaviour
 
     public bool setOnEnable;
 
+    // skyboxMaterial's _Fade ( its shader multiplies the sky by it ) : animate this from a cut scene to fade the sky
+    [Range( 0 , 1 )] public float skyboxFade = 1;
+    private                 float lastSkyboxFade = -1;
+
 
     public void OnEnable()
     {
@@ -39,7 +43,11 @@ public class ScenePostSettings : MonoBehaviour
     // Update is called once per frame
     private void Update()
     {
-
+        // ( only when it changes : it's the material asset )
+        if ( skyboxFade != lastSkyboxFade && skyboxMaterial != null && skyboxMaterial.HasProperty( "_Fade" ) ) {
+            skyboxMaterial.SetFloat( "_Fade" , skyboxFade );
+            lastSkyboxFade = skyboxFade;
+        }
     }
 
     [Button( "Assign Material To Scene Objects" )]

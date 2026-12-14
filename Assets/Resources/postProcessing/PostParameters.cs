@@ -71,6 +71,9 @@ public class PostParameters : ScriptableObject
     public Color vignetteColor      = Color.black;
     public bool  vignetteRounded    = false;
 
+    [Tooltip( "Square fade in from the edges of the screen instead of the round falloff. Intensity = how far in" )]
+    public bool vignetteMatchesFrame = false;
+
 
     [Header( "Lens Distortion Settings" )]
     public float lensDistortionIntensity = 1;
@@ -122,7 +125,14 @@ public class PostParameters : ScriptableObject
     [Header( "Splat Settings" )]
     public bool renderBackground = true;
 
+    [Tooltip( "With Render Background off : draw the scene as just its outlines ( Outline Effect settings ) over the background colour" )]
+    public bool renderBackgroundOutlineOnly = false;
+
+    [Tooltip( "Drawn normally on top of the splats when Render Background is off / outline only ( the bird , crystals ... )" )]
+    public LayerMask splatForegroundLayers = ( 1 << 10 ) | ( 1 << 21 ); // Wren , WrenDisintegrated
+
     public Color splatsBackgroundColor = Color.black;
+    public float splatsBackgroundColorMultiplier = 1;
 
     public int   splatAmount = 1111;
     public float splatSize   = 1;
@@ -270,6 +280,23 @@ public class PostParameters : ScriptableObject
     [Tooltip( "Outline things against the sky" )]
     public bool OutlineSky = true;
 
+    [Tooltip( "A wider soft line under the sharp one ( depth edges ). 0 = off" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float OutlineSoftStrength = 0;
+
+    public Color OutlineSoftColor = Color.black;
+
+    [Tooltip( "How far the soft line spreads , pixels at 1080p" )]
+    public float OutlineSoftThickness = 8;
+
+    [Tooltip( "Outline Fade On Frame : fade the outlines off towards the edges of the screen , over this much of the screen height ( .2 = a fifth ). 0 = off" )]
+    [UnityEngine.Range( 0f , .5f )]
+    public float OutlineFadeOnFrame = 0;
+
+    [Tooltip( "Outline Color As Color Of Background : 0 = Outline Color / Soft Color , 1 = the colour of the scene under the line" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float OutlineColorFromBackground = 0;
+
 
     [Header( "Sun/Moon Settings" )]
     public bool sunAutoUpdate = true;
@@ -331,6 +358,7 @@ public class PostParameters : ScriptableObject
         HeatWaveEffect heatWaveEffect_Reference ,
         LensFlareEffect lensFlareEffect_Reference ,
         OutlineEffect outlineEffect_Reference ,
+        FrameVignette frameVignette_Reference ,
         PlaceParticlesOnDepthMap placeParticlesOnDepthMap
     )
     {
@@ -345,7 +373,8 @@ public class PostParameters : ScriptableObject
         mainPost_Reference.enabled.Override( mainPost );
         bloom_Reference.enabled.Override( bloom );
         colorGrading_Reference.enabled.Override( colorGrading );
-        vignette_Reference.enabled.Override( vignette );
+        // the built in vignette only multiplies ( can't fade to white ) , FrameVignette does it now
+        vignette_Reference.enabled.Override( vignette && frameVignette_Reference == null );
         lensDistortion_Reference.enabled.Override( lensDistortion );
         chromaticAberration_Reference.enabled.Override( chromaticAberration );
         fogEffect_Reference.enabled.Override( fogEffect );
@@ -416,6 +445,17 @@ public class PostParameters : ScriptableObject
         vignette_Reference.roundness.value = vignetteRoundness;
         vignette_Reference.color.value = vignetteColor;
         vignette_Reference.rounded.value = vignetteRounded;
+
+        if ( frameVignette_Reference != null ) {
+            frameVignette_Reference.enabled.Override( vignette );
+            frameVignette_Reference.Intensity.value = vignetteIntensity;
+            frameVignette_Reference.Smoothness.value = vignetteSmoothness;
+            frameVignette_Reference.Roundness.value = vignetteRoundness;
+            frameVignette_Reference.Color.value = vignetteColor;
+            frameVignette_Reference.Rounded.value = vignetteRounded;
+            frameVignette_Reference.MatchesFrame.value = vignetteMatchesFrame;
+            frameVignette_Reference.SetAllOverridesTo( true , false ); // same as the outline : make the stack use these
+        }
 
         fogEffect_Reference.intensity.value = fogIntensity;
         fogEffect_Reference._FogMultiplier.value = fogIntensity;
@@ -521,6 +561,15 @@ public class PostParameters : ScriptableObject
             outlineEffect_Reference.EndDistance.value = OutlineEndDistance;
             outlineEffect_Reference.DistanceFade.value = OutlineDistanceFade;
             outlineEffect_Reference.OutlineSky.value = OutlineSky;
+            outlineEffect_Reference.SoftStrength.value = OutlineSoftStrength;
+            outlineEffect_Reference.SoftColor.value = OutlineSoftColor;
+            outlineEffect_Reference.SoftThickness.value = OutlineSoftThickness;
+            outlineEffect_Reference.FrameFade.value = OutlineFadeOnFrame;
+            outlineEffect_Reference.ColorFromScene.value = OutlineColorFromBackground;
+
+            // added to the profile from code , so nothing was ticked as overridden : the stack then used the
+            // defaults instead of these values. Tick them all.
+            outlineEffect_Reference.SetAllOverridesTo( true , false );
         }
 
 
@@ -536,7 +585,11 @@ public class PostParameters : ScriptableObject
         placeParticlesOnDepthMap.isActive = splatEffect;
 
         placeParticlesOnDepthMap.backgroundColor = splatsBackgroundColor;
+        placeParticlesOnDepthMap.backgroundColorMultiplier = splatsBackgroundColorMultiplier;
         placeParticlesOnDepthMap.renderBackground = renderBackground;
+        placeParticlesOnDepthMap.backgroundOutlineOnly = renderBackgroundOutlineOnly;
+        placeParticlesOnDepthMap.foregroundLayers = splatForegroundLayers;
+        placeParticlesOnDepthMap.outlineSettings = outlineEffect_Reference;
         placeParticlesOnDepthMap.splatAmount = splatAmount;
         placeParticlesOnDepthMap.splatSize = splatSize;
         placeParticlesOnDepthMap.splatSpeed = splatSpeed;
@@ -652,6 +705,7 @@ public class PostParameters : ScriptableObject
         p.vignetteRoundness = vignetteRoundness;
         p.vignetteColor = vignetteColor;
         p.vignetteRounded = vignetteRounded;
+        p.vignetteMatchesFrame = vignetteMatchesFrame;
 
         p.lensDistortionIntensity = lensDistortionIntensity;
         p.lensDistortionScale = lensDistortionScale;
@@ -688,6 +742,9 @@ public class PostParameters : ScriptableObject
 
         p.renderBackground = renderBackground;
         p.splatsBackgroundColor = splatsBackgroundColor;
+        p.renderBackgroundOutlineOnly = renderBackgroundOutlineOnly;
+        p.splatForegroundLayers = splatForegroundLayers;
+        p.splatsBackgroundColorMultiplier = splatsBackgroundColorMultiplier;
         p.splatAmount = splatAmount;
         p.splatSize = splatSize;
         p.splatSpeed = splatSpeed;
@@ -790,6 +847,11 @@ public class PostParameters : ScriptableObject
         p.OutlineEndDistance = OutlineEndDistance;
         p.OutlineDistanceFade = OutlineDistanceFade;
         p.OutlineSky = OutlineSky;
+        p.OutlineSoftStrength = OutlineSoftStrength;
+        p.OutlineSoftColor = OutlineSoftColor;
+        p.OutlineSoftThickness = OutlineSoftThickness;
+        p.OutlineFadeOnFrame = OutlineFadeOnFrame;
+        p.OutlineColorFromBackground = OutlineColorFromBackground;
 
 
         // Sun/Moon settings

@@ -66,6 +66,8 @@ public class WalkingTutorial : TutorialCoroutine
 
         currentTargetIndex = 0;
 
+        God.state.wrenCanDo.takeOff = false; // ( straight away : not after the wait )
+
         God.wren.shards.SetToBodyShards(); // NO EXTRAS PLEASE
 
         God.wren.interfaceUtils.ClearPointers();
@@ -88,6 +90,7 @@ public class WalkingTutorial : TutorialCoroutine
     {
 
         print( "On COMPLETE" );
+        God.state.wrenCanDo.takeOff = true; // ( however it finished , skipped too )
         base.OnComplete();
         God.interfaceTutorial.TutorialSectionComplete();
 

@@ -207,8 +207,10 @@ public class CurveOptimizedRenderer : MonoBehaviour
     }
 
 
+    private static readonly PerfSampler s_perfOnCameraPreCull = Perf.Sampler( "CurveOptimizedRenderer.OnCameraPreCull" , "Rendering" );
     void OnCameraPreCull( Camera cam )
     {
+        using var _perf = s_perfOnCameraPreCull.Auto();
         if ( this == null || !isActiveAndEnabled ) {
             return;
         }

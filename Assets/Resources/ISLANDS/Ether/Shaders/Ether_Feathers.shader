@@ -70,6 +70,9 @@ Shader "Islands/Ether/Feathers"
             }
 
 
+            // WrenSimulationController On Mesh : brighter as they explode ( 0 = normal , 4 = 5x )
+            float _OnMeshBrightnessBoost;
+
             //Pixel function returns a solid color for each point.
             float4 frag( varyings v ) : COLOR
             {
@@ -257,6 +260,7 @@ Shader "Islands/Ether/Feathers"
 
 
                 //col = v.nor * .5 +.5;
+                col *= 1 + _OnMeshBrightnessBoost;
                 return float4( col , 1 );
             }
             ENDCG

@@ -275,8 +275,10 @@ public class BadBoy : MonoBehaviour
 
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfFixedUpdate = Perf.Sampler( "BadBoy.FixedUpdate" , "Creatures" );
     void FixedUpdate()
     {
+        using var _perf = s_perfFixedUpdate.Auto();
         oDistToWren = distToWren;
         oDirectionToWren = directionToWren;
 
@@ -569,8 +571,10 @@ public class BadBoy : MonoBehaviour
 
 
     }
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "BadBoy.Update" , "Creatures" );
     void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
 
         Transform fTransform = debugTransform;

@@ -47,6 +47,8 @@ public class BirdOnFire : MonoBehaviour
     [Header( "Clear Of The Middle" )]
     // pushed out from the middle of the screen ( across it, at whatever depth ), so they ring round the flight path
     // instead of covering it : the bird in the middle, they shoot straight out to the edges
+    [Tooltip( "Off : the flames just come off the bird . On : pushed out of the middle of the screen" )]
+    public bool    clearMiddle;
     [Tooltip( "How far out the clear middle goes, in half screen heights ( 1 = to the top / bottom edge ). 0 = off" )]
     public float   clearRadius = .7f;
     [Tooltip( "How hard they're pushed out of it ( half screen heights a second, per second )" )]
@@ -152,7 +154,7 @@ public class BirdOnFire : MonoBehaviour
         shader.SetVector( "_CameraRight" , cam != null ? cam.right : Vector3.right );
         shader.SetVector( "_CameraUp" , cam != null ? cam.up : Vector3.up );
         shader.SetFloat( "_ScreenTan" , camera != null ? Mathf.Tan( camera.fieldOfView * .5f * Mathf.Deg2Rad ) : .58f );
-        shader.SetFloat( "_ClearRadius" , cam != null ? clearRadius : 0 );
+        shader.SetFloat( "_ClearRadius" , cam != null && clearMiddle ? clearRadius : 0 );
         shader.SetFloat( "_ClearPush" , clearPush );
         shader.SetVector( "_ClearCenter" , clearCenter );
 

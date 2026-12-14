@@ -88,8 +88,10 @@ public class DrawInstancedMesh : MonoBehaviour
         }
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "DrawInstancedMesh.Update" , "Rendering" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if ( runtimeMaterial == null || mesh == null || form == null || form._buffer == null || argsBuffer == null ) {
             return;
         }

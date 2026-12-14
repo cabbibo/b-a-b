@@ -18,12 +18,45 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     private string SaveKeyLit => $"temple_flames_lit_{uniqueFlamesID}";
 
-    public List<Transform>  torches;
-    public List<GameObject> flames;
+    /*
+        The torches ( each with a Torch : its fire , start lit , light radius , events )
+            Mandatory : lighting all of them finishes it . Resets put them back out ( but the start lit ones )
+            Extra     : can be lit , don't count , resets leave them as they are
+    */
+    [Header( "Torches" )]
+    public List<Torch> mandatoryTorches = new();
+    public List<Torch> extraTorches     = new();
+
+    [Tooltip( "Populate Torches : every Torch under these goes into Mandatory / Extra" )]
+    public Transform mandatoryTorchesParent;
+    public Transform extraTorchesParent;
+
+    // every Torch under the two parents into the lists ( in hierarchy order , replaces what was there )
+    [EasyButtons.Button( "Populate Torches" )]
+    public void PopulateTorches()
+    {
+#if UNITY_EDITOR
+        Undo.RecordObject( this , "Populate Torches" );
+#endif
+        if ( mandatoryTorchesParent != null ) mandatoryTorches = new( mandatoryTorchesParent.GetComponentsInChildren<Torch>( true ) );
+        if ( extraTorchesParent != null ) extraTorches = new( extraTorchesParent.GetComponentsInChildren<Torch>( true ) );
+        UseTorches();
+#if UNITY_EDITOR
+        EditorUtility.SetDirty( this );
+#endif
+        Debug.Log( $"[TempleFlames] {name} : populated torches ( {mandatoryTorches.Count} mandatory , {extraTorches.Count} extra )" , this );
+    }
+
+    // worked out from the two above ( mandatory then extra ) : what everything else here goes by .
+    // ( set by hand before there were Torches , turned into them in the editor : UseTorches )
+    [HideInInspector] public List<Transform>  torches;
+    [HideInInspector] public List<GameObject> flames;
 
     public List<bool> lit;
 
+    [Tooltip( "Torches without a Torch only ( a Torch has its own Hit Radius )" )]
     public float pickUpRadius;
+    [Tooltip( "Torches without a Torch only ( a Torch has its own Hit Radius )" )]
     public float dropRadius;
 
     public bool wrenCarryingFlame;
@@ -55,6 +88,11 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     {
         active.Add( this );
 
+#if UNITY_EDITOR
+        MakeTorches();
+#endif
+        UseTorches();
+
         //        print("TEMPLE FLAMES ENABLED");
 
         if ( activity == null ) {
@@ -65,13 +103,13 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         // one per flame you have to light ( the start lit ones don't count )
         activity.amountToComplete = FlamesToLight;
 
-        // compass points at the torches while doing it, lit ones show as done
-        // ( same lists, so they stay in sync )
-        activity.activityPointers = torches;
-        activity.activityPointersDone = lit;
+        // compass points at the torches while doing it ( mandatory ones , lit show as done ; extras till lit ) ( UpdatePointers )
+        activity.activityPointers = mandatoryPointers;
+        activity.activityPointersDone = mandatoryDone;
 
         if ( activity.completed == false ) {
             for ( int i = 0; i < torches.Count; i++ ) {
+                if ( IsExtra( i ) ) continue; // ( extras stay as they are )
                 flames[i].SetActive( false );
                 lit[i] = false;
             }
@@ -90,10 +128,13 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         wasRedoable = redoable;
 
         if ( redoable ) {
+            LoadState(); // ( the extras lit before stay lit )
             ResetSavedState();
         } else if ( activity.completed == true ) {
+            if ( Application.isPlaying ) LoadState(); // ( extras : however they were left )
+
             for ( int i = 0; i < torches.Count; i++ ) {
-                lit[i] = true;
+                if ( !IsExtra( i ) ) lit[i] = true;
             }
         } else if ( Application.isPlaying ) {
             // flames lit in an earlier play session ( edit mode keeps the scene as authored )
@@ -118,7 +159,98 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     private void ApplyFlames()
     {
         for ( int i = 0; i < torches.Count; i++ ) {
-            flames[i].SetActive( lit[i] );
+            if ( flames[i] != null && flames[i].activeSelf != lit[i] ) flames[i].SetActive( lit[i] ); // ( no Fire set : nothing to show )
+            if ( lit[i] ) TorchAt( i )?.WasLit(); // ( lighting it after's a relight )
+        }
+
+        UpdatePointers();
+    }
+
+    // the Torch on torch i , if it has one
+    public Torch TorchAt( int i ) => torches[i] != null ? torches[i].GetComponent<Torch>() : null;
+
+    // the Mandatory and Extra torches into the lists everything goes by ( torches , flames , extra , start lit , lit )
+    void UseTorches()
+    {
+        if ( mandatoryTorches.Count + extraTorches.Count == 0 ) return; // ( not turned into Torches yet : as set )
+
+        torches.Clear();
+        flames.Clear();
+        extra.Clear();
+        startLit.Clear();
+
+        foreach (var t in mandatoryTorches) AddTorch( t , false );
+        foreach (var t in extraTorches) AddTorch( t , true );
+
+        while (lit.Count < torches.Count) lit.Add( false );
+        if ( lit.Count > torches.Count ) lit.RemoveRange( torches.Count , lit.Count - torches.Count );
+    }
+
+    void AddTorch( Torch t , bool isExtra )
+    {
+        torches.Add( t != null ? t.transform : null );
+        flames.Add( t != null ? t.fire : null );
+        extra.Add( isExtra );
+        startLit.Add( t != null && t.startLit );
+    }
+
+#if UNITY_EDITOR
+    // set up before there were Torches ( torches + flames by hand ) : a Torch on each , into Mandatory / Extra . Once
+    void MakeTorches()
+    {
+        if ( Application.isPlaying || mandatoryTorches.Count + extraTorches.Count > 0 || torches == null || torches.Count == 0 ) return;
+
+        for ( int i = 0; i < torches.Count; i++ ) {
+            if ( torches[i] == null ) continue;
+
+            var torch = torches[i].GetComponent<Torch>();
+            if ( torch == null ) torch = Undo.AddComponent<Torch>( torches[i].gameObject );
+
+            if ( torch.fire == null && i < flames.Count ) torch.fire = flames[i];
+            torch.startLit = StartsLit( i );
+            EditorUtility.SetDirty( torch );
+
+            ( IsExtra( i ) ? extraTorches : mandatoryTorches ).Add( torch );
+        }
+
+        EditorUtility.SetDirty( this );
+        Debug.Log( $"[TempleFlames] {name} : put a Torch on each torch ( {mandatoryTorches.Count} mandatory , {extraTorches.Count} extra )" , this );
+    }
+#endif
+
+    // worked out from Mandatory / Extra ( UseTorches ) : which are extras
+    [HideInInspector] public List<bool> extra = new();
+
+    bool IsExtra( int i ) => extra != null && i < extra.Count && extra[i];
+
+    // the compass's lists : the mandatory torches ( lit ones done ) , and the extras that aren't lit yet
+    readonly List<Transform> mandatoryPointers = new();
+    readonly List<bool>      mandatoryDone     = new();
+
+    void UpdatePointers()
+    {
+        mandatoryPointers.Clear();
+        mandatoryDone.Clear();
+
+        for ( int i = 0; i < torches.Count; i++ ) {
+            if ( IsExtra( i ) && lit[i] ) continue; // ( extras only till they're lit )
+            mandatoryPointers.Add( torches[i] );
+            mandatoryDone.Add( lit[i] );
+        }
+    }
+
+    // the mandatory ones lit, that didn't start lit : how far through it is
+    int LitToComplete
+    {
+        get
+        {
+            int n = 0;
+
+            for ( int i = 0; i < lit.Count; i++ ) {
+                if ( lit[i] && !IsExtra( i ) && !StartsLit( i ) ) n++;
+            }
+
+            return n;
         }
     }
 
@@ -133,8 +265,24 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     bool wasRedoable; // done and ready to do again ( last frame )
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "TempleFlames.Update" , "World" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
+
+        // edit mode : the start lit torches lit , the rest out ( so the scene , and FlameDarkness , show how it
+        // starts ) . With a Debug Wren to test lighting with , the start lit ones stay lit and the rest are up to it
+        if ( !Application.isPlaying ) {
+            UseTorches();
+
+            for ( int i = 0; i < lit.Count; i++ ) {
+                if ( debugWren == null || StartsLit( i ) ) lit[i] = StartsLit( i );
+            }
+
+            ApplyFlames();
+
+            if ( debugWren == null ) return;
+        }
 
 
         if ( God.wren == null ) {
@@ -184,20 +332,20 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         for ( int i = 0; i < torches.Count; i++ ) {
             if ( !wrenCarryingFlame ) {
                 if ( lit[i] == true ) {
-                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < pickUpRadius * TorchScale( i ) ) {
+                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < PickUpRadius( i ) ) {
                         OnWrenPickUpFlame( i );
                     }
                 }
             } else {
                 // Relight anyway!
                 if ( lit[i] == true ) {
-                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < pickUpRadius * TorchScale( i ) ) {
+                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < PickUpRadius( i ) ) {
                         OnWrenPickUpFlame( i );
                     }
                 }
 
                 if ( lit[i] == false ) {
-                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < dropRadius * TorchScale( i ) ) {
+                    if ( Vector3.Distance( TorchCenter( i ) , testTransform.position ) < DropRadius( i ) ) {
                         OnLightTorch( i );
                     }
                 }
@@ -212,7 +360,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
             wrenOnFire.transform.localScale = Vector3.one * fireScaleCurve.Evaluate( 1 - fireValue ) * fireScaleMultiplier;
 
-            fireValue -= fireKillSpeed;
+            if ( !PauseAndLookAt.anyLooking ) fireValue -= fireKillSpeed; // ( not while we're paused looking at something )
 
             // feathers burn less as the flame runs out
             if ( birdOnFire != null ) {
@@ -226,6 +374,19 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
         }
 
+    }
+
+    // how close to light it / take its flame : its Torch's Hit Radius , else Pick Up / Drop Radius times the torch's size
+    float PickUpRadius( int i )
+    {
+        var torch = TorchAt( i );
+        return torch != null ? torch.hitRadius : pickUpRadius * TorchScale( i );
+    }
+
+    float DropRadius( int i )
+    {
+        var torch = TorchAt( i );
+        return torch != null ? torch.hitRadius : dropRadius * TorchScale( i );
     }
 
     // radii are centered on the torch's flame and scale with the torch
@@ -242,10 +403,9 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     public int totalLitTorches = 0;
 
-    // the start state : which torches are already lit when it starts ( same order as torches ).
-    // Empty = just the first one, like it always was
-    [Tooltip( "Which torches start lit ( same order as Torches ). Empty = just the first" )]
-    public List<bool> startLit = new();
+    // the start state : which torches are already lit when it starts ( same order as torches ) : each Torch's Start Lit
+    // ( UseTorches ) . Empty = just the first one, like it always was
+    [HideInInspector] public List<bool> startLit = new();
 
     bool StartsLit( int i ) => startLit != null && startLit.Count > 0 ? i < startLit.Count && startLit[i] : i == 0;
 
@@ -256,7 +416,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             int n = 0;
 
             for ( int i = 0; i < lit.Count; i++ ) {
-                if ( StartsLit( i ) ) n++;
+                if ( StartsLit( i ) && !IsExtra( i ) ) n++;
             }
 
             return n;
@@ -272,7 +432,21 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     }
 
     // only the ones that didn't start lit count towards completing it
-    private int FlamesToLight => Mathf.Max( 1 , lit.Count - StartLitTorches );
+    private int FlamesToLight => Mathf.Max( 1 , lit.Count - StartLitTorches - ExtraTorches );
+
+    int ExtraTorches
+    {
+        get
+        {
+            int n = 0;
+
+            for ( int i = 0; i < lit.Count; i++ ) {
+                if ( IsExtra( i ) ) n++;
+            }
+
+            return n;
+        }
+    }
 
     [Tooltip( "Played at the torch's flame when you light it ( optional )" )]
     public ParticleSystem successParticles;
@@ -287,8 +461,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     public void OnLightTorch( int i )
     {
-        // lit one without starting it : start it now, from here ( not the start-of-activity reset )
-        if ( Application.isPlaying && activity != null && !activity.doingActivity ) {
+        // lit one without starting it : start it now, from here ( not the start-of-activity reset ) . Extras don't start it
+        if ( Application.isPlaying && activity != null && !activity.doingActivity && !IsExtra( i ) ) {
             activity.StartMidway();
             wasDoingActivity = activity.doingActivity;
         }
@@ -303,6 +477,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         lit[i] = true;
         flames[i].SetActive( true );
 
+        if ( Application.isPlaying ) TorchAt( i )?.OnLit(); // its On Light / On Relight
+
         totalLitTorches = 0;
 
         for ( int j = 0; j < lit.Count; j++ ) {
@@ -314,12 +490,13 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         }
 
 
-        // the start lit torches don't count towards completing the activity, only the ones you light
-        if ( activity != null ) {
+        // the start lit torches ( and extras ) don't count towards completing the activity, only the mandatory ones you light
+        if ( activity != null && !IsExtra( i ) ) {
             activity.amountToComplete = FlamesToLight;
-            activity.SetCompleteAmount( totalLitTorches - StartLitTorches );
+            activity.SetCompleteAmount( LitToComplete );
         }
 
+        UpdatePointers();
         SaveState();
 
 
@@ -484,11 +661,15 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public void ResetSavedState()
     {
         for ( int i = 0; i < lit.Count; i++ ) {
-            lit[i] = false;
+            if ( !IsExtra( i ) ) lit[i] = false; // ( extras stay lit )
         }
 
         SetStartLit();
-        totalLitTorches = StartLitTorches;
+
+        totalLitTorches = 0;
+        foreach (bool l in lit) {
+            if ( l ) totalLitTorches++;
+        }
 
         SaveState();
         ApplyFlames();
@@ -497,10 +678,13 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public void CompleteSavedState()
     {
         for ( int i = 0; i < lit.Count; i++ ) {
-            lit[i] = true;
+            if ( !IsExtra( i ) ) lit[i] = true; // ( extras : as they are )
         }
 
-        totalLitTorches = lit.Count;
+        totalLitTorches = 0;
+        foreach (bool l in lit) {
+            if ( l ) totalLitTorches++;
+        }
 
         SaveState();
         ApplyFlames();
@@ -525,21 +709,22 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         }
 
         for ( int i = 0; i < torches.Count; i++ ) {
-            if ( torches[i] == null ) {
+            if ( torches[i] == null || TorchAt( i ) != null ) { // ( a Torch draws its own )
                 continue;
             }
 
             Gizmos.color = new Color( 1 , .5f , 0 );
-            Gizmos.DrawWireSphere( TorchCenter( i ) , pickUpRadius * TorchScale( i ) );
+            Gizmos.DrawWireSphere( TorchCenter( i ) , PickUpRadius( i ) );
 
             Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere( TorchCenter( i ) , dropRadius * TorchScale( i ) );
+            Gizmos.DrawWireSphere( TorchCenter( i ) , DropRadius( i ) );
         }
     }
 
     private void OnValidate()
     {
         EnsureUniqueID();
+        UseTorches(); // ( changed in the inspector : the gizmos , FlameDarkness see it now )
     }
 
     private void EnsureUniqueID()
@@ -577,4 +762,4 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         return false;
     }
 #endif
-}
+}

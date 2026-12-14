@@ -287,6 +287,12 @@ public class GranularSynth : MonoBehaviour
 
                         g = tmpGrains[i];
 
+                        // finished : Update takes it out, but not while the main thread's stuck ( loading ) . else it
+                        // keeps going past its end, wrapping round the clip, its envelope growing
+                        if ( g.active == 0 ) {
+                            continue;
+                        }
+
                         fPositionInSample = ((float)g.startPositionInSample + g.currentPositionInSample) %
                                             ((float)sampleLengths[g.clipID] / 2);
                         nInSample = (float)g.currentPositionInSample * 2 / (float)g.totalNumberOfSamples;

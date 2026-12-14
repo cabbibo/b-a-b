@@ -1,85 +1,57 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.Events;
 
+/*
 
-using Normal.Realtime;
+    A torch in the flame carrying ( TempleFlames ) : put it on the torch ( the thing in TempleFlames' Torches )
 
+        fire       : its flame ( TempleFlames turns it on / off . Fills in TempleFlames' Flames if that's empty )
+        On Light   : the bird lights it , the first time
+        On Relight : the bird lights it again , after it's gone out ( the activity reset , or redone )
 
+    Already lit when the scene starts ( start lit , saved ) counts as lit before : lighting it after is a relight
+
+*/
 public class Torch : MonoBehaviour
 {
-
-    public bool lit;
-
-
-    public string firePrefab;
-
     public GameObject fire;
 
+    [Tooltip( "Lit when the activity starts ( and after resets ) : somewhere to first pick up the flame" )]
+    public bool startLit;
 
-    public ParticleSystem flameParticleSystem;
+    [Tooltip( "How close the bird gets ( to its fire ) to light it , or take its flame . World size" )]
+    public float hitRadius = 8;
 
+    public Vector3 Center => fire != null ? fire.transform.position : transform.position;
 
+    [Tooltip( "A Pause And Look At that plays when the bird lights this ( optional ) . Turn its Start On Enter off" )]
+    public PauseAndLookAt monument;
 
-    // Update is called once per frame
-    void Update()
+    public UnityEvent onLight;
+    public UnityEvent onRelight;
+
+    public bool hasBeenLit { get; private set; }
+
+    // TempleFlames : it's lit , however ( start lit , loaded , done ) : the next time it's lit by the bird's a relight
+    public void WasLit() => hasBeenLit = true;
+
+    // TempleFlames : the bird just lit it
+    public void OnLit()
     {
+        if (hasBeenLit) onRelight.Invoke();
+        else onLight.Invoke();
 
+        hasBeenLit = true;
+
+        if ( monument != null ) monument.Begin(); // ( its Only Once decides if it plays again on a relight )
     }
 
-
-    public void OnEnable()
+#if UNITY_EDITOR
+    // how close the bird has to get
+    void OnDrawGizmos()
     {
-        if (lit)
-        {
-            Light();
-        }
+        Gizmos.color = new Color( 1 , .5f , 0 );
+        Gizmos.DrawWireSphere( Center , hitRadius );
     }
-
-    void OnTriggerEnter(Collider c)
-    {
-
-
-        if (c.tag == "Fire")
-        {
-
-            print("readyToLight");
-            if (lit == false)
-            {
-                //var tc = c.gameObject.GetComponent<TimingCarryable>();
-
-                // if( tc ){ tc.OnDry(); }
-                print("lighting");
-                Light();
-            }
-        }
-
-        if (c.tag == "Wren")
-        {
-
-        }
-
-    }
-
-
-
-
-    void Light()
-    {
-        lit = true;
-        flameParticleSystem.Play();
-        lit = true;
-        print("MADE IT HERE");
-
-        if (fire == null)
-        {
-            fire = Realtime.Instantiate(firePrefab, transform);
-
-            fire.transform.parent = transform;
-            fire.transform.position = transform.position;
-            fire.GetComponent<TimingCarryable>().respawnTransform = transform;
-            fire.GetComponent<TimingCarryable>().Reset();
-        }
-
-    }
+#endif
 }

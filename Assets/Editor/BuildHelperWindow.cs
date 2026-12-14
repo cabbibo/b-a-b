@@ -25,11 +25,13 @@ public class BuildHelperWindow : EditorWindow
 {
     const string TypeKey  = "BeABird.BuildHelper.Type";
     const string LoginKey = "BeABird.BuildHelper.SteamLogin";
+    const string StripKey = "BeABird.BuildHelper.Strip";
 
     const string BuildsPage = "https://partner.steamgames.com/apps/builds/5768620";
 
     BuildType type;
     string    steamLogin;
+    bool      strip;
 
 
     [MenuItem( "Bird Island/Build Helper" )]
@@ -43,6 +45,7 @@ public class BuildHelperWindow : EditorWindow
     {
         type = (BuildType)EditorPrefs.GetInt( TypeKey , (int)BuildType.Demo );
         steamLogin = EditorPrefs.GetString( LoginKey , "" );
+        strip = EditorPrefs.GetBool( StripKey , true );
     }
 
 
@@ -53,10 +56,12 @@ public class BuildHelperWindow : EditorWindow
         EditorGUI.BeginChangeCheck();
         type = (BuildType)EditorGUILayout.EnumPopup( "Build" , type );
         steamLogin = EditorGUILayout.TextField( new GUIContent( "Steamworks Login" , "Leave empty to be asked every time" ) , steamLogin );
+        strip = EditorGUILayout.Toggle( new GUIContent( "Strip For Build" , "Leave out Resources / StreamingAssets the build scenes don't use (BuildStrip). Try Bird Island > Strip For Build (Dry Run) to see what goes." ) , strip );
 
         if ( EditorGUI.EndChangeCheck() ) {
             EditorPrefs.SetInt( TypeKey , (int)type );
             EditorPrefs.SetString( LoginKey , steamLogin );
+            EditorPrefs.SetBool( StripKey , strip );
         }
 
         EditorGUILayout.HelpBox( Describe( type ) , MessageType.None );
@@ -118,7 +123,7 @@ public class BuildHelperWindow : EditorWindow
 
     bool Build()
     {
-        bool ok = SteamDemoBuild.Build( type );
+        bool ok = SteamDemoBuild.Build( type , strip );
 
         if ( !ok ) {
             EditorUtility.DisplayDialog( "Build Helper" , type + " build failed, see the Console." , "OK" );

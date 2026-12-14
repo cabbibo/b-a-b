@@ -280,8 +280,10 @@ public class FlameDarkness : MonoBehaviour
         return gameObject.layer;
     }
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "FlameDarkness.Update" , "World" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         // fade in while the bird is in the area, out when it leaves
         // ( edit mode : on / off straight away with whether the camera's in the area )
         if ( Application.isPlaying ) {

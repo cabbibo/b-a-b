@@ -280,8 +280,10 @@ public class PushableClouds : MonoBehaviour
     }
 
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "PushableClouds.Update" , "Rendering" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if (particleBuffer == null)
         {
             return;

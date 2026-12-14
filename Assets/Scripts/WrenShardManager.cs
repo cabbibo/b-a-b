@@ -206,8 +206,10 @@ public class WrenShardManager : MonoBehaviour
     }
 
     // Update is called once per frame
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "WrenShardManager.Update" , "Wren" );
     private void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
 
         if ( wren.physics.distToGround < 3 && wren.physics.onGround == false ) {
 

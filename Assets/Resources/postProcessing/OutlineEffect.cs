@@ -46,11 +46,47 @@ public sealed class OutlineEffect : PostProcessEffectSettings
     [Tooltip( "Outline things against the sky" )]
     public BoolParameter OutlineSky = new() { value = true };
 
+    [Tooltip( "A wider soft line under the sharp one. 0 = off" )]
+    public FloatParameter SoftStrength = new() { value = 0f };
+
+    public ColorParameter SoftColor = new() { value = Color.black };
+
+    [Tooltip( "How far the soft line spreads , pixels at 1080p" )]
+    public FloatParameter SoftThickness = new() { value = 8f };
+
+    [Tooltip( "Fade the outlines off towards the edges of the screen , over this much of the screen height. 0 = off" )]
+    public FloatParameter FrameFade = new() { value = 0f };
+
+    [Tooltip( "0 = the outline colours , 1 = the colour of what's under the line ( the scene's own colour )" )]
+    public FloatParameter ColorFromScene = new() { value = 0f };
+
+
+    // the same values onto a plain material ( the splats' outline only background uses the shader outside the stack )
+    public void SetOn( Material m )
+    {
+        m.SetColor( "_OutlineColor" , OutlineColor.value );
+        m.SetFloat( "_Strength" , Strength.value );
+        m.SetFloat( "_Thickness" , Thickness.value );
+        m.SetFloat( "_DepthThreshold" , DepthThreshold.value );
+        m.SetFloat( "_ColorThreshold" , ColorThreshold.value );
+        m.SetFloat( "_ColorImportance" , ColorImportance.value );
+        m.SetFloat( "_Softness" , Softness.value );
+        m.SetFloat( "_StartDistance" , StartDistance.value );
+        m.SetFloat( "_EndDistance" , EndDistance.value );
+        m.SetFloat( "_DistanceFade" , DistanceFade.value );
+        m.SetFloat( "_OutlineSky" , OutlineSky.value ? 1 : 0 );
+        m.SetFloat( "_SoftStrength" , SoftStrength.value );
+        m.SetColor( "_SoftColor" , SoftColor.value );
+        m.SetFloat( "_SoftThickness" , SoftThickness.value );
+        m.SetFloat( "_FrameFade" , FrameFade.value );
+        m.SetFloat( "_ColorFromScene" , ColorFromScene.value );
+    }
+
 
     public override bool IsEnabledAndSupported( PostProcessRenderContext context )
     {
         return enabled.value
-               && Strength.value > 0f;
+               && ( Strength.value > 0f || SoftStrength.value > 0f );
     }
 }
 
@@ -76,6 +112,11 @@ public sealed class OutlineEffectRenderer : PostProcessEffectRenderer<OutlineEff
         sheet.properties.SetFloat( "_EndDistance" , settings.EndDistance.value );
         sheet.properties.SetFloat( "_DistanceFade" , settings.DistanceFade.value );
         sheet.properties.SetFloat( "_OutlineSky" , settings.OutlineSky.value ? 1 : 0 );
+        sheet.properties.SetFloat( "_SoftStrength" , settings.SoftStrength.value );
+        sheet.properties.SetColor( "_SoftColor" , settings.SoftColor.value );
+        sheet.properties.SetFloat( "_SoftThickness" , settings.SoftThickness.value );
+        sheet.properties.SetFloat( "_FrameFade" , settings.FrameFade.value );
+        sheet.properties.SetFloat( "_ColorFromScene" , settings.ColorFromScene.value );
 
         context.command.BlitFullscreenTriangle( context.source , context.destination , sheet , 0 );
     }

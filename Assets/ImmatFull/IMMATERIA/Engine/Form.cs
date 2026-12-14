@@ -70,7 +70,9 @@ namespace IMMATERIA
       {
         loadedFromFile = false;
         Embody();
-        Saveable.Save(this);
+
+        // always remade : never read back, so no file ( each write had Unity reimporting it , big ones slowly )
+        if (!alwaysRemake) Saveable.Save(this);
       }
 
     }

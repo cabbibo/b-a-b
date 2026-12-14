@@ -90,6 +90,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     [Tooltip( "Everything faster ( 2 ) or slower ( .5 ) : the fill, the curves animating, travelling, the waits, the camera" )]
     public float overallSpeed     = 1;
     public float crystalSize      = .5f;
+    [Tooltip( "Re-samples the curves every second so moving them shows ( always in edit mode ). Off in play : ~3ms each time, " +
+              "and they only get re-sampled when something's changed or the dropper moves. Turn on to move curves while playing" )]
+    public bool  watchPathsInPlay = false;
     [Tooltip( "Meters each crystal can sit in or out from the ring's radius" )]
     public float ringRandomness   = 1;
     [Range( 0 , 1 ), Tooltip( "How much each crystal's size can differ ( .3 = 70% - 130% )" )]
@@ -1771,8 +1774,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     bool        armed;
     Transform   shotLookAt , shotFrom;
 
+    private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "CrystalDrop.Update" , "Crystals" );
     void Update()
     {
+        using var _perf = s_perfUpdate.Auto();
         if ( Application.isPlaying ) {
             Simulate();
             TryDrop();
@@ -2434,8 +2439,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     }
 #endif
 
+    private static readonly PerfSampler s_perfLateUpdate = Perf.Sampler( "CrystalDrop.LateUpdate" , "Crystals" );
     void LateUpdate()
     {
+        using var _perf = s_perfLateUpdate.Auto();
         if ( Application.isPlaying && testing && Now > testEndTime ) {
             EndTest();
         }
@@ -2547,6 +2554,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         if ( centralCrystal.position != wokenCenter || centralCrystal.rotation != wokenRotation ) {
             wokenCenter = centralCrystal.position;
             wokenRotation = centralCrystal.rotation;
+            pathsBakedAt = double.MinValue; // ( the curves moved with it )
             Wake();
         }
     }
@@ -2671,16 +2679,20 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         for ( int i = 0; i < steps; i++ ) cs.Dispatch( stepKernel , groups , 1 , 1 );
     }
 
-    // the curves sampled into the GPU's path buffer ( start to end, whichever way round they were made ) : now and then,
-    // so moving them in the editor shows
+    // the curves sampled into the GPU's path buffer ( start to end, whichever way round they were made ) : when asked
+    // ( pathsBakedAt reset ), and now and then while watching, so moving them in the editor shows
     void BakePathsIfDue()
     {
-        if ( simTime - pathsBakedAt > 1 ) BakePaths();
+        bool watching = !Application.isPlaying || watchPathsInPlay || pathsWaiting;
+        if ( pathsBakedAt == double.MinValue || ( watching && simTime - pathsBakedAt > 1 ) ) BakePaths();
     }
+
+    bool pathsWaiting; // a curve wasn't ready last bake
 
     void BakePaths()
     {
         pathsBakedAt = simTime;
+        pathsWaiting = false;
         if ( centralCrystal == null ) return;
 
         int paths = crystalPoints.Length + 1; // the points', then the meta curve
@@ -2691,6 +2703,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             int path = p == paths - 1 ? -1 : p;
             var curve = PathCurve( path );
             bool usable = curve != null && curve.totalCurveLength > 0 && curve.bakedPoints != null && curve.bakedPoints.Length > 1;
+            if ( curve != null && !usable ) pathsWaiting = true; // ( a curve not baked yet : try again in a bit )
 
             pathLengths[p] = usable ? curve.totalCurveLength : 1;
 

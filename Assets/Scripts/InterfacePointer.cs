@@ -598,8 +598,9 @@ public class InterfacePointer : MonoBehaviour
             // the tag sits on the portal itself or on a child of it ( IslandCrystalCollection )
             var p = portal.GetComponentInParent<Portal>();
 
-            // only point at open portals ( off or locked ones drop off the compass )
-            if ( p != null && ( !p.isOn || p.locked ) ) {
+            // only point at open portals ( off or locked ones drop off the compass ). The Ether's island portals are
+            // opened by its timelines ( portalShownAmount ) , not SetPortalFull , so they count too
+            if ( p != null && ( !( p.isOn || p.portalShownAmount > .5f ) || p.locked ) ) {
                 if ( pointerList.Contains( portal.transform ) ) {
                     RemovePointer( portal.transform );
                 }
@@ -607,7 +608,17 @@ public class InterfacePointer : MonoBehaviour
                 continue;
             }
 
-            AddPointer( portal.transform , 2 , SceneIDToHSV( p != null ? p.sceneID : 0 ) );
+            var color = SceneIDToHSV( p != null ? p.sceneID : 0 );
+
+            // an island's portal ( in the Ether : sceneID 2 = island 0 ) : grey till the island's complete, like the
+            // Ether's own colours
+            int island = p != null ? p.sceneID - 2 : -1;
+            var completed = God.state != null ? God.state.islandsCompleted : null;
+            if ( completed != null && island >= 0 && island < completed.Length && !completed[island] ) {
+                color.y = .15f;
+            }
+
+            AddPointer( portal.transform , 2 , color );
         }
     }
 
