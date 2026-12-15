@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using WrenUtils;
@@ -236,6 +236,11 @@ public class FullState : MonoBehaviour
         tmpCrystalsCollectedPerIsland = PlayerPrefsX.GetIntArray( "_TMPCrystalsCollectedPerIsland" );
         islandsCompleted = PlayerPrefsX.GetBoolArray( "_IslandsCompleted" );
 
+        // no save yet ( or one from an older layout ) : one per island , or every island lookup is out of range
+        crystalsCollectedPerIsland    = SizedArray( crystalsCollectedPerIsland , numIslands );
+        tmpCrystalsCollectedPerIsland = SizedArray( tmpCrystalsCollectedPerIsland , numIslands );
+        islandsCompleted              = SizedArray( islandsCompleted , numIslands );
+
         // how many each island needs : as its portal Crystal Drop says ( where it's said )
         var needed = IslandCrystalsNeeded.Load();
         if ( needed != null ) needed.ApplyTo( crystalsNeededForIslandCompletion );
@@ -261,8 +266,7 @@ public class FullState : MonoBehaviour
 
 
         print( "Reseting all" );
-        PlayerPrefs.DeleteAll();
-        PlayerPrefs.Save();
+        SaveReset.DeleteSave(); // the save , not the settings ( volume , quality , screen )
 
 
         currentSceneID = 1;
@@ -297,6 +301,7 @@ public class FullState : MonoBehaviour
 
         islandsCompleted = new bool[numIslands];
         crystalsCollectedPerIsland = new int[numIslands];
+        tmpCrystalsCollectedPerIsland = new int[numIslands];
 
         totalTimeInGame = 0;
 
@@ -305,6 +310,14 @@ public class FullState : MonoBehaviour
         UpdateState();
 
 
+    }
+
+    static T[] SizedArray<T>( T[] a , int n )
+    {
+        if ( a != null && a.Length >= n ) { return a; }
+        var sized = new T[n];
+        if ( a != null ) { System.Array.Copy( a , sized , a.Length ); }
+        return sized;
     }
 
     public void SetCurrentScene( int i )

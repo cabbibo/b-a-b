@@ -18,6 +18,9 @@ Properties {
 	_ShineWidth			("Shine Width", Range(0.001,0.5)) = 0.08
 	_ShineSpeed			("Shine Speed", Range(-2,2)) = 0.3
 
+	[ToggleUI] _Solid		("Solid ( cut out , no see through )", Float) = 1
+	_SolidCutoff		("Solid Cutoff", Range(0.01,1)) = 0.5
+
 	[Enum(UnityEngine.Rendering.CompareFunction)] _ZTestMode ("ZTest", Float) = 4
 
 	_FaceTex			("Face Texture", 2D) = "white" {}
@@ -151,6 +154,8 @@ SubShader {
 		float _IriOutline;
 		float _IriOutlineOffset;
 		float _IriBrightness;
+		float _Solid;
+		float _SolidCutoff;
 		float _IriScale;
 		float _IriAngle;
 		float _IriContour;
@@ -187,7 +192,7 @@ SubShader {
 			fixed4	underlayColor	: COLOR1;
 		#endif
 			float4 textures			: TEXCOORD5;
-			float3 iri				: TEXCOORD6;		// object position(xy), view shift(z)
+			float4 iri				: TEXCOORD6;		// object position(xy), view shift(z), brightness(w)
 		};
 
 		// Used by Unity internally to handle Texture Tiling and Offset.
@@ -267,7 +272,7 @@ SubShader {
 
 			// tilting the text against the camera slides the colors around ( like real iridescence )
 			float3 objView = normalize(ObjSpaceViewDir(vert));
-			output.iri = float3(vert.xy, objView.x + objView.y);
+			output.iri = float4(vert.xy, objView.x + objView.y, _IriBrightness);
 
 			return output;
 		}
@@ -307,8 +312,8 @@ SubShader {
 					  + input.iri.z * _IriView
 					  + _Time.y * _IriSpeed;
 
-			faceColor.rgb = lerp(faceColor.rgb, faceColor.rgb * zucconi(frac(hue)) * _IriBrightness, _IriFace);
-			outlineColor.rgb = lerp(outlineColor.rgb, outlineColor.rgb * zucconi(frac(hue + _IriOutlineOffset)) * _IriBrightness, _IriOutline);
+			faceColor.rgb = lerp(faceColor.rgb, faceColor.rgb * zucconi(frac(hue)) * input.iri.w, _IriFace);
+			outlineColor.rgb = lerp(outlineColor.rgb, outlineColor.rgb * zucconi(frac(hue + _IriOutlineOffset)) * input.iri.w, _IriOutline);
 
 			faceColor = GetColor(sd, faceColor, outlineColor, outline, softness);
 
@@ -360,6 +365,14 @@ SubShader {
 		#if UNITY_UI_ALPHACLIP
 			clip(faceColor.a - 0.001);
 		#endif
+
+		// Solid : the letters themselves don't blend with what's behind ( so they stay rainbow over
+		// bright white ) , their soft edge is cut instead. Vertex alpha ( a menu option's dimmed
+		// offColor , CanvasGroup fades ) still blends as normal , dithering it looked speckled / greyed
+		if (_Solid > 0.5) {
+			clip(faceColor.a - _SolidCutoff);
+			return float4(faceColor.rgb / max(faceColor.a, 0.0001), 1) * input.color.a;
+		}
 
   		return faceColor * input.color.a;
 		}

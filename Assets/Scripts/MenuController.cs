@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using WrenUtils;
@@ -40,6 +40,12 @@ public class MenuController : MonoBehaviour
     void Update()
     {
 
+
+        // a load from the menu is going : the menu's already hidden , and stays shut until it's done
+        if (loadingFromMenu)
+        {
+            return;
+        }
 
         // can only do this if we aren't in the middle of fading!
         if (God.input.menuPressed && God.wren != null)
@@ -231,7 +237,10 @@ public class MenuController : MonoBehaviour
         menuOn = true;
         currentMenu = "options";
 
+        // added first : they're copies of the menu's own last option ( Invert Y , which is then hidden )
         PerfLevelOption.AddTo(optionsMenu);
+        AudioVolumeOption.AddTo(optionsMenu);
+        PerfLevelOption.HideInvert(optionsMenu);
     }
 
     public void ActivateCredits()
@@ -296,6 +305,7 @@ public class MenuController : MonoBehaviour
         else
         {
             God.sceneController.OnSceneLoadEvent.AddListener(OnSceneLoaded);//m_MyEvent.AddListener(MyAction);
+            HideForLoading(); // first : a load that finishes at once calls OnSceneLoaded inside HardStart
             God.sceneController.HardStart();
 
         }
@@ -356,6 +366,7 @@ public class MenuController : MonoBehaviour
 
         God.sceneController.ResetSave();
         God.sceneController.OnSceneLoadEvent.AddListener(OnSceneLoaded);//m_MyEvent.AddListener(MyAction);
+        HideForLoading();
         God.sceneController.HardStart();
 
 
@@ -365,9 +376,28 @@ public class MenuController : MonoBehaviour
     }
 
 
+    // set while a load started from the menu ( Continue / New Game ) is going
+    bool loadingFromMenu;
+
+    // the menu itself goes the moment the load starts , so nothing else in it can be picked. The rest
+    // ( the post processing , the bird held still , the way back from the menu view ) waits for the load ,
+    // in OnSceneLoaded , as before
+    void HideForLoading()
+    {
+        loadingFromMenu = true;
+        canvas.enabled = false;
+        mainMenu.gameObject.SetActive(false);
+        optionsMenu.gameObject.SetActive(false);
+        startMenu.gameObject.SetActive(false);
+        credits.SetActive(false);
+        exitMenu.gameObject.SetActive(false);
+        currentMenu = "";
+    }
+
     // Turn off the menu but only once scene is loaded
     public void OnSceneLoaded()
     {
+        loadingFromMenu = false;
         God.sceneController.OnSceneLoadEvent.RemoveListener(OnSceneLoaded);
         DeactivateMenu();
         TurnMenuOff(.5f);

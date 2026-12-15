@@ -88,7 +88,7 @@ public class Booster : MonoBehaviour
             // Get Random clip
             AudioClip clip = boostSounds[UnityEngine.Random.Range(0, boostSounds.Length)];
 
-            WrenUtils.God.audio.Play(clip, 10 - i, (float)i, w.transform.position, 100);// int step, float volume, Vector3 location, float falloff )
+            WrenUtils.God.audio.Play(clip, 10 - i, Mathf.Min(i, 1f) * GameAudio.TutorialChirp, w.transform.position, 100);// int step, float volume, Vector3 location, float falloff )
         }
 
 

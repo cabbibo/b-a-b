@@ -233,10 +233,10 @@ public class PlayCutScene : MonoBehaviour
             float fSpeed = 1;
 
             if ( God.input.x ) {
-                AudioListener.volume = .1f;
+                GameAudio.SetListenerScale( .1f );
                 fSpeed *= 10;
             } else {
-                AudioListener.volume = 1;
+                GameAudio.SetListenerScale( 1 );
             }
 
             fSpeed *= speedMultiplier;
@@ -297,7 +297,7 @@ public class PlayCutScene : MonoBehaviour
             return;
         }
 
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
         Stop();
     }
 
@@ -309,7 +309,7 @@ public class PlayCutScene : MonoBehaviour
             return;
         }
 
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
         playing = true;
 
     }
@@ -324,14 +324,14 @@ public class PlayCutScene : MonoBehaviour
         playing = true;
 
         God.wren.canMove = false;
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
 
     }
 
     public void Stop()
     {
 //        print( "Cut scene stopped pplaying" );
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
         God.cameraManager.cutSceneManager.OnCutSceneFinishedPlaying();
 
 
@@ -350,7 +350,7 @@ public class PlayCutScene : MonoBehaviour
             God.wren.canMove = true;
         }
 
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
 
     }
 
@@ -359,7 +359,7 @@ public class PlayCutScene : MonoBehaviour
     {
 
 //        print( "playing cutscene" );
-        AudioListener.volume = 1;
+        GameAudio.SetListenerScale( 1 );
 
         if ( played && playOnce ) {
             print( "already played" );

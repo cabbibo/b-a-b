@@ -12,7 +12,9 @@
     }
     SubShader
     {
-        Tags { "RenderType"="Transparent"  "Queue" ="Transparent"}
+        // no batching : a dynamic batch ( the build batches these little quads ) has no object matrix ,
+        // so _WrenPos in object space came out in world units and the rings blew out
+        Tags { "RenderType"="Transparent"  "Queue" ="Transparent" "DisableBatching"="True" }
         LOD 100
 
         Blend One One
@@ -181,7 +183,9 @@
 
 
                         float wrenDist = length(fUV - v.localPos.xy);
-                        col += abs(v.localPos.z) / (.2 + 100 * pow(wrenDist,1/abs(v.localPos.z)));
+                        // bounded : z is distance / ring scale , so far away or a shrinking ring got huge
+                        float lz = clamp(abs(v.localPos.z), 1e-3, 50);
+                        col += lz / (.2 + 100 * pow(max(wrenDist, 1e-4), 1/lz));
 
                         
                     }
@@ -230,6 +234,8 @@
                 //UNITY_APPLY_FOG(v.fogCoord, col);
 
                 //col = float3(1,0,1);;
+                // keep it finite for bloom ( additive HDR : one huge pixel floods the whole screen )
+                col = min(col, 4);
                 return float4(col,1);
             }
             ENDCG

@@ -40,13 +40,13 @@ public class FeedbackSystems : MonoBehaviour
     public void DoSmallSuccess()
     {
         God.particleSystems.Emit(God.particleSystems.smallSuccessParticleSystem, God.wren.transform.position, 50);
-        God.audio.Play(God.sounds.smallSuccessSound);
+        God.audio.Play(God.sounds.smallSuccessSound, 1f, GameAudio.TutorialChirp);
     }
 
     public void DoSmallSuccess(Vector3 position)
     {
         God.particleSystems.Emit(God.particleSystems.smallSuccessParticleSystem, position, 50);
-        God.audio.Play(God.sounds.smallSuccessSound);
+        God.audio.Play(God.sounds.smallSuccessSound, 1f, GameAudio.TutorialChirp);
     }
 
 

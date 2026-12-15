@@ -1206,7 +1206,7 @@ _     _ _   _   _      _
     private void OnBirdAllSetUp()
     {
         God.wren.canMove = false;
-        God.audio.Play( God.sounds.smallSuccessSound );
+        God.audio.Play( God.sounds.smallSuccessSound , 1f , GameAudio.TutorialChirp );
     }
 
 

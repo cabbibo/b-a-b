@@ -13,6 +13,7 @@ using BuildType = SteamDemoBuild.BuildType;
         Debug   -> Steam branch "debug"   (password "debug")
         Demo    -> Steam default branch   (what everyone gets)
         Release -> Steam branch "release" (password "release")
+        Demo Development -> the demo as a development build , to look into problems. Not uploaded
 
     Building is SteamDemoBuild, uploading is Steam/upload.bat in its own window
     (steamcmd asks for your password / Steam Guard code there).
@@ -78,15 +79,19 @@ public class BuildHelperWindow : EditorWindow
                 Build();
             }
 
-            using ( new EditorGUI.DisabledScope( !built ) ) {
+            bool canUpload = SteamDemoBuild.CanUpload( type );
+
+            using ( new EditorGUI.DisabledScope( !built || !canUpload ) ) {
                 if ( GUILayout.Button( "Upload" , GUILayout.Height( 30 ) ) ) {
                     Upload();
                 }
             }
 
-            if ( GUILayout.Button( "Build + Upload" , GUILayout.Height( 30 ) ) ) {
-                if ( Build() ) {
-                    Upload();
+            using ( new EditorGUI.DisabledScope( !canUpload ) ) {
+                if ( GUILayout.Button( "Build + Upload" , GUILayout.Height( 30 ) ) ) {
+                    if ( Build() ) {
+                        Upload();
+                    }
                 }
             }
         }
@@ -111,6 +116,10 @@ public class BuildHelperWindow : EditorWindow
             case BuildType.Debug:
                 return "Development build (profiler, logs on screen).\n" +
                        "Goes live on the Steam branch \"debug\" (password: debug).";
+            case BuildType.DemoDevelopment:
+                return "The demo exactly (same BUILD_DEMO code), as a development build : errors and logs on screen, " +
+                       "profiler + Frame Debugger can connect, script debugging.\n" +
+                       "Local only, never uploaded. Builds to Builds/SteamDemoDevelopment.";
             case BuildType.Release:
                 return "Full build.\n" +
                        "Goes live on the Steam branch \"release\" (password: release).";

@@ -118,7 +118,7 @@ public class IslandAudio : MonoBehaviour
         UpdateAmbient();
 
         foreach (var s in activitySources) {
-            s.volume = activityVolume * loudness;
+            s.volume = activityVolume * loudness * GameAudio.Music;
         }
 
         state = activityMusicOn ? ( ending ? "activity tail" : "activity" ) : ( ambientSource.isPlaying ? "ambient" : "quiet" );
@@ -230,7 +230,7 @@ public class IslandAudio : MonoBehaviour
         nextSource = 1 - nextSource;
 
         source.clip = clip;
-        source.volume = activityVolume * loudness;
+        source.volume = activityVolume * loudness * GameAudio.Music;
         source.PlayScheduled( nextStartTime );
 
         nextStartTime += (double)clip.samples / clip.frequency;
@@ -283,7 +283,7 @@ public class IslandAudio : MonoBehaviour
 
         float speed = Mathf.Max( ambientVolume , .01f ) / Mathf.Max( ambientFadeTime , .01f );
         ambientLevel = Mathf.MoveTowards( ambientLevel , ambientTarget , speed * Time.deltaTime );
-        ambientSource.volume = ambientLevel * loudness;
+        ambientSource.volume = ambientLevel * loudness * GameAudio.Music;
 
         // faded all the way out : stop, and wait a while before the next one
         if ( ambientSource.isPlaying && ambientTarget == 0 && ambientLevel <= 0 ) {

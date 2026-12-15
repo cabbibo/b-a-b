@@ -42,7 +42,7 @@ public class BiomeMusic : MonoBehaviour
             else
             {
                 // if we are the current source, make it pop!
-                sources[i].volume = Mathf.Lerp(sources[i].volume, data.currentIsland.maxBiomeValue, fadeInSpeed);
+                sources[i].volume = Mathf.Lerp(sources[i].volume, data.currentIsland.maxBiomeValue * GameAudio.Music, fadeInSpeed);
             }
 
 

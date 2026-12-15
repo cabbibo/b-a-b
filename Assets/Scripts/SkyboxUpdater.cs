@@ -69,6 +69,9 @@ public class SkyboxUpdater : MonoBehaviour
 
     public void RenderSkybox()
     {
+        // not on yet ( UpdateSkybox can come before OnEnable , e.g. the menu's loading area at start ) :
+        // the material's kept , and OnEnable renders it
+        if ( renderTexture == null || cubemap == null || material == null ) { return; }
 
 
         // Initialize command buffer

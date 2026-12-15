@@ -14,12 +14,37 @@ using UnityEngine;
 //   Debug   - development build (profiler, console logs on screen). Steam branch "debug"
 //   Demo    - Steam's default branch, what everyone gets
 //   Release - Steam branch "release"
+//   DemoDevelopment - the demo exactly , but a development build ( console logs on screen , profiler ,
+//             script debugging ) to see what's going wrong in it. Local only , never uploaded
 //
 // Each build also gets a scripting define (BUILD_DEBUG / BUILD_DEMO / BUILD_RELEASE)
-// so game code can tell them apart with #if.
+// so game code can tell them apart with #if. DemoDevelopment gets BUILD_DEMO ( so it runs the
+// same as the demo ) and BUILD_DEVELOPMENT.
 public static class SteamDemoBuild
 {
-    public enum BuildType { Debug , Demo , Release }
+    // ( new ones go on the end : the Build Helper saves the pick as a number )
+    public enum BuildType { Debug , Demo , Release , DemoDevelopment }
+
+    public static bool IsDevelopment( BuildType type ) => type == BuildType.Debug || type == BuildType.DemoDevelopment;
+    public static bool CanUpload( BuildType type ) => type != BuildType.DemoDevelopment;
+
+    static BuildOptions Options( BuildType type )
+    {
+        if ( type == BuildType.DemoDevelopment ) {
+            return BuildOptions.Development | BuildOptions.AllowDebugging;
+        }
+
+        return IsDevelopment( type ) ? BuildOptions.Development : BuildOptions.None;
+    }
+
+    static string[] Defines( BuildType type )
+    {
+        if ( type == BuildType.DemoDevelopment ) {
+            return new[] { "BUILD_DEMO" , "BUILD_DEVELOPMENT" };
+        }
+
+        return new[] { "BUILD_" + type.ToString().ToUpper() };
+    }
 
     const string ProductName = "Bird Island";
     const string ExeName = "BirdIsland.exe";
@@ -32,6 +57,14 @@ public static class SteamDemoBuild
     {
         if ( Build( BuildType.Demo ) ) {
             EditorUtility.RevealInFinder( ExePath( BuildType.Demo ) );
+        }
+    }
+
+    [MenuItem( "Bird Island/Build Steam Demo Development (Windows)" )]
+    public static void BuildDemoDevelopment()
+    {
+        if ( Build( BuildType.DemoDevelopment ) ) {
+            EditorUtility.RevealInFinder( ExePath( BuildType.DemoDevelopment ) );
         }
     }
 
@@ -70,8 +103,8 @@ public static class SteamDemoBuild
                 scenes = scenes,
                 locationPathName = ExePath( type ),
                 target = BuildTarget.StandaloneWindows64,
-                options = type == BuildType.Debug ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = new[] { "BUILD_" + type.ToString().ToUpper() }
+                options = Options( type ),
+                extraScriptingDefines = Defines( type )
             };
 
             if ( strip ) {

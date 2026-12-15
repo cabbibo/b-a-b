@@ -170,6 +170,8 @@ public class AudioPlayer : MonoBehaviour
                 }
 
                 sources[playID].clip = clip;
+                // every Play() sets the volume fresh first ( Reset ), so this never stacks up
+                sources[playID].volume = Mathf.Clamp01(sources[playID].volume) * GameAudio.Effects;
                 sources[playID].Play();
 
                 oPlayID = playID;
@@ -551,8 +553,8 @@ public class Loop
 
         currentVolume = Mathf.Clamp(currentVolume, 0, maxVolume);
 
-        source1.volume = currentVolume;
-        source2.volume = currentVolume;
+        source1.volume = currentVolume * GameAudio.Effects;
+        source2.volume = currentVolume * GameAudio.Effects;
 
 
     }

@@ -184,8 +184,10 @@ public class SceneController : MonoBehaviour
         var cam = God.camera.transform;
 
         oldScene = God.state.currentSceneID;
-        var old = SceneManager.GetSceneByName( scenes[oldScene] );
-        bool haveOld = old.IsValid() && old.isLoaded;
+        // every island that's loaded , not just the one currentSceneID says : if one ever got
+        // loaded twice the second copy used to stay , running alongside ( two tutorials )
+        var olds = LoadedIslands();
+        bool haveOld = olds.Count > 0;
 
         // nothing on screen yet (first startup) : straight to the loading area, no wormhole
         bool wormholeOut = portal != null || haveOld;
@@ -243,7 +245,7 @@ public class SceneController : MonoBehaviour
         God.cameraManager.holdForTransition = true;
         HoldCamera( area );
 
-        if ( haveOld ) {
+        foreach (var old in olds) {
             var unload = SceneManager.UnloadSceneAsync( old );
 
             while (unload != null && !unload.isDone) {
@@ -621,6 +623,13 @@ public class SceneController : MonoBehaviour
 
     public void HardLoad( int id )
     {
+        // a load is already going : starting another one here loaded a second copy of the island
+        // on top ( the old SceneSwitch way below doesn't wait for it )
+        if ( inLoadingTransition ) {
+            Debug.LogWarning( "[SceneController] HardLoad(" + id + ") ignored , already loading" );
+            return;
+        }
+
         sceneLoaded = true;
 
         // started at the loading area with the menu up : we're already here, load from right here
@@ -663,24 +672,15 @@ public class SceneController : MonoBehaviour
             // yield break;
         }
 
-        var scene = SceneManager.GetSceneByName( scenes[oldScene] );
+        // every island that's loaded ( see LoadThroughArea )
+        foreach (var scene in LoadedIslands()) {
+            var progress2 = SceneManager.UnloadSceneAsync( scene );
 
-        if ( scene != null ) {
-
-            if ( scene.isLoaded ) {
-                // unloading old scne
-                var progress2 = SceneManager.UnloadSceneAsync( scene );
-
-
-                if ( progress2 != null ) {
-                    while (!progress2.isDone)
-                        // Check each frame if the scene has completed.
-                        // For more information about yield in C# see: https://youtu.be/bsZjfuTrPSA
-                        yield return null;
+            if ( progress2 != null ) {
+                while (!progress2.isDone) {
+                    yield return null;
                 }
-
             }
-
         }
 
 
@@ -689,6 +689,24 @@ public class SceneController : MonoBehaviour
         // Set the animation stuff when new scene is loaded
 
 
+    }
+
+
+    // every loaded scene that's one of ours , but not BaseScene ( which holds everything else )
+    List<UnityEngine.SceneManagement.Scene> LoadedIslands()
+    {
+        var list = new List<UnityEngine.SceneManagement.Scene>();
+
+        for ( int i = 0; i < SceneManager.sceneCount; i++ ) {
+            var s = SceneManager.GetSceneAt( i );
+
+            if ( !s.isLoaded || s.name == "BaseScene" ) continue;
+            if ( System.Array.IndexOf( scenes , s.name ) < 0 ) continue;
+
+            list.Add( s );
+        }
+
+        return list;
     }
 
 
@@ -716,6 +734,21 @@ public class SceneController : MonoBehaviour
 
     private void OnSceneLoaded( UnityEngine.SceneManagement.Scene scene , LoadSceneMode mode )
     {
+        // two copies of an island at once ( the doubled tutorial in the Steam build ) : say so , loudly
+        int copies = 0;
+        for ( int i = 0; i < SceneManager.sceneCount; i++ ) {
+            if ( SceneManager.GetSceneAt( i ).name == scene.name ) copies++;
+        }
+
+        string msg = "[SceneController] loaded " + scene.name + " ( current scene id " + God.state.currentSceneID +
+                     " , in loading transition " + inLoadingTransition + " , copies loaded " + copies + " )";
+
+        if ( copies > 1 ) {
+            Debug.LogError( msg + " : LOADED TWICE" );
+        } else {
+            Debug.Log( msg );
+        }
+
         if ( deferArrival && scene.name != "BaseScene" ) {
             deferredScene = scene;
             haveDeferredScene = true;
@@ -1052,6 +1085,99 @@ public class SceneController : MonoBehaviour
 
 
     public GameObject demoEnder;
+
+
+    /*
+
+        STEAM DEMO : flying into a portal from the Ether to one of the islands fades to black
+        ( and the sound out ) instead of going there. The menu still works on top of the black.
+
+    */
+
+    [Header( "Steam Demo" )]
+    [Tooltip( "Portals from the Ether to the islands end the demo : fade to black instead of loading the island" )]
+    public bool  steamDemo        = true;
+    public float demoFadeTime     = 2.5f;
+    public bool  demoFadeOutSound = true;
+
+    [Tooltip( "True once a portal has ended the demo" )]
+    public bool demoEnded;
+
+    public bool IsDemoEndPortal( Portal portal )
+    {
+        // 0 = the Ether , 1 = the tutorial island , the rest the islands
+        return steamDemo && God.state.currentSceneID == 0 && portal.sceneID > 1;
+    }
+
+    public void FadeToBlackDemoEnd( Portal portal )
+    {
+        if ( demoEnded || inLoadingTransition ) {
+            return;
+        }
+
+        demoEnded = true;
+
+        // make it so we dont hurt ourselves , and stop where we are
+        God.wren.inEther = true;
+        God.wren.Crash( portal.collisionPoint.position );
+        God.wren.canMove = false;
+        God.cameraManager.lerpManager.enabled = false;
+
+        StartCoroutine( DemoFadeToBlack( portal ) );
+    }
+
+    private IEnumerator DemoFadeToBlack( Portal portal )
+    {
+        // a black screen over all the GUI , but under the menu so you can still quit
+        var go = new GameObject( "Demo Fade To Black" );
+        var canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1000;
+
+        var black = new GameObject( "Black" ).AddComponent<UnityEngine.UI.Image>();
+        black.transform.SetParent( go.transform , false );
+        black.raycastTarget = false;
+        black.color = new Color( 0 , 0 , 0 , 0 );
+
+        var rt = black.rectTransform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        if ( menuController != null && menuController.canvas != null ) {
+            menuController.canvas.overrideSorting = true;
+            menuController.canvas.sortingOrder = canvas.sortingOrder + 1;
+        }
+
+        // slide the camera into the portal as it goes dark
+        var cam = God.camera.transform;
+        var startPos = cam.position;
+        var startRot = cam.rotation;
+        var endPos = portal.collisionPoint.position;
+        var endRot = Quaternion.LookRotation( portal.collisionPoint.forward , Vector3.up );
+
+        for ( float t = 0; t < demoFadeTime; t += Time.unscaledDeltaTime ) {
+            float v = t / demoFadeTime;
+            float k = v * ( 2 - v ); // eases out
+
+            cam.position = Vector3.Lerp( startPos , endPos , k );
+            cam.rotation = Quaternion.Slerp( startRot , endRot , k );
+            black.color = new Color( 0 , 0 , 0 , Mathf.SmoothStep( 0 , 1 , v ) );
+
+            if ( demoFadeOutSound ) {
+                GameAudio.SetListenerScale( 1 - v );
+            }
+
+            yield return null;
+        }
+
+        black.color = Color.black;
+
+        if ( demoFadeOutSound ) {
+            GameAudio.SetListenerScale( 0 );
+        }
+    }
 
     public void OnDemoEnd()
     {

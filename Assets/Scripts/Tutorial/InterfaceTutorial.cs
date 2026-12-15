@@ -256,7 +256,7 @@ public class InterfaceTutorial : MonoBehaviour
         StartCoroutine( FadeGroup( groupContainer , 1 , 0 ) );
         ShowProgress( 0 );
         God.audio.Play( God.sounds.texturalHitClips );
-        God.audio.Play( God.sounds.tuiCallClips );
+        God.audio.Play( God.sounds.tuiCallClips , GameAudio.TutorialChirp );
         WaitWithCheat( 3 );
 
     }
@@ -265,7 +265,7 @@ public class InterfaceTutorial : MonoBehaviour
     {
         //   ShowProgress( 0 );
         God.audio.Play( God.sounds.texturalHitClips );
-        God.audio.Play( God.sounds.tuiCallClips );
+        God.audio.Play( God.sounds.tuiCallClips , GameAudio.TutorialChirp );
 
     }
 

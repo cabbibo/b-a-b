@@ -10,7 +10,8 @@ public class BirdTextShaderGUI : TMP_SDFShaderGUI
     static readonly string[] IriProps = {
         "_IriFace" , "_IriOutline" , "_IriOutlineOffset" , "_IriBrightness" ,
         "_IriScale" , "_IriAngle" , "_IriContour" , "_IriView" , "_IriSpeed" ,
-        "_ShineColor" , "_ShineScale" , "_ShineWidth" , "_ShineSpeed"
+        "_ShineColor" , "_ShineScale" , "_ShineWidth" , "_ShineSpeed" ,
+        "_Solid" , "_SolidCutoff"
     };
 
     public override void OnGUI( MaterialEditor editor , MaterialProperty[] props )

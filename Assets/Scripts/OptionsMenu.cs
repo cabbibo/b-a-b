@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -89,8 +89,11 @@ public class OptionsMenu : MonoBehaviour
 
     }
 
+    bool HasCurrent() => options != null && currentOption >= 0 && currentOption < options.Count;
+
     public void ActivateOption(int id)
     {
+        if (options == null || id < 0 || id >= options.Count) { return; }
 
         God.audio.Play(activateOptionSound);
         options[id].Activate();
@@ -99,6 +102,7 @@ public class OptionsMenu : MonoBehaviour
 
     public void DeactivateOption(int id)
     {
+        if (options == null || id < 0 || id >= options.Count) { return; }
 
         options[id].Deactivate();
     }
@@ -107,6 +111,7 @@ public class OptionsMenu : MonoBehaviour
     public void SelectCurrentOption()
     {
         God.audio.Play(selectionOptionSound);
+        if (!HasCurrent()) { return; }
         options[currentOption].Select();
     }
 
@@ -121,11 +126,13 @@ public class OptionsMenu : MonoBehaviour
 
     public void CurrentOptionDLeft()
     {
+        if (!HasCurrent()) { return; }
         options[currentOption].DLeft();
     }
 
     public void CurrentOptionDRight()
     {
+        if (!HasCurrent()) { return; }
         options[currentOption].DRight();
     }
 

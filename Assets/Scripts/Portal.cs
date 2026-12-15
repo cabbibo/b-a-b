@@ -191,6 +191,13 @@ public class Portal : MonoBehaviour
         collision = c;
 
 
+        // the Steam demo ends here : fade to black instead of going to the island
+        if ( God.sceneController.IsDemoEndPortal( this ) ) {
+            God.sceneController.FadeToBlackDemoEnd( this );
+            collider.enabled = false;
+            return;
+        }
+
         if ( demo ) {
             print( "Testing" );
             God.sceneController.EndDemo( this );
