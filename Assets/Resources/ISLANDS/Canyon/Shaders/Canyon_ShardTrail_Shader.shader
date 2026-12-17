@@ -9,6 +9,15 @@ Shader "Islands/Canyon/ShardTrail"
 
         _Size ("Size", float) = .01
         _LifeDivider ("_LifeDivider", float) = 10
+
+        // the look , copied from the crystal person ( CanyonCrystal.cginc ) , in each shard's own space
+        _TriplanarMap ("TriplanarMap", 2D) = "white" {}
+        _TriplanarNormalMap ("TriplanarNormal", 2D) = "white" {}
+        _TriplanarSharpness ("_TriplanarSharpness", float) = 1
+        _TriplanarMultiplier ("TriplanarMultiplier", Vector) = (1,1,1)
+        _ColorMap("_ColorMap",2D)="white"{}
+        _PatternScale("Pattern Scale ( shard space -> pattern )", float) = 50
+        _ColorMapOffset("Color Map Offset ( - yellower , + redder )", float) = .1
     }
 
     CGINCLUDE
@@ -62,6 +71,9 @@ Shader "Islands/Canyon/ShardTrail"
         float  id : TEXCOORD5;
         float  life : TEXCOORD7;
         float  type : TEXCOORD8;
+        float3 localPos : TEXCOORD11; // in the shard's own space ( scaled into the pattern , its own offset ) : the pattern sticks to it
+        float3 localRd : TEXCOORD12;  // the view ray in that space
+        float3 localNor : TEXCOORD13;
         UNITY_SHADOW_COORDS( 9 )
     };
 
@@ -70,6 +82,9 @@ Shader "Islands/Canyon/ShardTrail"
     #include "Assets/Resources/Shaders/Chunks/translationMatrix.cginc"
     #include "Assets/Resources/Shaders/Chunks/scaleMatrix.cginc"
     #include "Assets/Resources/Shaders/Chunks/Matrix.cginc"
+    #include "Assets/Resources/ISLANDS/Canyon/Shaders/CanyonCrystal.cginc"
+
+    float _PatternScale;
 
 
     //Our vertex function simply fetches a point from the buffer corresponding to the vertex index
@@ -128,6 +143,11 @@ Shader "Islands/Canyon/ShardTrail"
             o.life = life;
             o.type = type;
             o.pos  = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1.0f ) );
+
+            // shard space ( not shrinking with its life ) , each shard its own spot in the pattern
+            o.localPos = vert.pos.xzy * _PatternScale + CanyonCrystalOffset( float( base ) );
+            o.localNor = vert.nor.xzy;
+            o.localRd  = mul( transpose( (float3x3)rts ) , -o.eye );
 
             UNITY_TRANSFER_SHADOW( o , o.worldPos );
 
@@ -214,8 +234,6 @@ Shader "Islands/Canyon/ShardTrail"
 
             //  #include "../../Chunks/Struct16.cginc"
             #include "Assets/Resources/Shaders/Chunks/hsv.cginc"
-            #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
-            #include "Assets/Resources/Shaders/Chunks/CalcSparkles.cginc"
 
             sampler2D _BackgroundTexture;
 
@@ -224,76 +242,11 @@ Shader "Islands/Canyon/ShardTrail"
 
             float4 _Color2;
             float4 _Color3;
-            //Pixel function returns a solid color for each point.
+            // the crystal person's look ( CanyonCrystal.cginc ) , in the shard's own space
             float4 frag( varyings v ) : COLOR
             {
-
-
-                float3 flatNormal = normalize( cross( ddx( v.worldPos ) , ddy( v.worldPos ) ) );
-                //if( length( v.uv2 -.5) > .5 ){ discard;}
-
-
-                //col = v.normal * .5  + .5;
-
-                float3 col = float4( _Color.xyz , 1 ); // v.debug.x * 10;
-
-                //color.xyz = hsv(v.life / _LifeDivider,1,1).xyz;
-
-                col = v.nor; // * .5  + .5;
-
-                float3 eye       = _WorldSpaceCameraPos - v.worldPos;
-                float3 eyeDir    = normalize( eye );
-                float3 refracted = refract( eyeDir , v.nor , 1.0 / 1.33 );
-                refracted        = eyeDir;
-
-                float3 newPos = v.worldPos + refracted * .3;
-
-                float4 mvpPos = mul( UNITY_MATRIX_VP , float4( newPos , 1.0f ) );
-
-                float4 grabPos = ComputeGrabScreenPos( mvpPos );
-
-                float4 bgCol = tex2Dproj( _BackgroundTexture , grabPos );
-
-                col = dot( _WorldSpaceLightPos0 , v.nor );
-                col *= _LightColor0;
-
-                col = hsv( v.type / 7 , 1 , 1 );
-
-                if ( v.type > 6.5 )
-                {
-                    col = 1;
-                }
-                fixed shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); //* .5 + .5;
-
-                //col.xy = v.nor;
-                // col.z  = 0;
-                col = texCUBE( _Skybox , normalize( v.nor ) );
-
-                col = shadow * .3;
-
-                col       = calcSparkles( v.worldPos * .1 , refracted );
-                float val = length( col );
-                //col = lerp( _Color , _Color2 , length( col ) );
-
-                col *= _Color3 * _LightColor0 * pow( saturate( 1 - dot( v.nor , normalize( v.eye ) ) ) , 10 ) * .5 * ( val + 3 );
-                col += _Color * _LightColor0 * saturate( ( dot( _WorldSpaceLightPos0 , v.nor ) + 1 ) ) * ( val + .5 );
-                col += _Color2 * _LightColor0 * pow( ( saturate( dot( _WorldSpaceLightPos0 , reflect( -normalize( v.eye ) , v.nor ) ) ) ) , 100 ) * 2 * ( val + .5 );
-
-                // col *= ( dot( _WorldSpaceLightPos0 , v.nor ) + 1 );
-                //  col *= col;
-                //col *= .5;
-                //col *= _LightColor0;
-                // col
-                //col = bgCol;
-                // col = tex2D( _MainTex , v.barycentric.xy );
-                // col = bgCol;;
-                // col = v.nor;
-
-                //  col = v.type / 7;
-                // col = bgCol.xyz + col * col * col * col * 10;
-
-                // col = flatNormal;
-
+                float3 rd  = normalize( v.worldPos - _WorldSpaceCameraPos );
+                float3 col = CanyonCrystal( v.localPos , v.localRd , v.localNor , v.nor , rd );
                 return float4( col , 1 );
             }
             ENDCG

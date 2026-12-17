@@ -13,6 +13,8 @@ Shader "Hidden/Custom/FlameDarkness"
     float3   _CameraPos;
 
     // the torches ( 16 closest per grid cell, the cave way ) + the bird, globals from FlameDarkness
+    // + their shadows ( FlameTorchShadows )
+    #define FLAME_SHADOWS
     #include "Assets/Resources/Shaders/Chunks/FlameLightGrid.cginc"
 
     float3 WorldPosFromDepth(float2 uv, float rawDepth)
@@ -83,6 +85,8 @@ Shader "Hidden/Custom/FlameDarkness"
     float  _FlameTraceNoise;            // 0 = smooth, 1 = all puffs
     float4 _FlameTraceNoiseScaleSpeed;  // xyz = drift ( meters a second ), w = puffs per meter
     float4 _FlameTraceJitter;           // x = 0 noise / 1 dither, y = frame ( 0 = still )
+    float  _FlameTraceStepGrowth;       // 0 = even steps, higher = short near the camera, long far away
+    float  _FlameFogSwapExtra;          // extra where the light swaps between lit and shadowed ( the shafts' edges )
 
     float TraceHash(float3 p)
     {
@@ -127,7 +131,6 @@ Shader "Hidden/Custom/FlameDarkness"
         len = min(len, _TraceMaxDistance); // the sky is a long way off : only so far
 
         int   steps   = max(_TraceSteps, 1);
-        float stepLen = len / steps;
 
         // a different start along the ray per pixel, so the steps don't band ( the blur smooths it )
         // x = 0 interleaved gradient noise ( evenly spread, no clumps ) , 1 = 4x4 ordered dither
@@ -150,11 +153,26 @@ Shader "Hidden/Custom/FlameDarkness"
 
         float total = 0;
 
+        // like the main fog : steps grow further out ( short near the camera, long far away ), and wherever the
+        // light swaps between lit and shadowed from one step to the next there's extra, so the shafts' edges show
+        float grow   = 1 + _FlameTraceStepGrowth;
+        float litWas = -1;
+
         [loop]
         for (int s = 0; s < steps; s++)
         {
-            float3 p = _CameraPos + dir * (s + jitter) * stepLen;
-            total += FlameVolumeAt(p) * TraceDensityAt(p) * stepLen;
+            float t0 = pow(max((s + jitter) / steps, 0), grow) * len;
+            float t1 = pow(max(min(s + 1 + jitter, steps) / steps, 0), grow) * len;
+            float3 p = _CameraPos + dir * t0;
+
+            float open;
+            float glow = FlameVolumeAt(p, open);
+
+            float lit  = open > 1e-4 ? glow / open : 1;
+            float swap = litWas < 0 ? 0 : abs(lit - litWas);
+            litWas = lit;
+
+            total += (glow + _FlameFogSwapExtra * open * swap) * TraceDensityAt(p) * max(t1 - t0, 0);
         }
 
         return float4(_FlameLightColor.rgb * total * _TraceDensity, 1);
@@ -169,6 +187,7 @@ Shader "Hidden/Custom/FlameDarkness"
         Pass // 0 light
         {
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex VertDefault
             #pragma fragment FragLight
             ENDHLSL
@@ -177,6 +196,7 @@ Shader "Hidden/Custom/FlameDarkness"
         Pass // 1 blur
         {
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex VertDefault
             #pragma fragment FragBlur
             ENDHLSL
@@ -185,6 +205,7 @@ Shader "Hidden/Custom/FlameDarkness"
         Pass // 2 composite
         {
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex VertDefault
             #pragma fragment FragComposite
             ENDHLSL
@@ -193,6 +214,7 @@ Shader "Hidden/Custom/FlameDarkness"
         Pass // 3 traced glow
         {
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex VertDefault
             #pragma fragment FragTrace
             ENDHLSL

@@ -40,6 +40,7 @@ Shader "FantasyCrystals/ShardShader"
     _HueSize( "_HueSize", float ) = 1
     _Saturation( "_Saturation", float ) = 1
     _Lightness( "_Lightness", float ) = 1
+    _MaxBrightness( "_MaxBrightness", float ) = 2.5
   }
 
 
@@ -92,6 +93,7 @@ Shader "FantasyCrystals/ShardShader"
       float _HueSize;
       float _Saturation;
       float _Lightness;
+      float _MaxBrightness;
 
       float _ColorSplit;
       float _Contrast;
@@ -315,7 +317,7 @@ Shader "FantasyCrystals/ShardShader"
         float4 bg = tex2D( _BackgroundTexture, v.grabPos.xy );
         // col = bg;
 
-        col = saturate(col * .4) / .4;
+        col = clamp( col , 0 , _MaxBrightness ); // ( 2.5 = the old saturate( col * .4 ) / .4 )
         return float4( col.xyz , 1);//saturate(float4(col,3*length(col) ));
 
 

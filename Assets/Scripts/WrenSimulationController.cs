@@ -19,7 +19,8 @@ public class WrenSimulationController : MonoBehaviour
     /*
         On Mesh : every feather on On Mesh Target's surface ( each its own spot ) instead of the bird.
         Turned on  : they explode out round the bird, then slowwwly lerp onto the mesh
-        Turned off : they explode out from the mesh along its normals, then slowly lerp back to acting normally
+        Turned off : they explode out from the mesh along its normals ( bent Toward Bird ), then slowly lerp back to acting normally
+        Inside Scale : their spots shrunk into the mesh ( 1 = its surface ), so they sit hidden inside and burst out through it
         Up to Max Scale / Max Brightness as they explode out, back down over the return.
         ( the mesh needs Read/Write on in its import settings for builds )
     */
@@ -33,8 +34,13 @@ public class WrenSimulationController : MonoBehaviour
     public float      onMeshScaleMultiplier = 1; // their size while they're on the mesh
     public float      maxScale      = 5;
     public float      maxBrightness   = 5;
+    [Tooltip( "Where their spots are : 1 = on the mesh's surface , near 0 = shrunk into its middle ( hidden inside , they burst out through it )" )]
+    [Range( 0 , 1 )] public float insideScale = .1f;
+    [Tooltip( "Going off : how much they explode towards the bird ( 0 = straight out from the mesh )" )]
+    public float      towardBird      = 1;
 
     private bool          wasOnMesh;
+    private float         meshPointsScale;
     private bool          meshSwitched; // ( nothing happens till it's first turned on )
     private float         meshSwitchTime;
     private ComputeBuffer meshPoints;
@@ -100,6 +106,7 @@ public class WrenSimulationController : MonoBehaviour
         bird.onMeshReturn = back;
         bird.onMeshDistance = explodeDistance;
         bird.onMeshNoise = explodeNoise;
+        bird.onMeshTowardBird = towardBird;
         bird.onMeshScale = onMeshScaleMultiplier;
         bird.onMeshScaleBoost = ( maxScale - 1 ) * pulse;
         bird.onMeshBrightnessBoost = ( maxBrightness - 1 ) * pulse;
@@ -111,7 +118,7 @@ public class WrenSimulationController : MonoBehaviour
         var mesh = onMeshTarget != null ? onMeshTarget.sharedMesh : null;
 
         if ( mesh == null ) return false;
-        if ( mesh == meshPointsFrom && meshPoints != null ) return true;
+        if ( mesh == meshPointsFrom && meshPoints != null && insideScale == meshPointsScale ) return true;
 
         if ( !mesh.isReadable ) {
             Debug.LogWarning( "[WrenSimulationController] On Mesh : turn Read/Write on for " + mesh.name , onMeshTarget );
@@ -135,6 +142,7 @@ public class WrenSimulationController : MonoBehaviour
         int count = Mathf.Max( 4096 , wren.bird.totalShards );
         var data = new Vector3[count * 2];
         var random = new System.Random( 1 ); // ( the same spots every time )
+        Vector3 middle = mesh.bounds.center;
 
         for ( int k = 0; k < count; k++ ) {
             float pick = (float)random.NextDouble() * total;
@@ -148,7 +156,9 @@ public class WrenSimulationController : MonoBehaviour
                 v = 1 - v;
             }
 
-            data[k * 2] = a + ( b - a ) * u + ( c - a ) * v;
+            // shrunk towards the middle by insideScale ( 1 = right on the surface )
+            Vector3 onSurface = a + ( b - a ) * u + ( c - a ) * v;
+            data[k * 2] = middle + ( onSurface - middle ) * insideScale;
             data[k * 2 + 1] = Vector3.Cross( b - a , c - a ).normalized;
         }
 
@@ -156,6 +166,7 @@ public class WrenSimulationController : MonoBehaviour
         meshPoints = new ComputeBuffer( count * 2 , sizeof( float ) * 3 );
         meshPoints.SetData( data );
         meshPointsFrom = mesh;
+        meshPointsScale = insideScale;
         return true;
     }
 

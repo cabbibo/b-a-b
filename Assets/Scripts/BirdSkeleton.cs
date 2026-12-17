@@ -17,6 +17,15 @@ public class BirdSkeleton : MonoBehaviour
     public  Mesh          instanceMesh;
     public  Material      instanceMaterial;
     public  int           subMeshIndex        = 0;
+
+    // islands with bones of their own ( ScenePostSettings' Bones Material ) swap them in, the rest put the bird's own back
+    Material ownMaterial;
+
+    public void SetMaterial( Material m )
+    {
+        if ( ownMaterial == null ) ownMaterial = instanceMaterial;
+        instanceMaterial = m != null ? m : ownMaterial;
+    }
     private int           cachedInstanceCount = -1;
     private int           cachedSubMeshIndex  = -1;
     private ComputeBuffer argsBuffer;

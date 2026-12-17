@@ -1,417 +1,342 @@
+// AnalogSnowboarding's SNOW/Test2, ported to the built in pipeline for the mountain terrain.
+// same shading, triplanar normal, light plane glint and shadow darkening. The carve ray march and the carve glow too
+// ( SNOW.cginc's TraceSnowRefinedProjectedOnSlope2 ) : the snow pressed in where the bird flew close or crashed ,
+// from SnowCarve ( on the terrain ) , traced into for real so the trench has walls. Off ( _SNOW_CARVE ) without one.
+// the landing colour is snowboard gameplay and is left out
 Shader "Islands/Mountain/Terrain"
 {
     Properties
     {
-        _LowLightColor ("LowLightColor", Color) = (0,0,0,1)
-        _HighLightColor ("HighLightColor", Color) = (1,1,1,1)
-        _EdgeNoiseColor ("EdgeNoiseColor", Color) = (1,1,1,1)
-        _Color ("Color", Color) = (1,1,1,1)
-        _BackfaceColor("BackfaceColor", Color )= (1,1,1,1)
-        _Size ("Size", float) = .01
-        _Fade ("Fade", float) = 1
-        _FadeLocation ("_FadeLocation",Vector) = (0,0,0)
-        _WindDirection ("_WindDirection",Vector) = (1,0,0)
-        _WindAmount ("_WindAmount",float) = 1
-        _WindChangeSpeed ("_WindChangeSpeed",float) = 1
-        _WindChangeSize ("_WindChangeSize",float) = 1
-
-
-        _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
 
         _NormalMap ("Normal Map", 2D) = "bump" {}
-        _TriplanarMultiplier ("TriplanarMultiplier", Vector) = (1,1,1)
-        _TriplanarSharpness ("TriplanarSharpness", float) = 1
-        _TriplanarNormalWeight ("TriplanarNormalWeight", float) = 1
+        _TriplanarMultiplier ("Triplanar Multiplier", Vector) = (.1, .1, .1)
+        _TriplanarSharpness ("Triplanar Sharpness", Float) = 0.3
+        _TriplanarNormalWeight ("Triplanar Normal Weight", Float) = 4
 
-        _TextureShadingWeights( "Texture Shading Weight" , Vector ) = ( 0,1,2,3)
+        _GlintStrength ("Glint Strength", Float) = 5
+        _GlintSize ("Glint Size", Float) = 1 // bigger = bigger sparkles
 
-        _PainterlyLightMap("PainterlyLightMap", 2D) = "white" {}
+        [Header(Rim)]
+        // light along the edges you see side on : ridges , the mountain against the sky , the walls of a trench
+        _RimStrength ("Rim Strength", Float) = 1
+        // higher = a thinner rim , right at the edge
+        _RimPower ("Rim Power", Float) = 4
+        _RimColor ("Rim Color", Color) = (1, .85, .95, 1)
+        // the rim as a rainbow ( zucconi , across its width )
+        _RimZucconi ("Rim Zucconi", Range(0, 1)) = .3
+        // 0 = all round , 1 = only on the side the sun's on
+        _RimSunSide ("Rim Sun Side", Range(0, 1)) = .5
 
-
-        _OutlineAmount("OutlineAmount", float) = .1
-        _OutlineColor("OutlineColor", Color) = (0,0,0,1)
-
-        _ShadowStrength("ShadowStrength", float) = 1
-
-        _PainterlyLightImportance("PainterlyLightImportance", float) = 1
-
-        _OverallMultiplier("OverallMultiplier", float) = 1
-
-
-        _StencilMask ("Stencil Mask", Int) = 9
-
-        _FullNormalMap ("FullNormalMap", 2D) = "white" {}
-        _FullNormalStrength ("FullNormalStrength", float) = 1
-
-
-
+        [Header(Carve)]
+        // metres a full carve goes down ( 0 = the snow depth ) . deeper than the snow is fine : it's traced , not built
+        _CarveDepth ("Carve Depth", Float) = 0
+        // the warm glow down inside a trench ( bounced sun )
+        _CarveGlow ("Carve Glow", Float) = 1
+        // darker the further in it's pressed ( 1 = black at the bottom )
+        _CarveDarken ("Carve Darken", Range(0, 1)) = .6
+        // the depth as a rainbow , to read it
+        _CarveRainbow ("Carve Rainbow", Range(0, 1)) = .7
+        // how many rainbows from the top of the snow to the bottom of the deepest carve
+        _CarveRainbowBands ("Carve Rainbow Bands", Float) = 1
+        // metres : how far the trench's edge is broken up , so it isn't a clean stencil
+        _CarveEdgeNoise ("Carve Edge Noise", Float) = .5
+        // how many carve texels the read is blurred over
+        _CarveBlurTexels ("Carve Blur Texels", Float) = 1
     }
-
-
-
-
-
-
-
-
-
-    CGINCLUDE
-    float4 _EdgeNoiseColor;
-
-    samplerCUBE _Skybox;
-    #include "Assets/Resources/Shaders/Chunks/QuillShaderIncludes.cginc"
-    ENDCG
-
-
-
-
 
     SubShader
     {
+        Tags { "RenderType"="Opaque" }
 
         Pass
         {
-
-            // Giving our selves stencil info 
-            // for our outline shader to use
-            /* Stencil
-             {
-                 Ref [_StencilMask]
-                 Comp always
-                 Pass replace
-                 ZFail keep
-             }*/
-
-            Tags
-            {
-                "RenderType"="Opaque" "LightMode" = "ForwardBase"
-            }
-            LOD 100
-            Cull Off
-
+            Tags { "LightMode"="ForwardBase" "TerrainCompatible"="True" }
 
             CGPROGRAM
-            #pragma vertex SetVaryings_UNITY
+            #pragma vertex vert
             #pragma fragment frag
+            #pragma target 4.5
+            #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #pragma multi_compile _ _SNOW_CARVE
 
-            #include "Assets/Resources/Shaders/Chunks/SelfShadowingVertPragmas.cginc"
+            #include "UnityCG.cginc"
+            #include "AutoLight.cginc"
+            #include "Assets/Resources/Shaders/Chunks/zucconi.cginc"
+            #include "Assets/Resources/Shaders/Chunks/SnowShading.cginc"
+            #include "Assets/Resources/Shaders/Chunks/GLINT.cginc"
+            #include "Assets/Resources/Shaders/Chunks/Tint.cginc"
+            #include "Assets/Resources/Shaders/Chunks/noise.cginc"
 
-            sampler2D _FullNormalMap;
-            float     _FullNormalStrength;
+            sampler2D _NormalMap;
+            float3 _TriplanarMultiplier;
+            float _TriplanarSharpness;
+            float _TriplanarNormalWeight;
+            float _GlintStrength;
+            float _GlintSize;
 
+            float  _RimStrength;
+            float  _RimPower;
+            float4 _RimColor;
+            float  _RimZucconi;
+            float  _RimSunSide;
 
-            float4 frag( FullVaryingData v ) : COLOR
+            float _CarveDepth;
+            float _CarveGlow;
+            float _CarveDarken;
+            float _CarveRainbow;
+            float _CarveRainbowBands;
+            float _CarveEdgeNoise;
+            float _CarveBlurTexels;
+
+            // SnowCarve's
+            sampler2D _SnowCarveTex;
+            float4    _SnowCarveTex_TexelSize;
+            float4    _SnowCarveRect; // the terrain's corner xz , its size xz
+
+            struct appdata
             {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+            };
 
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 nor : TEXCOORD0;
+                float3 worldPos : TEXCOORD1;
+                UNITY_SHADOW_COORDS(2)
+            };
 
-                LightingData lightingData;
-                float3       col;
+            // SNOW.cginc's own unpack, not UnityCG's
+            float3 SnowUnpackNormal(float3 normal)
+            {
+                return normalize(normal - .5);
+            }
 
-                fixed shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); // * .5 + .5;
+            float3 triplanarNormal(float3 p, float3 n, float offset)
+            {
+                float2 uvX = p.zy * _TriplanarMultiplier + offset;
+                float2 uvY = p.xz * _TriplanarMultiplier + offset;
+                float2 uvZ = p.xy * _TriplanarMultiplier + offset;
 
-                shadow = shadow * _ShadowStrength + ( 1 - _ShadowStrength );
+                half3 tnormalX = SnowUnpackNormal(tex2D(_NormalMap, uvX % 1));
+                half3 tnormalY = SnowUnpackNormal(tex2D(_NormalMap, uvY % 1));
+                half3 tnormalZ = SnowUnpackNormal(tex2D(_NormalMap, uvZ % 1));
 
-                GetLightingData( v.worldPos , v.eye , v.nor , _WorldSpaceLightPos0.xyz , lightingData );
+                tnormalX = normalize(half3(tnormalX.xy * _TriplanarNormalWeight + n.zy, n.x));
+                tnormalY = normalize(half3(tnormalY.xy * _TriplanarNormalWeight + n.xz, n.y));
+                tnormalZ = normalize(half3(tnormalZ.xy * _TriplanarNormalWeight + n.xy, n.z));
 
-                float3 fNor       = normalize( lerp( lightingData.flatNormal , v.nor , 1 ) );
-                float3 fullNormal = tex2D( _FullNormalMap , v.uv ).xyz;
-                float  ao         = tex2D( _FullNormalMap , v.uv ).w;
-                fNor += ( fullNormal.x * float3( 1 , 0 , 0 ) + fullNormal.y * float3( 0 , 0 , 1 ) + fullNormal.z * float3( 0 , 1 , 0 ) ) * _FullNormalStrength;
-                fNor                = normalize( fNor );
-                float3 triplanarNor = triplanarNormal( v.worldPos , fNor , v.tspace0 , v.tspace1 , v.tspace2 , v.offsetAmount * .1 );
+                half3 blend = pow(abs(n), _TriplanarSharpness);
+                blend /= dot(blend, 1.0);
 
+                return normalize(tnormalX.zyx * blend.x + tnormalY.xzy * blend.y + tnormalZ.xyz * blend.z);
+            }
 
+            float2 ProjectOntoLightPlane(float3 worldPos, float3 lightDir, float3 upVec)
+            {
+                float3 tangent = normalize(cross(upVec, lightDir));
+                float3 bitangent = normalize(cross(lightDir, tangent));
+                return float2(dot(worldPos, tangent), dot(worldPos, bitangent));
+            }
 
-                float3 traceCol = 0;
-                float3 eye      = v.eye;
-                for ( int i = 0; i < 3; i++ )
-                {
-                    float  ni   = (float)i / 3;
-                    float3 fPos = v.worldPos - normalize( eye ) * float( i ) * 1.3;
-                    float  v    = snoise( fPos * ( ni * 10 + 2 ) );
-                    traceCol += v;
+            // ---- the carve ( SNOW.cginc's , built in , in this terrain's xz )
+
+            float2 CarveUV(float3 p)
+            {
+                return (p.xz - _SnowCarveRect.xy) / max(_SnowCarveRect.zw, 1);
+            }
+
+            float CarveAt(float2 uv)
+            {
+                float blur = _SnowCarveTex_TexelSize.x * max(_CarveBlurTexels, .0001);
+                float3 eps = float3(blur, 0, 0);
+
+                float uv1 = tex2Dlod(_SnowCarveTex, float4(uv + eps.xy, 0, 0)).r;
+                float uv2 = tex2Dlod(_SnowCarveTex, float4(uv - eps.xy, 0, 0)).r;
+                float uv3 = tex2Dlod(_SnowCarveTex, float4(uv + eps.yx, 0, 0)).r;
+                float uv4 = tex2Dlod(_SnowCarveTex, float4(uv - eps.yx, 0, 0)).r;
+                float uv5 = tex2Dlod(_SnowCarveTex, float4(uv, 0, 0)).r;
+
+                float m = .5;
+                return clamp(2 * (uv1 * m + uv2 * m + uv3 * m + uv4 * m + uv5) / (1 + 4 * m), 0, 1);
+            }
+
+            float CarveAt(float3 pos)
+            {
+                // the powder edge broken up
+                float e = max(_CarveEdgeNoise, .001);
+                float3 broken = pos + e * (noise(pos / e) - .5) + (e * 2) * (noise(pos / (e * 10)) - .5);
+                return CarveAt(CarveUV(broken));
+            }
+
+            float CarveDepth()
+            {
+                return _CarveDepth;
+            }
+
+            float3 CarvedPos(float3 pos)
+            {
+                pos.y -= CarveAt(pos) * CarveDepth();
+                return pos;
+            }
+
+            float3 CarveNormal(float3 pos, float3 slopeNormal)
+            {
+                float3 N = normalize(slopeNormal);
+
+                // across the surface . flat ( straight up ) crossed with up is nothing , and normalizing nothing is NaN :
+                // so against forward there instead ( the same pair the flat case always had : x , -z )
+                float3 across    = abs(N.y) < .999 ? float3(0, 1, 0) : float3(0, 0, 1);
+                float3 tangent   = normalize(cross(N, across));
+                float3 bitangent = cross(N, tangent);
+
+                // about a texel across
+                float  width = max(_SnowCarveRect.z * _SnowCarveTex_TexelSize.x, .5);
+                float3 epsT  = tangent * width;
+                float3 epsB  = bitangent * width;
+
+                float3 l = CarvedPos(pos + epsT);
+                float3 r = CarvedPos(pos - epsT);
+                float3 d = CarvedPos(pos + epsB);
+                float3 u = CarvedPos(pos - epsB);
+                float3 val = -cross(r - l, d - u);
+
+                if (length(val) < 1e-9 || any(isnan(val))) return float3(0, 1, 0);
+                return normalize(val);
+            }
+
+            // down into the snow along the ray , to where it meets the carved surface
+            bool TraceCarve(float3 ro, float3 rd, float3 slopeNormal, out float3 finalWorldPos, out float3 fNor, out float brokenAt, out float penetrationDepth)
+            {
+                // nothing carved here : the snow's top , as it was
+                if (CarveAt(ro) < 0.001) {
+                    finalWorldPos = ro;
+                    fNor = slopeNormal;
+                    brokenAt = 0.0;
+                    penetrationDepth = 0.0;
+                    return false;
                 }
 
-                float3 shadowCol = pow( traceCol , 6 ) * .1; //* traceCol * traceCol * .1;
-                shadowCol        = length( shadowCol ) * v.color;
+                const int steps = 12;
+                float maxDist = max(30, CarveDepth() * 40);
 
-                shadowCol = lerp( shadowCol , 0 , saturate( length( v.eye ) * .01 ) );
+                float jitter = frac(sin(dot(ro.xz * 23.17, float2(127.1, 311.7))) * 43758.5453) * .1;
+                ro += rd * jitter;
 
-                col = v.color; //lerp( v.color * (shadowCol * .5+.5) ,shadowCol,1-shadow);
+                // the sideways walk keeps the ray's own sideways speed ( normalized , straight down wandered off )
+                float3 slopeDir = rd - slopeNormal * dot(rd, slopeNormal);
 
-                float  lightMatch      = saturate( dot( _WorldSpaceLightPos0 , triplanarNor ) );
-                float  normalMatch     = saturate( dot( v.eye , triplanarNor ) );
-                float  reflectionMatch = saturate( dot( reflect( -_WorldSpaceLightPos0 , triplanarNor ) , normalize( v.eye ) ) );
-                float  scale           = length( ObjectScale() );
-                float4 painterlyColor  = PainterlyColor(
-                    v.worldPos ,
-                    triplanarNor ,
-                    ( lightMatch * shadow + reflectionMatch * 3 + pow( normalMatch , 10 ) * .4 ) ,
-                    ( GetXYInLightSpace( v.worldPos ) * _TriplanarMultiplier.xy )
-                );
+                float tMin = 0.0;
+                float tMax = maxDist;
+                float hA = CarvedPos(ro + slopeDir * tMin).y - (ro + rd * tMin).y;
+                float hB = CarvedPos(ro + slopeDir * tMax).y - (ro + rd * tMax).y;
 
-                col = painterlyColor;
-
-
-                col += shadowCol * .2 * ( 1 - shadow );
-
-
-                col *= lerp( float3( .1 , .1 , .2 ) , float3( 1 , .9 , .9 ) , shadow * ( .4 + floor( lightMatch * 5 ) / 5 ) );
-
-                // col *= _LightColor0;
-                col *= _OverallMultiplier;
-                col *= tex2D( _MainTex , v.uv + ( 1 - ao ) * triplanarNor.x * .003 );
-
-                if ( lightingData.eyeMatch - length( traceCol ) * .2 < .5 )
-                {
-                    //  col *= _EdgeNoiseColor;
-
+                if (hA * hB > 0.0) {
+                    float3 slopeB = ro + slopeDir * tMax;
+                    finalWorldPos = CarvedPos(slopeB);
+                    fNor = CarveNormal(slopeB, slopeNormal);
+                    brokenAt = tMax;
+                    penetrationDepth = max(0.0, -(finalWorldPos.y - (ro + rd * tMax).y));
+                    return false;
                 }
 
-                if ( lightingData.eyeMatch - length( traceCol ) * .2 < .1 )
-                {
-                    // col = 0;
-                    col = _EdgeNoiseColor; //discard;
+                for (int i = 0; i < steps; i++) {
+                    float tMid = 0.5 * (tMin + tMax);
+                    float hMid = CarvedPos(ro + slopeDir * tMid).y - (ro + rd * tMid).y;
+
+                    if (sign(hA) != sign(hMid)) {
+                        tMax = tMid;
+                        hB = hMid;
+                    } else {
+                        tMin = tMid;
+                        hA = hMid;
+                    }
                 }
 
+                float  finalT   = 0.5 * (tMin + tMax);
+                float3 slopePos = ro + slopeDir * finalT;
+                float3 carved   = CarvedPos(slopePos);
 
-                col *= generic_desaturate( texCUBElod( _Skybox , float4( fNor , 6 ) ) , .6 ) * 2;
+                finalWorldPos = carved;
+                fNor = CarveNormal(slopePos, slopeNormal);
+                brokenAt = finalT;
+                penetrationDepth = max(0.0, length(carved - (ro + rd * finalT)));
+                return true;
+            }
 
+            v2f vert(appdata v)
+            {
+                v2f o;
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                float3 worldPos = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz;
+                worldPos += float3(0, 1, 0) * _CarveDepth; // ( lift the snow by the carve depth , so 0 = untouched terrain )
+                o.worldPos = worldPos;
+                o.nor = UnityObjectToWorldNormal(v.normal);
+                o.pos = mul(UNITY_MATRIX_VP, float4(worldPos, 1));
+                UNITY_TRANSFER_SHADOW(o, worldPos);
+                return o;
+            }
 
-                DoWrenDiscard( v.worldPos );
+            float4 frag(v2f i
+            #if defined(_SNOW_CARVE)
+                , out float depth : SV_Depth
+            #endif
+                ) : SV_Target
+            {
+                float shadow = UNITY_SHADOW_ATTENUATION(i, i.worldPos);
 
-                return float4( col , 1 );
+                float3 lightDir = normalize(_WorldSpaceLightPos0.xyz); // is -_SunDirection
+                float3 fNor = normalize(i.nor);
+                float3 fWorldPos = i.worldPos;
+                float  penetration = 0;
+                float  pressed = 0; // how far in it's pushed here , 0 the top of the snow , 1 all of Carve Depth
+
+            #if defined(_SNOW_CARVE)
+                // into the snow , where it's been pressed in
+                float3 carveNor;
+                float  brokenAt;
+                TraceCarve(i.worldPos, normalize(i.worldPos - _WorldSpaceCameraPos), fNor, fWorldPos, carveNor, brokenAt, penetration);
+                fNor = normalize(lerp(fNor, carveNor, saturate(brokenAt)));
+                pressed = CarveAt(fWorldPos);
+
+                float4 clipPos = mul(UNITY_MATRIX_VP, float4(fWorldPos, 1));
+                depth = clipPos.z / clipPos.w;
+            #endif
+
+                float3 camDir = normalize(_WorldSpaceCameraPos - fWorldPos);
+                float3 texturedNormal = triplanarNormal(fWorldPos, fNor, 0);
+
+                float3 tangent = cross(fNor, float3(0, 1, 0));
+                if (length(tangent) < 0.00001)
+                    tangent = float3(1, 0, 0);
+                tangent = normalize(cross(fNor, normalize(tangent)));
+
+                float2 uv = .5 * ProjectOntoLightPlane(fWorldPos, -lightDir, float3(1, 0, 0)) / max(_GlintSize, .0001);
+                float glint = GLINT(lightDir, camDir, fNor, tangent, uv);
+
+                float3 col = getShading(lightDir, camDir, normalize(texturedNormal), tangent);
+                col -= (1 - shadow) * .2;
+                col += glint * _GlintStrength;
+
+                // the warm glow down inside a carve. it is bounced sunlight, so it takes the
+                // sun's colour and goes cold with it after dark
+                col *= lerp(1, 2 * float3(1, .5, .3) * SunTint(), saturate(penetration / max(CarveDepth(), .01) * 3) * _CarveGlow);
+
+                // the depth as a rainbow ( over the shading , so the walls still read ) , and darker the deeper
+                col = lerp(col, col * (zucconi(frac(min(pressed, .999) * _CarveRainbowBands)) * 1.5 + .25), saturate(pressed * 4) * _CarveRainbow);
+                col *= 1 - _CarveDarken * pressed;
+
+                // the rim , last : on top of the carve's darkening , so a trench's edges still catch it
+                float rim     = pow(1 - saturate(dot(fNor, camDir)), max(_RimPower, .01));
+                float sunSide = lerp(1, saturate(dot(fNor, lightDir) * .5 + .5), _RimSunSide);
+                col += _RimColor.rgb * lerp(1, zucconi(rim), _RimZucconi) * rim * sunSide * _RimStrength;
+
+                return float4(col, 1);
             }
             ENDCG
         }
-
-
-
-
-
-
-
-
-
-
-
-        // shadow caster rendering pass, implemented manually
-        // using macros from UnityCG.cginc
-        Pass
-        {
-            Tags
-            {
-                "LightMode"="ShadowCaster"
-            }
-
-            Cull Off
-            CGPROGRAM
-            #pragma vertex SetShadowVaryings_UNITY
-            #pragma fragment frag
-            #pragma multi_compile_shadowcaster
-
-            float4 frag( FullVaryingData i ) : SV_Target
-            {
-                LightingData lightingData;
-                GetLightingData( i.worldPos , i.eye , i.nor , _WorldSpaceLightPos0.xyz , lightingData );
-                SHADOW_CASTER_FRAGMENT( i );
-
-
-            }
-            ENDCG
-        }
-
-
-
-
-
     }
 
+    Fallback "Diffuse"
 }
-
-
-
-
-
-/*
-        Pass
-        {
-
-            // Giving our selves stencil info 
-            // for our outline shader to use
-            Stencil
-            {
-                Ref [_StencilMask]
-                Comp always
-                Pass replace
-                ZFail keep
-            }
-            Tags
-            {
-                "RenderType"="Opaque" "LightMode" = "ForwardBase"
-            }
-            LOD 100
-            Cull Off
-
-
-            CGPROGRAM
-            #pragma vertex SetVaryings2
-            #pragma fragment frag
-            #include "Assets/Resources/Shaders/Chunks/SelfShadowingVertPragmas.cginc"
-
-            sampler2D _FullNormalMap;
-            float     _FullNormalStrength;
-            float     _OutlineAmount;
-
-
-            varyings SetVaryings2( inputData vert )
-            {
-                varyings o;
-
-                UNITY_SETUP_INSTANCE_ID( vert );
-                UNITY_TRANSFER_INSTANCE_ID( vert , o ); // necessary only if you want to access instanced properties in the fragment Shader.
-
-
-
-                int instanceID = 0;
-                #if defined(UNITY_INSTANCING_ENABLED)
-                    instanceID = UNITY_GET_INSTANCE_ID(vert);
-                #endif
-
-                float3 wPos       = mul( unity_ObjectToWorld , float4( vert.vertex.xyz , 1 ) ).xyz;
-                float3 windOffset = GetWindOffset( instanceID , wPos );
-
-                o.nor = normalize( mul( unity_ObjectToWorld , float4( vert.normal , 0 ) ).xyz );
-
-                o.worldPos = wPos + windOffset; //windAmount;
-                o.worldPos += o.nor * _OutlineAmount;
-                o.worldPos -= 40 * normalize( _WorldSpaceCameraPos - o.worldPos );
-
-                o.pos          = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1.0f ) );
-                o.eye          = _WorldSpaceCameraPos - o.worldPos;
-                o.nor          = normalize( mul( unity_ObjectToWorld , float4( vert.normal , 0 ) ).xyz );
-                o.uv           = vert.texcoord.xy;
-                o.color        = vert.color;
-                o.tangent      = vert.tangent.xyz * vert.tangent.w;
-                o.offsetAmount = length( windOffset );
-
-                half3 wNormal  = o.nor;
-                half3 wTangent = mul( unity_ObjectToWorld , float4( vert.tangent.xyz , 0 ) ).xyz * vert.tangent.w;
-                // compute bitangent from cross product of normal and tangent
-                //half tangentSign = tangent.w * unity_WorldTransformParams.w;
-                half3 wBitangent = cross( wNormal , wTangent ); // * tangentSign;
-                // output the tangent space matrix
-                o.tspace0 = half3( wTangent.x , wBitangent.x , wNormal.x );
-                o.tspace1 = half3( wTangent.y , wBitangent.y , wNormal.y );
-                o.tspace2 = half3( wTangent.z , wBitangent.z , wNormal.z );
-
-
-                UNITY_TRANSFER_SHADOW( o , o.worldPos );
-                UNITY_TRANSFER_FOG( o , o.pos );
-
-                return o;
-
-            }
-
-
-            float4 frag( varyings v ) : COLOR
-            {
-
-                LightingData lightingData;
-                float3       col;
-
-                fixed shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); // * .5 + .5;
-
-                shadow = shadow * _ShadowStrength + ( 1 - _ShadowStrength );
-
-                GetLightingData( v.worldPos , v.eye , v.nor , _WorldSpaceLightPos0.xyz , lightingData );
-
-                float3 fNor       = normalize( lerp( lightingData.flatNormal , v.nor , 1 ) );
-                float3 fullNormal = tex2D( _FullNormalMap , v.uv ).xyz;
-                float  ao         = tex2D( _FullNormalMap , v.uv ).w;
-                fNor += ( fullNormal.x * float3( 1 , 0 , 0 ) + fullNormal.y * float3( 0 , 0 , 1 ) + fullNormal.z * float3( 0 , 1 , 0 ) ) * _FullNormalStrength;
-                fNor                = normalize( fNor );
-                float3 triplanarNor = triplanarNormal( v.worldPos , fNor , v.tspace0 , v.tspace1 , v.tspace2 , v.offsetAmount * .1 );
-
-
-
-                float3 traceCol = 0;
-                float3 eye      = v.eye;
-                for ( int i = 0; i < 3; i++ )
-                {
-                    float  ni   = (float)i / 3;
-                    float3 fPos = v.worldPos - normalize( eye ) * float( i ) * 1.3;
-                    float  v    = snoise( fPos * ( ni * 10 + 2 ) );
-                    traceCol += v;
-                }
-
-                float3 shadowCol = pow( traceCol , 6 ) * .1; //* traceCol * traceCol * .1;
-                shadowCol        = length( shadowCol ) * v.color;
-
-                shadowCol = lerp( shadowCol , 0 , saturate( length( v.eye ) * .01 ) );
-
-                col = v.color; //lerp( v.color * (shadowCol * .5+.5) ,shadowCol,1-shadow);
-
-                float  lightMatch      = saturate( dot( _WorldSpaceLightPos0 , triplanarNor ) );
-                float  normalMatch     = saturate( dot( v.eye , triplanarNor ) );
-                float  reflectionMatch = saturate( dot( reflect( -_WorldSpaceLightPos0 , triplanarNor ) , normalize( v.eye ) ) );
-                float  scale           = length( ObjectScale() );
-                float4 painterlyColor  = PainterlyColor(
-                    v.worldPos ,
-                    triplanarNor ,
-                    ( lightMatch * shadow + reflectionMatch * 3 + pow( normalMatch , 10 ) * .4 ) ,
-                    ( GetXYInLightSpace( v.worldPos ) * _TriplanarMultiplier.xy )
-                );
-
-                float4 painterlyColor2 = PainterlyColor(
-                    v.worldPos ,
-                    triplanarNor ,
-                    ( lightMatch * shadow + reflectionMatch * 3 * shadow + pow( normalMatch , 10 ) * .4 ) ,
-                    ( GetXYInLightSpace( v.worldPos ) * _TriplanarMultiplier.xy ).yx
-                );
-
-
-
-                col = lerp( 1 , lerp( painterlyColor , painterlyColor2 , 1 ) , _PainterlyLightImportance );
-
-                col = lerp( float3( .2 , 0.2 , .4 ) , float3( 0 , .8 , 1 ) , painterlyColor.x );
-
-                col += shadowCol * .2 * ( 1 - shadow );
-                col *= v.color * 2.;
-
-
-                col *= lerp( float3( .1 , .1 , .2 ) , float3( 1 , .9 , .9 ) , shadow * ( .4 + floor( lightMatch * 5 ) / 5 ) );
-
-                // col *= _LightColor0;
-                col *= _OverallMultiplier;
-                col = generic_desaturate( col , 1.4 );
-                col = tex2D( _MainTex , v.uv + ( 1 - ao ) * triplanarNor.x * .003 ).xyz;
-                //col = tex2D( _MainTex , v.uv ).xyz;
-
-                //col = floor( col * 20 ) / 20;
-
-                //  col = triplanarNor;
-                //col = traceCol;
-
-
-                if ( lightingData.eyeMatch - length( traceCol ) * .2 < .5 )
-                {
-                    col *= float3( 0.3 , 0.5 , .6 );
-
-                }
-
-                if ( lightingData.eyeMatch - length( traceCol ) * .2 < .1 )
-                {
-                    // col = 0;
-                    // discard;
-                }
-
-                // col *= 3;
-                DoWrenDiscard( v.worldPos );
-
-
-                return float4( col , 1 );
-            }
-            ENDCG
-        }
-*/

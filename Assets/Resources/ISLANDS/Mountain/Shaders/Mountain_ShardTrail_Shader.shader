@@ -1,3 +1,4 @@
+// the shard trail on the Mountain : Islands/Cave/ShardTrail's placing , with the mountain snow's look ( MountainSnow.cginc )
 Shader "Islands/Mountain/ShardTrail"
 {
     Properties
@@ -9,6 +10,16 @@ Shader "Islands/Mountain/ShardTrail"
 
         _Size ("Size", float) = .01
         _LifeDivider ("_LifeDivider", float) = 10
+
+        // the mountain snow ( MountainSnow.cginc : the terrain's look )
+        _GlintStrength ("Glint Strength", Float) = 20
+        // metres a sparkle is across , about
+        _GlintSize ("Glint Size", Float) = .1
+        _RimStrength ("Rim Strength", Float) = 1
+        _RimPower ("Rim Power", Float) = 4
+        _RimColor ("Rim Color", Color) = (1, .85, .95, 1)
+        _RimZucconi ("Rim Zucconi", Range(0, 1)) = .3
+        _RimSunSide ("Rim Sun Side", Range(0, 1)) = .5
     }
 
     CGINCLUDE
@@ -62,6 +73,7 @@ Shader "Islands/Mountain/ShardTrail"
         float  id : TEXCOORD5;
         float  life : TEXCOORD7;
         float  type : TEXCOORD8;
+        float3 glintPos : TEXCOORD11; // the shard's own space , in metres : the sparkles stay on it
         UNITY_SHADOW_COORDS( 9 )
     };
 
@@ -70,6 +82,7 @@ Shader "Islands/Mountain/ShardTrail"
     #include "Assets/Resources/Shaders/Chunks/translationMatrix.cginc"
     #include "Assets/Resources/Shaders/Chunks/scaleMatrix.cginc"
     #include "Assets/Resources/Shaders/Chunks/Matrix.cginc"
+    #include "Assets/Resources/ISLANDS/Mountain/Shaders/MountainSnow.cginc"
 
 
     //Our vertex function simply fetches a point from the buffer corresponding to the vertex index
@@ -128,6 +141,9 @@ Shader "Islands/Mountain/ShardTrail"
             o.life = life;
             o.type = type;
             o.pos  = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1.0f ) );
+
+            // shard space , each shard its own spot in the sparkles
+            o.glintPos = mul( (float3x3)rts , vert.pos.xzy * _Size * pow( life , .5 ) ) + MountainSnowOffset( float( base ) );
 
             UNITY_TRANSFER_SHADOW( o , o.worldPos );
 
@@ -214,8 +230,6 @@ Shader "Islands/Mountain/ShardTrail"
 
             //  #include "../../Chunks/Struct16.cginc"
             #include "Assets/Resources/Shaders/Chunks/hsv.cginc"
-            #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
-            #include "Assets/Resources/Shaders/Chunks/CalcSparkles.cginc"
 
             sampler2D _BackgroundTexture;
 
@@ -224,76 +238,11 @@ Shader "Islands/Mountain/ShardTrail"
 
             float4 _Color2;
             float4 _Color3;
-            //Pixel function returns a solid color for each point.
+            // the mountain's snow : the pink ramp , sparkles and the rim ( MountainSnow.cginc )
             float4 frag( varyings v ) : COLOR
             {
-
-
-                float3 flatNormal = normalize( cross( ddx( v.worldPos ) , ddy( v.worldPos ) ) );
-                //if( length( v.uv2 -.5) > .5 ){ discard;}
-
-
-                //col = v.normal * .5  + .5;
-
-                float3 col = float4( _Color.xyz , 1 ); // v.debug.x * 10;
-
-                //color.xyz = hsv(v.life / _LifeDivider,1,1).xyz;
-
-                col = v.nor; // * .5  + .5;
-
-                float3 eye       = _WorldSpaceCameraPos - v.worldPos;
-                float3 eyeDir    = normalize( eye );
-                float3 refracted = refract( eyeDir , v.nor , 1.0 / 1.33 );
-                refracted        = eyeDir;
-
-                float3 newPos = v.worldPos + refracted * .3;
-
-                float4 mvpPos = mul( UNITY_MATRIX_VP , float4( newPos , 1.0f ) );
-
-                float4 grabPos = ComputeGrabScreenPos( mvpPos );
-
-                float4 bgCol = tex2Dproj( _BackgroundTexture , grabPos );
-
-                col = dot( _WorldSpaceLightPos0 , v.nor );
-                col *= _LightColor0;
-
-                col = hsv( v.type / 7 , 1 , 1 );
-
-                if ( v.type > 6.5 )
-                {
-                    col = 1;
-                }
-                fixed shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); //* .5 + .5;
-
-                //col.xy = v.nor;
-                // col.z  = 0;
-                col = texCUBE( _Skybox , normalize( v.nor ) );
-
-                col = shadow * .3;
-
-                col       = calcSparkles( v.worldPos * .1 , refracted );
-                float val = length( col );
-                //col = lerp( _Color , _Color2 , length( col ) );
-
-                col *= _Color3 * _LightColor0 * pow( saturate( 1 - dot( v.nor , normalize( v.eye ) ) ) , 10 ) * .5 * ( val + 3 );
-                col += _Color * _LightColor0 * saturate( ( dot( _WorldSpaceLightPos0 , v.nor ) + 1 ) ) * ( val + .5 );
-                col += _Color2 * _LightColor0 * pow( ( saturate( dot( _WorldSpaceLightPos0 , reflect( -normalize( v.eye ) , v.nor ) ) ) ) , 100 ) * 2 * ( val + .5 );
-
-                // col *= ( dot( _WorldSpaceLightPos0 , v.nor ) + 1 );
-                //  col *= col;
-                //col *= .5;
-                //col *= _LightColor0;
-                // col
-                //col = bgCol;
-                // col = tex2D( _MainTex , v.barycentric.xy );
-                // col = bgCol;;
-                // col = v.nor;
-
-                //  col = v.type / 7;
-                // col = bgCol.xyz + col * col * col * col * 10;
-
-                // col = flatNormal;
-
+                fixed  shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos );
+                float3 col    = MountainSnow( v.worldPos , v.nor , v.glintPos , shadow );
                 return float4( col , 1 );
             }
             ENDCG

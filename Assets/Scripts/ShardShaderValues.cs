@@ -22,6 +22,9 @@ public class ShardShaderValues : MonoBehaviour
 
     public float _DeltaStepSize = .1f;
 
+    [Tooltip( "brightest any channel can get ( 2.5 = how it always was ). Lower it so text over it can be read" )]
+    public float maxBrightness = 2.5f;
+
     // drop renderers in here to drive them directly
     public List<Renderer> extraRenderers = new List<Renderer>();
     // also grab any renderer underneath us whose material uses the shard values
@@ -92,6 +95,7 @@ public class ShardShaderValues : MonoBehaviour
             mpb.SetFloat("_CenterOrbFalloffSharpness", _CenterOrbFalloffSharpness);
             mpb.SetFloat("_CenterOrbImportance", _CenterOrbImportance);
             mpb.SetFloat("_DeltaStepSize", _DeltaStepSize);
+            mpb.SetFloat("_MaxBrightness", maxBrightness);
             renderer.SetPropertyBlock(mpb);
         }
 

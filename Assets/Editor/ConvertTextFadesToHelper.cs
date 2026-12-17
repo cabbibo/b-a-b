@@ -17,7 +17,9 @@ using UnityEngine.Timeline;
         - puts an AnimatedTextHelper on the parent ( if there isn't one ) , activeID -1 so none show by default
         - turns all those per-text keys into one activeID curve on the helper : whichever text is most visible
           ( over half ) at each moment, -1 when none are
-        - deletes the old alpha / active keys ( positions and everything else are left alone )
+        - deletes the old alpha / active keys
+        - everything else keyed on the texts ( positions, rotations, scales, colors ... ) is baked onto the texts
+          in the scene ( its value from when that text is showing ) and those keys deleted too
         - turns the texts ( and anything between them and the parent ) on, since the helper hides them now
 
     The helper does the fading ( its fadeTime ). Undoable.
@@ -49,11 +51,21 @@ public static class ConvertTextFadesToHelper
         }
 
         int converted = 0;
+        var eulers = new Dictionary<Transform, Vector3>();
 
         foreach (var (clip, root) in Clips()) {
-            if ( ConvertClip( clip , root , helper ) ) {
+            if ( ConvertClip( clip , root , helper , eulers ) ) {
                 converted++;
             }
+        }
+
+        foreach (var e in eulers) {
+            Undo.RecordObject( e.Key , "Convert Text Fades" );
+            e.Key.localEulerAngles = e.Value;
+        }
+
+        if ( converted > 0 ) {
+            helper.activeID = -1; // ( none showing when the timeline isn't playing )
         }
 
         // the helper turns them on and off now ( enabled ), so the objects themselves stay on
@@ -97,7 +109,7 @@ public static class ConvertTextFadesToHelper
         }
     }
 
-    static bool ConvertClip( AnimationClip clip , Transform root , AnimatedTextHelper helper )
+    static bool ConvertClip( AnimationClip clip , Transform root , AnimatedTextHelper helper , Dictionary<Transform, Vector3> eulers )
     {
         if ( !helper.transform.IsChildOf( root ) ) return false;
 
@@ -106,6 +118,7 @@ public static class ConvertTextFadesToHelper
         var actives = new AnimationCurve[helper.texts.Length];
         var remove  = new List<EditorCurveBinding>();
         var times   = new SortedSet<float>();
+        var others  = new List<(int, EditorCurveBinding)>(); // the rest keyed on each text : baked into the scene
 
         for ( int i = 0; i < helper.texts.Length; i++ ) {
             string path = AnimationUtility.CalculateTransformPath( helper.texts[i].transform , root );
@@ -115,7 +128,10 @@ public static class ConvertTextFadesToHelper
 
                 bool alpha  = b.propertyName == "m_fontColor.a";
                 bool active = b.propertyName == "m_IsActive";
-                if ( !alpha && !active ) continue;
+                if ( !alpha && !active ) {
+                    others.Add( (i, b) );
+                    continue;
+                }
 
                 var curve = AnimationUtility.GetEditorCurve( clip , b );
                 if ( alpha ) alphas[i] = curve; else actives[i] = curve;
@@ -131,6 +147,9 @@ public static class ConvertTextFadesToHelper
         float start = times.Min , end = times.Max;
         var keys = new List<Keyframe> { new Keyframe( 0 , -1 ) }; // none before the first one comes on
         int last = -1;
+        var shownFrom = Enumerable.Repeat( -1f , helper.texts.Length ).ToArray(); // when each first shows ...
+        var shownTo   = new float[helper.texts.Length];                         // ... and stops
+        var closed    = new bool[helper.texts.Length];
 
         for ( float t = start; t <= end + .0001f; t += 1 / 60f ) {
             int id = -1;
@@ -152,11 +171,35 @@ public static class ConvertTextFadesToHelper
                 keys.Add( new Keyframe( t , id ) );
                 last = id;
             }
+
+            // its first time on : from when it comes on till it goes off
+            if ( id >= 0 && shownFrom[id] < 0 ) shownFrom[id] = t;
+            for ( int i = 0; i < helper.texts.Length; i++ ) {
+                if ( shownFrom[i] < 0 || closed[i] ) continue;
+                if ( id == i ) shownTo[i] = t; else closed[i] = true;
+            }
         }
 
         Undo.RegisterCompleteObjectUndo( clip , "Convert Text Fades" );
 
         foreach (var b in remove) AnimationUtility.SetEditorCurve( clip , b , null );
+
+        // positions, rotations ... : what they are halfway through it showing ( its first key if it never does )
+        int baked = 0;
+        foreach (var (i, b) in others) {
+            var curve = AnimationUtility.GetEditorCurve( clip , b );
+            if ( curve == null || curve.length == 0 ) continue;
+            float at = shownFrom[i] >= 0 ? ( shownFrom[i] + shownTo[i] ) * .5f : curve.keys[0].time;
+
+            // m_LocalEulerAngles is only the editor's copy of the rotation ( localEulerAnglesRaw is baked ) : just goes
+            if ( !b.propertyName.StartsWith( "m_LocalEulerAngles" ) ) {
+                var target = AnimationUtility.GetAnimatedObject( root.gameObject , b );
+                if ( target == null || !BakeTimelineValues.Apply( target , b , curve.Evaluate( at ) , eulers ) ) continue;
+            }
+
+            AnimationUtility.SetEditorCurve( clip , b , null );
+            baked++;
+        }
 
         // stepped : it jumps between IDs, the helper does the fading
         var idCurve = new AnimationCurve( keys.ToArray() );
@@ -169,7 +212,7 @@ public static class ConvertTextFadesToHelper
         AnimationUtility.SetEditorCurve( clip , EditorCurveBinding.FloatCurve( helperPath , typeof( AnimatedTextHelper ) , "activeID" ) , idCurve );
 
         EditorUtility.SetDirty( clip );
-        Debug.Log( $"[ConvertTextFades] {clip.name} : {remove.Count} text curves -> {idCurve.length} activeID keys" , clip );
+        Debug.Log( $"[ConvertTextFades] {clip.name} : {remove.Count} text curves -> {idCurve.length} activeID keys , {baked} other curves baked into the scene" , clip );
         return true;
     }
 }

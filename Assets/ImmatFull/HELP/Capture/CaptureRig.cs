@@ -844,7 +844,7 @@ public class CaptureRig : MonoBehaviour
     }
 
 
-    void Fill( Wren w , CaptureFrame f )
+    public static void Fill( Wren w , CaptureFrame f ) // also used by BirdCapture
     {
         Transform t = BirdTransform( w );
         f.position = t.position;
@@ -882,7 +882,7 @@ public class CaptureRig : MonoBehaviour
     }
 
 
-    void ApplyFrame( Wren w , CaptureFrame f )
+    public static void ApplyFrame( Wren w , CaptureFrame f ) // also used by BirdCapture
     {
         Transform t = BirdTransform( w );
         t.SetPositionAndRotation( f.position , f.rotation );
@@ -1108,7 +1108,7 @@ public class CaptureRig : MonoBehaviour
      * under a switched off parent so none of the gameplay scripts on the camera ever wake
      * up on the copy.
      */
-    Camera MakeLens( Camera main , string label )
+    public Camera MakeLens( Camera main , string label ) // also used by BirdCapture
     {
         if ( lensRoot == null ) {
             lensRoot = new GameObject( "Capture Lenses (runtime)" ).transform;

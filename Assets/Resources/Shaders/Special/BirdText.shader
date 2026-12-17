@@ -6,12 +6,16 @@ Properties {
 	_IriFace			("Iridescence Face", Range(0,1)) = 1
 	_IriOutline			("Iridescence Outline", Range(0,1)) = 0.5
 	_IriOutlineOffset	("Iridescence Outline Hue Offset", Range(0,1)) = 0.5
-	_IriBrightness		("Iridescence Brightness", Range(0,3)) = 1.2
+	_IriBrightness		("Iridescence Brightness", Range(-30,30)) = 1.2
 	_IriScale			("Iridescence Band Scale", float) = 1
 	_IriAngle			("Iridescence Band Angle", Range(0, 6.2831853)) = 0.8
 	_IriContour			("Iridescence Contour Bands", Range(-10,10)) = 2
 	_IriView			("Iridescence View Shift", Range(-5,5)) = 0.5
 	_IriSpeed			("Iridescence Speed", Range(-2,2)) = 0.1
+	_IriNoise			("Iridescence Noise ( 0 lines , 1 noise )", Range(0,1)) = 1
+	_IriNoiseSize		("Iridescence Noise Size", float) = 0.5
+	_IriNoiseBands		("Iridescence Noise Bands", Range(0,5)) = 1.5
+	_IriNoiseSpeed		("Iridescence Noise Speed", Range(-2,2)) = 0.15
 
 	[HDR]_ShineColor	("Shine Color", Color) = (1,1,1,0)
 	_ShineScale			("Shine Scale", float) = 0.25
@@ -149,6 +153,7 @@ SubShader {
 		#include "Assets/Plugins/TextMesh Pro/Resources/Shaders/TMPro_Properties.cginc"
 		#include "Assets/Plugins/TextMesh Pro/Resources/Shaders/TMPro.cginc"
 		#include "../Chunks/zucconi.cginc"
+		#include "../Chunks/snoise.cginc"
 
 		float _IriFace;
 		float _IriOutline;
@@ -161,6 +166,10 @@ SubShader {
 		float _IriContour;
 		float _IriView;
 		float _IriSpeed;
+		float _IriNoise;
+		float _IriNoiseSize;
+		float _IriNoiseBands;
+		float _IriNoiseSpeed;
 
 		float4 _ShineColor;
 		float _ShineScale;
@@ -304,10 +313,11 @@ SubShader {
 			faceColor *= tex2D(_FaceTex, input.textures.xy + float2(_FaceUVSpeedX, _FaceUVSpeedY) * _Time.y);
 			outlineColor *= tex2D(_OutlineTex, input.textures.zw + float2(_OutlineUVSpeedX, _OutlineUVSpeedY) * _Time.y);
 
-			// Iridescence : bands across the text + bands following each letter's edge + view shift + time
+			// Iridescence : bands across the text ( straight lines , or swirly noise ) + bands following each letter's edge + view shift + time
 			float2 bandDir = float2(cos(_IriAngle), sin(_IriAngle));
 			float bandPos = dot(input.iri.xy, bandDir);
-			float hue = bandPos * _IriScale
+			float noiseBands = snoise(float3(input.iri.xy * _IriScale * _IriNoiseSize, _Time.y * _IriNoiseSpeed)) * _IriNoiseBands;
+			float hue = lerp(bandPos * _IriScale, noiseBands, _IriNoise)
 					  + (c - 0.5) * _IriContour
 					  + input.iri.z * _IriView
 					  + _Time.y * _IriSpeed;

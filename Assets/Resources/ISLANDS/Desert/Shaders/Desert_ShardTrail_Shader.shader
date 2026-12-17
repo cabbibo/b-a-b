@@ -9,6 +9,12 @@ Shader "Islands/Desert/ShardTrail"
 
         _Size ("Size", float) = .01
         _LifeDivider ("_LifeDivider", float) = 10
+
+        _SandLowColor ("Sand Low Color", Color) = (.3,.2,.25,1)
+        _SandHighColor ("Sand High Color", Color) = (1,.85,.6,1)
+        _SandRimColor ("Sand Rim Color", Color) = (1,.6,.4,1)
+        _SandGlintScale ("Glint Scale", float) = 1
+        _SandGlintStrength ("Glint Strength", float) = 5
     }
 
     CGINCLUDE
@@ -216,6 +222,7 @@ Shader "Islands/Desert/ShardTrail"
             #include "Assets/Resources/Shaders/Chunks/hsv.cginc"
             #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
             #include "Assets/Resources/Shaders/Chunks/CalcSparkles.cginc"
+            #include "Assets/Resources/Shaders/Chunks/SandShading.cginc"
 
             sampler2D _BackgroundTexture;
 
@@ -281,6 +288,11 @@ Shader "Islands/Desert/ShardTrail"
 
                 col = length( col ); //
                 col *= float3( 2 , 1 , .3 );
+
+                // snow / sand shading ( SandShading.cginc )
+                float3 sandNor = dot( v.nor , eyeDir ) < 0 ? -v.nor : v.nor;
+                col = SandShading( _WorldSpaceLightPos0.xyz , eyeDir , sandNor , shadow );
+                col += saturate( shadow ) * SandGlint( _WorldSpaceLightPos0.xyz , eyeDir , sandNor , v.uv );
                 // col *= ( dot( _WorldSpaceLightPos0 , v.nor ) + 1 );
                 //  col *= col;
                 //col *= .5;

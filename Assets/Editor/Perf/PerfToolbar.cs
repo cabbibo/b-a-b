@@ -11,9 +11,10 @@ using UnityEngine.UIElements;
 
     Perf bits for the top toolbar , just left of the play button :
 
-        [Full Screen] [Perf: Compact v] [● Rec 12s]  ▶ ❚❚ ▶❚
+        [Full Screen] [Lite] [Perf: Compact v] [● Rec 12s]  ▶ ❚❚ ▶❚
 
-    Full Screen - pop the Game view out over the whole monitor ( F11 , again to close ) , see FullscreenGameView.cs
+    Full Screen - pop the Game view out over the whole monitor ( F1 , again to close ) , see FullscreenGameView.cs
+    Lite - while playing the editor does as little as it can on top of the game ( green while on ) , see LiteMode.cs
 
     Perf - overlay Off / Compact / Full ( kept between plays ) , target fps , record every play ,
            find script markers , open the Perf Captures window , write + copy the latest report , open the folder
@@ -62,6 +63,7 @@ public static class PerfToolbar
     static ToolbarMenu   perfMenu;
     static ToolbarButton recButton;
     static ToolbarButton fullButton;
+    static ToolbarButton liteButton;
     static ToolbarButton buildButton;
     static double        nextUpdate;
     static PerfOverlay   appliedTo;
@@ -94,7 +96,7 @@ public static class PerfToolbar
         box.style.flexDirection = FlexDirection.Row;
         box.style.marginRight = 8;
 
-        perfMenu = new ToolbarMenu { tooltip = "Perf overlay ( F9 in game ) and captures" };
+        perfMenu = new ToolbarMenu { tooltip = "Perf overlay ( F10 in game ) and captures" };
         var m = perfMenu.menu;
 
         for ( int i = 0; i < modeNames.Length; i++ ) {
@@ -115,7 +117,7 @@ public static class PerfToolbar
                         _ => recordEveryPlay ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal );
         m.AppendAction( "Bookmark this moment (F8)" , _ => PerfCapture.Mark() ,
                         _ => PerfCapture.recording ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled );
-        m.AppendAction( "Find script markers (Shift+F9)" , _ => PerfOverlay.instance?.FindScriptMarkers() ,
+        m.AppendAction( "Find script markers (Shift+F10)" , _ => PerfOverlay.instance?.FindScriptMarkers() ,
                         _ => Application.isPlaying ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled );
 
         m.AppendSeparator();
@@ -132,12 +134,15 @@ public static class PerfToolbar
 
         recButton = new ToolbarButton( ToggleRecord ) { tooltip = "Record a perf capture ( F7 in game ). Stopping saves the csv + a readable _report.md" };
 
-        fullButton = new ToolbarButton( () => { FullscreenGameView.Toggle(); Refresh(); } ) { tooltip = "Game view over the whole monitor ( F11 ). Click again / F11 to come back" };
+        fullButton = new ToolbarButton( () => { FullscreenGameView.Toggle(); Refresh(); } ) { tooltip = "Game view over the whole monitor ( F1 ). Click again / F11 to come back" };
+
+        liteButton = new ToolbarButton( () => { LiteMode.Toggle(); Refresh(); } );
 
         buildButton = new ToolbarButton( () => EditorApplication.delayCall += PerfBuild.BuildAndRun ) { text = "Perf Build" ,
             tooltip = "Build a release player ( no editor overhead , perf tools still in ) and run it. Its captures land in Perf Captures too" };
 
         box.Add( fullButton );
+        box.Add( liteButton );
         box.Add( perfMenu );
         box.Add( recButton );
         box.Add( buildButton );
@@ -197,7 +202,7 @@ public static class PerfToolbar
             }
         }
 
-        // F9 in game changes the overlay , keep the menu in step
+        // F10 in game changes the overlay , keep the menu in step
         if ( Application.isPlaying && o != null && o.mode != mode ) {
             mode = o.mode;
         }
@@ -214,6 +219,14 @@ public static class PerfToolbar
 
         perfMenu.text = "Perf: " + modeNames[(int)mode];
         fullButton.text = FullscreenGameView.isOpen ? "Exit Full Screen" : "Full Screen";
+
+        // green while on , yellow while the C# is Debug ( slower , Lite can't change that while playing )
+        liteButton.text = LiteMode.on && LiteMode.debugCode ? "Lite ⚠" : "Lite";
+        liteButton.style.color = !LiteMode.on ? StyleKeyword.Null
+                               : LiteMode.debugCode ? new Color( 1f , .85f , .3f ) : new Color( .4f , 1f , .45f );
+        liteButton.tooltip = "Lite : while playing , no scene view drawing , no gizmos / stats , nothing selected , " +
+                             "no profiler , no log stack traces , no job checks . Put back when play stops" +
+                             ( LiteMode.debugCode ? "\n\n⚠ C# is in Debug mode ( slower ) : bug icon bottom right → Release , before playing" : "" );
 
         if ( PerfCapture.recording ) {
             recButton.text = "● Rec " + PerfCapture.seconds.ToString( "0" ) + "s";

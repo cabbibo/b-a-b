@@ -798,6 +798,7 @@ public class Wren : MonoBehaviour
             if ( state.isLocal ) {
                 carrying.GroundHit( Carryable.DropSettings.FromCrash( c ) );
                 TempleFlames.WrenCrashed(); // ( a flame it's carrying goes out too )
+                SnowCarve.Crashed( c.contacts.Length > 0 ? c.contacts[0].point : transform.position ); // ( a crater in the snow , on the mountain )
             }
 
             if ( !inEther ) {

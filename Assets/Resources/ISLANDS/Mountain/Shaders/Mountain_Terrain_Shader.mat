@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Mountain_Terrain_Shader
-  m_Shader: {fileID: 4800000, guid: e16712106e94a3d439b183257e5351a0, type: 3}
+  m_Shader: {fileID: 4800000, guid: ae9818e27ba1129429bd55ead70482c1, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -120,7 +120,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalMap:
-        m_Texture: {fileID: 2800000, guid: 5d9534be66b4a2d4f9c4df626dede92f, type: 3}
+        m_Texture: {fileID: 2800000, guid: 0d286596cff80cb40b3db6a3e7b2fa26, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _NormalsAndAOMap:
@@ -183,6 +183,13 @@ Material:
     - _CanyonSpecularPower2: 1
     - _CanyonStriationColorSteps: 4
     - _CanyonStriationVerticalCutoff: 0.5
+    - _CarveBlurTexels: 0.2
+    - _CarveDarken: 0
+    - _CarveDepth: 0
+    - _CarveEdgeNoise: 0.3
+    - _CarveGlow: 0
+    - _CarveRainbow: 0
+    - _CarveRainbowBands: 1
     - _CityBrightness: 1
     - _CityMatchMultiplier: 1
     - _CitySaturation: 1
@@ -210,6 +217,8 @@ Material:
     - _FogNoiseScale: 1
     - _FogStart: 100
     - _FullNormalStrength: 12.43
+    - _GlintSize: 1
+    - _GlintStrength: 20
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
@@ -230,14 +239,19 @@ Material:
     - _OverallMultiplier: 3.44
     - _PainterlyLightImportance: 0.99
     - _Parallax: 0.02
+    - _RimPower: 4
+    - _RimStrength: 1
+    - _RimSunSide: 0.5
+    - _RimZucconi: 0.3
     - _ShadowStrength: 1
     - _Size: 0.01
     - _SmoothnessTextureChannel: 0
+    - _SnowDepth: 0.8
     - _SpecularHighlights: 1
     - _SrcBlend: 1
     - _StencilMask: 9
-    - _TriplanarNormalWeight: 0.39
-    - _TriplanarSharpness: 1
+    - _TriplanarNormalWeight: 4
+    - _TriplanarSharpness: 0.3
     - _UVSec: 0
     - _WindAmount: 0.2
     - _WindChangeSize: 0.0001
@@ -322,8 +336,9 @@ Material:
     - _MountainLowHigh: {r: 700, g: 1000, b: 0, a: 0}
     - _MountainSpecialColor: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 1, g: 0, b: 0, a: 1}
+    - _RimColor: {r: 1, g: 0.85, b: 0.95, a: 1}
     - _TextureShadingWeights: {r: 0, g: 1, b: 2, a: 3}
-    - _TriplanarMultiplier: {r: 0.003, g: 0.003, b: 0.003, a: 1}
+    - _TriplanarMultiplier: {r: 0.1, g: 0.1, b: 0.1, a: 1}
     - _ValleyColor: {r: 1, g: 1, b: 1, a: 1}
     - _ValleyFlatColor: {r: 1, g: 1, b: 1, a: 1}
     - _ValleyHighAltitudeColor: {r: 1, g: 1, b: 1, a: 1}

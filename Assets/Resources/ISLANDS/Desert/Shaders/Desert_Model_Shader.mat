@@ -92,6 +92,8 @@ Material:
     - _OverallMultiplier: 2
     - _PainterlyLightImportance: 0.92
     - _Parallax: 0.02
+    - _SandGlintScale: 11
+    - _SandGlintStrength: 20
     - _ShadowStrength: 1.2
     - _Size: 0
     - _SmoothnessTextureChannel: 0

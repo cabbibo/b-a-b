@@ -40,6 +40,8 @@ Shader "Islands/Desert/Model"
 
         _StencilMask ("Stencil Mask", Int) = 9
 
+        _SandGlintScale ("Glint Scale", float) = 1
+        _SandGlintStrength ("Glint Strength", float) = 5
 
 
 
@@ -57,6 +59,7 @@ Shader "Islands/Desert/Model"
     #include "Assets/Resources/Shaders/Chunks/QuillShaderIncludes.cginc"
     #include "Assets/Resources/Shaders/Chunks/zucconi.cginc"
     #include "Assets/Resources/Shaders/Chunks/triNoise3D.cginc"
+    #include "Assets/Resources/Shaders/Chunks/SandShading.cginc"
 
     float3 TraceColor( float3 eye , float3 pos )
     {
@@ -180,6 +183,10 @@ Shader "Islands/Desert/Model"
 
 
                 col *= traceCol * traceCol * traceCol + .8;
+
+                // snow / sand glints, only on the lit side so the shade keeps its look
+                float3 glintNor = dot( fNor , v.eye ) < 0 ? -fNor : fNor;
+                col += saturate( shadow ) * SandGlint( _WorldSpaceLightPos0.xyz , normalize( v.eye ) , glintNor , SandGlintWorldUV( v.worldPos , glintNor ) );
                 //  col = oversaturate( v.color , 2.3 );
                 // col *= lerp( float3( .0 , .0 , .0 ) , float3( 1 , 0 , 0 ) , shadow );
                 //col = shadow;

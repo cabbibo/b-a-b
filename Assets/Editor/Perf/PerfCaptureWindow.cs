@@ -275,7 +275,7 @@ public class PerfCaptureWindow : EditorWindow
 
         if ( cap == null ) {
             EditorGUILayout.HelpBox(
-                "No captures yet.\n\nIn play mode press F9 to open the perf overlay and F7 to start / stop recording " +
+                "No captures yet.\n\nIn play mode press F10 to open the perf overlay and F7 to start / stop recording " +
                 "( F8 drops a bookmark ). Captures are saved to :\n" + PerfCapture.Folder , MessageType.Info );
             return;
         }

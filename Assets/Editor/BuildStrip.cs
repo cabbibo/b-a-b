@@ -37,10 +37,12 @@ public static class BuildStrip
         "God",
         "IslandCrystalsNeeded",
         "PerfController",
+        "BirdCapture/", // BirdCapture's gamepad overlay art
         "ColorMaps/GlobalColorMap",
         "Shaders/CrystalDropShaders/",
         "Shaders/Debug/BuildShardGrid",
         "XTRAS/Texturina-VariableFont_opsz,wght SDF",
+        "XTRAS/GUI TEXT",
     };
 
     // never parked : code, and shaders that get found by name

@@ -48,13 +48,40 @@ public class FlameDarkness : MonoBehaviour
     public float   traceNoiseScale = .1f;                  // puffs per meter ( smaller = bigger puffs )
     public Vector3 traceNoiseSpeed = new( .3f , 1 , .2f ); // how the puffs drift ( meters a second, up like smoke )
 
-    // the fog's own falloff, just by distance : every light's glow is gone this far out, whatever its radius
-    [Tooltip( "Fog is gone this many meters from a light, the same for every light ( 0 = use each light's radius + falloffPow / falloffMult instead )" )]
+    // the fog's falloff : each light's fog radius ( lit / unlit , scaled with the torch ) times the extension,
+    // shaped by the same falloffPow / falloffMult as the surfaces
+    [Tooltip( "Fog radius of a lit torch ( scales with the torch ). 0 = the torch's lit radius" )]
+    public float fogLitFalloff = 0;
+    [Tooltip( "Fog radius of an unlit torch ( scales with the torch ). 0 = the torch's unlit radius" )]
+    public float fogUnlitFalloff = 0;
+    [Tooltip( "How much fog an unlit torch makes ( 0 = none , 1 = as much as a lit one )" )]
+    [Range( 0 , 1 )]
+    public float fogUnlitStrength = 0;
+    [Tooltip( "How much each torch's fog flickers ( size + brightness ), each on its own , out of step with its light" )]
+    [Range( 0 , 1 )]
+    public float fogFlicker = .3f;
+    [Tooltip( "Every light's fog reaches this much further, just the fog ( 2 = twice as far ). Rebake the torch shadows after a big change" )]
+    [Range( .1f , 5 ) , UnityEngine.Serialization.FormerlySerializedAs( "fogDistanceMultiplier" )]
+    public float fogLightExtension = 1;
+
+    // the old way , overrides all of the above while it's over 0 : every light's glow is gone this far out, whatever its radius
+    [Tooltip( "Override : fog is gone this many meters from a light, the same for every light, its own pow below ( 0 = off , use the falloffs above )" )]
     public float fogFalloffDistance = 0;
-    [Tooltip( "Higher = the fog hugs the lights tighter ( 1 = straight line down to nothing at the distance )" )]
+    [Tooltip( "Only with the override : higher = the fog hugs the lights tighter ( 1 = straight line down to nothing at the distance )" )]
     public float fogFalloffPow = 2;
     [Tooltip( "The bird's light makes fog too. Off : it's right in front of the camera, so its fog fills the screen" )]
     public bool fogIncludesBird = false;
+
+    // like the main fog ( FOG_EFFECT_POST_FINAL ) : extra where the light swaps between lit and shadowed ( FlameTorchShadows ),
+    // so the shafts' edges show , and steps that grow further out so the rays reach further for the same steps
+    [Tooltip( "Extra fog where a step goes from lit to shadowed ( or back ) : the edges of the light shafts. 0 = off" )]
+    [Range( 0 , 20 ) , UnityEngine.Serialization.FormerlySerializedAs( "fogSwapExtra" )]
+    public float fogLightToDarkSwap = 0;
+    [Tooltip( "All the fog times this ( on top of additive strength )" )]
+    [Range( 0 , 10 )]
+    public float fogMultiplier = 1;
+    [Tooltip( "0 = even steps , higher = short steps near the camera , long ones far out ( 1 = like the main fog )" )]
+    public float traceStepGrowth = 0;
 
     [Header( "Area" )]
     [Tooltip( "Darkness fades in ( up to strength ) while the bird is inside this, out when it leaves. Empty = everywhere" )]
@@ -74,6 +101,8 @@ public class FlameDarkness : MonoBehaviour
 
     [Header( "Lights" )]
     public TempleFlames flames; // found in children if empty
+    [Tooltip( "Every torch lights ( + fogs ) as if it were lit, whatever it really is ( for tuning )" )]
+    public bool pretendAllLit;
 
     // both scale with the torch. Unlit ones still glow a little, so you can find them in the dark
     [UnityEngine.Serialization.FormerlySerializedAs( "torchLightRadius" )]
@@ -299,7 +328,7 @@ public class FlameDarkness : MonoBehaviour
             effect.strength.value = postStrength * overall;
             effect.downsample.value = downsample;
             effect.blur.value = blur;
-            effect.additive.value = additiveStrength * overall;
+            effect.additive.value = additiveStrength * fogMultiplier * overall;
             effect.darkening.value = darkeningStrength * overall;
             effect.traceSteps.value = traceSteps;
             effect.traceMaxDistance.value = traceMaxDistance;
@@ -314,7 +343,7 @@ public class FlameDarkness : MonoBehaviour
             var d = new FlameLightData { up = Vector3.up };
 
             if ( flames.torches[i] != null ) {
-                bool isLit = i < flames.lit.Count && flames.lit[i];
+                bool isLit = pretendAllLit || ( i < flames.lit.Count && flames.lit[i] );
 
                 // edit mode : a flame switched on in the scene counts as lit too ( what you see is what lights )
                 if ( !Application.isPlaying && i < flames.flames.Count && flames.flames[i] != null && flames.flames[i].activeInHierarchy ) {
@@ -324,6 +353,12 @@ public class FlameDarkness : MonoBehaviour
                 d.position = flames.TorchCenter( i );
                 d.radius = ( isLit ? litRadius : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
                 d.amount = Flicker( i + 500 ); // brightness flickers too, out of step with the size
+
+                // its fog radius ( 0 = the light's own radius ) + how much fog ( unlit ones barely any ),
+                // each flickering on its own ( fogFlicker ), out of step with the light
+                float fogFalloff = isLit ? fogLitFalloff : fogUnlitFalloff;
+                d.extra = fogFalloff > 0 ? fogFalloff * flames.TorchScale( i ) * Flicker( i + 1000 , fogFlicker ) : 0;
+                d.forward = new Vector3( ( isLit ? 1 : fogUnlitStrength ) * Flicker( i + 1500 , fogFlicker ) , 0 , 0 );
             } else {
                 d.position = Vector3.one * 1e6f; // gone : far away and off
             }
@@ -372,6 +407,9 @@ public class FlameDarkness : MonoBehaviour
         Shader.SetGlobalFloat( "_FlameFogFalloffDistance" , Mathf.Max( fogFalloffDistance , 0 ) );
         Shader.SetGlobalFloat( "_FlameFogFalloffPow" , fogFalloffPow );
         Shader.SetGlobalFloat( "_FlameFogBird" , fogIncludesBird ? 1 : 0 );
+        Shader.SetGlobalFloat( "_FlameFogSwapExtra" , Mathf.Max( fogLightToDarkSwap , 0 ) );
+        Shader.SetGlobalFloat( "_FlameFogDistanceMult" , Mathf.Max( fogLightExtension , .01f ) );
+        Shader.SetGlobalFloat( "_FlameTraceStepGrowth" , Mathf.Max( traceStepGrowth , 0 ) );
         Shader.SetGlobalVector( "_FlameTraceNoiseScaleSpeed" , new Vector4( traceNoiseSpeed.x , traceNoiseSpeed.y , traceNoiseSpeed.z , traceNoiseScale ) );
     }
 
@@ -534,12 +572,14 @@ public class FlameDarkness : MonoBehaviour
 
     // each light its own : its own place in the noise, its own speed ( .7 - 1.3x ), plus a faster
     // second wobble on top, so no two lights pulse together
-    float Flicker( int id )
+    float Flicker( int id ) => Flicker( id , flicker );
+
+    float Flicker( int id , float amount )
     {
         float rand  = Mathf.Abs( Mathf.Sin( id * 12.9898f + 1.7f ) * 43758.5453f ) % 1;
         float t     = Time.time * flickerSpeed * ( .7f + .6f * rand ) + id * 31.7f;
         float noise = Mathf.PerlinNoise( t , id * 7.3f ) * .7f + Mathf.PerlinNoise( t * 2.9f , id * 7.3f + 50 ) * .3f;
 
-        return 1 + ( noise - .5f ) * 2 * flicker;
+        return Mathf.Max( 0 , 1 + ( noise - .5f ) * 2 * amount );
     }
 }

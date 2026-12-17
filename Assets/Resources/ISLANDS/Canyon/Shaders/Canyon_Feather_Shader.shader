@@ -14,6 +14,15 @@ Shader "Islands/Canyon/Feathers"
         _IsBody("Is body" , float ) = 0
 
         _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
+
+        // the look , copied from the crystal person ( Islands/Canyon/Temple Crystal human )
+        _TriplanarMap ("TriplanarMap", 2D) = "white" {}
+        _TriplanarNormalMap ("TriplanarNormal", 2D) = "white" {}
+        _TriplanarSharpness ("_TriplanarSharpness", float) = 1
+        _TriplanarMultiplier ("TriplanarMultiplier", Vector) = (1,1,1)
+        _ColorMap("_ColorMap",2D)="white"{}
+        _FeatherPatternScale("Feather Pattern Scale ( feather space -> pattern )", float) = 50
+        _ColorMapOffset("Color Map Offset ( - yellower , + redder )", float) = 0
     }
 
 
@@ -42,6 +51,9 @@ Shader "Islands/Canyon/Feathers"
         float4 data1:TEXCOORD9;
         float  collectionType:TEXCOORD14;
         float3 barycentric : TEXCOORD15;
+        float3 localPos : TEXCOORD16; // in the feather's own space ( scaled into the pattern , its own offset ) : the pattern sticks to it
+        float3 localRd : TEXCOORD17;  // the view ray in that space
+        float3 localNor : TEXCOORD18;
         UNITY_SHADOW_COORDS( 8 )
     };
 
@@ -126,6 +138,8 @@ Shader "Islands/Canyon/Feathers"
 
             uniform int    _Count;
             uniform float  _Size;
+            float          _FeatherPatternScale;
+            #include "Assets/Resources/ISLANDS/Canyon/Shaders/CanyonCrystal.cginc"
             uniform float3 _Color;
 
             float _Saturation;
@@ -160,7 +174,6 @@ Shader "Islands/Canyon/Feathers"
             sampler2D _MainTex;
 
 
-            #include "Assets/Resources/Shaders/Chunks/hash.cginc"
             uniform float4x4 _Transform;
             uniform int      _NumberMeshes;
 
@@ -236,140 +249,28 @@ Shader "Islands/Canyon/Feathers"
                 o.eye = _WorldSpaceCameraPos - o.worldPos;
                 UNITY_TRANSFER_SHADOW( o , o.worldPos );
 
+                // feather space , so the pattern rides along with each feather. Each feather its own spot in the pattern
+                o.localPos = v.pos * _FeatherPatternScale + CanyonCrystalOffset( float( base ) );
+                o.localNor = v.nor;
+                o.localRd  = mul( transpose( (float3x3)baseMatrix ) , -o.eye ); // ( rotation + even scale : the scale goes when it's normalized )
+
 
                 return o;
 
             }
 
             sampler2D _FullColorMap;
-            #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
 
 
             sampler2D   _BackgroundTexture1;
             samplerCUBE _Skybox;
 
 
-            //Pixel function returns a solid color for each point.
+            // the crystal person's look ( CanyonCrystal.cginc ) , in the feather's own space
             float4 frag( varyings v ) : COLOR
             {
-                fixed  shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); //* .5 + .5;
-                float3 tCol   = tex2D( _MainTex , v.uv );
-
-                float  m         = dot( UNITY_MATRIX_V[ 2 ].xyz , v.nor );
-                float3 m2        = dot( float3( 0 , 1 , 0 ) , v.nor );
-                float  hueOffset = sin( v.id * 15.91 ) * .04 + sin( v.id * 14.1445 ) * .06;
-
-
-
-
-                // float3 col= float3(v.data1.x,v.data1.y,1.);//(1-tCol.x) * hsv(m * .3 + v.feather * .2, 1,1) * shadow;
-                float3 col       = hsv( v.hue + m2 * .4 , _Saturation , 1 ); // * lerp(1,tCol ,1-shadow);
-                float  lightness = saturate( m ) * ( shadow * .5 + .5 );
-                lightness        = floor( lightness * 2 ) / 2;
-
-
-                col *= lightness + .1;
-
-
-
-                //col *= col * col * col * 10;
-
-
-
-
-                float shadowStep = floor( shadow * 3 ) / 3;
-
-                //float 
-
-                float3 shadowCol = 0;
-
-                for ( int i = 0; i < 3; i++ )
-                {
-
-                    float3 fPos = v.worldPos - normalize( v.eye ) * float( i ) * 1.3;
-                    float  v    = ( snoise( fPos * 10 ) + 1 ) / 2;
-                    shadowCol += hsv( (float)i / 3 , 1 , v );
-
-
-                } //
-
-
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-
-                shadowCol = length( shadowCol ) * ( shadowCol * .8 + .3 ) * 10; //
-                shadowCol += .3;
-                shadowCol *= float3( .1 , .3 , .6 );
-                shadowCol /= clamp( ( .1 + .1 * length( v.eye ) ) , 1 , 3 );
-                col = shadowStep * col * float3( 1 , .8 , .6 ) * ( length( shadowCol ) + .4 ) * 1 + clamp(
-                    ( 1 - shadowStep ) * length( col ) * length( col ) * 10 , 0.05 ,
-                    1 ) * shadowCol; // float3(.1,.2,.5);
-
-
-                float b = length( col );
-
-
-                tCol = tex2D( _FullColorMap , float2( -m * .3 + v.feather * .3 , v.baseHue ) ).xyz;
-
-                col.xyz *= ( tCol * 1 + 1.4 ); //normalize( col*col) * b * b * 4;
-                //col = saturate(col/.8)*.8;
-
-
-                col = pow( length( col ) , 2 ) * col * m * m;
-
-                col = tCol;
-                col = 1 * m;
-
-                col = saturate( col );
-
-
-                col = hsv( .5 * ( v.randID / _TotalShardsInBody ) , 1 , 1 );
-
-                col = hsv( v.collectionType / 7 , 1 , 1 );
-
-                float3 eye       = _WorldSpaceCameraPos - v.worldPos;
-                float3 eyeDir    = normalize( eye );
-                float3 refracted = refract( eyeDir , v.nor , 1.0 / 1.33 );
-
-                float3 newPos = v.worldPos + refracted * .3;
-
-                float4 mvpPos = mul( UNITY_MATRIX_VP , float4( newPos , 1.0f ) );
-
-                float4 grabPos = ComputeGrabScreenPos( mvpPos );
-
-                float4 bgCol = tex2Dproj( _BackgroundTexture1 , grabPos );
-
-
-                col += dot( _WorldSpaceLightPos0 , v.nor );
-                col *= _LightColor0;
-
-
-                float3 barys;
-                barys.xy = v.barycentric;
-                barys.z  = 1 - barys.x - barys.y;
-
-                float minBary = min( barys.x , min( barys.y , barys.z ) );
-
-                //col = lerp( 1 , 0 , saturate( minBary * 10 ) );
-                //  col *= hsv( v.collectionType / 7 , 1 , 1 );
-
-
-                //col = bgCol.xyz + col*col *col*col * 10;
-
-
-                //col = bgCol;
-
-                col *= tex2D( _MainTex , v.uv );
-                col *= texCUBElod( _Skybox , float4( normalize( v.nor ) , 6 ) ).xyz;
-                col *= 3;
-
-                //col = shadow;
-                //col = dot( _WorldSpaceLightPos0 , v.nor );
-                // col += ( 1 - shadow ) * float3( 1 , 0 , 0 );
-
-                //col = v.nor * .5 +.5;
+                float3 rd  = normalize( v.worldPos - _WorldSpaceCameraPos );
+                float3 col = CanyonCrystal( v.localPos , v.localRd , v.localNor , v.nor , rd );
                 return float4( col , 1 );
             }
             ENDCG

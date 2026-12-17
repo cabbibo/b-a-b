@@ -9,8 +9,8 @@ using UnityEngine;
 // ------------------------------------------------------------------------------------------------
 // PerfOverlay : in game "what is costing what" panel. Spawns itself in the editor + dev builds.
 //
-//   F9        cycle : off -> compact -> full -> off
-//   Shift+F9  find unity's per script markers ( every MonoBehaviour's Update , no code changes )
+//   F10       cycle : off -> compact -> full -> off
+//   Shift+F10 find unity's per script markers ( every MonoBehaviour's Update , no code changes )
 //   F7        start / stop recording a capture ( see Window / BE A BIRD / Perf Captures )
 //   F8        drop a bookmark into the recording
 //
@@ -27,7 +27,7 @@ public class PerfOverlay : MonoBehaviour
     }
 
     [Header( "Keys" )]
-    public KeyCode toggleKey   = KeyCode.F9;
+    public KeyCode toggleKey   = KeyCode.F10;
     public KeyCode recordKey   = KeyCode.F7;
     public KeyCode bookmarkKey = KeyCode.F8;
 
@@ -312,7 +312,7 @@ public class PerfOverlay : MonoBehaviour
         if ( PerfCapture.recording ) {
             sb.AppendFormat( "\n<color=#ff5555>● REC</color> {0:0}s  {1} frames  {2} marks   F7 stop  F8 mark" , PerfCapture.seconds , PerfCapture.frames , PerfCapture.marks );
         } else {
-            sb.Append( "\nF7 record   F9 mode   Shift+F9 find script markers" );
+            sb.Append( "\nF7 record   F10 mode   Shift+F10 find script markers" );
             if ( !string.IsNullOrEmpty( PerfCapture.status ) ) {
                 sb.Append( "   " ).Append( PerfCapture.status );
             }

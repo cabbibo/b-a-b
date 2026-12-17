@@ -5,7 +5,7 @@ using UnityEngine;
 // And : every new build starts with no save , so the menu only offers New Game. A build reads the
 // save an earlier build left ( same PlayerPrefs ) , so without this a fresh build opened on Continue ,
 // on an old island. Not in the Release build ( BUILD_RELEASE ) , where an update must keep
-// players' games.
+// players' games , or the Capture build ( BUILD_CAPTURE ) , which keeps where you were for shooting.
 public static class SaveReset
 {
     const string BuildKey = "_SaveBuild";
@@ -40,7 +40,7 @@ public static class SaveReset
         PlayerPrefs.Save();
     }
 
-#if !UNITY_EDITOR && !BUILD_RELEASE
+#if !UNITY_EDITOR && !BUILD_RELEASE && !BUILD_CAPTURE
     [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.BeforeSceneLoad )]
     static void NewBuildNewSave()
     {

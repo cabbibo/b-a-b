@@ -420,7 +420,24 @@ public class CutScenePathFollow : MonoBehaviour
             foreach (var f in all) if ( f != null && f.AnimatedBy( PlayCutScene.Editing ) ) return f == this;
         }
 #endif
-        return current == this || ( current == null && enabledCount <= 1 );
+        // the only one about goes by itself , but not while another cut scene's on : that one just switched us on
+        // ( the Second Cut Scene turns the gates on one by one : the first on took the camera till the next came on )
+        return current == this || ( current == null && enabledCount <= 1 && !AnyCutSceneRunning() );
+    }
+
+    // a cut scene playing ( in game ) , or being previewed / edited on its timeline ( edit mode )
+    static bool AnyCutSceneRunning()
+    {
+        if ( Application.isPlaying ) return WrenUtils.God.instance != null && WrenUtils.God.instance.inCutScene;
+
+#if UNITY_EDITOR
+        if ( PlayCutScene.Editing != null ) return true;
+
+        foreach (var d in FindObjectsOfType<UnityEngine.Playables.PlayableDirector>()) {
+            if ( d.playableGraph.IsValid() ) return true; // ( the Timeline window's previewing it )
+        }
+#endif
+        return false;
     }
 
 

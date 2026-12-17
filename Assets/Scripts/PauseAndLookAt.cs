@@ -7,7 +7,9 @@ using WrenUtils;
     Pause And Look At : the bird freezes, and the camera looks at something for a bit
 
         started by flying into this's trigger collider ( startOnEnter ) , or by an event ( Begin )
-        ends after its time , pressing X ( pressToContinue ) , or an event ( End ) . Time 0 = only those last two
+        ends after its time , pressing X ( hold ) , or an event ( End ) . Time 0 = only those last two
+
+    The bird keeps its speed : held still while it looks , let go with the same speed it had
 
     Where the camera sits : at View From if there is one , else wherever the camera was when it started ( pulled in /
     out to Distance ) , then moving round the target :
@@ -59,11 +61,11 @@ public class PauseAndLookAt : MonoBehaviour
     public bool onlyOnce = true;
 
     [Header( "Ending" )]
-    [Tooltip( "Seconds , 0 = till End's called . Not used with Press To Continue ( that waits for X )" )]
+    [Tooltip( "Seconds , 0 = till End's called . Not used with Hold ( that waits for X )" )]
     public float time = 6;
 
     [Tooltip( "Goes on till X is pressed ( Time's not used )" )]
-    public bool  pressToContinue = true;
+    public bool  hold = false;
     public float minTimeBeforeContinue = 1;
 
     [Header( "Controller" )]
@@ -78,6 +80,9 @@ public class PauseAndLookAt : MonoBehaviour
         there is any , goes in it first ( else it shows what it already says )
     */
     [Header( "Text" )]
+    [Tooltip( "Shows Text Display while it's looking ( off = no text )" )]
+    public bool showText = false;
+
     [Tooltip( "The text to fade in and out ( placed yourself ) . Empty = no text" )]
     public TMPro.TMP_Text textDisplay;
 
@@ -111,6 +116,7 @@ public class PauseAndLookAt : MonoBehaviour
     bool      couldMove;
 
     RigidbodyConstraints constraintsWas;
+    Vector3              velocityWas , angularVelocityWas; // ( given back at the end : it carries on as it was )
     Activity             pausedActivity; // ( its timer stopped while we look )
 
     readonly CinematicCameraManager.CinematicCameraDescriptor descriptor = new() {
@@ -149,6 +155,8 @@ public class PauseAndLookAt : MonoBehaviour
         var rb = God.wren.physics != null ? God.wren.physics.rb : null;
         if ( rb != null ) {
             constraintsWas = rb.constraints;
+            velocityWas = rb.velocity;
+            angularVelocityWas = rb.angularVelocity;
             rb.velocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.constraints = RigidbodyConstraints.FreezeAll;
@@ -176,7 +184,11 @@ public class PauseAndLookAt : MonoBehaviour
 
         if ( God.wren != null ) {
             var rb = God.wren.physics != null ? God.wren.physics.rb : null;
-            if ( rb != null ) rb.constraints = constraintsWas;
+            if ( rb != null ) {
+                rb.constraints = constraintsWas;
+                rb.velocity = velocityWas;
+                rb.angularVelocity = angularVelocityWas;
+            }
             God.wren.canMove = couldMove;
         }
 
@@ -205,7 +217,7 @@ public class PauseAndLookAt : MonoBehaviour
     {
         if ( textDisplay == null ) return;
 
-        bool show = looking && Time.time - startTime >= textDelay;
+        bool show = showText && looking && Time.time - startTime >= textDelay;
         if ( !show && !textOurs ) return; // ( never shown : leave it be )
 
         if ( show && !textOurs ) {
@@ -240,7 +252,7 @@ public class PauseAndLookAt : MonoBehaviour
     }
 
     // ends by itself after Time ( not when it's waiting for X , or for End )
-    public bool EndsByTime => time > 0 && !pressToContinue;
+    public bool EndsByTime => time > 0 && !hold;
 
     void Update()
     {
@@ -251,7 +263,7 @@ public class PauseAndLookAt : MonoBehaviour
         float t = Time.time - startTime;
 
         bool timeUp = EndsByTime && t >= time;
-        bool pressed = pressToContinue && t >= minTimeBeforeContinue &&
+        bool pressed = hold && t >= minTimeBeforeContinue &&
                        God.wren.input.o_ex < .5f && God.wren.input.ex > .5f;
 
         if ( timeUp || pressed || target == null ) {
@@ -419,8 +431,9 @@ public static class PauseAndLookAtPreview
 
     static void PreviewText( PauseAndLookAt look , float t , float loop )
     {
-        if ( look.textDisplay != text ) PutTextBack();
-        if ( look.textDisplay == null ) return;
+        var display = look.showText ? look.textDisplay : null;
+        if ( display != text ) PutTextBack();
+        if ( display == null ) return;
 
         if ( text == null ) {
             text = look.textDisplay;

@@ -55,19 +55,42 @@ float terrainHeight( float3 pos )
 }
 
 
+// the wind zones ( WrenUtils.WindZone , bound by BindWindPaintInfo ) : inside one , its wind
+struct WindZoneData
+{
+    float4x4 worldToShape; // into a unit box / sphere
+    float4   wind;         // xyz wind , w : 0 box , 1 sphere
+};
+
+StructuredBuffer<WindZoneData> _WindZones;
+int                            _WindZoneCount;
+
+float3 getWindZones( float3 pos )
+{
+    float3 w = 0;
+    for ( int i = 0; i < _WindZoneCount; i++ )
+    {
+        float3 p      = mul( _WindZones[ i ].worldToShape , float4( pos , 1 ) ).xyz;
+        bool   inside = _WindZones[ i ].wind.w > .5 ? length( p ) < .5 : all( abs( p ) < .5 );
+        if ( inside ) { w += _WindZones[ i ].wind.xyz; }
+    }
+    return w;
+}
+
 float3 getWindPower( float3 pos )
 {
     float2 uv = getUV( pos );
 
+    float3 zones = getWindZones( pos );
 
     if ( uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1 )
     {
-        return 0;
+        return zones;
     }
 
     float4 windVal = _WindMap.SampleLevel( sampler_WindMap , uv , 1 );
 
-    return windVal.xyz;
+    return windVal.xyz + zones;
 }
 
 float _Time;

@@ -113,12 +113,18 @@ public class ConnectToCenter : MonoBehaviour
     private void Update()
     {
         using var _perf = s_perfUpdate.Auto();
-        if ( Application.isPlaying ) {
-            Tick( Time.deltaTime );
-        } else {
+        if ( !Application.isPlaying ) {
             // in edit mode the crysplosions follow the ring and the objects as you move things
             PlaceAllCrysplosions();
         }
+    }
+
+    // in play the lines move in the same steps as the camera ( OverallCameraManager is FixedUpdate ) : the camera
+    // looks at the connection point as it goes in , and moving it in Update made the camera shake
+    private void FixedUpdate()
+    {
+        using var _perf = s_perfUpdate.Auto();
+        Tick( Time.fixedDeltaTime );
     }
 
 

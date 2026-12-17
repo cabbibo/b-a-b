@@ -16,21 +16,24 @@ using UnityEngine;
 //   Release - Steam branch "release"
 //   DemoDevelopment - the demo exactly , but a development build ( console logs on screen , profiler ,
 //             script debugging ) to see what's going wrong in it. Local only , never uploaded
+//   ReleaseDevelopment - the same for the release : the release exactly ( F12 / F11 / F9 menus too ) , as a
+//             development build , with Unity's little console on screen. Local only , never uploaded
 //
 // Each build also gets a scripting define (BUILD_DEBUG / BUILD_DEMO / BUILD_RELEASE)
 // so game code can tell them apart with #if. DemoDevelopment gets BUILD_DEMO ( so it runs the
-// same as the demo ) and BUILD_DEVELOPMENT.
+// same as the demo ) and BUILD_DEVELOPMENT , ReleaseDevelopment the release's defines and BUILD_DEVELOPMENT. Release also gets BUILD_CAPTURE : BirdCapture's F12 menu and
+// GameStateMenu's F11 ( change the save , go to any place ) and PostEditMenu's F9 ( post processing ) are in it.
 public static class SteamDemoBuild
 {
     // ( new ones go on the end : the Build Helper saves the pick as a number )
-    public enum BuildType { Debug , Demo , Release , DemoDevelopment }
+    public enum BuildType { Debug , Demo , Release , DemoDevelopment , ReleaseDevelopment }
 
-    public static bool IsDevelopment( BuildType type ) => type == BuildType.Debug || type == BuildType.DemoDevelopment;
-    public static bool CanUpload( BuildType type ) => type != BuildType.DemoDevelopment;
+    public static bool IsDevelopment( BuildType type ) => type == BuildType.Debug || type == BuildType.DemoDevelopment || type == BuildType.ReleaseDevelopment;
+    public static bool CanUpload( BuildType type ) => type != BuildType.DemoDevelopment && type != BuildType.ReleaseDevelopment;
 
     static BuildOptions Options( BuildType type )
     {
-        if ( type == BuildType.DemoDevelopment ) {
+        if ( type == BuildType.DemoDevelopment || type == BuildType.ReleaseDevelopment ) {
             return BuildOptions.Development | BuildOptions.AllowDebugging;
         }
 
@@ -41,6 +44,14 @@ public static class SteamDemoBuild
     {
         if ( type == BuildType.DemoDevelopment ) {
             return new[] { "BUILD_DEMO" , "BUILD_DEVELOPMENT" };
+        }
+
+        if ( type == BuildType.Release ) {
+            return new[] { "BUILD_RELEASE" , "BUILD_CAPTURE" };
+        }
+
+        if ( type == BuildType.ReleaseDevelopment ) {
+            return new[] { "BUILD_RELEASE" , "BUILD_CAPTURE" , "BUILD_DEVELOPMENT" };
         }
 
         return new[] { "BUILD_" + type.ToString().ToUpper() };
@@ -65,6 +76,14 @@ public static class SteamDemoBuild
     {
         if ( Build( BuildType.DemoDevelopment ) ) {
             EditorUtility.RevealInFinder( ExePath( BuildType.DemoDevelopment ) );
+        }
+    }
+
+    [MenuItem( "Bird Island/Build Steam Release Development (Windows)" )]
+    public static void BuildReleaseDevelopment()
+    {
+        if ( Build( BuildType.ReleaseDevelopment ) ) {
+            EditorUtility.RevealInFinder( ExePath( BuildType.ReleaseDevelopment ) );
         }
     }
 
@@ -95,8 +114,16 @@ public static class SteamDemoBuild
         string oldProductName = PlayerSettings.productName;
         PlayerSettings.productName = ProductName;
 
+        // how long each part takes , logged at the end , to see what makes a build slow
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var times = new System.Text.StringBuilder( "SteamDemoBuild: " + type + " took" );
+        System.Action<string> lap = ( what ) => { times.Append( "\n  " + what + " " + clock.Elapsed.TotalSeconds.ToString( "0.0" ) + "s" ); clock.Restart(); };
+
+        ApplyAppIcon();
         ClearBurstLeftovers();
+        lap( "icon + clear burst" );
         string[][] opened = LoadScenesForBuild();
+        lap( "loading scenes" );
 
         try {
             var options = new BuildPlayerOptions {
@@ -109,9 +136,16 @@ public static class SteamDemoBuild
 
             if ( strip ) {
                 BuildStrip.Strip( scenes );
+                lap( "strip" );
             }
 
             BuildReport report = BuildPipeline.BuildPlayer( options );
+            lap( "unity build" );
+
+            // unity's own steps , slowest first
+            foreach ( var step in report.steps.Where( st => st.depth <= 1 ).OrderByDescending( st => st.duration ).Take( 8 ) ) {
+                times.Append( "\n      " + step.name + " " + step.duration.TotalSeconds.ToString( "0.0" ) + "s" );
+            }
 
             if ( report.summary.result != BuildResult.Succeeded ) {
                 Debug.LogError( "SteamDemoBuild: " + type + " build failed (" + report.summary.result + ")." );
@@ -127,9 +161,13 @@ public static class SteamDemoBuild
             return true;
         }
         finally {
+            clock.Restart();
             BuildStrip.Restore();
+            lap( "restore stripped" );
             PutScenesBack( opened );
+            lap( "putting scenes back" );
             PlayerSettings.productName = oldProductName;
+            Debug.Log( times.ToString() );
         }
     }
 
@@ -155,6 +193,25 @@ public static class SteamDemoBuild
     // Burst's output from the last build. Unity deletes it at the start of a build and fails the whole
     // build with "Access is denied" if something ( Google Drive syncing the Desktop , antivirus ) has a
     // file open for a moment , so clear it first and keep trying for a bit
+    // the game's icon ( the exe , the taskbar ) : the glowing bird logo. Set every build, so it's always this one
+    const string AppIcon = "Assets/Textures/AppIcon/logo-circle-safe.jpg";
+
+    public static void ApplyAppIcon()
+    {
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>( AppIcon );
+        if ( icon == null ) {
+            AssetDatabase.ImportAsset( AppIcon );
+            icon = AssetDatabase.LoadAssetAtPath<Texture2D>( AppIcon );
+        }
+
+        if ( icon == null ) {
+            Debug.LogWarning( "SteamDemoBuild: no app icon at " + AppIcon + ", keeping the old one" );
+            return;
+        }
+
+        PlayerSettings.SetIconsForTargetGroup( BuildTargetGroup.Unknown , new[] { icon } ); // ( the default , every platform )
+    }
+
     public static void ClearBurstLeftovers()
     {
         string root = "Library/Bee/artifacts/WinPlayerBuildProgram";
@@ -163,6 +220,10 @@ public static class SteamDemoBuild
         foreach ( string dir in Directory.GetDirectories( root , "AsyncPluginsFromLinker*" ) ) {
             for ( int tries = 0; Directory.Exists( dir ); tries++ ) {
                 try {
+                    // read-only folders here give "Access is denied" even when nothing has them open
+                    foreach ( string p in Directory.GetFileSystemEntries( dir , "*" , SearchOption.AllDirectories ).Append( dir ) ) {
+                        File.SetAttributes( p , FileAttributes.Normal );
+                    }
                     Directory.Delete( dir , true );
                 }
                 catch ( System.Exception e ) {

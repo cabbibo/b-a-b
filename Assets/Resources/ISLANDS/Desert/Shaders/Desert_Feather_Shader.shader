@@ -14,6 +14,12 @@ Shader "Islands/Desert/Feathers"
         _IsBody("Is body" , float ) = 0
 
         _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
+
+        _SandLowColor ("Sand Low Color", Color) = (.3,.2,.25,1)
+        _SandHighColor ("Sand High Color", Color) = (1,.85,.6,1)
+        _SandRimColor ("Sand Rim Color", Color) = (1,.6,.4,1)
+        _SandGlintScale ("Glint Scale", float) = 1
+        _SandGlintStrength ("Glint Strength", float) = 5
     }
 
 
@@ -243,6 +249,7 @@ Shader "Islands/Desert/Feathers"
 
             sampler2D _FullColorMap;
             #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
+            #include "Assets/Resources/Shaders/Chunks/SandShading.cginc"
 
 
             sampler2D   _BackgroundTexture1;
@@ -342,8 +349,9 @@ Shader "Islands/Desert/Feathers"
                 float4 bgCol = tex2Dproj( _BackgroundTexture1 , grabPos );
 
 
-                col += pow( dot( normalize( _WorldSpaceLightPos0 ) , normalize( v.nor ) ) , 30 ) * 5;
-                col *= _LightColor0;
+                // snow / sand shading ( SandShading.cginc ) on top of the collection colour
+                float3 sandNor = dot( v.nor , eyeDir ) < 0 ? -v.nor : v.nor;
+                col *= SandShading( _WorldSpaceLightPos0.xyz , eyeDir , sandNor , shadow );
 
 
                 float3 barys;
@@ -362,8 +370,10 @@ Shader "Islands/Desert/Feathers"
                 //col = bgCol;
 
                 col *= tex2D( _MainTex , v.uv );
-                col *= texCUBElod( _Skybox , float4( normalize( v.nor ) , 6 ) ).xyz;
-                col *= 3 * float3( 1 , .4 , .3 );
+                //col *= texCUBElod( _Skybox , float4( normalize( v.nor ) , 6 ) ).xyz;
+                //col *= 3 * float3( 1 , .4 , .3 );
+
+                col += saturate( shadow ) * SandGlint( _WorldSpaceLightPos0.xyz , eyeDir , sandNor , v.uv );
 
                 //col = shadow;
                 //col = dot( _WorldSpaceLightPos0 , v.nor );

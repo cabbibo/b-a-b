@@ -151,23 +151,90 @@ public class Portal : MonoBehaviour
 
         portalMPB.SetVector( "_BaseLocal" , baseLocal );
         portalMPB.SetFloat( "_RevealRadius" , Mathf.Max( radius , .0001f ) );
+
+        SetRippleSpace( portalFilter.sharedMesh , b );
+    }
+
+
+    /*
+     * The ripples go out from the middle of the portal's geometry ( its area weighted center, worked
+     * out once from the triangles ). _RippleU / _RippleV are the portal's two flat local axes ( its
+     * two biggest sides ) , w = how far the geometry reaches from the center along that axis, so the
+     * shader can measure in portal sizes : 0 at the center , 1 at the furthest edge.
+     */
+    Mesh    rippleMesh;
+    Vector3 rippleCenter;
+
+    void SetRippleSpace( Mesh mesh , Bounds b )
+    {
+        if ( mesh != rippleMesh ) {
+            rippleMesh = mesh;
+            rippleCenter = GeometryCenter( mesh , b );
+        }
+
+        // the thinnest side is the way the portal faces , the other two are flat across it
+        Vector3 e = b.extents;
+        int thin = e.x <= e.y && e.x <= e.z ? 0 : ( e.y <= e.z ? 1 : 2 );
+        int u = thin == 0 ? 1 : 0;
+        int v = thin == 2 ? 1 : 2;
+
+        portalMPB.SetVector( "_RippleCenter" , rippleCenter );
+        portalMPB.SetVector( "_RippleU" , RippleAxis( u , b ) );
+        portalMPB.SetVector( "_RippleV" , RippleAxis( v , b ) );
+    }
+
+    // that local axis , w = the furthest the bounds go from the center along it
+    Vector4 RippleAxis( int axis , Bounds b )
+    {
+        Vector4 a = Vector4.zero;
+        a[axis] = 1;
+        a.w = Mathf.Max( b.max[axis] - rippleCenter[axis] , rippleCenter[axis] - b.min[axis] , .0001f );
+        return a;
+    }
+
+    // the middle of the geometry : each triangle's center , weighted by its area ( bounds center if we can't read it )
+    static Vector3 GeometryCenter( Mesh mesh , Bounds b )
+    {
+        if ( !mesh.isReadable ) return b.center;
+
+        var verts = mesh.vertices;
+        var tris = mesh.triangles;
+        Vector3 sum = Vector3.zero;
+        float total = 0;
+
+        for ( int i = 0; i + 2 < tris.Length; i += 3 ) {
+            Vector3 p0 = verts[tris[i]] , p1 = verts[tris[i + 1]] , p2 = verts[tris[i + 2]];
+            float area = Vector3.Cross( p1 - p0 , p2 - p0 ).magnitude;
+            sum += ( p0 + p1 + p2 ) / 3 * area;
+            total += area;
+        }
+
+        return total > 0 ? sum / total : b.center;
     }
 
 
     Cubemap OtherWorldCubemap()
     {
-        if ( Application.isPlaying == false ) {
-            // no God in edit mode, the material's own cubemap shows instead
-            return null;
-        }
-
-        SceneController sc = God.sceneController;
+        // no God in edit mode : read the list off the God prefab instead , so you see where it goes
+        SceneController sc = Application.isPlaying ? God.sceneController : EditModeSceneController();
 
         if ( sc == null || sc.cubemaps == null || sceneID < 0 || sceneID >= sc.cubemaps.Length ) {
             return null;
         }
 
         return sc.cubemaps[sceneID];
+    }
+
+    static SceneController editModeSceneController;
+
+    static SceneController EditModeSceneController()
+    {
+        if ( editModeSceneController == null ) {
+            var god = Resources.Load<GameObject>( "Prefabs/God" );
+            editModeSceneController = god != null ? god.GetComponentInChildren<SceneController>( true ) : null;
+        }
+
+        return editModeSceneController;
     }
 
 
@@ -192,18 +259,17 @@ public class Portal : MonoBehaviour
 
 
         // the Steam demo ends here : fade to black instead of going to the island
-        if ( God.sceneController.IsDemoEndPortal( this ) ) {
+        // ( demo portals too : the old DemoEnder screen is retired ). Only in the demo build :
+        // everywhere else ( editor , full game ) every portal just goes where it goes
+#if BUILD_DEMO
+        if ( God.sceneController.IsDemoEndPortal( this ) || demo ) {
             God.sceneController.FadeToBlackDemoEnd( this );
             collider.enabled = false;
             return;
         }
+#endif
 
-        if ( demo ) {
-            print( "Testing" );
-            God.sceneController.EndDemo( this );
-        } else {
-            God.sceneController.LoadSceneFromPortal( this );
-        }
+        God.sceneController.LoadSceneFromPortal( this );
 
         collider.enabled = false;
 

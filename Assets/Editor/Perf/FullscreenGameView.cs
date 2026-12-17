@@ -7,7 +7,7 @@ using UnityEngine;
 /*
 
     Full Screen : pops a borderless Game view out over the whole monitor Unity is on ( taskbar too ).
-    Toolbar button left of Perf , or F11 ( Bird Island / Full Screen Game View ). Again to close.
+    Toolbar button left of Perf , or F1 ( Bird Island / Full Screen Game View ). Again to close.
 
     Note : while it's open the docked Game view still renders too , so frame times read a bit worse
     than a build. Close / hide the docked Game view tab when you're measuring.
@@ -37,7 +37,7 @@ public static class FullscreenGameView
         return window;
     }
 
-    [MenuItem( "Bird Island/Full Screen Game View _F11" )]
+    [MenuItem( "Bird Island/Full Screen Game View _F1" )]
     public static void Toggle()
     {
         if ( Find() != null ) {

@@ -13,14 +13,15 @@ using UnityEngine;
 
     How it builds is its Generator settings ( its own copy : tune them, then Save To Preset ). No Generator Preset, no
     building ( one put together by hand ). The cut crystals re-cut themselves from their seeds when loaded, so nothing
-    needs saving as an asset. Rebuilds when you let go of a change ( edit mode, Regenerate On Change )
+    needs saving as an asset. Rebuilds only when you press Generate Objects ( or , with Regenerate On Change ticked ,
+    when you let go of a change in edit mode )
 */
 public partial class CrystalDrop
 {
     [Section( "Generator" )]
     public int seed = 1;
-    [Tooltip( "Edit mode : build again whenever something it's built from changes ( once it's been generated )" )]
-    public bool regenerateOnChange = true;
+    [Tooltip( "Edit mode : build again whenever something it's built from changes ( once it's been generated ) , meta curve too. Off = only when you press Generate Objects" )]
+    public bool regenerateOnChange = false;
     [Tooltip( "Use this as the central crystal ( the portal's logo ) instead of cutting one" )]
     public Transform centralCrystalOverride;
     [Tooltip( "How it builds ( its own copy : the Generator Preset's lands here when it's put in the slot )" )]
@@ -285,7 +286,7 @@ public partial class CrystalDrop
             return;
         }
 
-        if ( drop.dropParent != metaBuiltFor || ( drop.dropParent != null && drop.metaCurve == null && !triedMeta ) ) {
+        if ( regenerateOnChange && ( drop.dropParent != metaBuiltFor || ( drop.dropParent != null && drop.metaCurve == null && !triedMeta ) ) ) {
             triedMeta = true; // ( once, if it can't : not every frame )
             GenerateMeta();
             drop.Refresh();

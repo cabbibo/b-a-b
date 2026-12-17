@@ -1,3 +1,5 @@
+#ifndef ZUCCONI_INCLUDED
+#define ZUCCONI_INCLUDED
  float3 bump3y (float3 x, float3 yoffset)
  {
      float3 y = 1 - x * x;
@@ -15,3 +17,5 @@ float3 zucconi(float x)
      return bump3y (    cs * (x - xs), ys);
  }
 
+
+#endif

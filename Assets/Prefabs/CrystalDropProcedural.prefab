@@ -206,7 +206,7 @@ MonoBehaviour:
     type: 2}
   appliedLook: {fileID: 11400000, guid: 6a1b025cb6ec4da59efc2842165b3262, type: 2}
   seed: 1
-  regenerateOnChange: 1
+  regenerateOnChange: 0
   centralCrystalOverride: {fileID: 0}
   generator:
     centralRadialHeight: 3

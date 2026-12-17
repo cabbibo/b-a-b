@@ -41,6 +41,26 @@ float  _FlameFalloffPow;        // ( 1 - distance * mult / radius ) ^ pow : high
 float  _FlameFalloffMult;       // higher = reaches less far ( 1 = the radius )
 
 
+// torch shadows ( FlameTorchShadows ) : each torch's cube of how far it sees ( 1 / distance ), one per light id.
+// Only where FLAME_SHADOWS is defined before the include ( the post step ), the materials don't pay for it
+#ifdef FLAME_SHADOWS
+TextureCubeArray<float> _FlameShadowCubes;
+SamplerState            sampler_FlameShadowCubes;
+float                   _FlameShadowStrength;
+float4                  _FlameShadowParams; // x = bias , y = bias per meter , z = softness ( meters )
+
+// 1 = the torch sees this point, 0 = it's behind something
+float FlameShadow( float3 wp , float3 pos , uint id )
+{
+    float3 toPoint = wp - pos;
+    float  d       = length( toPoint );
+    float  seen    = 1 / max( _FlameShadowCubes.SampleLevel( sampler_FlameShadowCubes , float4( toPoint , id ) , 0 ) , 1e-5 );
+
+    float behind = d - _FlameShadowParams.x - d * _FlameShadowParams.y - seen;
+    return lerp( 1 , saturate( 1 - behind / _FlameShadowParams.z ) , _FlameShadowStrength );
+}
+#endif
+
 // 0 - 1 along the radius, shaped by the falloff pow / mult
 float FlameAtten( float d , float radius , float powOffset )
 {
@@ -80,7 +100,13 @@ float3 FlameLightAt( float3 wp , float3 n , float birdScale )
             if ( id < (uint)_FlameLightCount )
             {
                 FlameLight l = _FlameLightBuffer[ id ];
-                total += FlameFalloff( wp , n , l.position , l.radius ) * l.amount;
+                float lit = FlameFalloff( wp , n , l.position , l.radius ) * l.amount;
+
+                #ifdef FLAME_SHADOWS
+                if ( _FlameShadowStrength > 0 && lit > 0 ) lit *= FlameShadow( wp , l.position , id );
+                #endif
+
+                total += lit;
             }
         }
     }
@@ -109,22 +135,28 @@ float _FlameFogBird; // 1 = the bird's light makes fog too, 0 = torches only
 
 // a point in the air has no facing, for the traced glow. Its own straight falloff by distance ( same for
 // every light, whatever its radius ), or with no distance set, the lights' radius like surfaces ( one more pow )
+float _FlameFogDistanceMult; // the fog reaches this much further from every light ( just the fog )
+
 float FlameVolumeFalloff( float3 p , float3 pos , float radius )
 {
-    float d = length( pos - p );
+    float d = length( pos - p ) / max( _FlameFogDistanceMult , .01 );
 
+    // the override : one distance + pow for every light
     if ( _FlameFogFalloffDistance > 0 )
     {
         return pow( saturate( 1 - d / _FlameFogFalloffDistance ) , max( _FlameFogFalloffPow , .01 ) );
     }
 
-    return FlameAtten( d , radius , 1 );
+    // the fog radius ( lit / unlit fog falloff ) times the extension , the same pow / mult as the surfaces
+    return FlameAtten( d , radius , 0 );
 }
 
-// how much flame glow there is at this point in the air ( the 16 closest torches + the bird )
-float FlameVolumeAt( float3 p )
+// how much flame glow there is at this point in the air ( the 16 closest torches + the bird ).
+// open = what it'd be with no shadows ( the fog uses the two to find where it swaps between lit and shadowed )
+float FlameVolumeAt( float3 p , out float open )
 {
     float total = 0;
+    open = 0;
 
     if ( _FlameLightCount > 0 )
     {
@@ -141,13 +173,30 @@ float FlameVolumeAt( float3 p )
             if ( id < (uint)_FlameLightCount )
             {
                 FlameLight l = _FlameLightBuffer[ id ];
-                total += FlameVolumeFalloff( p , l.position , l.radius ) * l.amount;
+                // extra = its fog radius , forward.x = how much fog ( unlit ones barely any , flickering on its own )
+                float glow = FlameVolumeFalloff( p , l.position , l.extra > 0 ? l.extra : l.radius ) * l.forward.x;
+                open += glow;
+
+                // behind a column from this torch : no glow ( shafts of light between them )
+                #ifdef FLAME_SHADOWS
+                if ( _FlameShadowStrength > 0 && glow > 0 ) glow *= FlameShadow( p , l.position , id );
+                #endif
+
+                total += glow;
             }
         }
     }
 
     // the bird only if asked ( it's right by the camera, so its fog fills the screen )
-    return total + FlameVolumeFalloff( p , _FlameBirdLight.xyz , _FlameBirdLight.w ) * _FlameBirdBrightness * _FlameFogBird;
+    float bird = FlameVolumeFalloff( p , _FlameBirdLight.xyz , _FlameBirdLight.w ) * _FlameBirdBrightness * _FlameFogBird;
+    open += bird;
+    return total + bird;
+}
+
+float FlameVolumeAt( float3 p )
+{
+    float open;
+    return FlameVolumeAt( p , open );
 }
 
 #endif

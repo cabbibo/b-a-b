@@ -30,9 +30,24 @@ public class PostParameters : ScriptableObject
     public bool heatWaveEffect      = false;
     public bool lensFlareEffect     = false;
     public bool outlineEffect       = false;
+    public bool whiteBalance        = false;
+    public bool splitToning         = false;
+    public bool lut                 = false;
+    public bool halftone            = false;
+    public bool memories            = false;
+    public bool clouds              = false;
+    public bool anamorphicFlare     = false;
 
 
-    [Header( "Main Post Settings" )]
+    // the order the sections are in ( dragged in the inspector ) , which is also the order the effects render in
+    // ( ApplyEffectOrder ). The custom effects above TransparentMarker render before the transparent objects , then
+    // above StackMarker before the stack , the ones below it after.
+    // Empty = as declared , each in its own stage
+    [HideInInspector]
+    public List<string> sectionOrder = new();
+
+
+    [Section( "Main Post" , nameof( mainPost ) , typeof( MainPost ) )]
     public float mainHue = 0;
 
     public float mainSaturation = 1;
@@ -43,14 +58,14 @@ public class PostParameters : ScriptableObject
     public Texture2D biomeMap = null; //Texture2D.blackTexture;
 
 
-    [Header( "Bloom Settings" )]
+    [Section( "Bloom" , nameof( bloom ) , typeof( Bloom ) )]
     public float bloomIntensity = 1;
 
     public float bloomThreshold     = 1;
     public float bloomDirtIntensity = 1;
 
 
-    [Header( "Color Grading Settings" )]
+    [Section( "Color Grading" , nameof( colorGrading ) , typeof( ColorGrading ) )]
     public Color colorFilter = Color.white;
 
     public float   hueShift     = 0;
@@ -63,7 +78,7 @@ public class PostParameters : ScriptableObject
     public Vector4 gain         = new(1f , 1f , 1f , 0f);
 
 
-    [Header( "Vignette Settings" )]
+    [Section( "Vignette" , nameof( vignette ) , typeof( FrameVignette ) )]
     public float vignetteIntensity = 1;
 
     public float vignetteSmoothness = 1;
@@ -75,16 +90,16 @@ public class PostParameters : ScriptableObject
     public bool vignetteMatchesFrame = false;
 
 
-    [Header( "Lens Distortion Settings" )]
+    [Section( "Lens Distortion" , nameof( lensDistortion ) , typeof( LensDistortion ) )]
     public float lensDistortionIntensity = 1;
 
     public float lensDistortionScale = 1;
 
-    [Header( "Chromatic Aberration Settings" )]
+    [Section( "Chromatic Aberration" , nameof( chromaticAberration ) , typeof( ChromaticAberration ) )]
     public float chromaticAberrationIntensity = 1;
 
 
-    [Header( "Fog Settings" )]
+    [Section( "Fog" , nameof( fogEffect ) , typeof( FogEffect ) )]
     public float fogIntensity = 1;
 
     public float fogHeightPower           = 1;
@@ -104,7 +119,7 @@ public class PostParameters : ScriptableObject
 
     public float fogLightColorImportance = 1;
 
-    [Header( "Depth Of Field Settings" )]
+    [Section( "Depth Of Field" , nameof( depthOfField ) , typeof( DepthOfField ) )]
     public float depthOfFieldAperture = 1;
 
     public float depthOfFieldFocalLength   = 1;
@@ -112,7 +127,7 @@ public class PostParameters : ScriptableObject
     public bool  focusOnWren               = true;
 
 
-    [Header( "Glitch Settings" )]
+    [Section( "Glitch" , nameof( glitchEffect ) , typeof( GlitchEffect ) )]
     public float glitchIntensity = 1;
 
     public float glitchBlend  = 1;
@@ -122,7 +137,7 @@ public class PostParameters : ScriptableObject
     public float glitchSplit  = 1;
 
 
-    [Header( "Splat Settings" )]
+    [Section( "Splat" , nameof( splatEffect ) )]
     public bool renderBackground = true;
 
     [Tooltip( "With Render Background off : draw the scene as just its outlines ( Outline Effect settings ) over the background colour" )]
@@ -157,13 +172,13 @@ public class PostParameters : ScriptableObject
     public float splatColorMultiplier      = 2;
 
 
-    [Header( "Ambient Occlusion Settings" )]
+    [Section( "Ambient Occlusion" , nameof( ambientOcclusion ) , typeof( AmbientOcclusion ) )]
     public float ambientOcclusionIntensity = 1;
 
     public Color ambientOcclusionColor = Color.black;
 
 
-    [Header( "Spater Post Settings" )]
+    [Section( "Spater Post" , nameof( spaterPost ) , typeof( SpaterPostSettings ) )]
     public float spaterPostFade = 1;
 
     public Texture2D spaterFrameTexture          = null; //Texture2D.blackTexture;
@@ -180,7 +195,7 @@ public class PostParameters : ScriptableObject
     public float     spaterFrameNoiseRotation    = 1;
 
 
-    [Header( "Astigma Settings" )]
+    [Section( "Astigma" , nameof( astigma ) , typeof( Astigma ) )]
     public float astigmaIntensity = 1;
 
     public float astigmaScale         = 1;
@@ -194,7 +209,7 @@ public class PostParameters : ScriptableObject
     public Color     astigmaColor        = Color.white;
 
 
-    [Header( "Sketch Settings" )]
+    [Section( "Sketch" , nameof( sketchEffect ) , typeof( SketchEffect ) )]
     public float sketchIntensity = 1;
 
     public float     sketchScale                     = 1;
@@ -211,7 +226,7 @@ public class PostParameters : ScriptableObject
     public float     sketchBorderNoiseAdder          = .6f;
     public Color     sketchBorderColor               = Color.white;
 
-    [Header( "Dither Settings" )]
+    [Section( "Dither" , nameof( dithered ) , typeof( QuickDither.Dithered ) )]
     public float ditherIntensity = 1;
 
     public int       ditherPixelScale     = 1;
@@ -220,7 +235,7 @@ public class PostParameters : ScriptableObject
     public Texture3D ditherSecondary      = null;
     public float     ditherNoiseIntensity = 0;
 
-    [Header( "Distance Fog" )]
+    [Section( "Distance Fog" , nameof( distanceFog ) , typeof( DistanceFogEffect ) )]
     public float DistanceFogStart = 100;
 
     public float DistanceFogEnd              = 1000;
@@ -229,7 +244,7 @@ public class PostParameters : ScriptableObject
     public Color DistanceFogEndColor         = Color.white;
     public float DistanceFogSkyboxImportance = 0;
 
-    [Header( "HeatWave Effect" )]
+    [Section( "Heat Wave" , nameof( heatWaveEffect ) , typeof( HeatWaveEffect ) )]
     public float HeatWaveIntensity = 1;
 
     public float HeatWaveSize  = 1;
@@ -240,7 +255,7 @@ public class PostParameters : ScriptableObject
     public float HeatWaveAberration = .2f;
 
 
-    [Header( "Lens Flare Effect" )]
+    [Section( "Lens Flare" , nameof( lensFlareEffect ) , typeof( LensFlareEffect ) )]
     public float LensFlareIntensity = 1f;
 
     public float LensFlareSpacing = 100f;
@@ -248,7 +263,31 @@ public class PostParameters : ScriptableObject
     public float SunDogSpacing    = 100f;
 
 
-    [Header( "Outline Effect" )]
+    [Section( "Anamorphic Flare" , nameof( anamorphicFlare ) , typeof( AnamorphicFlareEffect ) )]
+    public float anamorphicIntensity = 1f;
+
+    [Tooltip( "How bright a pixel has to be to streak" )]
+    public float anamorphicThreshold = 1f;
+
+    [Tooltip( "How softly it comes in around the threshold" )]
+    public float anamorphicKnee = .5f;
+
+    [Tooltip( "How many sideways passes : the streak's length doubles with each" )]
+    [UnityEngine.Range( 1 , 10 )]
+    public int anamorphicLength = 6;
+
+    [Tooltip( "How thin the streaks are" )]
+    [UnityEngine.Range( 1f , 16f )]
+    public float anamorphicThinness = 4f;
+
+    public Color anamorphicTint = new Color( .4f , .6f , 1f );
+
+    [Tooltip( "A zucconi rainbow along the streak , out from the light" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float anamorphicRainbow = 0f;
+
+
+    [Section( "Outline" , nameof( outlineEffect ) , typeof( OutlineEffect ) )]
     public Color OutlineColor = Color.black;
 
     [Tooltip( "0 = no outline, 1 = full outline colour" )]
@@ -298,7 +337,293 @@ public class PostParameters : ScriptableObject
     public float OutlineColorFromBackground = 0;
 
 
-    [Header( "Sun/Moon Settings" )]
+    // WhiteBalanceEffect , SplitToningEffect , LutEffect , HalftoneEffect : on their own , so none of these need Color Grading on
+    [Section( "White Balance" , nameof( whiteBalance ) , typeof( WhiteBalanceEffect ) )]
+    [Tooltip( "Blue ( - ) to yellow ( + )" )]
+    [UnityEngine.Range( -100f , 100f )]
+    public float whiteBalanceTemperature = 0;
+
+    [Tooltip( "Green ( - ) to magenta ( + )" )]
+    [UnityEngine.Range( -100f , 100f )]
+    public float whiteBalanceTint = 0;
+
+
+    [Section( "Split Toning" , nameof( splitToning ) , typeof( SplitToningEffect ) )]
+    [Tooltip( "Pushed into the shadows. Grey = no change" )]
+    public Color splitToningShadows = Color.gray;
+
+    [Tooltip( "Pushed into the highlights. Grey = no change" )]
+    public Color splitToningHighlights = Color.gray;
+
+    [Tooltip( "Where shadows become highlights. + = more of the picture counts as highlights" )]
+    [UnityEngine.Range( -1f , 1f )]
+    public float splitToningBalance = 0;
+
+
+    // made by Bird Island/Generate LUTs ( LutGenerator ) into Resources/postProcessing/LUTs. Custom = lutTexture
+    public enum LutPreset
+    {
+        Neutral , Warm , Cool , GoldenHour , TealOrange , FadedFilm , BleachBypass ,
+        Noir , Sepia , CrossProcess , Pastel , Moonlight , Vivid ,
+        Custom
+    }
+
+    [Section( "LUT" , nameof( lut ) , typeof( LutEffect ) )]
+    [Tooltip( "Custom = your own , in Lut Texture" )]
+    public LutPreset lutPreset = LutPreset.Neutral;
+
+    [Tooltip( "Only used when the preset is Custom. Strip LUT , width = height * height ( 1024 x 32 ). Import : sRGB off , no compression , no mipmaps. Start from postProcessing/LUTs/Neutral" )]
+    public Texture2D lutTexture = null;
+
+    [UnityEngine.Range( 0f , 1f )]
+    public float lutContribution = 1;
+
+
+    [Section( "Halftone" , nameof( halftone ) , typeof( HalftoneEffect ) )]
+    [Tooltip( "Dot spacing , pixels at 1080p" )]
+    public float halftoneSize = 6;
+
+    [Tooltip( "Degrees , 45 is the classic. In CMYK the black's angle , the other inks sit around it" )]
+    public float halftoneAngle = 45;
+
+    [Tooltip( "Four inks ( cyan magenta yellow black ) instead of one" )]
+    public bool halftoneCMYK = false;
+
+    [Tooltip( "Mono only" )]
+    public Color halftoneInk = Color.black;
+
+    public Color halftonePaper = Color.white;
+
+    [Tooltip( "0 = the picture , 1 = all dots" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float halftoneBlend = 1;
+
+    [Tooltip( "0 = crisp dots" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float halftoneSoftness = 0;
+
+
+    [Section( "Memories" , nameof( memories ) , typeof( MemoriesEffect ) )]
+    [Tooltip( "The glass the edges are seen through. Empty = the snow normal map" )]
+    public Texture memoriesNormalMap;
+
+    [Tooltip( "How far the edges refract. .02 is AnalogSnowboarding's" )]
+    public float memoriesRayLength = .02f;
+
+    [Tooltip( "How far in from the edges it reaches. Bigger = a thinner rim" )]
+    public float memoriesEdgeWidth = 10;
+
+    public float memoriesEdgeHardness = 1;
+
+    [Tooltip( "How sharply the rim falls off" )]
+    public float memoriesEdgePower = 10;
+
+    [Tooltip( "Each colour's refraction ( r , g , b ). Further apart = more split" )]
+    public Vector3 memoriesIOR = new Vector3( .9f , .6f , .3f );
+
+    [Tooltip( "The rainbow where the picture moves" )]
+    public float memoriesRainbow = 7;
+
+    [Tooltip( "How much of that is white rather than rainbow" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float memoriesRainbowBase = .2f;
+
+    [Tooltip( "The glass's tiling" )]
+    public float memoriesNormalTiling = 1;
+
+    [Tooltip( "0 = the picture , 1 = all memories" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float memoriesBlend = 1;
+
+
+    public enum CloudPreset { Custom , ToweringCumulus , CottonPuffs , CloudSea , ScatteredIslands , StormWall , Wispy , MistyHaze , IslandsClose , IslandsStacked , IslandsArchipelago , IslandsGiants , IslandsDrifting , IslandsSwarm , IslandsAllAround }
+
+    [Section( "Clouds" , nameof( clouds ) , typeof( CloudsEffect ) )]
+    [Tooltip( "Pick one to fill in the clouds' shape , substance and march ( not the heights or shading ) . Tweak freely after . Custom = leave them" )]
+    public CloudPreset cloudsPreset = CloudPreset.Custom;
+
+    [SerializeField , HideInInspector] CloudPreset lastCloudPreset = CloudPreset.Custom;
+
+    [Tooltip( "World height the cloud layer starts at" )]
+    public float cloudsBottom = 400;
+
+    [Tooltip( "World height it ends at" )]
+    public float cloudsTop = 1200;
+
+    [Tooltip( "How much of the sky's cloud" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsCoverage = .5f;
+
+    [Tooltip( "How much the coverage drifts over the map" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsCoverageVariation = .4f;
+
+    [Tooltip( "Metres across one patch of that drift" )]
+    public float cloudsCoverageSize = 8000;
+
+    [Tooltip( "0 = stratus ( flat ) , .5 = stratocumulus , 1 = cumulus ( tall , round topped )" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsType = .7f;
+
+    [Tooltip( "Metres across the base shape's noise" )]
+    public float cloudsShapeSize = 3000;
+
+    [Tooltip( "Metres across the detail that eats the edges" )]
+    public float cloudsDetailSize = 400;
+
+    [Tooltip( "How much the detail eats" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsDetailStrength = .35f;
+
+    [Tooltip( "How fast they go thick past their edge. 1 = soft and misty , higher = solid , puffy things to fly around" )]
+    public float cloudsSolidity = 1;
+
+    [Tooltip( "Cuts the faint haze between clouds , so there's clear air between them" )]
+    [UnityEngine.Range( 0f , .9f )]
+    public float cloudsClearAir = 0;
+
+    [Tooltip( "Rows of clouds stacked inside the layer : more = cloud above and below you , not just around" )]
+    [UnityEngine.Range( 1f , 8f )]
+    public float cloudsTiers = 1;
+
+    [Tooltip( "1 = the clouds' shape alone decides where they are at every height : all around you , not in rows" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsFill = 0;
+
+    [Tooltip( "Metres a second" )]
+    public Vector3 cloudsWind = new Vector3( 8 , 0 , 3 );
+
+    [Tooltip( "A second , low , flat layer : fog banks to fly over and through" )]
+    public bool cloudsFogLayer = false;
+
+    public float cloudsFogBottom = 0;
+
+    public float cloudsFogTop = 120;
+
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsFogCoverage = .6f;
+
+    [Tooltip( "Its density against the clouds'" )]
+    public float cloudsFogDensity = .5f;
+
+    [Tooltip( "How thick they are ( per metre ). Higher = more solid" )]
+    public float cloudsDensity = .02f;
+
+    public Color cloudsSunTint = Color.white;
+
+    public float cloudsSunIntensity = 1;
+
+    [Tooltip( "The ambient at the bottom of the layer" )]
+    public Color cloudsAmbientBottom = new Color( .25f , .3f , .4f );
+
+    [Tooltip( "The ambient at the top" )]
+    public Color cloudsAmbientTop = new Color( .6f , .7f , .85f );
+
+    [Tooltip( "How forward the light scatters ( the silver lining toward the sun )" )]
+    [UnityEngine.Range( 0f , 0.99f )]
+    public float cloudsPhaseForward = .6f;
+
+    [Tooltip( "How much bounces back toward the sun" )]
+    [UnityEngine.Range( -0.99f , 0f )]
+    public float cloudsPhaseBack = -.3f;
+
+    [Tooltip( "Forward ( 0 ) to back ( 1 )" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsPhaseBlend = .3f;
+
+    [Tooltip( "The dark edges when you look away from the sun" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsPowder = .6f;
+
+    [Tooltip( "1 = full resolution , 2 = half , 4 = quarter" )]
+    [UnityEngine.Range( 1 , 4 )]
+    public int cloudsDownsample = 2;
+
+    [Tooltip( "Most steps a ray takes" )]
+    [UnityEngine.Range( 16 , 256 )]
+    public int cloudsSteps = 96;
+
+    [Tooltip( "Metres per step , near the camera ( it doubles further off , so the steps reach Max Distance )" )]
+    public float cloudsStepSize = 12;
+
+    [Tooltip( "Samples toward the sun" )]
+    [UnityEngine.Range( 1 , 6 )]
+    public int cloudsLightSteps = 6;
+
+    [Tooltip( "Metres between them" )]
+    public float cloudsLightStepSize = 40;
+
+    [Tooltip( "Metres : nothing past this" )]
+    public float cloudsMaxDistance = 20000;
+
+    [Tooltip( "Metres : clouds fade in over this far from the camera , so flying through isn't a white screen . 0 = never fade" )]
+    public float cloudsNearFade = 0;
+
+    [Tooltip( "This many times finer steps right by you , easing back to normal by Near Detail Distance" )]
+    [UnityEngine.Range( 1f , 8f )]
+    public float cloudsNearDetail = 4;
+
+    [Tooltip( "Metres : how far the finer near steps reach" )]
+    public float cloudsNearDetailDistance = 300;
+
+    [Tooltip( "Starts each frame's steps a different fraction in , so Temporal can average them smooth. 1 with Temporal on" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsJitter = 1;
+
+    [Tooltip( "Blends in the last frames' clouds ( found again where they were ) : smooth , steady clouds as you move" )]
+    public bool cloudsTemporal = true;
+
+    [Tooltip( "How much of the last frames to keep. Higher = smoother , but slower to catch up" )]
+    [UnityEngine.Range( 0f , .98f )]
+    public float cloudsTemporalBlend = .9f;
+
+    [Tooltip( "The same clouds out past Max Distance , in the sky only : cheap , like a skybox of them" )]
+    public bool cloudsDistant = false;
+
+    [Tooltip( "Metres : how far the distant clouds go" )]
+    public float cloudsDistantDistance = 80000;
+
+    [Tooltip( "Samples for them" )]
+    [UnityEngine.Range( 4 , 64 )]
+    public int cloudsDistantSteps = 16;
+
+    [Tooltip( "0 = the physical light , 1 = the mountain snow's lighting ( banded ramp , rim , zucconi ) in your colours" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsSnowLighting = 0;
+
+    [Tooltip( "The shade side" )]
+    public Color cloudsShadeLow = new Color( .35f , .2f , .5f );
+
+    [Tooltip( "The lit side" )]
+    public Color cloudsShadeHigh = new Color( 1f , .8f , .88f );
+
+    [Tooltip( "The rim and the sun's reflection" )]
+    public Color cloudsRimColor = new Color( 1f , .6f , .8f );
+
+    public float cloudsRimStrength = 1;
+
+    [Tooltip( "Rainbow in the rim and on the thin edges" )]
+    [UnityEngine.Range( 0f , 1f )]
+    public float cloudsZucconi = .3f;
+
+    [Tooltip( "How fast the rainbow runs through the cloud" )]
+    public float cloudsZucconiScale = 1;
+
+    [Tooltip( "Bands in the light , like the snow. 0 = smooth" )]
+    public float cloudsShadeSteps = 6;
+
+    [Tooltip( "Metres : the bands ease out past this ( out to twice it ) , so far haze doesn't stripe along the horizon . 0 = bands everywhere" )]
+    public float cloudsShadeStepsDistance = 2000;
+
+    [Tooltip( "A fine bump pressed into the clouds' surface from the detail noise , like the snow's normal map . 0 = smooth" )]
+    [UnityEngine.Range( 0f , 4f )]
+    public float cloudsTexture = 0;
+
+    [Tooltip( "Metres : how big the texture's bumps are" )]
+    public float cloudsTextureSize = 60;
+
+
+    [Section( "Sun/Moon Settings" )]
     public bool sunAutoUpdate = true;
 
     public float daySpeed   = 30f;
@@ -339,6 +664,17 @@ public class PostParameters : ScriptableObject
         }
     };
 
+    // ticks every override on an effect added from code ( else the stack uses its defaults ).
+    // Its parameter list is only made in its OnEnable : OnValidate right after a recompile can get here
+    // first, so skip it then ( the next SetValues does it )
+    static void OverrideAll( PostProcessEffectSettings effect )
+    {
+        try {
+            effect.SetAllOverridesTo( true , false );
+        }
+        catch ( System.NullReferenceException ) { }
+    }
+
     public void SetValues(
         MainPost mainPost_Reference ,
         Bloom bloom_Reference ,
@@ -359,6 +695,13 @@ public class PostParameters : ScriptableObject
         LensFlareEffect lensFlareEffect_Reference ,
         OutlineEffect outlineEffect_Reference ,
         FrameVignette frameVignette_Reference ,
+        WhiteBalanceEffect whiteBalance_Reference ,
+        SplitToningEffect splitToning_Reference ,
+        LutEffect lut_Reference ,
+        HalftoneEffect halftone_Reference ,
+        MemoriesEffect memories_Reference ,
+        CloudsEffect clouds_Reference ,
+        AnamorphicFlareEffect anamorphicFlare_Reference ,
         PlaceParticlesOnDepthMap placeParticlesOnDepthMap
     )
     {
@@ -454,7 +797,7 @@ public class PostParameters : ScriptableObject
             frameVignette_Reference.Color.value = vignetteColor;
             frameVignette_Reference.Rounded.value = vignetteRounded;
             frameVignette_Reference.MatchesFrame.value = vignetteMatchesFrame;
-            frameVignette_Reference.SetAllOverridesTo( true , false ); // same as the outline : make the stack use these
+            OverrideAll( frameVignette_Reference ); // same as the outline : make the stack use these
         }
 
         fogEffect_Reference.intensity.value = fogIntensity;
@@ -569,7 +912,129 @@ public class PostParameters : ScriptableObject
 
             // added to the profile from code , so nothing was ticked as overridden : the stack then used the
             // defaults instead of these values. Tick them all.
-            outlineEffect_Reference.SetAllOverridesTo( true , false );
+            OverrideAll( outlineEffect_Reference );
+        }
+
+        // same as the outline : newer than the profiles
+        if ( whiteBalance_Reference != null ) {
+            whiteBalance_Reference.enabled.Override( whiteBalance );
+            whiteBalance_Reference.Temperature.value = whiteBalanceTemperature;
+            whiteBalance_Reference.Tint.value = whiteBalanceTint;
+            OverrideAll( whiteBalance_Reference );
+        }
+
+        if ( splitToning_Reference != null ) {
+            splitToning_Reference.enabled.Override( splitToning );
+            splitToning_Reference.Shadows.value = splitToningShadows;
+            splitToning_Reference.Highlights.value = splitToningHighlights;
+            splitToning_Reference.Balance.value = splitToningBalance;
+            OverrideAll( splitToning_Reference );
+        }
+
+        if ( lut_Reference != null ) {
+            lut_Reference.enabled.Override( lut );
+            lut_Reference.Lut.value = GetLutTexture();
+            lut_Reference.Contribution.value = lutContribution;
+            OverrideAll( lut_Reference );
+        }
+
+        if ( halftone_Reference != null ) {
+            halftone_Reference.enabled.Override( halftone );
+            halftone_Reference.Size.value = halftoneSize;
+            halftone_Reference.Angle.value = halftoneAngle;
+            halftone_Reference.CMYK.value = halftoneCMYK;
+            halftone_Reference.Ink.value = halftoneInk;
+            halftone_Reference.Paper.value = halftonePaper;
+            halftone_Reference.Blend.value = halftoneBlend;
+            halftone_Reference.Softness.value = halftoneSoftness;
+            OverrideAll( halftone_Reference );
+        }
+
+        if ( memories_Reference != null ) {
+            memories_Reference.enabled.Override( memories );
+            memories_Reference.NormalMap.value = memoriesNormalMap;
+            memories_Reference.RayLength.value = memoriesRayLength;
+            memories_Reference.EdgeWidth.value = memoriesEdgeWidth;
+            memories_Reference.EdgeHardness.value = memoriesEdgeHardness;
+            memories_Reference.EdgePower.value = memoriesEdgePower;
+            memories_Reference.IOR.value = memoriesIOR;
+            memories_Reference.Rainbow.value = memoriesRainbow;
+            memories_Reference.RainbowBase.value = memoriesRainbowBase;
+            memories_Reference.NormalTiling.value = memoriesNormalTiling;
+            memories_Reference.Blend.value = memoriesBlend;
+            OverrideAll( memories_Reference );
+        }
+
+        if ( anamorphicFlare_Reference != null ) {
+            anamorphicFlare_Reference.enabled.Override( anamorphicFlare );
+            anamorphicFlare_Reference.Intensity.value = anamorphicIntensity;
+            anamorphicFlare_Reference.Threshold.value = anamorphicThreshold;
+            anamorphicFlare_Reference.Knee.value = anamorphicKnee;
+            anamorphicFlare_Reference.Length.value = anamorphicLength;
+            anamorphicFlare_Reference.Thinness.value = anamorphicThinness;
+            anamorphicFlare_Reference.Tint.value = anamorphicTint;
+            anamorphicFlare_Reference.Rainbow.value = anamorphicRainbow;
+            OverrideAll( anamorphicFlare_Reference );
+        }
+
+        Shader.SetGlobalFloat( "_CloudsOn" , clouds ? 1 : 0 ); // ( the sky's clouds go with these )
+        if ( clouds_Reference != null ) {
+            clouds_Reference.enabled.Override( clouds );
+            clouds_Reference.Bottom.value = cloudsBottom;
+            clouds_Reference.Top.value = cloudsTop;
+            clouds_Reference.Coverage.value = cloudsCoverage;
+            clouds_Reference.CoverageVariation.value = cloudsCoverageVariation;
+            clouds_Reference.CoverageSize.value = cloudsCoverageSize;
+            clouds_Reference.CloudType.value = cloudsType;
+            clouds_Reference.ShapeSize.value = cloudsShapeSize;
+            clouds_Reference.DetailSize.value = cloudsDetailSize;
+            clouds_Reference.DetailStrength.value = cloudsDetailStrength;
+            clouds_Reference.Wind.value = cloudsWind;
+            clouds_Reference.Solidity.value = cloudsSolidity;
+            clouds_Reference.ClearAir.value = cloudsClearAir;
+            clouds_Reference.Tiers.value = cloudsTiers;
+            clouds_Reference.Fill.value = cloudsFill;
+            clouds_Reference.FogLayer.value = cloudsFogLayer;
+            clouds_Reference.FogBottom.value = cloudsFogBottom;
+            clouds_Reference.FogTop.value = cloudsFogTop;
+            clouds_Reference.FogCoverage.value = cloudsFogCoverage;
+            clouds_Reference.FogDensity.value = cloudsFogDensity;
+            clouds_Reference.Density.value = cloudsDensity;
+            clouds_Reference.SunTint.value = cloudsSunTint;
+            clouds_Reference.SunIntensity.value = cloudsSunIntensity;
+            clouds_Reference.AmbientBottom.value = cloudsAmbientBottom;
+            clouds_Reference.AmbientTop.value = cloudsAmbientTop;
+            clouds_Reference.PhaseForward.value = cloudsPhaseForward;
+            clouds_Reference.PhaseBack.value = cloudsPhaseBack;
+            clouds_Reference.PhaseBlend.value = cloudsPhaseBlend;
+            clouds_Reference.Powder.value = cloudsPowder;
+            clouds_Reference.Downsample.value = cloudsDownsample;
+            clouds_Reference.Steps.value = cloudsSteps;
+            clouds_Reference.StepSize.value = cloudsStepSize;
+            clouds_Reference.LightSteps.value = cloudsLightSteps;
+            clouds_Reference.LightStepSize.value = cloudsLightStepSize;
+            clouds_Reference.MaxDistance.value = cloudsMaxDistance;
+            clouds_Reference.NearFade.value = cloudsNearFade;
+            clouds_Reference.NearDetail.value = cloudsNearDetail;
+            clouds_Reference.NearDetailDistance.value = cloudsNearDetailDistance;
+            clouds_Reference.Jitter.value = cloudsJitter;
+            clouds_Reference.Temporal.value = cloudsTemporal;
+            clouds_Reference.TemporalBlend.value = cloudsTemporalBlend;
+            clouds_Reference.Distant.value = cloudsDistant;
+            clouds_Reference.DistantDistance.value = cloudsDistantDistance;
+            clouds_Reference.DistantSteps.value = cloudsDistantSteps;
+            clouds_Reference.SnowLighting.value = cloudsSnowLighting;
+            clouds_Reference.ShadeLow.value = cloudsShadeLow;
+            clouds_Reference.ShadeHigh.value = cloudsShadeHigh;
+            clouds_Reference.RimColor.value = cloudsRimColor;
+            clouds_Reference.RimStrength.value = cloudsRimStrength;
+            clouds_Reference.Zucconi.value = cloudsZucconi;
+            clouds_Reference.ZucconiScale.value = cloudsZucconiScale;
+            clouds_Reference.ShadeSteps.value = cloudsShadeSteps;
+            clouds_Reference.ShadeStepsDistance.value = cloudsShadeStepsDistance;
+            clouds_Reference.Texture.value = cloudsTexture;
+            clouds_Reference.TextureSize.value = cloudsTextureSize;
+            OverrideAll( clouds_Reference );
         }
 
 
@@ -676,6 +1141,104 @@ public class PostParameters : ScriptableObject
         p.heatWaveEffect = heatWaveEffect;
         p.lensFlareEffect = lensFlareEffect;
         p.outlineEffect = outlineEffect;
+        p.whiteBalance = whiteBalance;
+        p.splitToning = splitToning;
+        p.lut = lut;
+        p.halftone = halftone;
+        p.memories = memories;
+        p.clouds = clouds;
+        p.anamorphicFlare = anamorphicFlare;
+        p.anamorphicIntensity = anamorphicIntensity;
+        p.anamorphicThreshold = anamorphicThreshold;
+        p.anamorphicKnee = anamorphicKnee;
+        p.anamorphicLength = anamorphicLength;
+        p.anamorphicThinness = anamorphicThinness;
+        p.anamorphicTint = anamorphicTint;
+        p.anamorphicRainbow = anamorphicRainbow;
+
+        p.whiteBalanceTemperature = whiteBalanceTemperature;
+        p.whiteBalanceTint = whiteBalanceTint;
+        p.splitToningShadows = splitToningShadows;
+        p.splitToningHighlights = splitToningHighlights;
+        p.splitToningBalance = splitToningBalance;
+        p.lutPreset = lutPreset;
+        p.sectionOrder.Clear();
+        p.sectionOrder.AddRange( sectionOrder );
+        p.lutTexture = lutTexture;
+        p.lutContribution = lutContribution;
+        p.halftoneSize = halftoneSize;
+        p.halftoneAngle = halftoneAngle;
+        p.halftoneCMYK = halftoneCMYK;
+        p.halftoneInk = halftoneInk;
+        p.halftonePaper = halftonePaper;
+        p.halftoneBlend = halftoneBlend;
+        p.halftoneSoftness = halftoneSoftness;
+        p.memoriesNormalMap = memoriesNormalMap;
+        p.memoriesRayLength = memoriesRayLength;
+        p.memoriesEdgeWidth = memoriesEdgeWidth;
+        p.memoriesEdgeHardness = memoriesEdgeHardness;
+        p.memoriesEdgePower = memoriesEdgePower;
+        p.memoriesIOR = memoriesIOR;
+        p.memoriesRainbow = memoriesRainbow;
+        p.memoriesRainbowBase = memoriesRainbowBase;
+        p.memoriesNormalTiling = memoriesNormalTiling;
+        p.cloudsBottom = cloudsBottom;
+        p.cloudsTop = cloudsTop;
+        p.cloudsCoverage = cloudsCoverage;
+        p.cloudsCoverageVariation = cloudsCoverageVariation;
+        p.cloudsCoverageSize = cloudsCoverageSize;
+        p.cloudsType = cloudsType;
+        p.cloudsShapeSize = cloudsShapeSize;
+        p.cloudsDetailSize = cloudsDetailSize;
+        p.cloudsDetailStrength = cloudsDetailStrength;
+        p.cloudsWind = cloudsWind;
+        p.cloudsPreset = cloudsPreset;
+        p.lastCloudPreset = lastCloudPreset;
+        p.cloudsSolidity = cloudsSolidity;
+        p.cloudsClearAir = cloudsClearAir;
+        p.cloudsTiers = cloudsTiers;
+        p.cloudsFill = cloudsFill;
+        p.cloudsFogLayer = cloudsFogLayer;
+        p.cloudsFogBottom = cloudsFogBottom;
+        p.cloudsFogTop = cloudsFogTop;
+        p.cloudsFogCoverage = cloudsFogCoverage;
+        p.cloudsFogDensity = cloudsFogDensity;
+        p.cloudsDensity = cloudsDensity;
+        p.cloudsSunTint = cloudsSunTint;
+        p.cloudsSunIntensity = cloudsSunIntensity;
+        p.cloudsAmbientBottom = cloudsAmbientBottom;
+        p.cloudsAmbientTop = cloudsAmbientTop;
+        p.cloudsPhaseForward = cloudsPhaseForward;
+        p.cloudsPhaseBack = cloudsPhaseBack;
+        p.cloudsPhaseBlend = cloudsPhaseBlend;
+        p.cloudsPowder = cloudsPowder;
+        p.cloudsDownsample = cloudsDownsample;
+        p.cloudsSteps = cloudsSteps;
+        p.cloudsStepSize = cloudsStepSize;
+        p.cloudsLightSteps = cloudsLightSteps;
+        p.cloudsLightStepSize = cloudsLightStepSize;
+        p.cloudsMaxDistance = cloudsMaxDistance;
+        p.cloudsNearFade = cloudsNearFade;
+        p.cloudsNearDetail = cloudsNearDetail;
+        p.cloudsNearDetailDistance = cloudsNearDetailDistance;
+        p.cloudsJitter = cloudsJitter;
+        p.cloudsTemporal = cloudsTemporal;
+        p.cloudsTemporalBlend = cloudsTemporalBlend;
+        p.cloudsDistant = cloudsDistant;
+        p.cloudsDistantDistance = cloudsDistantDistance;
+        p.cloudsDistantSteps = cloudsDistantSteps;
+        p.cloudsSnowLighting = cloudsSnowLighting;
+        p.cloudsShadeLow = cloudsShadeLow;
+        p.cloudsShadeHigh = cloudsShadeHigh;
+        p.cloudsRimColor = cloudsRimColor;
+        p.cloudsRimStrength = cloudsRimStrength;
+        p.cloudsZucconi = cloudsZucconi;
+        p.cloudsZucconiScale = cloudsZucconiScale;
+        p.cloudsShadeSteps = cloudsShadeSteps;
+        p.cloudsShadeStepsDistance = cloudsShadeStepsDistance;
+        p.cloudsTexture = cloudsTexture;
+        p.cloudsTextureSize = cloudsTextureSize;
+        p.memoriesBlend = memoriesBlend;
 
         p.mainHue = mainHue;
         p.mainSaturation = mainSaturation;
@@ -866,14 +1429,254 @@ public class PostParameters : ScriptableObject
     }
 
 
+    // ----------------------------------------------------------------- effect order
+
+    // which stage of the post stack a section's effect renders in. Only the custom stages can be reordered :
+    // the stack's own effects ( bloom , color grading ... ) always go in Unity's order
+    public enum Stage { BeforeTransparent , BeforeStack , BuiltIn , AfterStack , NotAnEffect }
+
+    public static bool IsCustom( Stage stage ) => stage is Stage.BeforeTransparent or Stage.BeforeStack or Stage.AfterStack;
+
+    // in sectionOrder , where the stack's own effects go
+    public const string StackMarker = "( the stack )";
+
+    // in sectionOrder , where the transparent objects draw ( the effects above it render before them : they're drawn
+    // over the effect , not through it )
+    public const string TransparentMarker = "( transparents )";
+
+    static Dictionary<string , System.Type> sectionEffects;
+
+    // section name -> its effect ( from the [Section]s )
+    public static Dictionary<string , System.Type> SectionEffects()
+    {
+        if ( sectionEffects != null ) return sectionEffects;
+
+        sectionEffects = new Dictionary<string , System.Type>();
+        foreach (var f in typeof( PostParameters ).GetFields( System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance )) {
+            var section = (SectionAttribute)System.Attribute.GetCustomAttribute( f , typeof( SectionAttribute ) );
+            if ( section != null ) sectionEffects[section.name] = section.effect;
+        }
+
+        return sectionEffects;
+    }
+
+    public static Stage StageOf( string sectionName )
+    {
+        if ( !SectionEffects().TryGetValue( sectionName , out var effect ) || effect == null ) return Stage.NotAnEffect;
+        if ( effect.Assembly == typeof( PostProcessLayer ).Assembly ) return Stage.BuiltIn; // ( its internal builtinEffect flag )
+
+        var attribute = (PostProcessAttribute)System.Attribute.GetCustomAttribute( effect , typeof( PostProcessAttribute ) );
+        if ( attribute == null ) return Stage.NotAnEffect;
+        return attribute.eventType switch {
+            PostProcessEvent.AfterStack        => Stage.AfterStack ,
+            PostProcessEvent.BeforeTransparent => Stage.BeforeTransparent ,
+            _                                  => Stage.BeforeStack ,
+        };
+    }
+
+    // the stage it's in for this preset : dragged above the transparents , above or below the stack , else its own
+    public Stage StageIn( string sectionName )
+    {
+        var own = StageOf( sectionName );
+        if ( !IsCustom( own ) ) return own;
+
+        int at = sectionOrder.IndexOf( sectionName );
+        if ( at < 0 ) return own;
+
+        int transparents = sectionOrder.IndexOf( TransparentMarker );
+        if ( transparents < 0 && own == Stage.BeforeTransparent ) return own; // ( saved before there was this stage )
+        if ( transparents >= 0 && at < transparents ) return Stage.BeforeTransparent;
+
+        int stack = sectionOrder.IndexOf( StackMarker );
+        if ( stack < 0 ) return own == Stage.BeforeTransparent ? Stage.BeforeStack : own;
+        return at < stack ? Stage.BeforeStack : Stage.AfterStack;
+    }
+
+    static readonly PostProcessEvent[] customEvents = { PostProcessEvent.BeforeTransparent , PostProcessEvent.BeforeStack , PostProcessEvent.AfterStack };
+
+    readonly Dictionary<System.Type , PostProcessEvent> effectEvent = new();
+    readonly Dictionary<System.Type , int> effectRank = new();
+    readonly List<string> effectRankFor = new();
+
+    // puts the layer's custom effects in sectionOrder's order ( each stage's list is what the layer renders down ).
+    // A few swaps when it changes , nothing otherwise
+    public void ApplyEffectOrder( PostProcessLayer layer )
+    {
+        if ( layer == null || layer.sortedBundles == null ) return;
+
+        if ( effectRank.Count == 0 || !SameOrder( sectionOrder , effectRankFor ) ) {
+            effectRankFor.Clear();
+            effectRankFor.AddRange( sectionOrder );
+            effectRank.Clear();
+            effectEvent.Clear();
+
+            var effects = SectionEffects();
+            foreach (var kv in effects) {
+                var stage = StageIn( kv.Key );
+                if ( kv.Value == null || !IsCustom( stage ) ) continue;
+                effectEvent[kv.Value] = stage switch {
+                    Stage.BeforeTransparent => PostProcessEvent.BeforeTransparent ,
+                    Stage.AfterStack        => PostProcessEvent.AfterStack ,
+                    _                       => PostProcessEvent.BeforeStack ,
+                };
+            }
+
+            int rank = 0;
+            foreach (var name in sectionOrder)
+                if ( effects.TryGetValue( name , out var t ) && t != null && !effectRank.ContainsKey( t ) ) effectRank[t] = rank++;
+            foreach (var t in effects.Values)
+                if ( t != null && !effectRank.ContainsKey( t ) ) effectRank[t] = rank++;
+        }
+
+        // into the stage it was dragged to : the layer just renders down each stage's list ( it only sorts them
+        // by their own stage when it starts up , and then this puts them back )
+        foreach (var stage in customEvents) MoveStage( layer.sortedBundles , stage );
+
+        foreach (var list in layer.sortedBundles.Values) {
+            // insertion sort : stable ( effects we don't know keep their places at the end ) , and a no-op when sorted
+            for ( int i = 1; i < list.Count; i++ ) {
+                var item = list[i];
+                int r = Rank( item );
+                int j = i - 1;
+                while ( j >= 0 && Rank( list[j] ) > r ) {
+                    list[j + 1] = list[j];
+                    j--;
+                }
+
+                list[j + 1] = item;
+            }
+        }
+    }
+
+    // the ones in this stage's list that belong in another : over to it
+    void MoveStage( Dictionary<PostProcessEvent , List<PostProcessLayer.SerializedBundleRef>> lists , PostProcessEvent stage )
+    {
+        var from = lists[stage];
+        for ( int i = from.Count - 1; i >= 0; i-- ) {
+            var settings = from[i].bundle?.settings;
+            if ( settings != null && effectEvent.TryGetValue( settings.GetType() , out var to ) && to != stage ) {
+                lists[to].Add( from[i] );
+                from.RemoveAt( i );
+            }
+        }
+    }
+
+    static bool SameOrder( List<string> a , List<string> b )
+    {
+        if ( a.Count != b.Count ) return false;
+        for ( int i = 0; i < a.Count; i++ )
+            if ( a[i] != b[i] ) return false;
+        return true;
+    }
+
+    int Rank( PostProcessLayer.SerializedBundleRef b )
+    {
+        var settings = b.bundle?.settings;
+        return settings != null && effectRank.TryGetValue( settings.GetType() , out int r ) ? r : int.MaxValue;
+    }
+
+
+    static readonly Dictionary<LutPreset , Texture2D> lutCache = new();
+
+    // the preset's LUT ( loaded once ) , or lutTexture for Custom
+    public Texture2D GetLutTexture()
+    {
+        if ( lutPreset == LutPreset.Custom ) return lutTexture;
+
+        if ( !lutCache.TryGetValue( lutPreset , out var tex ) || tex == null ) {
+            tex = Resources.Load<Texture2D>( "postProcessing/LUTs/" + lutPreset );
+            lutCache[lutPreset] = tex;
+        }
+
+        return tex;
+    }
+
+
+    // coverage , variation , coverage size , type , shape size , detail size , detail strength , solidity , clear air , density , wind , tiers , fill
+    // + the march for them ( leaves the heights and shading alone )
+    void ApplyCloudPreset( CloudPreset preset )
+    {
+        void Set( float cov , float vary , float covSize , float type , float shape , float detail , float detailStrength , float solidity , float clearAir , float density , Vector3 wind , float tiers = 1 , float fill = 0 )
+        {
+            cloudsTiers = tiers;
+            cloudsFill = fill;
+            cloudsCoverage = cov;
+            cloudsCoverageVariation = vary;
+            cloudsCoverageSize = covSize;
+            cloudsType = type;
+            cloudsShapeSize = shape;
+            cloudsDetailSize = detail;
+            cloudsDetailStrength = detailStrength;
+            cloudsSolidity = solidity;
+            cloudsClearAir = clearAir;
+            cloudsDensity = density;
+            cloudsWind = wind;
+        }
+
+        // the march , sized to the clouds : small close ones want small steps , and no reaching further than they show
+        void March( int steps , float stepSize , int lightSteps , float lightStepSize , float maxDistance )
+        {
+            cloudsSteps = steps;
+            cloudsStepSize = stepSize;
+            cloudsLightSteps = lightSteps;
+            cloudsLightStepSize = lightStepSize;
+            cloudsMaxDistance = maxDistance;
+            cloudsNearFade = 0;
+            cloudsNearDetail = 4;
+            cloudsNearDetailDistance = 300;
+            cloudsJitter = 1;
+            cloudsTemporal = true;
+        }
+
+        switch ( preset ) {
+            // big tall solid ones , room between : to fly around
+            case CloudPreset.ToweringCumulus:  Set( .5f , .4f , 8000 , 1f , 2500 , 350 , .35f , 4 , .15f , .08f , new Vector3( 6 , 0 , 2 ) ); March( 144 , 12 , 6 , 60 , 20000 ); break;
+            // lots of small round puffs
+            case CloudPreset.CottonPuffs:      Set( .38f , .5f , 4000 , .75f , 900 , 150 , .3f , 5 , .2f , .1f , new Vector3( 4 , 0 , 2 ) ); March( 176 , 6 , 6 , 25 , 12000 ); break;
+            // a flat , thick deck to skim over and dive through
+            case CloudPreset.CloudSea:         Set( .8f , .15f , 12000 , .2f , 3000 , 400 , .25f , 3 , .05f , .06f , new Vector3( 3 , 0 , 1 ) ); March( 144 , 15 , 6 , 60 , 25000 ); break;
+            // a few big lone clouds , lots of clear sky
+            case CloudPreset.ScatteredIslands: Set( .28f , .6f , 6000 , .9f , 2200 , 300 , .35f , 5 , .25f , .1f , new Vector3( 5 , 0 , 2 ) ); March( 144 , 12 , 6 , 50 , 20000 ); break;
+            // dense , towering , barely a gap , fast
+            case CloudPreset.StormWall:        Set( .75f , .3f , 10000 , 1f , 4000 , 500 , .45f , 6 , .05f , .15f , new Vector3( 15 , 0 , 5 ) ); March( 176 , 12 , 6 , 80 , 20000 ); break;
+            // thin , torn , streaming
+            case CloudPreset.Wispy:            Set( .45f , .5f , 6000 , .4f , 1800 , 200 , .7f , 1 , 0 , .03f , new Vector3( 12 , 0 , 4 ) ); March( 112 , 20 , 4 , 40 , 20000 ); break;
+            // soft fog through everything ( how they first came )
+            // ( scattered islands , but up close and all around : above and below you too )
+            // smaller islands , close all around you ( the mountain's )
+            case CloudPreset.IslandsClose:       Set( .32f , .4f , 3000 , .9f , 1200 , 200 , .35f , 5 , .15f , .1f , new Vector3( 5 , 0 , 2 ) , 1 , 0 ); March( 176 , 6 , 6 , 30 , 12000 ); break;
+            // many rows stacked up : clouds overhead and underfoot wherever you are
+            case CloudPreset.IslandsStacked:     Set( .3f , .4f , 3500 , .9f , 1500 , 250 , .35f , 5 , .2f , .1f , new Vector3( 5 , 0 , 2 ) , 5 , .85f ); March( 176 , 8 , 6 , 35 , 14000 ); break;
+            // lots of little islands everywhere , to weave between
+            case CloudPreset.IslandsArchipelago: Set( .3f , .5f , 2500 , .85f , 800 , 150 , .3f , 6 , .22f , .12f , new Vector3( 4 , 0 , 2 ) , 6 , .85f ); March( 208 , 5 , 6 , 20 , 10000 ); break;
+            // a couple rows of huge ones , right up against you
+            case CloudPreset.IslandsGiants:      Set( .3f , .5f , 5000 , 1f , 2800 , 350 , .35f , 5 , .2f , .1f , new Vector3( 4 , 0 , 1 ) , 2 , .85f ); March( 160 , 10 , 6 , 60 , 18000 ); break;
+            // close stacked islands moving past
+            case CloudPreset.IslandsDrifting:    Set( .3f , .45f , 3000 , .9f , 1300 , 200 , .4f , 4 , .2f , .09f , new Vector3( 14 , 0 , 6 ) , 4 , .85f ); March( 176 , 7 , 6 , 30 , 12000 ); break;
+            // tiny dense ones , lots of them , all around
+            case CloudPreset.IslandsSwarm:       Set( .26f , .4f , 2000 , .8f , 500 , 100 , .3f , 7 , .25f , .14f , new Vector3( 6 , 0 , 3 ) , 8 , .85f ); March( 208 , 4 , 6 , 12 , 8000 ); break;
+            // no rows at all : islands at every height , above , below and beside you
+            case CloudPreset.IslandsAllAround:   Set( .3f , .4f , 3000 , .9f , 1400 , 220 , .35f , 5 , .2f , .1f , new Vector3( 5 , 0 , 2 ) , 1 , 1 ); March( 176 , 7 , 6 , 30 , 12000 ); break;
+            case CloudPreset.MistyHaze:        Set( .6f , .3f , 8000 , .5f , 3000 , 400 , .35f , 1 , 0 , .02f , new Vector3( 8 , 0 , 3 ) ); March( 112 , 20 , 4 , 40 , 15000 ); break;
+        }
+    }
+
     public void OnValidate()
     {
+        // a new preset picked : fill it in once , then it's yours to tweak
+        if ( cloudsPreset != lastCloudPreset ) {
+            if ( cloudsPreset != CloudPreset.Custom ) ApplyCloudPreset( cloudsPreset );
+            lastCloudPreset = cloudsPreset;
+        }
 
 #if UNITY_EDITOR
         if ( UnityEditor.BuildPipeline.isBuildingPlayer ) {
             return;
         }
 #endif
+        // ( no God yet while Unity's still opening the scenes )
+        if ( God.instance == null || God.postController == null ) return;
+
         God.postController.OnPostParametersValidate( this );
     }
 }

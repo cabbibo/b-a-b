@@ -55,7 +55,8 @@ public class PostController : MonoBehaviour
     public PostParameters[] postParameters;
     public PostParameters   initialTemplateForRuntime;
 
-    [HideInInspector]
+    // never saved : a copy saved into the scene got kept over currentPostParameterRef ( stale post )
+    [System.NonSerialized]
     public PostParameters workingInstance;
 
     public bool updateOnValidate = true;
@@ -83,6 +84,14 @@ public class PostController : MonoBehaviour
     public LensFlareEffect      lensFlareEffect_Reference;
     public OutlineEffect        outlineEffect_Reference;
     public FrameVignette        frameVignette_Reference;
+    PostProcessLayer            layer;
+    public WhiteBalanceEffect   whiteBalance_Reference;
+    public SplitToningEffect    splitToning_Reference;
+    public LutEffect            lut_Reference;
+    public HalftoneEffect       halftone_Reference;
+    public MemoriesEffect       memories_Reference;
+    public CloudsEffect         clouds_Reference;
+    public AnamorphicFlareEffect anamorphicFlare_Reference;
 
 
     // Other controllers
@@ -127,6 +136,13 @@ public class PostController : MonoBehaviour
         lensFlareEffect_Reference = null;
         outlineEffect_Reference = null;
         frameVignette_Reference = null;
+        whiteBalance_Reference = null;
+        splitToning_Reference = null;
+        lut_Reference = null;
+        halftone_Reference = null;
+        memories_Reference = null;
+        clouds_Reference = null;
+        anamorphicFlare_Reference = null;
 
         // Reset the working instance too (optional)
         DestroyWorkingInstance();
@@ -217,9 +233,23 @@ public class PostController : MonoBehaviour
 #if UNITY_EDITOR
         AddToProfileIfMissing<OutlineEffect>();
         AddToProfileIfMissing<FrameVignette>();
+        AddToProfileIfMissing<WhiteBalanceEffect>();
+        AddToProfileIfMissing<SplitToningEffect>();
+        AddToProfileIfMissing<LutEffect>();
+        AddToProfileIfMissing<HalftoneEffect>();
+        AddToProfileIfMissing<MemoriesEffect>();
+        AddToProfileIfMissing<CloudsEffect>();
+        AddToProfileIfMissing<AnamorphicFlareEffect>();
 #endif
         CachePersistentSetting( ref outlineEffect_Reference );
         CachePersistentSetting( ref frameVignette_Reference );
+        CachePersistentSetting( ref whiteBalance_Reference );
+        CachePersistentSetting( ref splitToning_Reference );
+        CachePersistentSetting( ref lut_Reference );
+        CachePersistentSetting( ref halftone_Reference );
+        CachePersistentSetting( ref memories_Reference );
+        CachePersistentSetting( ref clouds_Reference );
+        CachePersistentSetting( ref anamorphicFlare_Reference );
 
         EnsureWorkingInstanceInitialized();
         SafeApplyToPipeline();
@@ -334,8 +364,19 @@ public class PostController : MonoBehaviour
             lensFlareEffect_Reference ,
             outlineEffect_Reference ,
             frameVignette_Reference ,
+            whiteBalance_Reference ,
+            splitToning_Reference ,
+            lut_Reference ,
+            halftone_Reference ,
+            memories_Reference ,
+            clouds_Reference ,
+            anamorphicFlare_Reference ,
             placeParticlesOnDepthMap
         );
+
+        // the order the sections are dragged into is the order the effects render in
+        if ( layer == null ) layer = GetComponent<PostProcessLayer>();
+        workingInstance.ApplyEffectOrder( layer );
     }
 
     // ----------------------------------------------------
@@ -431,6 +472,14 @@ public class PostController : MonoBehaviour
         EnsureWorkingInstanceInitialized();
         asset.CopyTo( workingInstance );
         SafeApplyToPipeline();
+
+        // the sun / moon too , so you see them as you tune ( puts the sun back at Start Normalized Position )
+        ApplySunSettings( asset );
+
+#if UNITY_EDITOR
+        // ( the sun manager only updates in edit mode when something asks it to )
+        if ( !Application.isPlaying ) UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
     }
 
     // ----------------------------------------------------

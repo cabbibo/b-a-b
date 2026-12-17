@@ -10,6 +10,7 @@ public class BirdTextShaderGUI : TMP_SDFShaderGUI
     static readonly string[] IriProps = {
         "_IriFace" , "_IriOutline" , "_IriOutlineOffset" , "_IriBrightness" ,
         "_IriScale" , "_IriAngle" , "_IriContour" , "_IriView" , "_IriSpeed" ,
+        "_IriNoise" , "_IriNoiseSize" , "_IriNoiseBands" , "_IriNoiseSpeed" ,
         "_ShineColor" , "_ShineScale" , "_ShineWidth" , "_ShineSpeed" ,
         "_Solid" , "_SolidCutoff"
     };

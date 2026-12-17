@@ -54,6 +54,19 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     public List<bool> lit;
 
+    // edit mode only , never saved : every torch's fire shows ( and FlameDarkness lights them ) without touching lit .
+    // The green button up top ( TempleFlamesEditor ) . Off once the game starts , and left out while the scene saves
+    [System.NonSerialized] public bool showAllLit;
+
+    [Tooltip( "Edit mode : the shown fires' particles play even when they're not selected" )]
+    public bool playParticlesInEditMode = true;
+
+    public void SetShowAllLit( bool on )
+    {
+        showAllLit = on && !Application.isPlaying;
+        ApplyFlames();
+    }
+
     [Tooltip( "Torches without a Torch only ( a Torch has its own Hit Radius )" )]
     public float pickUpRadius;
     [Tooltip( "Torches without a Torch only ( a Torch has its own Hit Radius )" )]
@@ -88,8 +101,14 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     {
         active.Add( this );
 
+        if ( Application.isPlaying ) showAllLit = false;
+
 #if UNITY_EDITOR
         MakeTorches();
+
+        EditorApplication.update += PlayEditParticles;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += OnSceneSaving;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaved += OnSceneSaved;
 #endif
         UseTorches();
 
@@ -151,6 +170,12 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     {
         active.Remove( this );
 
+#if UNITY_EDITOR
+        EditorApplication.update -= PlayEditParticles;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
+#endif
+
         if ( activity != null ) {
             activity.onRedoEvent.RemoveListener( ResetSavedState );
         }
@@ -158,13 +183,71 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
     private void ApplyFlames()
     {
+        bool showAll = showAllLit && !Application.isPlaying && !savingScene;
+
         for ( int i = 0; i < torches.Count; i++ ) {
-            if ( flames[i] != null && flames[i].activeSelf != lit[i] ) flames[i].SetActive( lit[i] ); // ( no Fire set : nothing to show )
+            bool show = lit[i] || showAll;
+            if ( flames[i] != null && flames[i].activeSelf != show ) flames[i].SetActive( show ); // ( no Fire set : nothing to show )
             if ( lit[i] ) TorchAt( i )?.WasLit(); // ( lighting it after's a relight )
         }
 
         UpdatePointers();
     }
+
+    bool savingScene;
+
+#if UNITY_EDITOR
+    // show all lit's just for looking : the fires go back to how they really are while the scene saves
+    void OnSceneSaving( UnityEngine.SceneManagement.Scene scene , string path )
+    {
+        if ( !showAllLit ) return;
+        savingScene = true;
+        ApplyFlames();
+    }
+
+    void OnSceneSaved( UnityEngine.SceneManagement.Scene scene )
+    {
+        if ( !savingScene ) return;
+        savingScene = false;
+        ApplyFlames();
+    }
+
+    // edit mode : Unity only plays the selected particle system , so play the shown fires ourselves ( ~30 fps )
+    double particlesLastTime;
+    readonly List<ParticleSystem> editParticles = new();
+
+    void PlayEditParticles()
+    {
+        if ( Application.isPlaying || this == null || !isActiveAndEnabled || !playParticlesInEditMode || flames == null ) return;
+
+        double now = EditorApplication.timeSinceStartup;
+        if ( now - particlesLastTime < 1 / 30.0 ) return;
+
+        float dt = Mathf.Min( (float)( now - particlesLastTime ) , .1f );
+        particlesLastTime = now;
+
+        bool any = false;
+
+        foreach (var fire in flames) {
+            if ( fire == null || !fire.activeInHierarchy || IsSelected( fire.transform ) ) continue; // ( selected : Unity plays it )
+
+            fire.GetComponentsInChildren( editParticles );
+            foreach (var ps in editParticles) ps.Simulate( dt , false , false , false );
+            any |= editParticles.Count > 0;
+        }
+
+        if ( any ) UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+    }
+
+    static bool IsSelected( Transform t )
+    {
+        foreach (var s in Selection.transforms) {
+            if ( t.IsChildOf( s ) || s.IsChildOf( t ) ) return true;
+        }
+
+        return false;
+    }
+#endif
 
     // the Torch on torch i , if it has one
     public Torch TorchAt( int i ) => torches[i] != null ? torches[i].GetComponent<Torch>() : null;

@@ -14,6 +14,16 @@ Shader "Islands/Mountain/Feathers"
         _IsBody("Is body" , float ) = 0
 
         _MainTex ("Base (RGB) Trans (A)", 2D) = "white" {}
+
+        // the mountain snow ( MountainSnow.cginc : the terrain's look )
+        _GlintStrength ("Glint Strength", Float) = 20
+        // metres a sparkle is across , about
+        _GlintSize ("Glint Size", Float) = .1
+        _RimStrength ("Rim Strength", Float) = 1
+        _RimPower ("Rim Power", Float) = 4
+        _RimColor ("Rim Color", Color) = (1, .85, .95, 1)
+        _RimZucconi ("Rim Zucconi", Range(0, 1)) = .3
+        _RimSunSide ("Rim Sun Side", Range(0, 1)) = .5
     }
 
 
@@ -42,6 +52,7 @@ Shader "Islands/Mountain/Feathers"
         float4 data1:TEXCOORD9;
         float  collectionType:TEXCOORD14;
         float3 barycentric : TEXCOORD15;
+        float3 glintPos : TEXCOORD16; // the feather's own space , in metres : the sparkles stay on it
         UNITY_SHADOW_COORDS( 8 )
     };
 
@@ -122,6 +133,7 @@ Shader "Islands/Mountain/Feathers"
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
 
             #include "UnityCG.cginc"
+            #include "Assets/Resources/ISLANDS/Mountain/Shaders/MountainSnow.cginc"
 
 
             uniform int    _Count;
@@ -236,6 +248,8 @@ Shader "Islands/Mountain/Feathers"
                 o.eye = _WorldSpaceCameraPos - o.worldPos;
                 UNITY_TRANSFER_SHADOW( o , o.worldPos );
 
+                o.glintPos = mul( (float3x3)baseMatrix , v.pos ) + MountainSnowOffset( float( base ) );
+
 
                 return o;
 
@@ -249,127 +263,11 @@ Shader "Islands/Mountain/Feathers"
             samplerCUBE _Skybox;
 
 
-            //Pixel function returns a solid color for each point.
+            // the mountain's snow : the pink ramp , sparkles and the rim ( MountainSnow.cginc )
             float4 frag( varyings v ) : COLOR
             {
-                fixed  shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos ); //* .5 + .5;
-                float3 tCol   = tex2D( _MainTex , v.uv );
-
-                float  m         = dot( UNITY_MATRIX_V[ 2 ].xyz , v.nor );
-                float3 m2        = dot( float3( 0 , 1 , 0 ) , v.nor );
-                float  hueOffset = sin( v.id * 15.91 ) * .04 + sin( v.id * 14.1445 ) * .06;
-
-
-
-
-                // float3 col= float3(v.data1.x,v.data1.y,1.);//(1-tCol.x) * hsv(m * .3 + v.feather * .2, 1,1) * shadow;
-                float3 col       = hsv( v.hue + m2 * .4 , _Saturation , 1 ); // * lerp(1,tCol ,1-shadow);
-                float  lightness = saturate( m ) * ( shadow * .5 + .5 );
-                lightness        = floor( lightness * 2 ) / 2;
-
-
-                col *= lightness + .1;
-
-
-
-                //col *= col * col * col * 10;
-
-
-
-
-                float shadowStep = floor( shadow * 3 ) / 3;
-
-                //float 
-
-                float3 shadowCol = 0;
-
-                for ( int i = 0; i < 3; i++ )
-                {
-
-                    float3 fPos = v.worldPos - normalize( v.eye ) * float( i ) * 1.3;
-                    float  v    = ( snoise( fPos * 10 ) + 1 ) / 2;
-                    shadowCol += hsv( (float)i / 3 , 1 , v );
-
-
-                } //
-
-
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-                shadowCol *= shadowCol;
-
-                shadowCol = length( shadowCol ) * ( shadowCol * .8 + .3 ) * 10; //
-                shadowCol += .3;
-                shadowCol *= float3( .1 , .3 , .6 );
-                shadowCol /= clamp( ( .1 + .1 * length( v.eye ) ) , 1 , 3 );
-                col = shadowStep * col * float3( 1 , .8 , .6 ) * ( length( shadowCol ) + .4 ) * 1 + clamp(
-                    ( 1 - shadowStep ) * length( col ) * length( col ) * 10 , 0.05 ,
-                    1 ) * shadowCol; // float3(.1,.2,.5);
-
-
-                float b = length( col );
-
-
-                tCol = tex2D( _FullColorMap , float2( -m * .3 + v.feather * .3 , v.baseHue ) ).xyz;
-
-                col.xyz *= ( tCol * 1 + 1.4 ); //normalize( col*col) * b * b * 4;
-                //col = saturate(col/.8)*.8;
-
-
-                col = pow( length( col ) , 2 ) * col * m * m;
-
-                col = tCol;
-                col = 1 * m;
-
-                col = saturate( col );
-
-
-                col = hsv( .5 * ( v.randID / _TotalShardsInBody ) , 1 , 1 );
-
-                col = hsv( v.collectionType / 7 , 1 , 1 );
-
-                float3 eye       = _WorldSpaceCameraPos - v.worldPos;
-                float3 eyeDir    = normalize( eye );
-                float3 refracted = refract( eyeDir , v.nor , 1.0 / 1.33 );
-
-                float3 newPos = v.worldPos + refracted * .3;
-
-                float4 mvpPos = mul( UNITY_MATRIX_VP , float4( newPos , 1.0f ) );
-
-                float4 grabPos = ComputeGrabScreenPos( mvpPos );
-
-                float4 bgCol = tex2Dproj( _BackgroundTexture1 , grabPos );
-
-
-                col += dot( _WorldSpaceLightPos0 , v.nor );
-                col *= _LightColor0;
-
-
-                float3 barys;
-                barys.xy = v.barycentric;
-                barys.z  = 1 - barys.x - barys.y;
-
-                float minBary = min( barys.x , min( barys.y , barys.z ) );
-
-                //col = lerp( 1 , 0 , saturate( minBary * 10 ) );
-                //  col *= hsv( v.collectionType / 7 , 1 , 1 );
-
-
-                //col = bgCol.xyz + col*col *col*col * 10;
-
-
-                //col = bgCol;
-
-                col *= tex2D( _MainTex , v.uv );
-                col *= texCUBElod( _Skybox , float4( normalize( v.nor ) , 6 ) ).xyz;
-                col *= 3;
-
-                //col = shadow;
-                //col = dot( _WorldSpaceLightPos0 , v.nor );
-                // col += ( 1 - shadow ) * float3( 1 , 0 , 0 );
-
-                //col = v.nor * .5 +.5;
+                fixed  shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos );
+                float3 col    = MountainSnow( v.worldPos , v.nor , v.glintPos , shadow );
                 return float4( col , 1 );
             }
             ENDCG

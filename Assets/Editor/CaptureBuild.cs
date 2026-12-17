@@ -13,7 +13,7 @@ using Debug = UnityEngine.Debug;
 // Videos land in Builds/CaptureBuild/Captures/.
 //
 // Live Capture In Play Mode : the same F keys in the editor , for trying shots without building.
-// ( F7 / F9 are also the perf overlay keys in the editor. )
+// ( F7 / F10 are also the perf overlay keys in the editor. )
 // ------------------------------------------------------------------------------------------------
 
 public static class CaptureBuild

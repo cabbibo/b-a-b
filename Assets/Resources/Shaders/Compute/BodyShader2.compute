@@ -579,6 +579,7 @@ float3 _SpecialLockPos;
 float3 _ResetLocation;
 
 #include "../Chunks/FeatherOnMesh.cginc"
+#include "../Chunks/FeatherTakeOff.cginc"
 
 #include "../Chunks/nanCheckFeather.cginc"
 #define NR_THREADS 128
@@ -638,6 +639,9 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
     float3 dif = feather.pos - lockPos;
 
+    // taking off , the exact way ( FeatherTakeOff.cginc ) : moves itself , skips the once-a-frame pull + damping below
+    bool takingOff = _ExactTakeOff > .5 && _Locked >= 1 && feather.id < _NumShards && feather.locked < .5;
+
     if (feather.id < _NumShards)
     {
         // vortex around center 
@@ -691,19 +695,27 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
 
         // pulling towards our bird
-        if (length(dif) < 5)
+        if (takingOff)
         {
-            vel -= dif * _ReturnToLockForce * _Locked * pow(
-                clamp((_Time - _LockStartTime) * _ReturnToLockTimeMultiplier, 0, 100), 2);
+            FeatherTakeOff(pID, lockPos, feather.ogUp, forcePos, vel, c);
+            dif = forcePos - lockPos; // ( where it is now , for locking on )
         }
         else
         {
-            vel -= normalize(dif) * _ReturnToLockForce * _Locked * pow(
-                clamp((_Time - _LockStartTime) * _ReturnToLockTimeMultiplier, 0, 100), 2);
+            if (length(dif) < 5)
+            {
+                vel -= dif * _ReturnToLockForce * _Locked * pow(
+                    clamp((_Time - _LockStartTime) * _ReturnToLockTimeMultiplier, 0, 100), 2);
+            }
+            else
+            {
+                vel -= normalize(dif) * _ReturnToLockForce * _Locked * pow(
+                    clamp((_Time - _LockStartTime) * _ReturnToLockTimeMultiplier, 0, 100), 2);
+            }
+
+
+            vel -= c * .3;
         }
-
-
-        vel -= c * .3;
 
 
         /*if(_Time-_LockStartTime < 1 ){
@@ -734,19 +746,22 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
     }
 
 
-    vel *= (hash(float(pID)) * .6 + .4);
-
-    // vel += _WrenVel;
-
-
-    if (length(vel) > 1000)
+    if (!takingOff)
     {
-        vel = normalize(vel) * 1000;
+        vel *= (hash(float(pID)) * .6 + .4);
+
+        // vel += _WrenVel;
+
+
+        if (length(vel) > 1000)
+        {
+            vel = normalize(vel) * 1000;
+        }
+
+
+        // adding to our force position
+        forcePos += vel * _DT * .1; //.001;
     }
-
-
-    // adding to our force position
-    forcePos += vel * _DT * .1; //.001;
 
     if (length(forcePos - lockPos) > 50)
     {
@@ -754,7 +769,7 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
     }
 
     // dampening if locked vs not locked
-    vel *= .96 - .19 * clamp(_Locked, 0, 1); // - .1 * clamp( returnToLockValue, 0,1);
+    if (!takingOff) vel *= .96 - .19 * clamp(_Locked, 0, 1); // - .1 * clamp( returnToLockValue, 0,1);
 
 
     float3 fPos = forcePos;
@@ -878,5 +893,6 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
 
     nanCheck(feather);
+    feather.ogUp = lockPos; // where its spot is now , for next frame ( FeatherTakeOff )
     _FeatherBuffer[pID] = feather;
 }

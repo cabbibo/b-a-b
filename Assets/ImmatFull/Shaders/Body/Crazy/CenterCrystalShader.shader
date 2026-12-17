@@ -8,6 +8,9 @@ Shader "IMMAT/Crazy/CenterCrystalFlowShader"
         _SkyMap("SkyMap",CUBE) = "white" {}
         _SkyMap("SkyMap",CUBE) = "white" {}
         _Multiplier("Multiplier",float)= 1
+        _QuietWidth("Quiet Width",Range(0,.5))= .02
+        _AudioWidth("Audio Width",float)= .35
+        _QuietBrightness("Quiet Brightness",float)= .04
     }
     SubShader
     {
@@ -47,6 +50,9 @@ Shader "IMMAT/Crazy/CenterCrystalFlowShader"
             samplerCUBE _SkyMap;
 
             float _Multiplier;
+            float _QuietWidth;
+            float _AudioWidth;
+            float _QuietBrightness;
 
             struct v2f
             {
@@ -105,14 +111,15 @@ Shader "IMMAT/Crazy/CenterCrystalFlowShader"
                 half4  skyData      = texCUBE( _SkyMap , worldRefl );
                 half3  skyColor     = DecodeHDR( skyData , unity_SpecCube0_HDR );
 
-                if ( abs( v.uv.y - .5 ) - length( aC ) * .1 > .2 )
+                // a thin line where it's quiet , swelling out with the audio ( .xyz : the alpha's always there )
+                if ( abs( v.uv.y - .5 ) > _QuietWidth + length( aC.xyz ) * _AudioWidth )
                 {
                     discard;
                 }
 
                 //col = col * skyColor * ( aC * aC * .8 + .2 ) * 5;
 
-                col = tex2D( _AudioMap , float2( v.uv.x * .3 , 0 ) ) * 3 + .1;
+                col = tex2D( _AudioMap , float2( v.uv.x * .3 , 0 ) ) * 3 + _QuietBrightness;
                 col *= skyColor * col * _Multiplier; //
 
                 //col = saturate(col);

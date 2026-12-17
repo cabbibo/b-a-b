@@ -159,6 +159,7 @@ float3 _SpecialLockPos;
 float3 _ResetLocation;
 
 #include "../Chunks/FeatherOnMesh.cginc"
+#include "../Chunks/FeatherTakeOff.cginc"
 
 #define NR_THREADS 64
 [numthreads(NR_THREADS,1,1)]
@@ -219,6 +220,9 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
   float3 dif = feather.pos - lockPos;
 
+  // taking off , the exact way ( FeatherTakeOff.cginc ) : moves itself , skips the once-a-frame pull + damping below
+  bool takingOff = _ExactTakeOff > .5 && _Locked >= 1 && feather.id < _NumShards && feather.locked < .5;
+
 
   if( feather.id < _NumShards ){
     
@@ -274,35 +278,43 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
     }
 
 
-    // The longer after jumping off, the more force towards original location
-    vel -= dif * _ReturnToLockForce * _Locked * pow( clamp((_Time - _LockStartTime ) * _ReturnToLockTimeMultiplier,0,1000000) , 2 );
+    if( takingOff ){
+      FeatherTakeOff( pID , lockPos , feather.ogUp , forcePos , vel , c );
+      dif = forcePos - lockPos; // ( where it is now , for locking on )
+    }else{
+      // The longer after jumping off, the more force towards original location
+      vel -= dif * _ReturnToLockForce * _Locked * pow( clamp((_Time - _LockStartTime ) * _ReturnToLockTimeMultiplier,0,1000000) , 2 );
 
-    vel -= c * .3;
+      vel -= c * .3;
+    }
 
 
 
     }else{
     // unlocked
-    
+
     vel += curlNoise( feather.pos) * 1;
     feather.locked = 0;
   }
 
-  
-  vel += _WrenVel;
+  if( !takingOff ){
+    vel += _WrenVel;
 
-  vel *=  (hash(float(pID)) * .6 + .4);
-  if( length( vel ) > 1000 ){
-    vel = normalize(vel) * 1000;
+    vel *=  (hash(float(pID)) * .6 + .4);
+    if( length( vel ) > 1000 ){
+      vel = normalize(vel) * 1000;
+    }
+
+    // adding to our force position
+    forcePos += vel * _DT * .1;//.001;
   }
 
-  // adding to our force position
-  forcePos += vel * _DT * .1;//.001;
   if( length(forcePos - lockPos) > 50){
     forcePos = lockPos + normalize(forcePos - lockPos) * 50;
   }
+
   // dampening if locked vs not locked
-  vel *= .96 - .19 * clamp(_Locked,0,1);
+  if( !takingOff ) vel *= .96 - .19 * clamp(_Locked,0,1);
 
 
 
@@ -436,6 +448,7 @@ void Feathers(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, uint3
 
 //feather.newData1 =  _HeightMap.SampleLevel(sampler_HeightMap,.5, 1);
 
+feather.ogUp = lockPos; // where its spot is now , for next frame ( FeatherTakeOff )
 _FeatherBuffer[pID] = feather;
 
 

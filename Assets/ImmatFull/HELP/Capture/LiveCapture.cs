@@ -1,6 +1,7 @@
 #if BUILD_CAPTURE || UNITY_EDITOR
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -28,6 +29,10 @@ using Debug = UnityEngine.Debug;
  *     F10 Top Down               high above, holding its compass
  *
  *     F11 Screenshot             the game camera as a 4K PNG, rendered at 8K and shrunk
+ *                                ( or click a PS4 / PS5 controller's touchpad )
+ *
+ *     F12 Settings               frame rate , quality , each shot's size / shape / lens , and a
+ *                                button to open the Captures folder. Kept between runs ( PlayerPrefs )
  *
  * The angles are CaptureCameras and the frames come from CaptureRig.RenderShot ( so the same
  * lenses and post processing as the Capture window ), from the CaptureRig in BaseScene.
@@ -60,6 +65,10 @@ public class LiveCapture : MonoBehaviour
     [Tooltip("2 renders at twice the size and shrinks it, for the smoothest edges and feathers.")]
     [Range( 1 , 2 )] public int screenshotSuperSample = 2;
 
+    [Header("Video Quality")]
+    [Tooltip("ffmpeg's quality number ( -cq on NVIDIA , -crf otherwise ) : lower is better and bigger. 18 looks lossless.")]
+    [Range( 0 , 40 )] public int videoQuality = 18;
+
     // more than this many frames waiting for ffmpeg and new ones get dropped
     const int MaxQueued = 16;
 
@@ -91,7 +100,8 @@ public class LiveCapture : MonoBehaviour
     float  statusUntil;
 
 
-    [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.AfterSceneLoad )]
+    // replaced by BirdCapture ( F12 ) , which owns the F keys and the controller now. Kept for FindFfmpeg
+    // and in case it's wanted back : put the attribute back on Create
     static void Create()
     {
 #if !BUILD_CAPTURE
@@ -157,7 +167,10 @@ public class LiveCapture : MonoBehaviour
         gameAngle = game;
         still     = Shot( "Screenshot" , CaptureShot.Aspect.Landscape_16x9 , game );
 
-        Say( "Capture build : F1 - F10 record a shot , same key again to stop , F11 screenshot" , 8f );
+        defaults = Settings();
+        LoadSettings();
+
+        Say( "Capture build : F1 - F10 record a shot , same key again to stop , F11 screenshot , F12 settings" , 8f );
     }
 
 
@@ -200,9 +213,13 @@ public class LiveCapture : MonoBehaviour
             if ( !same ) Begin( i );
         }
 
-        if ( Input.GetKeyDown( KeyCode.F11 ) && !stillPending ) {
+        if ( ( Input.GetKeyDown( KeyCode.F11 ) || TouchpadPressed() ) && !stillPending ) {
             if ( CaptureRig.instance == null ) Say( "No CaptureRig in the scene , can't take a screenshot" );
             else stillRequested = true;
+        }
+
+        if ( Input.GetKeyDown( KeyCode.F12 ) ) {
+            ShowMenu( !menuOpen );
         }
     }
 
@@ -333,8 +350,8 @@ public class LiveCapture : MonoBehaviour
 
         // NVIDIA cards encode on the GPU , anything else on the CPU
         string codec = SystemInfo.graphicsDeviceVendor.ToUpper().Contains( "NVIDIA" )
-                ? "-c:v h264_nvenc -preset p5 -rc vbr -cq 19 -b:v 0"
-                : "-c:v libx264 -preset veryfast -crf 18";
+                ? "-c:v h264_nvenc -preset p5 -rc vbr -cq " + videoQuality + " -b:v 0"
+                : "-c:v libx264 -preset veryfast -crf " + videoQuality;
 
         string args = "-y -loglevel error -f rawvideo -pix_fmt rgba -s " + size.x + "x" + size.y + " -r " + frameRate +
                       " -i - -vf vflip " + codec + " -pix_fmt yuv420p \"" + outPath + "\"";
@@ -445,10 +462,232 @@ public class LiveCapture : MonoBehaviour
 
     void OnApplicationQuit()
     {
+        if ( menuOpen ) SaveSettings();
+
         if ( recording >= 0 ) {
             Stop();
             writer?.Join( 5000 );
         }
+    }
+
+
+    // a PS4 / PS5 controller's touchpad click = F11 , in the build ( in the editor the toolbar's
+    // Screenshot button does it , ScreenshotToolbar )
+    static bool TouchpadPressed()
+    {
+#if UNITY_EDITOR
+        return false;
+#else
+        foreach ( var pad in UnityEngine.InputSystem.Gamepad.all ) {
+            if ( pad is UnityEngine.InputSystem.DualShock.DualShockGamepad ds && ds.touchpadButton.wasPressedThisFrame ) return true;
+        }
+
+        return false;
+#endif
+    }
+
+
+    // ================================================================== F12 settings
+
+    /*
+     * Everything the menu changes is one number under a name ( "FrameRate" , "Shot3.Size" ,
+     * "Angle Chase.Fov" ... ), saved in PlayerPrefs as LiveCapture.<name> when the menu closes.
+     * defaults is how it all started, for Reset.
+     */
+    const string PrefPrefix = "LiveCapture.";
+
+    bool                      menuOpen;
+    Vector2                   menuScroll;
+    Dictionary<string , float> defaults;
+
+    static readonly int[]    FrameRates   = { 24 , 30 , 60 };
+    static readonly int[]    SuperSamples = { 1 , 2 };
+    static readonly int[]    Msaas        = { 1 , 2 , 4 , 8 };
+    static readonly int[]    ShotSides    = { 720 , 1080 , 1440 , 2160 };
+    static readonly int[]    StillSides   = { 1080 , 1440 , 2160 , 4320 };
+    static readonly int[]    Aspects      = { 0 , 1 , 2 , 3 , 4 }; // CaptureShot.Aspect , not Custom
+    static readonly string[] AspectNames  = { "16:9" , "9:16" , "1:1" , "4:5" , "2.39:1" };
+
+
+    void ShowMenu( bool open )
+    {
+        if ( open == menuOpen ) return;
+
+        menuOpen = open;
+        if ( !open ) SaveSettings();
+    }
+
+
+    // the lenses the shots use , once each ( not the game camera's , it's whatever the game has )
+    List<CaptureCamera> Angles()
+    {
+        var list = new List<CaptureCamera>();
+
+        foreach ( var s in shots ) {
+            foreach ( var a in new[] { s.camera , s.cameraB , s.cameraC } ) {
+                if ( a != null && a.mode != CaptureCamera.Mode.GameCamera && !list.Contains( a ) ) list.Add( a );
+            }
+        }
+
+        return list;
+    }
+
+
+    Dictionary<string , float> Settings()
+    {
+        var s = new Dictionary<string , float> {
+            ["FrameRate"]       = frameRate,
+            ["SuperSample"]     = superSample,
+            ["Msaa"]            = msaa,
+            ["VideoQuality"]    = videoQuality,
+            ["StillSize"]       = screenshotShortSide,
+            ["StillSuperSample"] = screenshotSuperSample,
+        };
+
+        for ( int i = 0; i < shots.Length; i++ ) {
+            s["Shot" + i + ".Size"]   = shots[i].shortSide;
+            s["Shot" + i + ".Aspect"] = (int)shots[i].aspect;
+        }
+
+        foreach ( var a in Angles() ) s[a.name + ".Fov"] = a.fieldOfView;
+
+        return s;
+    }
+
+
+    void Apply( Dictionary<string , float> s )
+    {
+        frameRate             = (int)s["FrameRate"];
+        superSample           = (int)s["SuperSample"];
+        msaa                  = (int)s["Msaa"];
+        videoQuality          = (int)s["VideoQuality"];
+        screenshotShortSide   = (int)s["StillSize"];
+        screenshotSuperSample = (int)s["StillSuperSample"];
+
+        for ( int i = 0; i < shots.Length; i++ ) {
+            shots[i].shortSide = (int)s["Shot" + i + ".Size"];
+            shots[i].aspect    = (CaptureShot.Aspect)(int)s["Shot" + i + ".Aspect"];
+        }
+
+        foreach ( var a in Angles() ) a.fieldOfView = s[a.name + ".Fov"];
+    }
+
+
+    void LoadSettings()
+    {
+        var s = new Dictionary<string , float>( defaults );
+
+        foreach ( string k in defaults.Keys ) {
+            if ( PlayerPrefs.HasKey( PrefPrefix + k ) ) s[k] = PlayerPrefs.GetFloat( PrefPrefix + k );
+        }
+
+        Apply( s );
+    }
+
+
+    void SaveSettings()
+    {
+        foreach ( var kv in Settings() ) PlayerPrefs.SetFloat( PrefPrefix + kv.Key , kv.Value );
+        PlayerPrefs.Save();
+    }
+
+
+    void ResetSettings()
+    {
+        Apply( defaults );
+        foreach ( string k in defaults.Keys ) PlayerPrefs.DeleteKey( PrefPrefix + k );
+        PlayerPrefs.Save();
+    }
+
+
+    static void OpenFolder()
+    {
+        Directory.CreateDirectory( Folder );
+        Process.Start( "explorer.exe" , "\"" + Folder + "\"" );
+    }
+
+
+    void DrawMenu()
+    {
+        // the same size on a 4K screen as on a 1080p one
+        float scale = Mathf.Max( 1f , Screen.height / 1080f );
+        GUI.matrix = Matrix4x4.Scale( new Vector3( scale , scale , 1f ) );
+
+        float w = 620f , h = Mathf.Min( 900f , Screen.height / scale - 80f );
+        GUILayout.BeginArea( new Rect( Screen.width / scale - w - 20f , 60f , w , h ) , "Capture Settings  ( F12 closes )" , GUI.skin.window );
+        menuScroll = GUILayout.BeginScrollView( menuScroll );
+
+        var head = new GUIStyle( GUI.skin.label ) { fontStyle = FontStyle.Bold };
+
+        GUILayout.BeginHorizontal();
+        if ( GUILayout.Button( "Open Captures Folder" , GUILayout.Height( 30 ) ) ) OpenFolder();
+        if ( GUILayout.Button( "Reset To Defaults" , GUILayout.Height( 30 ) ) ) ResetSettings();
+        if ( GUILayout.Button( "Close" , GUILayout.Height( 30 ) ) ) ShowMenu( false );
+        GUILayout.EndHorizontal();
+        GUILayout.Label( Folder );
+
+        // ( a recording's size and settings are fixed till it stops )
+        bool busy = recording >= 0;
+        if ( busy ) GUILayout.Label( "Recording : stop it ( its F key ) to change sizes and video settings" );
+
+        GUILayout.Space( 8 );
+        GUILayout.Label( "VIDEO  F1 - F10" , head );
+        GUI.enabled  = !busy;
+        frameRate    = Pick( "Frame Rate" , frameRate , FrameRates , n => n + " fps" );
+        superSample  = Pick( "Super Sample" , superSample , SuperSamples , n => n + "x" );
+        msaa         = Pick( "MSAA" , msaa , Msaas , n => n + "x" );
+        videoQuality = Slide( "Quality ( lower = better , bigger files )" , videoQuality , 0 , 40 );
+        GUI.enabled  = true;
+
+        GUILayout.Space( 8 );
+        GUILayout.Label( "SCREENSHOT  F11" , head );
+        screenshotShortSide   = Pick( "Size" , screenshotShortSide , StillSides , n => n + "p" );
+        screenshotSuperSample = Pick( "Super Sample" , screenshotSuperSample , SuperSamples , n => n + "x" );
+
+        GUILayout.Space( 8 );
+        GUILayout.Label( "SHOTS" , head );
+        for ( int i = 0; i < shots.Length; i++ ) {
+            GUI.enabled = recording != i;
+            GUILayout.Label( "F" + ( i + 1 ) + "  " + shots[i].name + "   " + shots[i].Size().x + "x" + shots[i].Size().y );
+            shots[i].shortSide = Pick( "   Size" , shots[i].shortSide , ShotSides , n => n + "p" );
+            shots[i].aspect    = (CaptureShot.Aspect)Pick( "   Shape" , (int)shots[i].aspect , Aspects , n => AspectNames[n] );
+        }
+        GUI.enabled = true;
+
+        GUILayout.Space( 8 );
+        GUILayout.Label( "LENSES  ( shared by every shot that uses them , change any time )" , head );
+        foreach ( var a in Angles() ) {
+            a.fieldOfView = Slide( a.name.Replace( "Angle " , "" ) + " Field Of View" , Mathf.RoundToInt( a.fieldOfView ) , 10 , 100 );
+        }
+
+        GUILayout.EndScrollView();
+        GUILayout.EndArea();
+        GUI.matrix = Matrix4x4.identity;
+    }
+
+
+    // a row of buttons , the one that's on lit up
+    static int Pick( string label , int value , int[] options , Func<int , string> name )
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( label , GUILayout.Width( 170 ) );
+
+        foreach ( int o in options ) {
+            if ( GUILayout.Toggle( value == o , name( o ) , GUI.skin.button ) ) value = o;
+        }
+
+        GUILayout.EndHorizontal();
+        return value;
+    }
+
+
+    static int Slide( string label , int value , int min , int max )
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( label + "  " + value , GUILayout.Width( 330 ) );
+        value = Mathf.RoundToInt( GUILayout.HorizontalSlider( value , min , max ) );
+        GUILayout.EndHorizontal();
+        return value;
     }
 
 
@@ -487,6 +726,8 @@ public class LiveCapture : MonoBehaviour
     // on screen only , never in the video ( the shots render through their own lenses )
     void OnGUI()
     {
+        if ( menuOpen ) DrawMenu();
+
         if ( statusUntil == float.MaxValue && recording < 0 && status != null && !status.StartsWith( "REC" ) ) {
             statusUntil = Time.unscaledTime + 4f; // a message from the writer thread , give it 4 seconds
         }

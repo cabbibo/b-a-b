@@ -118,6 +118,9 @@ public sealed class OutlineEffectRenderer : PostProcessEffectRenderer<OutlineEff
         sheet.properties.SetFloat( "_FrameFade" , settings.FrameFade.value );
         sheet.properties.SetFloat( "_ColorFromScene" , settings.ColorFromScene.value );
 
+        // after the halftone ( dragged there in PostParameters ) : find the edges in the picture from before its dots
+        sheet.properties.SetFloat( "_UseHalftoneClean" , HalftoneEffectRenderer.cleanFrame == Time.frameCount ? 1 : 0 );
+
         context.command.BlitFullscreenTriangle( context.source , context.destination , sheet , 0 );
     }
 }

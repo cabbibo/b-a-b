@@ -66,8 +66,7 @@ public class TakeOffTutorial : TutorialCoroutine
             oWrenOnGround = wrenOnGround;
             wrenOnGround = God.wren.physics.onGround;
 
-            // inCutScene : set the moment a cut scene starts, before canMove goes false a frame later
-            bool inControl = God.wren.canMove && !God.instance.inCutScene &&
+            bool inControl = God.wren.canMove &&
                              !( God.sceneController != null && God.sceneController.inLoadingTransition );
 
             bool wantHint = wrenOnGround && inControl;

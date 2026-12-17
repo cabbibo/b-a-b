@@ -82,7 +82,7 @@ public class InterfaceTutorial : MonoBehaviour
                 wait = false;
             }
 
-            if ( Application.isEditor && Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( Application.isEditor && InterfaceTutorial.SkipPressed() ) {
                 wait = false;
             }
 
@@ -149,12 +149,20 @@ public class InterfaceTutorial : MonoBehaviour
     }
 
 
+    // skip to the next tutorial section : space or shift + right arrow
+    public static bool SkipPressed()
+    {
+        return Input.GetKeyDown( KeyCode.Space ) ||
+               ( Input.GetKeyDown( KeyCode.RightArrow ) &&
+                 ( Input.GetKey( KeyCode.LeftShift ) || Input.GetKey( KeyCode.RightShift ) ) );
+    }
+
     public IEnumerator WaitWithCheat( float seconds )
     {
         float t = 0;
 
         while (t < seconds) {
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -168,7 +176,7 @@ public class InterfaceTutorial : MonoBehaviour
         float cT = 0;
 
         while (cT < time) {
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -185,7 +193,7 @@ public class InterfaceTutorial : MonoBehaviour
         float cT = 0;
 
         while (cT < time) {
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 

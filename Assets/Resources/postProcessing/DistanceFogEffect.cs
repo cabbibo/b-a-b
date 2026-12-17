@@ -28,6 +28,12 @@ public sealed class DistanceFogEffectRenderer : PostProcessEffectRenderer<Distan
 {
     public Camera camera;
 
+    // the shader reads _CameraDepthTexture : ask for it ( else it's only there when something else wants it , not in edit mode )
+    public override DepthTextureMode GetCameraFlags()
+    {
+        return DepthTextureMode.Depth;
+    }
+
     public override void Render( PostProcessRenderContext context )
     {
 

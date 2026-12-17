@@ -60,6 +60,9 @@ public class CaptureShot
 
     [Tooltip("Pixels between triptych panels.")]
     public int   gap      = 0;
+
+    [Tooltip("The gap goes round the outside of the triptych too, not only between the panels.")]
+    public bool  border   = false;
     public Color gapColor = Color.black;
 
     [Header("Angles")]
@@ -140,13 +143,14 @@ public class CaptureShot
         }
 
         int g = Mathf.Max( 0 , gap );
+        int b = border ? g : 0;
 
         if ( arrangement == Arrangement.SideBySide ) {
-            int w = Mathf.Max( 2 , ( size.x - g * 2 ) / 3 ) & ~1;
-            return new RectInt( i * ( w + g ) , 0 , w , size.y );
+            int w = Mathf.Max( 2 , ( size.x - b * 2 - g * 2 ) / 3 ) & ~1;
+            return new RectInt( b + i * ( w + g ) , b , w , size.y - b * 2 );
         } else {
-            int h = Mathf.Max( 2 , ( size.y - g * 2 ) / 3 ) & ~1;
-            return new RectInt( 0 , i * ( h + g ) , size.x , h );
+            int h = Mathf.Max( 2 , ( size.y - b * 2 - g * 2 ) / 3 ) & ~1;
+            return new RectInt( b , b + i * ( h + g ) , size.x - b * 2 , h );
         }
     }
 

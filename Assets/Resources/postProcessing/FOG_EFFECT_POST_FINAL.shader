@@ -315,6 +315,10 @@
         // maxStep = 
 
 
+        // a NaN / infinity in the march ( an empty height map divides by a 0 map size , ... ) : saturate makes it
+        // black , so show the scene there instead
+        if ( any( isnan( color ) ) || any( isinf( color ) ) ) color = bgCol;
+
         color = saturate( color );
         // color = shadowAttenuation;
 

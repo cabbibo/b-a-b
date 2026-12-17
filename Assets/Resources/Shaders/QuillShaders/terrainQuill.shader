@@ -25,6 +25,13 @@ Shader "Unlit/quillTerrain"
 
         _SandSaturation("_SandSaturation",float) = 1
         _SandBrightness("_SandBrightness",float) = 1
+
+        [Toggle(_SNOW_SAND)] _SnowSand ("Snow Sand (AnalogSnowboarding shading)", Float) = 0
+        _SandLowColor ("Snow Sand Low Color", Color) = (.3,.2,.25,1)
+        _SandHighColor ("Snow Sand High Color", Color) = (1,.85,.6,1)
+        _SandRimColor ("Snow Sand Rim Color", Color) = (1,.6,.4,1)
+        _SandGlintScale ("Snow Sand Glint Scale", float) = 1
+        _SandGlintStrength ("Snow Sand Glint Strength", float) = 5
         _SandMatchMultiplier("_SandMatchMultiplier",float) = 1
         _SandShadowBase("_SandShadowBase",float) = 1
         _SandSpecularPower1("_SandSpecularPower1",float) = 1
@@ -142,6 +149,7 @@ Shader "Unlit/quillTerrain"
 
 
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _SNOW_SAND
 
             // #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap forwardadd
             //#pragma multi_compile_instancing
@@ -458,8 +466,21 @@ Shader "Unlit/quillTerrain"
       
             */
 
+            #if defined(_SNOW_SAND)
+            #include "../Chunks/SandShading.cginc"
+            // set at the top of frag, DoSandColor is called inside branches where ddx cannot be taken
+            static float2 _snowSandDst0;
+            static float2 _snowSandDst1;
+            #endif
+
             float3 DoSandColor( float3 pos , float3 baseNor , float3 nor , float3 eye , float shadow )
             {
+                #if defined(_SNOW_SAND)
+                float3 snowEye = normalize( eye );
+                float3 snowCol = SandShading( _WorldSpaceLightPos0.xyz , snowEye , nor , shadow );
+                snowCol += saturate( shadow ) * SandGlint( _WorldSpaceLightPos0.xyz , snowEye , nor , pos.xz , _snowSandDst0 , _snowSandDst1 );
+                return snowCol;
+                #endif
 
 
 
@@ -979,6 +1000,11 @@ Shader "Unlit/quillTerrain"
             {
 
                 fixed shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos );
+
+                #if defined(_SNOW_SAND)
+                _snowSandDst0 = ddx( v.worldPos.xz * .8 );
+                _snowSandDst1 = ddy( v.worldPos.xz * .8 );
+                #endif
 
                 half4  splat_control;
                 half   weight;

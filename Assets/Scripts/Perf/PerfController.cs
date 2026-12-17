@@ -130,7 +130,7 @@ public class PerfController : ScriptableObject
         }
     }
 
-    public PerfLevel defaultLevel = PerfLevel.Medium;
+    public PerfLevel defaultLevel = PerfLevel.Ultra;
 
     public Preset light = new Preset
     {
@@ -161,17 +161,17 @@ public class PerfController : ScriptableObject
     {
         shadows = ShadowQuality.All,
         shadowResolution = ShadowResolution.VeryHigh,
-        shadowDistance = 300,
+        shadowDistance = 6000, // the old Ultra quality level's ( its cascade splits are made for it )
         shadowCascades = 4,
-        lodBias = 2,
+        lodBias = 4,                    // the detailed meshes hold twice as far out as they used to
         anisotropicFiltering = AnisotropicFiltering.ForceEnable,
         pixelLightCount = 8,
         antiAliasing = 4,
-        terrainPixelError = 2,
-        terrainDetailDistance = 150,
-        terrainTreeDistance = 3000,
-        terrainBillboardStart = 200,
-        terrainBasemapDistance = 2000,
+        terrainPixelError = 1,          // finest
+        terrainDetailDistance = 300,
+        terrainTreeDistance = 6000,
+        terrainBillboardStart = 500,
+        terrainBasemapDistance = 8000,  // ( the islands' terrains are 8192 across : the real shader all the way out )
         detail = 1,
     };
 
@@ -211,7 +211,12 @@ public class PerfController : ScriptableObject
             if ( s == UnityEditor.PlayModeStateChange.EnteredEditMode ) { editorSettings.Apply(); }
         };
 #endif
+#if UNITY_EDITOR
+        // always Ultra in the editor ( not whatever was last picked in the Options menu )
+        Set(PerfLevel.Ultra);
+#else
         Set((PerfLevel)PlayerPrefs.GetInt(SaveKey, (int)config.defaultLevel));
+#endif
     }
 
     public static void Set(PerfLevel level)

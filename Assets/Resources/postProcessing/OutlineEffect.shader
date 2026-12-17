@@ -21,6 +21,11 @@ Shader "PostProcessing/OutlineEffect"
     #include "UnityCG.cginc"
 
     sampler2D _MainTex;
+
+    // HalftoneEffect's copy of the picture from before its dots. When the outline runs after the halftone it finds
+    // its colour edges ( and colour from scene ) in that , so it outlines the scene , not every dot
+    sampler2D _HalftoneCleanTex;
+    float     _UseHalftoneClean;
     sampler2D _CameraDepthTexture;
 
     float4 _OutlineColor;
@@ -93,7 +98,9 @@ Shader "PostProcessing/OutlineEffect"
 
     float Depth( float2 uv ) { return OutlineEyeDepth( tex2D( _CameraDepthTexture , uv ).r ); }
 
-    float Brightness( float2 uv ) { return dot( tex2D( _MainTex , uv ).rgb , float3( .299 , .587 , .114 ) ); }
+    float3 SceneColor( float2 uv ) { return _UseHalftoneClean > .5 ? tex2D( _HalftoneCleanTex , uv ).rgb : tex2D( _MainTex , uv ).rgb; }
+
+    float Brightness( float2 uv ) { return dot( SceneColor( uv ) , float3( .299 , .587 , .114 ) ); }
 
     // the sky is at the far plane
     float IsSky( float d ) { return d > _ProjectionParams.z * .99 ? 1 : 0; }
@@ -184,7 +191,7 @@ Shader "PostProcessing/OutlineEffect"
         float edge , softEdge;
         Edges( uv , 1 , edge , softEdge );
 
-        float3 scene    = color.rgb;
+        float3 scene    = SceneColor( uv );
         float3 lineCol  = lerp( _OutlineColor.rgb , scene , _ColorFromScene );
         float3 softCol  = lerp( _SoftColor.rgb , scene , _ColorFromScene );
 

@@ -11,6 +11,14 @@ Shader "Islands/Mountain/Skybox"
         _CubeMap("_CubeMap" ,Cube) = "white" {}
         _CubeMap2("_CubeMap2" ,Cube) = "white" {}
 
+        [Header(Clouds)]
+        [Toggle] _SkyClouds("Clouds ( the post's , carried on out into the sky )", float) = 1
+        _SkyCloudDistance("Cloud Distance", float) = 60000
+        _SkyCloudSteps("Cloud Steps", Range(4,128)) = 40
+        _SkyCloudSunGlow("Sun Glow", float) = 1
+        _SkyCloudSunGlowPower("Sun Glow Tightness", float) = 8
+        _SkyCloudSunGlowColor("Sun Glow Color", Color) = (1,.8,.75,1)
+
     }
 
 
@@ -130,6 +138,87 @@ Shader "Islands/Mountain/Skybox"
             #include "Assets/Resources/Shaders/Chunks/generic_desaturate.cginc"
 
             #include "UnityLightingCommon.cginc"
+            #include "Assets/Resources/postProcessing/CloudsCommon.cginc"
+
+            float  _SkyClouds;
+            float  _SkyCloudDistance;
+            float  _SkyCloudSteps;
+            float  _SkyCloudSunGlow;
+            float  _SkyCloudSunGlowPower;
+            float4 _SkyCloudSunGlowColor;
+            float  _CloudsOn; // ( PostParameters : are the clouds on )
+
+            /*
+             * the clouds as a background : the same clouds as the post effect ( CloudsCommon , with CloudsEffect's
+             * settings ) from where the post's fade out , on to Cloud Distance . Steps spread wider further out ,
+             * the shape's read blurrier with distance so it doesn't sparkle , and each cloud's edge is found exactly so
+             * it doesn't slide as you move . Brighter around the sun . rgb = the clouds' light , a = how much sky is left
+             */
+            float4 SkyClouds( float3 rd )
+            {
+                float3 ro = _WorldSpaceCameraPos;
+                float  ry = abs( rd.y ) < 1e-4 ? 1e-4 : rd.y;
+                float  t0 = ( _CloudBottom - ro.y ) / ry;
+                float  t1 = ( _CloudTop - ro.y ) / ry;
+                float  ts = max( max( 0 , min( t0 , t1 ) ) , _CloudMaxDistance * .6 );
+                float  te = min( max( t0 , t1 ) , _SkyCloudDistance );
+
+                float  cosTheta = dot( rd , _CloudSunDir );
+                float  sun      = saturate( cosTheta );
+                float3 glow     = _SkyCloudSunGlowColor.rgb * _SkyCloudSunGlow * ( pow( sun , _SkyCloudSunGlowPower ) + 2 * pow( sun , _SkyCloudSunGlowPower * 20 ) );
+
+                float  T     = 1;
+                float3 col   = 0;
+                float  lastT = -1;
+                int    n     = clamp( ( int )_SkyCloudSteps , 4 , 128 );
+
+                for ( int k = 0; k < 128; k++ ) {
+                    if ( k >= n || te <= ts ) break;
+
+                    float f0 = ( float )k / n;
+                    float f1 = ( float )( k + 1 ) / n;
+                    float t  = lerp( ts , te , f0 * f0 );
+                    float dt = lerp( ts , te , f1 * f1 ) - t;
+
+                    // blurrier the further : about what a pixel covers out there
+                    CloudLod = max( 0 , log2( t * .0015 * 128 / _CloudShapeScale ) );
+
+                    float3 p    = ro + rd * t;
+                    float  dens = Density( p , false );
+
+                    // just went in : the edge exactly
+                    if ( dens > 0 && lastT >= 0 ) {
+                        float a = lastT , b = t;
+                        for ( int r = 0; r < 5; r++ ) {
+                            float m = ( a + b ) * .5;
+                            if ( Density( ro + rd * m , false ) > 0 ) b = m; else a = m;
+                        }
+                        t    = b;
+                        p    = ro + rd * t;
+                        dens = Density( p , false );
+                    }
+                    lastT = dens > 0 ? -1 : t;
+                    if ( dens <= 0 ) continue;
+
+                    dens *= saturate( ( t - _CloudMaxDistance * .6 ) / ( _CloudMaxDistance * .4 ) );        // in as the post's go
+                    dens *= 1 - saturate( ( t - _SkyCloudDistance * .7 ) / ( _SkyCloudDistance * .3 ) );    // out at the far edge
+
+                    float  ls    = _CloudLightStepSize * 6;
+                    float  od    = Density( p + _CloudSunDir * ls , false ) * ls * _CloudDensity;
+                    float3 light = CloudLight( p , rd , dens , od , cosTheta , max( dt * .05 , 50 ) );
+
+                    float trans = exp( -dens * _CloudDensity * dt );
+                    col += T * light * ( 1 - trans );
+                    T   *= trans;
+                    if ( T < .01 ) break;
+                }
+
+                CloudLod = 0;
+
+                // clouds toward the sun light up , and a softer halo through the sky between them
+                col += glow * ( ( 1 - T ) + T * .3 );
+                return float4( col , T );
+            }
 
             float2 GetXYCoordsInPlane( float3 p1 , float3 v1 , float3 up )
             {
@@ -337,6 +426,12 @@ Shader "Islands/Mountain/Skybox"
 
                 col.xyz *= float3( 2 , 1.4 , 1.4 );
                 col = saturate( col ); // / .8;
+
+                // the clouds , over the sky
+                if ( _SkyClouds > .5 && _CloudsOn > .5 ) {
+                    float4 clouds = SkyClouds( rd );
+                    col = col * clouds.a + clouds.rgb;
+                }
 
                 //col = float3( v.ro.x , v.ro.y * 1 , .3 ); // normalize( rd ) * .5; // + .5;
 

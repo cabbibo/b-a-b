@@ -190,7 +190,8 @@ public static class BakeTimelineValues
         return t != null && selected.Any( s => t == s || t.IsChildOf( s ) );
     }
 
-    static bool Apply( Object target , EditorCurveBinding b , float v , Dictionary<Transform, Vector3> eulers )
+    // ( ConvertTextFadesToHelper uses it too )
+    internal static bool Apply( Object target , EditorCurveBinding b , float v , Dictionary<Transform, Vector3> eulers )
     {
         // recorded rotations : localEulerAnglesRaw.x ...
         if ( target is Transform tr && b.propertyName.StartsWith( "localEulerAngles" ) ) {

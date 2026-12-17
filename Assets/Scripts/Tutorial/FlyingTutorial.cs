@@ -508,7 +508,7 @@ _   _          ___         ____                        ____
             //  God.interfaceTutorial.ShowProgress( t );
             // Set back to normal;
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -653,7 +653,7 @@ ___) |\ V  V /| |_| | |_| |  __/   ___) | |__| |_| | |_| | |___| |\  | |___| |__
             // Set back to normal;
 
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -743,7 +743,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
             //  God.interfaceTutorial.ShowProgress( t );
 
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -823,7 +823,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
             //   God.interfaceTutorial.ShowProgress( t );
 
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -914,7 +914,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             // God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -956,7 +956,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -976,7 +976,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1000,7 +1000,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1024,7 +1024,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1060,7 +1060,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1094,7 +1094,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
             }
 
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1134,7 +1134,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 
@@ -1177,7 +1177,7 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
 
             God.interfaceTutorial.ShowProgress( t );
 
-            if ( Input.GetKeyDown( KeyCode.Space ) ) {
+            if ( InterfaceTutorial.SkipPressed() ) {
                 break;
             }
 

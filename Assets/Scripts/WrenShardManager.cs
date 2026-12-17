@@ -167,6 +167,13 @@ public class WrenShardManager : MonoBehaviour
     // Start is called before the first frame update
     private void OnEnable()
     {
+        LoadCount();
+        LoadCollectedByType();
+    }
+
+    // how many we have , from the save ( also after F11's GameStateMenu changes it )
+    public void LoadCount()
+    {
         numShardsInBody = fullBird.totalShards;
         numShards = PlayerPrefs.GetInt( "Shards" , 0 );
 
@@ -176,7 +183,6 @@ public class WrenShardManager : MonoBehaviour
             PlayerPrefs.DeleteKey( FullBodyPlusKey );
             PlayerPrefs.SetInt( "Shards" , numShards );
         }
-        LoadCollectedByType();
     }
 
     public float GetBodyShardPercentage()

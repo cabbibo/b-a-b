@@ -67,6 +67,9 @@ public class FullBird : MonoBehaviour
     public float _LockDistance;
     public float _LockLerp;
 
+    [Tooltip( "Taking off : the feathers sucked back in worked out exactly over each frame ( settles at any frame rate , FeatherTakeOff.cginc ). Off = the old once-a-frame pull" )]
+    public bool exactTakeOff = true;
+
 
     public float _GroundLockForce;
     public float _GroundLockHeight;
@@ -206,6 +209,7 @@ public class FullBird : MonoBehaviour
     [HideInInspector] public float         onMeshReturn;
     [HideInInspector] public float         onMeshDistance;
     [HideInInspector] public float         onMeshNoise;
+    [HideInInspector] public float         onMeshTowardBird;
     [HideInInspector] public float         onMeshScale = 1;
     [HideInInspector] public float         onMeshScaleBoost;
     [HideInInspector] public float         onMeshBrightnessBoost;
@@ -760,6 +764,7 @@ public class FullBird : MonoBehaviour
 
         shader.SetFloat( "_LockDistance" , _LockDistance );
         shader.SetFloat( "_LockLerp" , _LockLerp );
+        shader.SetFloat( "_ExactTakeOff" , exactTakeOff ? 1 : 0 );
 
         shader.SetFloat( "_ExplosionOutForce" , _ExplosionOutForce );
         shader.SetFloat( "_ExplosionUpForce" , _ExplosionUpForce );
@@ -864,6 +869,7 @@ public class FullBird : MonoBehaviour
         shader.SetFloat( "_OnMeshReturn" , onMeshReturn );
         shader.SetFloat( "_OnMeshDistance" , onMeshDistance );
         shader.SetFloat( "_OnMeshNoise" , onMeshNoise );
+        shader.SetFloat( "_OnMeshTowardBird" , onMeshTowardBird );
         shader.SetFloat( "_OnMeshScale" , onMeshScale );
         shader.SetFloat( "_OnMeshScaleBoost" , onMeshScaleBoost );
     }
@@ -899,6 +905,7 @@ public class FullBird : MonoBehaviour
 
         shader.SetFloat( "_LockDistance" , _LockDistance );
         shader.SetFloat( "_LockLerp" , _LockLerp );
+        shader.SetFloat( "_ExactTakeOff" , exactTakeOff ? 1 : 0 );
 
         shader.SetFloat( "_ExplosionOutForce" , _ExplosionOutForce );
         shader.SetFloat( "_ExplosionUpForce" , _ExplosionUpForce );

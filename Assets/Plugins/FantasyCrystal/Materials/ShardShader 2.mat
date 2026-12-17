@@ -79,7 +79,8 @@ Material:
     - _HueSize: 0
     - _HueStart: 0.1
     - _IndexOfRefraction: 0.8
-    - _Lightness: 1
+    - _Lightness: 0
+    - _MaxBrightness: 0
     - _Metallic: 0
     - _Mode: 0
     - _NoiseImportance: 1.03

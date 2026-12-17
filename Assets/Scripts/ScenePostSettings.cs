@@ -15,6 +15,8 @@ public class ScenePostSettings : MonoBehaviour
     public Material terrainMaterial;
     public Material shardTrail;
     public Material forcesMaterial;
+    [Tooltip( "The bird's bones here ( empty = its own )" )]
+    public Material bonesMaterial;
 
 
     public PostParameters postParameters;
@@ -92,6 +94,7 @@ public class ScenePostSettings : MonoBehaviour
             God.wren.bird.featherMaterial = birdMaterial;
             God.wren.shards.shardTrail.debugMaterial = shardTrail;
             God.wren.physics.forceDebugMaterial = forcesMaterial;
+            if ( God.wren.bird.skeleton != null ) God.wren.bird.skeleton.SetMaterial( bonesMaterial );
         }
 
         God.postController.SetPostParameters( postParameters );

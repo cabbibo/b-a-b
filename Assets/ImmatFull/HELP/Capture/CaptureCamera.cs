@@ -51,6 +51,12 @@ public class CaptureCamera : MonoBehaviour
     [Tooltip("Added to the bird's position to get the point the lens aims at.")]
     public Vector3 targetOffset = Vector3.zero;
 
+    [Tooltip("Tripod only. Off = it looks the way this object faces and never turns, a locked off shot of a place.")]
+    public bool trackBird = true;
+
+    [Tooltip("Aim the springs ahead of a moving bird by as much as they would fall behind it, so a fast bird stays where you framed it ( the swing still overshoots when it turns ). Off = the springs trail behind , further the faster it flies.")]
+    public bool leadTheBird = false;
+
     [Header("Lens")]
     [Range( 2f , 120f )] public float fieldOfView = 40f;
 
@@ -124,6 +130,7 @@ public class CaptureCamera : MonoBehaviour
     [NonSerialized] Vector3 bodyPoint;
     [NonSerialized] Vector3 bodyVelocity;
     [NonSerialized] float   zoomFov;
+    [NonSerialized] Vector3 lookUp;
 
     // flyby state
     [NonSerialized] bool    flybyPlaced;
@@ -167,6 +174,7 @@ public class CaptureCamera : MonoBehaviour
             bodyPoint    = BodyWanted( c , aim );
             bodyVelocity = Vector3.zero;
             zoomFov      = fieldOfView;
+            lookUp       = Vector3.zero;
         }
 
         Vector3 position;
@@ -180,12 +188,19 @@ public class CaptureCamera : MonoBehaviour
                 return;
 
             case Mode.Tripod:
+                if ( trackBird == false ) {
+                    lensPosition = transform.position;
+                    lensRotation = transform.rotation * Shake( c.time );
+                    lensFov      = fieldOfView;
+                    return;
+                }
+
                 position = transform.position;
                 break;
 
             case Mode.Drone:
             case Mode.Orbit:
-                Swing( ref bodyPoint , ref bodyVelocity , BodyWanted( c , aim ) , droneSpeed , droneOverswing , dt );
+                Swing( ref bodyPoint , ref bodyVelocity , BodyWanted( c , aim ) + Lead( c , droneSpeed , droneOverswing ) , droneSpeed , droneOverswing , dt );
                 StayAboveGround( ref bodyPoint , ref bodyVelocity );
                 position = bodyPoint;
                 break;
@@ -199,10 +214,17 @@ public class CaptureCamera : MonoBehaviour
                 break;
         }
 
-        Swing( ref lookPoint , ref lookVelocity , aim , lookSpeed , overswing , dt );
+        Swing( ref lookPoint , ref lookVelocity , aim + Lead( c , lookSpeed , overswing ) , lookSpeed , overswing , dt );
 
         Vector3    down = lookPoint - position;
-        Quaternion look = down.sqrMagnitude > .0001f ? Quaternion.LookRotation( down , Vector3.up ) : lensRotation;
+
+        // looking straight down ( a top down drone ) world up is no use , so the top of the frame
+        // is the way the bird is heading. Blended in as it tilts over ( a hard switch snapped the
+        // whole picture round ) and eased , so a twitchy heading doesn't shake it
+        float      steep  = Mathf.InverseLerp( .8f , .97f , Mathf.Abs( Vector3.Dot( down.normalized , Vector3.up ) ) );
+        Vector3    wantUp = Vector3.Slerp( Vector3.up , Heading( c ) * Vector3.forward , steep );
+        lookUp = lookUp == Vector3.zero ? wantUp : Vector3.Slerp( lookUp , wantUp , 1f - Mathf.Exp( -dt * 4f ) );
+        Quaternion look = down.sqrMagnitude > .0001f ? Quaternion.LookRotation( down , lookUp ) : lensRotation;
 
         lensPosition = position;
         lensRotation = look * Quaternion.Euler( 0f , 0f , roll ) * Shake( c.time );
@@ -234,7 +256,7 @@ public class CaptureCamera : MonoBehaviour
      * banks hard and rolls right over, and an offset taken off all three axes would have
      * the drone doing barrel rolls with it.
      */
-    static Quaternion Heading( Context c )
+    public static Quaternion Heading( Context c ) // also used by BirdCapture
     {
         Vector3 facing = Vector3.ProjectOnPlane( c.birdVelocity , Vector3.up );
 
@@ -341,6 +363,20 @@ public class CaptureCamera : MonoBehaviour
      * away. Substepped because a spring integrated in one big step at a low frame rate does
      * not overshoot, it explodes.
      */
+    /*
+     * A spring chasing something moving at a steady speed settles that speed times damping / stiffness
+     * behind it ( see Swing ) : at flying speed , metres. Aiming that far ahead cancels it.
+     */
+    Vector3 Lead( Context c , float speed , float overswing )
+    {
+        if ( leadTheBird == false || speed <= 0f ) {
+            return Vector3.zero;
+        }
+
+        return c.birdVelocity * ( 2f * ( 1f - Mathf.Clamp01( overswing ) * .9f ) / speed );
+    }
+
+
     public static void Swing( ref Vector3 value , ref Vector3 velocity , Vector3 wanted , float speed , float overswing , float dt )
     {
         if ( speed <= 0f ) {

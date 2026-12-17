@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 // PerfBuild : how the game really runs , without the editor.
 //
 // A normal ( not development ) player of the Build Settings scenes , with only PERF_TOOLS added so
-// the overlay ( F9 ) and captures ( F7 ) still work. Then runs it with -perfCaptures pointing at
+// the overlay ( F10 ) and captures ( F7 ) still work. Then runs it with -perfCaptures pointing at
 // <project>/PerfCaptures , so its captures show up in the Perf Captures window like editor ones.
 //
 // Strips unused Resources / StreamingAssets for the build and restores them after ( BuildStrip ).
@@ -50,6 +50,7 @@ public static class PerfBuild
         }
 
         // Normcore can't build with unloaded scenes , see SteamDemoBuild
+        SteamDemoBuild.ApplyAppIcon();
         SteamDemoBuild.ClearBurstLeftovers();
         var opened = SteamDemoBuild.LoadScenesForBuild();
 

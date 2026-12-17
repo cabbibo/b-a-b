@@ -21,6 +21,7 @@ float    _OnMeshDistance;                 // how far out they explode
 float    _OnMeshNoise;                    // 0 - 1 , how much each one's distance and direction is its own
 float    _OnMeshScale;                    // their size while on the mesh ( 1 = normal )
 float    _OnMeshScaleBoost;               // extra size ( 0 = normal , 4 = 5x )
+float    _OnMeshTowardBird;               // going off : how much they explode towards the bird ( 0 = straight out the normals )
 
 void ApplyOnMesh( float featherID , float3 lockPos , float3 birdCenter ,
                   inout float3 fPos , inout float3 fFwd , inout float3 fUp , inout float3 fScale , inout float3 vel )
@@ -63,8 +64,9 @@ void ApplyOnMesh( float featherID , float3 lockPos , float3 birdCenter ,
         w = e;
         face = w * r;
     } else {
-        // out along the mesh's normals , then the sim takes them back
-        float3 outDir = normalize( mNor + scatter + .0001 );
+        // out along the mesh's normals ( bent towards the bird ) , then the sim takes them back
+        float3 toBird = normalize( birdCenter - mPos + .0001 );
+        float3 outDir = normalize( mNor + scatter + toBird * _OnMeshTowardBird + .0001 );
         target = mPos + outDir * dist * e;
         w = 1 - r;
         face = w * ( 1 - e );

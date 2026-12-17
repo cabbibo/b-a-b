@@ -25,7 +25,8 @@ public class SetCameraInShadow : MonoBehaviour
 
         inShadow = false;
 
-        if ( Physics.Raycast( transform.position , sun.transform.forward * -1f , out hit , Mathf.Infinity ) ) {
+        // triggers ( zones , pickups ) don't block the sun : hitting them hid the lens flare everywhere
+        if ( Physics.Raycast( transform.position , sun.transform.forward * -1f , out hit , Mathf.Infinity , Physics.DefaultRaycastLayers , QueryTriggerInteraction.Ignore ) ) {
             inShadow = true;
         }
 

@@ -59,6 +59,12 @@ public sealed class FogEffectRenderer : PostProcessEffectRenderer<FogEffect>
 {
     public Camera camera;
 
+    // the shader reads _CameraDepthTexture : ask for it ( else it's only there when something else wants it , not in edit mode )
+    public override DepthTextureMode GetCameraFlags()
+    {
+        return DepthTextureMode.Depth;
+    }
+
     public override void Render( PostProcessRenderContext context )
     {
 
@@ -78,7 +84,8 @@ public sealed class FogEffectRenderer : PostProcessEffectRenderer<FogEffect>
         var inverseViewProjection = projectionInverse * viewInverse;
 
 //        Debug.Log( settings );
-        sheet.properties.SetTexture( "_HeightMap" , settings.heightMap );
+        // ( SetTexture throws on null , and a throw here kills the whole post stack for the frame )
+        if ( settings.heightMap.value != null ) sheet.properties.SetTexture( "_HeightMap" , settings.heightMap );
         sheet.properties.SetVector( "_MapSize" , settings.mapSize );
 
 
