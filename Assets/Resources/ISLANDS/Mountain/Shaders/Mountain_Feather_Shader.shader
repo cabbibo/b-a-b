@@ -24,6 +24,25 @@ Shader "Islands/Mountain/Feathers"
         _RimColor ("Rim Color", Color) = (1, .85, .95, 1)
         _RimZucconi ("Rim Zucconi", Range(0, 1)) = .3
         _RimSunSide ("Rim Sun Side", Range(0, 1)) = .5
+
+        // opal ( Chunks/Opal.cginc , as the Bird Opal text ) instead of the snow
+        [ToggleUI] _OpalOn ("Opal ( off = the mountain snow )", Float) = 1
+        [KeywordEnum(Fire, Crystal, Black)] _Opal ("Opal Version", Float) = 0
+        _OpalBody ("Opal Body Tint", Color) = (1,1,1,1)
+        _OpalFire ("Opal Fire ( flash brightness )", Range(0,8)) = 2
+        _OpalScale ("Opal Patch Scale ( patches per metre )", float) = 12
+        _OpalDepth ("Opal Depth ( metres it traces in )", float) = .06
+        _OpalSteps ("Opal Trace Steps", Range(1,16)) = 6
+        _OpalMilk ("Opal Milkiness", Range(0,100)) = 25
+        _OpalSharpness ("Opal Flash Sharpness", Range(1,64)) = 10
+        _OpalSpacing ("Opal Colour Spread", Range(0,6)) = 2
+        _OpalShimmer ("Opal Shimmer", Range(0,1)) = .3
+        _OpalShimmerSpeed ("Opal Shimmer Speed", Range(0,4)) = .4
+        _OpalRefract ("Opal Refraction", Range(0,1)) = .5
+        _OpalGloss ("Opal Gloss", Range(0,4)) = 1
+        _OpalGlossPower ("Opal Gloss Sharpness", Range(2,256)) = 60
+        _OpalRoundness ("Opal Roundness", Range(0,1)) = .7
+        _OpalDarkness ("Opal Darkness ( contrast )", Range(0,1)) = 0
     }
 
 
@@ -134,6 +153,9 @@ Shader "Islands/Mountain/Feathers"
 
             #include "UnityCG.cginc"
             #include "Assets/Resources/ISLANDS/Mountain/Shaders/MountainSnow.cginc"
+            #include "Assets/Resources/Shaders/Chunks/Opal.cginc"
+            #pragma shader_feature_local _OPAL_FIRE _OPAL_CRYSTAL _OPAL_BLACK
+            float _OpalOn;
 
 
             uniform int    _Count;
@@ -267,7 +289,9 @@ Shader "Islands/Mountain/Feathers"
             float4 frag( varyings v ) : COLOR
             {
                 fixed  shadow = UNITY_SHADOW_ATTENUATION( v , v.worldPos );
-                float3 col    = MountainSnow( v.worldPos , v.nor , v.glintPos , shadow );
+                float  jitter = frac( 52.9829189 * frac( dot( v.pos.xy , float2( .06711056 , .00583715 ) ) ) );
+                float3 col    = _OpalOn > .5 ? OpalSurface( v.worldPos , v.nor , v.glintPos , jitter ) * lerp( .6 , 1 , shadow )
+                                             : MountainSnow( v.worldPos , v.nor , v.glintPos , shadow );
                 return float4( col , 1 );
             }
             ENDCG

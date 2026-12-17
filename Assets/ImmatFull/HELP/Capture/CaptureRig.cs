@@ -130,6 +130,7 @@ public class CaptureRig : MonoBehaviour
     readonly HashSet<CaptureCamera> evaluated = new HashSet<CaptureCamera>();
 
     Transform      lensRoot;
+    PlaceParticlesOnDepthMap splats;
     CaptureRigLate late;
     Saved          saved;
 
@@ -1055,7 +1056,12 @@ public class CaptureRig : MonoBehaviour
             lens.fieldOfView   = cc.lensFov;
             lens.targetTexture = s.panelRender[i];
             lens.ResetAspect();
+
+            // the splats' outline only background is command buffers on the game camera , that CopyFrom leaves behind
+            if ( splats == null && Time.frameCount % 60 == 0 ) splats = FindObjectOfType<PlaceParticlesOnDepthMap>();
+            if ( splats != null ) splats.Lend( lens , true );
             lens.Render();
+            if ( splats != null ) splats.Lend( lens , false );
 
             Graphics.Blit( s.panelRender[i] , s.panelFinal[i] );
 

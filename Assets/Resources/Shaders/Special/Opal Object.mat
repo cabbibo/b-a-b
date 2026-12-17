@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Opal Object
+  m_Shader: {fileID: 4800000, guid: cd267b4b9f424e0b8ab117aa8c6fdc0a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _OPAL_FIRE
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Cull: 2
+    - _Opal: 0
+    - _OpalDarkness: 0
+    - _OpalDepth: 0.05
+    - _OpalFire: 2
+    - _OpalGloss: 1
+    - _OpalGlossPower: 60
+    - _OpalMilk: 30
+    - _OpalRefract: 0.5
+    - _OpalRoundness: 0.7
+    - _OpalScale: 30
+    - _OpalSharpness: 10
+    - _OpalShimmer: 0.3
+    - _OpalShimmerSpeed: 0.4
+    - _OpalSpacing: 2
+    - _OpalSteps: 8
+    - _ShadowStrength: 0.4
+    m_Colors:
+    - _OpalBody: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []

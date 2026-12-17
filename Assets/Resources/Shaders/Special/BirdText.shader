@@ -26,6 +26,10 @@ Properties {
 	_SolidCutoff		("Solid Cutoff", Range(0.01,1)) = 0.5
 
 	[Enum(UnityEngine.Rendering.CompareFunction)] _ZTestMode ("ZTest", Float) = 4
+	// set by BirdTextShaderGUI's 'Transparent' : off = writes depth , drawn as solid cut out ( so it can cast shadows )
+	[HideInInspector] _ZWrite ("ZWrite", Float) = 0
+	[HideInInspector] _ShadowColorMask ("Shadow Color Mask", Float) = 15
+	[HideInInspector] _DstBlend ("Dst Blend", Float) = 10
 
 	_FaceTex			("Face Texture", 2D) = "white" {}
 	_FaceUVSpeedX		("Face UV Speed X", Range(-5, 5)) = 0.0
@@ -129,11 +133,11 @@ SubShader {
 	}
 
 	Cull [_CullMode]
-	ZWrite Off
+	ZWrite [_ZWrite]
 	Lighting Off
 	Fog { Mode Off }
 	ZTest [_ZTestMode]
-	Blend One OneMinusSrcAlpha
+	Blend One [_DstBlend]
 	ColorMask [_ColorMask]
 
 	Pass {
@@ -280,7 +284,9 @@ SubShader {
 			output.textures = float4(faceUV, outlineUV);
 
 			// tilting the text against the camera slides the colors around ( like real iridescence )
-			float3 objView = normalize(ObjSpaceViewDir(vert));
+			float3 objView = ObjSpaceViewDir(vert);
+			// ( a Screen Space Overlay canvas can give zero here : normalizing it was NaN , and the whole letter black )
+			objView = dot(objView, objView) > 1e-8 ? normalize(objView) : float3(0, 0, -1);
 			output.iri = float4(vert.xy, objView.x + objView.y, _IriBrightness);
 
 			return output;
@@ -387,6 +393,52 @@ SubShader {
   		return faceColor * input.color.a;
 		}
 
+		ENDCG
+	}
+
+	// shadows ( and the camera's depth texture ) , the letters cut out of the distance field. Only used when it's
+	// in a Geometry queue ( BirdTextShaderGUI , Transparent off ) and the renderer has Cast Shadows on
+	Pass {
+		Name "ShadowCaster"
+		Tags { "LightMode"="ShadowCaster" }
+		ZWrite On ZTest LEqual Cull Off Blend Off ColorMask [_ShadowColorMask] // ( 0 on a UI canvas's text : a canvas draws every pass , this one included )
+
+		CGPROGRAM
+		#pragma target 3.0
+		#pragma vertex VertShadow
+		#pragma fragment FragShadow
+		#pragma multi_compile_shadowcaster
+		#include "UnityCG.cginc"
+
+		sampler2D _MainTex;
+		float _FaceDilate;
+		float _ScaleRatioA;
+
+		struct appdata_shadow {
+			float4 vertex : POSITION;
+			float3 normal : NORMAL;
+			float2 uv : TEXCOORD0;
+		};
+
+		struct v2f_shadow {
+			V2F_SHADOW_CASTER;
+			float2 uv : TEXCOORD1;
+		};
+
+		v2f_shadow VertShadow(appdata_shadow v)
+		{
+			v2f_shadow o;
+			TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+			o.uv = v.uv;
+			return o;
+		}
+
+		float4 FragShadow(v2f_shadow i) : SV_Target
+		{
+			// .5 is the letter's edge in the distance field , the face dilate pushes it out
+			clip(tex2D(_MainTex, i.uv).a - (.5 - _FaceDilate * _ScaleRatioA * .5));
+			SHADOW_CASTER_FRAGMENT(i)
+		}
 		ENDCG
 	}
 }

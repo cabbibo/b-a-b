@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 4d8e7adfed0747f3a7f623449d6e8fb4, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _OPAL_FIRE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -37,10 +38,34 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _GlintSize: 0.1
+    - _GlintStrength: 20
+    - _Opal: 0
+    - _OpalDarkness: 0
+    - _OpalDepth: 0.06
+    - _OpalFire: 2
+    - _OpalGloss: 1
+    - _OpalGlossPower: 60
+    - _OpalMilk: 25
+    - _OpalOn: 1
+    - _OpalRefract: 0.5
+    - _OpalRoundness: 0.7
+    - _OpalScale: 12
+    - _OpalSharpness: 10
+    - _OpalShimmer: 0.3
+    - _OpalShimmerSpeed: 0.4
+    - _OpalSpacing: 2
+    - _OpalSteps: 6
     - _PatternScale: 50
+    - _RimPower: 4
+    - _RimStrength: 1
+    - _RimSunSide: 0.5
+    - _RimZucconi: 0.3
     - _Size: 0.01
     - _TriplanarSharpness: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _OpalBody: {r: 1, g: 1, b: 1, a: 1}
+    - _RimColor: {r: 1, g: 0.85, b: 0.95, a: 1}
     - _TriplanarMultiplier: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

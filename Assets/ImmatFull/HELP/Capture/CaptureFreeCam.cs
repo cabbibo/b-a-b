@@ -23,8 +23,15 @@ public class CaptureFreeCam
     public float      fov = 50f;
     public Quaternion rotation => Quaternion.Euler( pitch , yaw , 0f );
 
+    // where the camera really goes : the gentle move , swaying round where it stopped , still looking at the focus point
+    public Vector3    viewPosition => position + sway;
+    public Quaternion viewRotation => gentle > 0f ? Quaternion.LookRotation( position + rotation * Vector3.forward * focus - viewPosition ) : rotation;
+
     float   yaw , pitch , targetYaw , targetPitch , targetFov;
     Vector3 velocity;
+
+    float   gentle , gentleTime , focus = 5f; // gentle : 0 moving , 1 stopped and swaying
+    Vector3 sway;
 
 
     public void Begin( Transform from , float startFov )
@@ -35,6 +42,8 @@ public class CaptureFreeCam
         pitch    = targetPitch = Mathf.DeltaAngle( 0f , e.x );
         fov      = targetFov   = startFov;
         velocity = Vector3.zero;
+        gentle   = 0f;
+        sway     = Vector3.zero;
     }
 
 
@@ -49,7 +58,7 @@ public class CaptureFreeCam
         Vector2 look  = Vector2.zero; // degrees this frame , y up
         float   zoom  = 0f;           // degrees of fov this frame
 
-        if ( kb != null ) {
+        if ( kb != null && !BirdCapture.Typing ) { // ( not while typing into the capture menu )
             if ( kb.wKey.isPressed ) move.z += 1f;
             if ( kb.sKey.isPressed ) move.z -= 1f;
             if ( kb.dKey.isPressed ) move.x += 1f;
@@ -99,6 +108,20 @@ public class CaptureFreeCam
         yaw   = Mathf.Lerp( yaw , targetYaw , k );
         pitch = Mathf.Lerp( pitch , targetPitch , k );
         fov   = Mathf.Lerp( fov , targetFov , k );
+
+        // ---- the gentle move : stopped , it drifts in a slow loop round where it is , eyes on the focus point
+        // ( it comes in slowly , and gets out of the way quickly once anything's touched )
+        bool still = s.gentleMove && move.sqrMagnitude < .001f && look.sqrMagnitude < .0001f && Mathf.Abs( zoom ) < .001f && velocity.sqrMagnitude < .01f
+                     && Mathf.Abs( targetYaw - yaw ) < .1f && Mathf.Abs( targetPitch - pitch ) < .1f;
+
+        gentle      = Mathf.MoveTowards( gentle , still ? 1f : 0f , dt * ( still ? .5f : 4f ) );
+        gentleTime += dt * s.gentleSpeed * Mathf.PI * 2f;
+        focus       = Mathf.Max( .1f , s.focusDistance );
+
+        float smooth = gentle * gentle * ( 3f - 2f * gentle );
+        float t      = gentleTime;
+        Vector3 loop = new Vector3( Mathf.Sin( t ) , Mathf.Sin( t * .77f + 1.3f ) * .6f , Mathf.Sin( t * .53f + 2.1f ) * .4f ); // right , up , in / out
+        sway         = rotation * loop * s.gentleAmount * smooth;
     }
 }
 #endif

@@ -99,6 +99,8 @@ public class BirdCapture : MonoBehaviour
     RenderTexture screen;
     CommandBuffer screenCmd;
     Camera        screenHost;
+    RenderTexture sized;    // recording : what the game camera draws into , at its panel's size
+    Camera        sizedCam;
 
     // ---- free cam and freezing
     bool         freeCamOn , frozen , haveFrozenFrame;
@@ -160,6 +162,9 @@ public class BirdCapture : MonoBehaviour
     {
         instance = this;
         settings = BirdCaptureSettings.Load();
+        lastToggle = -1f; // statics outlive play mode here ( Reload Domain is off ) , and the clock starts again
+
+        Camera.onPostRender += ShowSized;
 
         angles = new CaptureCamera[BirdCaptureSettings.AngleNames.Length];
 
@@ -187,6 +192,8 @@ public class BirdCapture : MonoBehaviour
         if ( freeCamOn ) SetFreeCam( false );
 
         overlay?.Release();
+        Camera.onPostRender -= ShowSized;
+        SizeScreen( null , default );
         TapScreen( null );
 
         foreach ( var s in new[] { video , still , preview } ) FreeTargets( s );
@@ -221,13 +228,25 @@ public class BirdCapture : MonoBehaviour
 
     void Update()
     {
+        UpdateTrailerText();
+
         var kb = Keyboard.current;
 
-        if ( kb != null ) {
-            if ( kb.f12Key.wasPressedThisFrame ) ToggleMenu();
+        // typing into the menu ( the trailer text ) : the keys are the text's , not the shortcuts
+        bool typing = menuOpen && GUIUtility.keyboardControl != 0;
+        Typing = typing;
+
+        if ( menuOpen ) UpdateTrailerGizmo();
+
+        if ( kb != null && kb.f12Key.wasPressedThisFrame ) ToggleMenu(); // ( closing the menu works while typing too )
+
+        if ( kb != null && !typing ) {
             if ( kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame ) Do( BirdCaptureSettings.Action.Screenshot );
             if ( kb.f6Key.wasPressedThisFrame ) Do( BirdCaptureSettings.Action.Record );
-            if ( kb.f5Key.wasPressedThisFrame ) Do( BirdCaptureSettings.Action.FreeCam );
+            if ( kb.f5Key.wasPressedThisFrame ) {
+                if ( freeCamOn && kb.shiftKey.isPressed ) SetFreeCam( false , true );
+                else Do( BirdCaptureSettings.Action.FreeCam );
+            }
 
             if ( freeCamOn ) {
                 if ( kb.digit1Key.wasPressedThisFrame ) PlaceSpot( 0 );
@@ -271,7 +290,7 @@ public class BirdCapture : MonoBehaviour
 
         if ( freeCamOn && main != null ) {
             freeCam.Tick( settings , Mathf.Min( Time.unscaledDeltaTime , .1f ) );
-            main.transform.SetPositionAndRotation( freeCam.position , freeCam.rotation );
+            main.transform.SetPositionAndRotation( freeCam.viewPosition , freeCam.viewRotation );
             main.fieldOfView = freeCam.fov;
         }
 
@@ -283,6 +302,7 @@ public class BirdCapture : MonoBehaviour
         EvaluateAngles( c );
 
         bool useScreen = settings.gameSource == 1 && UsesGame();
+        SizeScreen( useScreen && recording ? main : null , useScreen && recording ? GamePanelSize( video ) : default );
         TapScreen( useScreen ? main : null );
 
         if ( screenshotRequested ) {
@@ -687,6 +707,58 @@ public class BirdCapture : MonoBehaviour
     }
 
 
+    /*
+     * recording with "Take the screen" : the game camera draws at its panel's size in the video ( 1440p
+     * records a 1440p game , whatever the window is ) , and that's put on the window , under the UI.
+     */
+    void SizeScreen( Camera cam , Vector2Int size )
+    {
+        if ( cam == null || size.x <= 0 || size.y <= 0 ) {
+            if ( sizedCam != null ) sizedCam.targetTexture = null;
+            sizedCam = null;
+            Free( ref sized );
+            return;
+        }
+
+        if ( sized == null || sized.width != size.x || sized.height != size.y ) {
+            if ( sizedCam != null ) sizedCam.targetTexture = null;
+            Free( ref sized );
+            // HDR : a camera drawing into a texture only renders HDR if the texture is , and the bloom and astigma
+            // need the values over 1
+            sized = new RenderTexture( size.x , size.y , 24 , RenderTextureFormat.DefaultHDR ) {
+                name = "Bird Capture sized screen" , hideFlags = HideFlags.DontSave , antiAliasing = Mathf.Max( 1 , QualitySettings.antiAliasing ) };
+            sized.Create();
+        }
+
+        if ( sizedCam != null && sizedCam != cam ) sizedCam.targetTexture = null;
+        sizedCam = cam;
+        cam.targetTexture = sized;
+    }
+
+
+    // the sized screen onto the window ( stretched if the window's another shape )
+    void ShowSized( Camera c )
+    {
+        if ( c == sizedCam && sized != null && c.targetTexture == sized ) Graphics.Blit( sized , (RenderTexture)null );
+    }
+
+
+    // the game angle's panel , in pixels ( zero if it isn't in the shot )
+    Vector2Int GamePanelSize( CaptureShot s )
+    {
+        Vector2Int size = s.Size();
+
+        for ( int i = 0; i < s.PanelCount; i++ ) {
+            if ( s.PanelCamera( i ) == angles[Game] ) {
+                RectInt r = s.PanelRect( i , size );
+                return new Vector2Int( r.width , r.height );
+            }
+        }
+
+        return Vector2Int.zero;
+    }
+
+
     // the screen , cropped to the panel's shape from the middle , into panel i
     void CopyScreen( CaptureShot s , int i , Vector2Int size )
     {
@@ -698,8 +770,10 @@ public class BirdCapture : MonoBehaviour
         Vector2 scale = screenAspect > panelAspect ? new Vector2( panelAspect / screenAspect , 1f ) : new Vector2( 1f , screenAspect / panelAspect );
         Vector2 offset = ( Vector2.one - scale ) * .5f;
 
-        // the screen comes back upside down on DirectX ( Flip in the menu turns that round , for anything else )
-        if ( SystemInfo.graphicsUVStartsAtTop != settings.flipScreen ) {
+        // the screen comes back upside down on DirectX ( Flip in the menu turns that round , for anything else ) ;
+        // drawn into the sized screen ( recording ) it's the right way up already
+        bool upsideDown = SystemInfo.graphicsUVStartsAtTop && sizedCam == null;
+        if ( upsideDown != settings.flipScreen ) {
             offset.y += scale.y;
             scale.y   = -scale.y;
         }
@@ -733,6 +807,17 @@ public class BirdCapture : MonoBehaviour
         outPath = Path.Combine( Folder , "Video" , DateTime.Now.ToString( "yyyyMMdd_HHmmss" ) + "_" + Describe() + ".mp4" );
 
         string codec = Codec( size );
+
+        // encode after : lossless now , then compressed with the real encoder and quality ( at its slowest , best
+        // preset , nothing's waiting on it ) once it's stopped , and the lossless one thrown away
+        string finalPath = null , finalCodec = null;
+        if ( settings.encodeAfter && codec.Contains( "nvenc" ) && !codec.Contains( "lossless" ) ) {
+            finalPath  = outPath;
+            finalCodec = codec.Replace( "-preset p5" , "-preset p7" ) + " -g " + fps;
+            outPath    = Path.ChangeExtension( outPath , null ) + "_lossless.mp4";
+            codec      = "-c:v hevc_nvenc -preset p5 -tune lossless -tag:v hvc1";
+        }
+
         string args  = "-y -loglevel error -f rawvideo -pix_fmt nv12 -s " + size.x + "x" + size.y + " -r " + fps +
                       " -i - " + codec + " -g " + fps +
                       " -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \"" + outPath + "\"";
@@ -790,7 +875,7 @@ public class BirdCapture : MonoBehaviour
         string  sound = audioPath;
         var     tap   = audioTap;
         bool    hevc  = codec.Contains( "hevc" );
-        writer = new Thread( () => Write( p , q , bufs , path , log , exe , sound , tap , hevc ) ) { IsBackground = true , Name = "BirdCapture ffmpeg" };
+        writer = new Thread( () => Write( p , q , bufs , path , log , exe , sound , tap , hevc , finalPath , finalCodec ) ) { IsBackground = true , Name = "BirdCapture ffmpeg" };
         writer.Start();
 
         Say( "REC  " + size.x + "x" + size.y + "  " + fps + "fps" , 0f );
@@ -913,7 +998,7 @@ public class BirdCapture : MonoBehaviour
 
     // the writer thread : frames to ffmpeg , then close it so it finishes the mp4
     void Write( Process p , BlockingCollection<(byte[] buf , int n)> q , ConcurrentBag<byte[]> bufs , string path , StringBuilder log ,
-                string exe , string sound , BirdCaptureAudio tap , bool hevc )
+                string exe , string sound , BirdCaptureAudio tap , bool hevc , string final , string finalCodec )
     {
         Stream stdin = p.StandardInput.BaseStream;
 
@@ -931,6 +1016,11 @@ public class BirdCapture : MonoBehaviour
 
         if ( p.ExitCode == 0 ) {
             if ( sound != null && tap != null ) AddSound( exe , path , sound , tap.sampleRate , tap.channels , hevc );
+            if ( final != null ) {
+                status      = "Compressing " + Path.GetFileName( final ) + " ...";
+                statusUntil = float.MaxValue;
+                path        = Compress( exe , path , final , finalCodec );
+            }
             Debug.Log( "[BirdCapture] Saved " + path );
             status = "Saved " + Path.GetFileName( path );
         } else {
@@ -938,6 +1028,44 @@ public class BirdCapture : MonoBehaviour
             status = "ffmpeg failed , see the log";
         }
         statusUntil = float.MaxValue; // set from this thread , OnGUI times it out
+    }
+
+
+    /*
+     * Encode after : the lossless recording ( and its sound , copied ) into the final one . Behind the game
+     * ( below normal priority ) so flying on doesn't stutter . If it fails the lossless one is kept
+     */
+    static string Compress( string exe , string lossless , string final , string codecArgs )
+    {
+        string args = "-y -loglevel error -i \"" + lossless + "\" -map 0 " + codecArgs + " -c:a copy" +
+                      " -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \"" + final + "\"";
+
+        try {
+            using var c = Process.Start( new ProcessStartInfo( exe , args ) { UseShellExecute = false , CreateNoWindow = true , RedirectStandardError = true } );
+            try { c.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+            string err = c.StandardError.ReadToEnd();
+            c.WaitForExit();
+
+            if ( c.ExitCode != 0 ) {
+                Debug.LogError( "[BirdCapture] Couldn't compress " + lossless + " ( kept it )\n" + err );
+                return lossless;
+            }
+
+            // something ( Drive , the indexer ) can still have the new file open for a moment : wait for it
+            for ( int tries = 0; ; tries++ ) {
+                try { File.Delete( lossless ); break; }
+                catch ( IOException e ) {
+                    if ( tries < 40 ) { System.Threading.Thread.Sleep( 250 ); continue; }
+                    Debug.LogWarning( "[BirdCapture] Compressed " + final + " , but couldn't delete the lossless one : " + e.Message );
+                    break;
+                }
+            }
+            return final;
+        }
+        catch ( Exception e ) {
+            Debug.LogError( "[BirdCapture] Couldn't compress " + lossless + " ( kept it ) : " + e.Message );
+            return lossless;
+        }
     }
 
 
@@ -1052,7 +1180,7 @@ public class BirdCapture : MonoBehaviour
 
     // ================================================================== free cam and freezing
 
-    public void SetFreeCam( bool on )
+    public void SetFreeCam( bool on , bool birdHere = false )
     {
         if ( on == freeCamOn ) return;
 
@@ -1075,9 +1203,34 @@ public class BirdCapture : MonoBehaviour
                 cam.fieldOfView = camSavedFov;
             }
 
-            Freeze( false );
-            Say( "Free cam off" );
+            Freeze( false ); // first , or the frozen frame would put the bird back
+
+            if ( birdHere ) BirdTo( freeCam.position , freeCam.rotation );
+            Say( birdHere ? "Free cam off , bird here" : "Free cam off" );
         }
+    }
+
+
+    // the bird and everything it drags ( feathers , tail , trails , the game camera ) jump to p , facing r ,
+    // keeping its speed along the new heading
+    void BirdTo( Vector3 p , Quaternion r )
+    {
+        Wren w = CaptureRig.Bird();
+        if ( w == null || w.physics == null || w.physics.rb == null ) return;
+
+        Quaternion turn = r * Quaternion.Inverse( w.physics.rb.rotation );
+
+        w.physics.TransportToPosition( p , turn * w.physics.rb.velocity );
+        w.physics.rb.rotation = r;
+        w.transform.rotation  = r;
+        w.lerpedForward       = turn * w.lerpedForward;
+        w.lerpedVelocity      = turn * w.lerpedVelocity;
+
+        if ( w.state != null && w.state.onGround ) w.state.TakeOff();
+
+        w.bird.ResetAtLocation( p );
+        foreach ( TrailRenderer t in w.GetComponentsInChildren<TrailRenderer>( true ) ) t.Clear();
+        w.cameraWork.Reset();
     }
 
 
@@ -1195,6 +1348,479 @@ public class BirdCapture : MonoBehaviour
     }
 
 
+    // ---- trailer text : the "trailer" text in the base scene ( any text with trailer in its name , or under
+    // something that has ) . Hidden unless Trailer Text is on . Placed in front of the camera , what it says
+    // and its size set here
+
+    TMPro.TMP_Text trailerText;
+    GameObject     trailerRoot;
+    Vector3        trailerBaseScale = Vector3.one;
+    Vector3        trailerFrom;                          // where the camera was when it was placed
+    Quaternion     trailerFacing = Quaternion.identity;
+    bool           trailerPlaced;
+    float          trailerNextFind;
+
+    void UpdateTrailerText()
+    {
+        if ( trailerText == null && Time.unscaledTime >= trailerNextFind ) {
+            trailerNextFind = Time.unscaledTime + 1f; // ( scenes load in later , keep looking now and then )
+            FindTrailerText();
+        }
+        ApplyTrailerText();
+    }
+
+    bool TrailerOnScreen => settings.trailerMode == 1;
+
+    string TrailerMessage => !string.IsNullOrEmpty( settings.trailerMessage ) ? settings.trailerMessage
+                           : trailerText != null ? trailerText.text : "TRAILER";
+
+    // on screen : its own text on an overlay canvas , drawn after everything ( the post too ) , in the trailer
+    // text's font and look
+    Canvas                 trailerCanvas;
+    TMPro.TextMeshProUGUI  trailerGui;
+
+    void ApplyScreenText( bool on )
+    {
+        if ( !on ) {
+            if ( trailerCanvas != null && trailerCanvas.gameObject.activeSelf ) trailerCanvas.gameObject.SetActive( false );
+            return;
+        }
+
+        if ( trailerCanvas == null ) {
+            var go = new GameObject( "Trailer Text ( on screen )" );
+            DontDestroyOnLoad( go );
+            trailerCanvas = go.AddComponent<Canvas>();
+            trailerCanvas.renderMode   = RenderMode.ScreenSpaceOverlay;
+            trailerCanvas.sortingOrder = 32000;
+            var scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode         = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2( 1920 , 1080 );
+            scaler.matchWidthOrHeight  = 1; // ( the same size against the height , whatever the window )
+
+            var t = new GameObject( "Text" , typeof( RectTransform ) );
+            t.transform.SetParent( go.transform , false );
+            trailerGui = t.AddComponent<TMPro.TextMeshProUGUI>();
+            trailerGui.alignment          = TMPro.TextAlignmentOptions.Center;
+            trailerGui.enableWordWrapping = false;
+            trailerGui.overflowMode       = TMPro.TextOverflowModes.Overflow;
+            trailerGui.raycastTarget      = false;
+            trailerGui.fontSize           = 72;
+        }
+
+        // the scene's trailer text's font and material , once it's found
+        if ( trailerText != null && trailerGui.font != trailerText.font ) {
+            trailerGui.font               = trailerText.font;
+            trailerGui.fontSharedMaterial = trailerText.fontSharedMaterial;
+            trailerGui.color              = trailerText.color;
+        }
+
+        trailerCanvas.gameObject.SetActive( true );
+        if ( trailerGui.text != TrailerMessage ) trailerGui.text = TrailerMessage;
+        SetTrailerLightness( trailerGui );
+
+        RectTransform rt = trailerGui.rectTransform;
+        rt.anchorMin = rt.anchorMax = settings.trailerScreenPos;
+        rt.pivot            = new Vector2( .5f , .5f );
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta        = Vector2.zero;
+        rt.localScale       = Vector3.one * settings.trailerScale;
+    }
+
+    // Lightness : the opal's body from white to black . On the text's own copy of its material ( fontMaterial ) ,
+    // so the font's material asset is left alone
+    void SetTrailerLightness( TMPro.TMP_Text t )
+    {
+        if ( t == null || !t.fontSharedMaterial.HasProperty( "_OpalBody" ) ) return;
+        float l = settings.trailerLightness;
+        Material m = t.fontMaterial;
+        if ( m.GetColor( "_OpalBody" ) != new Color( l , l , l , 1 ) ) m.SetColor( "_OpalBody" , new Color( l , l , l , 1 ) );
+        if ( m.HasProperty( "_ColorMultiplier" ) && m.GetFloat( "_ColorMultiplier" ) != settings.trailerColorMultiplier ) m.SetFloat( "_ColorMultiplier" , settings.trailerColorMultiplier );
+    }
+
+    // the on screen text's box , in GUI pixels
+    Rect TrailerGuiRect()
+    {
+        Bounds b = trailerGui.textBounds;
+        Vector3 lo = trailerGui.rectTransform.TransformPoint( b.min ) , hi = trailerGui.rectTransform.TransformPoint( b.max );
+        return Rect.MinMaxRect( lo.x , Screen.height - hi.y , hi.x , Screen.height - lo.y );
+    }
+
+    bool FindTrailerText()
+    {
+        foreach ( var t in Resources.FindObjectsOfTypeAll<TMPro.TMP_Text>() ) {
+            if ( !t.gameObject.scene.IsValid() ) continue; // ( a prefab or asset , not in a scene )
+
+            // the highest thing , it or above it , with trailer in its name
+            GameObject root = null;
+            for ( Transform p = t.transform; p != null; p = p.parent ) {
+                if ( p.name.IndexOf( "trailer" , StringComparison.OrdinalIgnoreCase ) >= 0 ) root = p.gameObject;
+            }
+            if ( root == null ) continue;
+
+            trailerText      = t;
+            trailerRoot      = root;
+            trailerBaseScale = root.transform.localScale;
+
+            // one line , as wide as it needs ( no wrapping round at the box's edge )
+            t.enableWordWrapping = false;
+            t.overflowMode       = TMPro.TextOverflowModes.Overflow;
+            t.alignment          = TMPro.TextAlignmentOptions.Center; // ( the lines centred on each other , and on where it's placed )
+            return true;
+        }
+        return false;
+    }
+
+    void ApplyTrailerText()
+    {
+        ApplyScreenText( settings.trailerText && TrailerOnScreen );
+        if ( trailerRoot == null ) return;
+
+        bool world = settings.trailerText && !TrailerOnScreen;
+        if ( trailerRoot.activeSelf != world ) trailerRoot.SetActive( world );
+        if ( !world ) return;
+
+        if ( !string.IsNullOrEmpty( settings.trailerMessage ) && trailerText.text != settings.trailerMessage ) {
+            trailerText.text = settings.trailerMessage;
+        }
+
+        trailerRoot.transform.localScale = trailerBaseScale * settings.trailerScale;
+        SetTrailerLightness( trailerText );
+
+        if ( trailerPlaced ) {
+            trailerRoot.transform.SetPositionAndRotation( trailerFrom + trailerFacing * Vector3.forward * settings.trailerDistance , trailerFacing );
+        }
+    }
+
+    // in front of the camera , facing the way it looks ( so it reads the right way round from here )
+    public void PlaceTrailerText()
+    {
+        if ( TrailerOnScreen ) {
+            settings.trailerText      = true;
+            settings.trailerScreenPos = new Vector2( .5f , .5f ); // ( the middle of the screen )
+            Say( "Trailer text placed in the middle of the screen" );
+            return;
+        }
+
+        Camera cam = CaptureRig.GameCamera();
+        if ( cam == null ) return;
+        if ( trailerText == null && !FindTrailerText() ) { Say( "No trailer text in the scene ( a text with trailer in its name )" ); return; }
+
+        settings.trailerText = true;
+        trailerFrom   = cam.transform.position;
+        trailerFacing = cam.transform.rotation;
+        trailerPlaced = true;
+        ApplyTrailerText();
+        Say( "Trailer text placed" );
+    }
+
+    void DrawTrailerText()
+    {
+        GUILayout.Space( 6 );
+        GUILayout.BeginHorizontal();
+        settings.trailerText = GUILayout.Toggle( settings.trailerText , " Trailer text" , GUILayout.Width( 110 ) );
+        if ( GUILayout.Button( "Place trailer text here" ) ) PlaceTrailerText();
+        GUILayout.EndHorizontal();
+
+        if ( !settings.trailerText ) return;
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( "Where" , GUILayout.Width( 150 ) );
+        if ( GUILayout.Toggle( settings.trailerMode == 0 , "In the world" , GUI.skin.button ) ) settings.trailerMode = 0;
+        if ( GUILayout.Toggle( settings.trailerMode == 1 , "On screen ( over everything , after the post )" , GUI.skin.button ) ) settings.trailerMode = 1;
+        GUILayout.EndHorizontal();
+
+        if ( trailerText == null ) GUILayout.Label( TrailerOnScreen ? "( no trailer text in the scene : a plain font until there is )" : "( no text with trailer in its name found yet )" );
+
+        GUILayout.Label( "What it says  ( empty = as it is in the scene )" );
+        settings.trailerMessage = GUILayout.TextArea( settings.trailerMessage ?? "" , GUILayout.MinHeight( 48 ) );
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( "Size  " + settings.trailerScale.ToString( "0.000" ) , GUILayout.Width( 150 ) );
+        // log : the small sizes get as much of the slider as the big ones
+        settings.trailerScale = Mathf.Exp( GUILayout.HorizontalSlider( Mathf.Log( Mathf.Max( settings.trailerScale , .005f ) ) , Mathf.Log( .005f ) , Mathf.Log( 10f ) ) );
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( "Lightness  " + settings.trailerLightness.ToString( "0.00" ) , GUILayout.Width( 150 ) );
+        settings.trailerLightness = GUILayout.HorizontalSlider( settings.trailerLightness , 0f , 1f );
+        GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        GUILayout.Label( "Color multiplier  " + settings.trailerColorMultiplier.ToString( "0.00" ) , GUILayout.Width( 150 ) );
+        settings.trailerColorMultiplier = GUILayout.HorizontalSlider( settings.trailerColorMultiplier , 0f , 2f );
+        GUILayout.EndHorizontal();
+
+        if ( !TrailerOnScreen ) {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label( "Distance  " + settings.trailerDistance.ToString( "0.0" ) + " m" , GUILayout.Width( 150 ) );
+            settings.trailerDistance = GUILayout.HorizontalSlider( settings.trailerDistance , .5f , 100f );
+            GUILayout.EndHorizontal();
+        }
+    }
+
+
+    // ---- the trailer text's gizmo , while the menu's open : click the text to pick it , then drag
+    //   the arrows  move it along its own axes ( red x , green y , blue z )
+    //   the rings   turn it round them
+    //   the text , or the white handle in its middle    move it across the screen
+    // on screen only ( OnGUI ) , never in a capture
+
+    public static bool Typing; // the menu has the keys ( CaptureFreeCam leaves them alone )
+
+    const float GizmoPx = 90f; // how long the arrows are on screen
+
+    Rect    menuScreenRect;
+    bool    trailerSelected;
+    int     trailerDrag = -1; // 0 - 2 an arrow , 3 - 5 a ring , 6 the text itself
+    Vector2 trailerLastMouse;
+
+    static readonly Color[] AxisColors = { new( 1f , .3f , .3f ) , new( .4f , 1f , .4f ) , new( .4f , .6f , 1f ) };
+
+    Vector3 TrailerAxis( int i ) => trailerRoot.transform.rotation * ( i == 0 ? Vector3.right : i == 1 ? Vector3.up : Vector3.forward );
+
+    // the world length that's GizmoPx on screen , there
+    static float GizmoWorldLength( Camera cam , Vector3 at )
+    {
+        float d = Mathf.Max( .01f , Vector3.Dot( at - cam.transform.position , cam.transform.forward ) );
+        return d * Mathf.Tan( cam.fieldOfView * .5f * Mathf.Deg2Rad ) * 2f * GizmoPx / Screen.height;
+    }
+
+    // world -> GUI pixels ( y down ) , and whether it's in front of the camera
+    static Vector2 ToGui( Camera cam , Vector3 w , out bool front )
+    {
+        Vector3 s = cam.WorldToScreenPoint( w );
+        front = s.z > 0;
+        return new Vector2( s.x , Screen.height - s.y );
+    }
+
+    static Vector2 ToGui( Camera cam , Vector3 w ) => ToGui( cam , w , out _ );
+
+    static float DistToSegment( Vector2 p , Vector2 a , Vector2 b )
+    {
+        Vector2 ab = b - a;
+        float t = Mathf.Clamp01( Vector2.Dot( p - a , ab ) / Mathf.Max( ab.sqrMagnitude , .0001f ) );
+        return Vector2.Distance( p , a + ab * t );
+    }
+
+    Vector3 RingPoint( Vector3 center , int axis , float radius , float angle )
+    {
+        Vector3 u = TrailerAxis( ( axis + 1 ) % 3 ) , v = TrailerAxis( ( axis + 2 ) % 3 );
+        return center + ( u * Mathf.Cos( angle ) + v * Mathf.Sin( angle ) ) * radius;
+    }
+
+    // the text's corners on screen
+    Rect TrailerScreenRect( Camera cam )
+    {
+        Bounds b = trailerText.textBounds;
+        Vector2 min = new( float.MaxValue , float.MaxValue ) , max = new( float.MinValue , float.MinValue );
+        for ( int i = 0; i < 8; i++ ) {
+            Vector3 local = b.center + Vector3.Scale( b.extents , new Vector3( ( i & 1 ) == 0 ? -1 : 1 , ( i & 2 ) == 0 ? -1 : 1 , ( i & 4 ) == 0 ? -1 : 1 ) );
+            Vector2 g = ToGui( cam , trailerText.transform.TransformPoint( local ) );
+            min = Vector2.Min( min , g );
+            max = Vector2.Max( max , g );
+        }
+        return Rect.MinMaxRect( min.x , min.y , max.x , max.y );
+    }
+
+    int HitTrailerGizmo( Camera cam , Vector2 m )
+    {
+        Vector3 c = trailerRoot.transform.position;
+        float   L = GizmoWorldLength( cam , c );
+        Vector2 a = ToGui( cam , c );
+
+        if ( Vector2.Distance( m , a ) < 12f ) return 6; // the white handle in the middle : drag it anywhere
+
+        for ( int i = 0; i < 3; i++ ) {
+            if ( DistToSegment( m , a , ToGui( cam , c + TrailerAxis( i ) * L ) ) < 8f ) return i;
+        }
+
+        for ( int i = 0; i < 3; i++ ) {
+            Vector2 prev = ToGui( cam , RingPoint( c , i , L * .7f , 0 ) );
+            for ( int k = 1; k <= 32; k++ ) {
+                Vector2 next = ToGui( cam , RingPoint( c , i , L * .7f , k / 32f * Mathf.PI * 2f ) );
+                if ( DistToSegment( m , prev , next ) < 6f ) return 3 + i;
+                prev = next;
+            }
+        }
+        return -1;
+    }
+
+    // where the mouse ray meets the plane through the text's middle , square to that axis
+    bool OnRingPlane( Camera cam , Vector2 mGui , int axis , out Vector3 hit )
+    {
+        Ray ray = cam.ScreenPointToRay( new Vector3( mGui.x , Screen.height - mGui.y , 0 ) );
+        var plane = new Plane( TrailerAxis( axis ) , trailerRoot.transform.position );
+        hit = default;
+        if ( !plane.Raycast( ray , out float t ) ) return false;
+        hit = ray.GetPoint( t );
+        return true;
+    }
+
+    // on screen : click it to pick it , drag it ( or its white handle ) anywhere
+    void UpdateScreenTrailerGizmo( Mouse mouse )
+    {
+        if ( trailerGui == null || !trailerCanvas.gameObject.activeSelf ) { trailerDrag = -1; return; }
+
+        Vector2 mp = mouse.position.ReadValue();
+        Vector2 m  = new( mp.x , Screen.height - mp.y );
+
+        if ( mouse.leftButton.wasPressedThisFrame && !menuScreenRect.Contains( m ) ) {
+            Rect r = TrailerGuiRect();
+            trailerSelected = r.Contains( m ) || ( trailerSelected && Vector2.Distance( m , r.center ) < 12f );
+            trailerDrag = trailerSelected ? 6 : -1;
+            trailerLastMouse = m;
+        }
+
+        if ( mouse.leftButton.isPressed && trailerDrag == 6 && m != trailerLastMouse ) {
+            Vector2 d = m - trailerLastMouse;
+            if ( ShiftHeld ) ShiftScaleTrailer( d );
+            else settings.trailerScreenPos += new Vector2( d.x / Screen.width , -d.y / Screen.height );
+            trailerLastMouse = m;
+        }
+
+        if ( !mouse.leftButton.isPressed ) trailerDrag = -1;
+    }
+
+    static bool ShiftHeld => Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+
+    // shift + drag the text / white handle : up bigger , down smaller , evenly ( the Size slider )
+    void ShiftScaleTrailer( Vector2 d )
+    {
+        settings.trailerScale = Mathf.Clamp( settings.trailerScale * Mathf.Exp( -d.y * .01f ) , .005f , 10f );
+    }
+
+    void UpdateTrailerGizmo()
+    {
+        var mouse = Mouse.current;
+        if ( mouse != null && settings.trailerText && TrailerOnScreen ) { UpdateScreenTrailerGizmo( mouse ); return; }
+        Camera cam = CaptureRig.GameCamera();
+        if ( mouse == null || cam == null || trailerRoot == null || !trailerRoot.activeInHierarchy ) { trailerDrag = -1; return; }
+
+        Vector2 mp = mouse.position.ReadValue();
+        Vector2 m  = new( mp.x , Screen.height - mp.y );
+
+        if ( mouse.leftButton.wasPressedThisFrame && !menuScreenRect.Contains( m ) ) {
+            trailerDrag = trailerSelected ? HitTrailerGizmo( cam , m ) : -1;
+            if ( trailerDrag < 0 ) {
+                trailerSelected = TrailerScreenRect( cam ).Contains( m );
+                if ( trailerSelected ) trailerDrag = 6;
+            }
+            trailerLastMouse = m;
+        }
+
+        if ( mouse.leftButton.isPressed && trailerDrag >= 0 && m != trailerLastMouse ) {
+            Transform t = trailerRoot.transform;
+            Vector3   c = t.position;
+            float     L = GizmoWorldLength( cam , c );
+
+            if ( trailerDrag < 3 ) {
+                // along the arrow , as far as the mouse went along it on screen
+                Vector3 axis = TrailerAxis( trailerDrag );
+                Vector2 sd = ToGui( cam , c + axis * L ) - ToGui( cam , c );
+                float along = Vector2.Dot( m - trailerLastMouse , sd.normalized ) / Mathf.Max( sd.magnitude , 1f );
+                t.position += axis * along * L;
+            } else if ( trailerDrag < 6 ) {
+                int axis = trailerDrag - 3;
+                if ( OnRingPlane( cam , trailerLastMouse , axis , out Vector3 from ) && OnRingPlane( cam , m , axis , out Vector3 to ) ) {
+                    Vector3 ax = TrailerAxis( axis );
+                    float angle = Vector3.SignedAngle( from - c , to - c , ax );
+                    t.rotation = Quaternion.AngleAxis( angle , ax ) * t.rotation;
+                }
+            } else if ( ShiftHeld ) {
+                ShiftScaleTrailer( m - trailerLastMouse );
+            } else {
+                // across the screen , at its distance
+                Vector2 d = ( m - trailerLastMouse ) * ( L / GizmoPx );
+                t.position += cam.transform.right * d.x - cam.transform.up * d.y;
+            }
+
+            trailerPlaced = false; // ( it's where it's been dragged now , not Distance along the placing )
+            trailerLastMouse = m;
+        }
+
+        if ( !mouse.leftButton.isPressed ) trailerDrag = -1;
+    }
+
+    static void GuiLine( Vector2 a , Vector2 b , Color color , float width )
+    {
+        Vector2 d = b - a;
+        Matrix4x4 was = GUI.matrix;
+        GUIUtility.RotateAroundPivot( Mathf.Atan2( d.y , d.x ) * Mathf.Rad2Deg , a );
+        GUI.color = color;
+        GUI.DrawTexture( new Rect( a.x , a.y - width * .5f , d.magnitude , width ) , Texture2D.whiteTexture );
+        GUI.matrix = was;
+        GUI.color = Color.white;
+    }
+
+    void DrawTrailerGizmo()
+    {
+        if ( Event.current.type != EventType.Repaint ) return;
+
+        if ( settings.trailerText && TrailerOnScreen ) {
+            if ( trailerGui == null || !trailerCanvas.gameObject.activeSelf ) return;
+            Rect sr = TrailerGuiRect();
+            Color sbox = trailerSelected ? new Color( 1f , .85f , .3f , .9f ) : new Color( 1f , 1f , 1f , .35f );
+            GuiLine( new Vector2( sr.xMin , sr.yMin ) , new Vector2( sr.xMax , sr.yMin ) , sbox , 1.5f );
+            GuiLine( new Vector2( sr.xMax , sr.yMin ) , new Vector2( sr.xMax , sr.yMax ) , sbox , 1.5f );
+            GuiLine( new Vector2( sr.xMax , sr.yMax ) , new Vector2( sr.xMin , sr.yMax ) , sbox , 1.5f );
+            GuiLine( new Vector2( sr.xMin , sr.yMax ) , new Vector2( sr.xMin , sr.yMin ) , sbox , 1.5f );
+            if ( !trailerSelected ) return;
+            GUI.color = Color.black;
+            GUI.DrawTexture( new Rect( sr.center.x - 10 , sr.center.y - 10 , 20 , 20 ) , Texture2D.whiteTexture );
+            GUI.color = trailerDrag == 6 ? Color.yellow : Color.white;
+            GUI.DrawTexture( new Rect( sr.center.x - 8 , sr.center.y - 8 , 16 , 16 ) , Texture2D.whiteTexture );
+            GUI.color = Color.white;
+            return;
+        }
+
+        Camera cam = CaptureRig.GameCamera();
+        if ( cam == null || trailerRoot == null || !trailerRoot.activeInHierarchy ) return;
+
+        // a box round the text , so it's clear it can be clicked
+        Rect r = TrailerScreenRect( cam );
+        Color box = trailerSelected ? new Color( 1f , .85f , .3f , .9f ) : new Color( 1f , 1f , 1f , .35f );
+        GuiLine( new Vector2( r.xMin , r.yMin ) , new Vector2( r.xMax , r.yMin ) , box , 1.5f );
+        GuiLine( new Vector2( r.xMax , r.yMin ) , new Vector2( r.xMax , r.yMax ) , box , 1.5f );
+        GuiLine( new Vector2( r.xMax , r.yMax ) , new Vector2( r.xMin , r.yMax ) , box , 1.5f );
+        GuiLine( new Vector2( r.xMin , r.yMax ) , new Vector2( r.xMin , r.yMin ) , box , 1.5f );
+
+        if ( !trailerSelected ) return;
+
+        Vector3 c = trailerRoot.transform.position;
+        float   L = GizmoWorldLength( cam , c );
+        Vector2 a = ToGui( cam , c , out bool front );
+        if ( !front ) return;
+
+        for ( int i = 0; i < 3; i++ ) {
+            Color col = trailerDrag == 3 + i ? Color.yellow : AxisColors[i] * new Color( 1 , 1 , 1 , .8f );
+            Vector2 prev = ToGui( cam , RingPoint( c , i , L * .7f , 0 ) );
+            for ( int k = 1; k <= 32; k++ ) {
+                Vector2 next = ToGui( cam , RingPoint( c , i , L * .7f , k / 32f * Mathf.PI * 2f ) );
+                GuiLine( prev , next , col , 2f );
+                prev = next;
+            }
+        }
+
+        for ( int i = 0; i < 3; i++ ) {
+            Vector2 b = ToGui( cam , c + TrailerAxis( i ) * L );
+            Color col = trailerDrag == i ? Color.yellow : AxisColors[i];
+            GuiLine( a , b , col , 4f );
+            GUI.color = col;
+            GUI.DrawTexture( new Rect( b.x - 6 , b.y - 6 , 12 , 12 ) , Texture2D.whiteTexture );
+            GUI.color = Color.white;
+        }
+
+        // the handle in the middle ( a dark edge so it shows on the snow )
+        GUI.color = Color.black;
+        GUI.DrawTexture( new Rect( a.x - 10 , a.y - 10 , 20 , 20 ) , Texture2D.whiteTexture );
+        GUI.color = trailerDrag == 6 ? Color.yellow : Color.white;
+        GUI.DrawTexture( new Rect( a.x - 8 , a.y - 8 , 16 , 16 ) , Texture2D.whiteTexture );
+        GUI.color = Color.white;
+    }
+
+
+    static readonly Vector2Int[] WindowSizes = { new( 960 , 540 ) , new( 1280 , 720 ) , new( 1600 , 900 ) , new( 1920 , 1080 ) };
+
     // the buttons at the top of the menu ( and of the Bird Capture window , while playing )
     public void DrawControls()
     {
@@ -1202,6 +1828,7 @@ public class BirdCapture : MonoBehaviour
         if ( GUILayout.Button( recording ? "■  Stop  ( F6 )" : "●  Record  ( F6 )" , GUILayout.Height( 32 ) ) ) Do( BirdCaptureSettings.Action.Record );
         if ( GUILayout.Button( "Screenshot  ( Enter )" , GUILayout.Height( 32 ) ) ) Do( BirdCaptureSettings.Action.Screenshot );
         if ( GUILayout.Button( freeCamOn ? "Free cam off  ( F5 )" : "Free cam  ( F5 )" , GUILayout.Height( 32 ) ) ) Do( BirdCaptureSettings.Action.FreeCam );
+        if ( freeCamOn && GUILayout.Button( "Free cam off , bird here  ( shift F5 )" , GUILayout.Height( 32 ) ) ) SetFreeCam( false , true );
         GUILayout.EndHorizontal();
 
         if ( freeCamOn ) {
@@ -1217,6 +1844,22 @@ public class BirdCapture : MonoBehaviour
         if ( GUILayout.Button( "Open Captures Folder" ) ) OpenFolder();
         if ( GUILayout.Button( "Reset Settings" ) ) { settings = new BirdCaptureSettings(); settings.Save(); }
         GUILayout.EndHorizontal();
+
+        // the game's own window ( a build only , the editor's Game view sizes itself ) : smaller , so there's room beside it
+        if ( !Application.isEditor ) {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label( "Window " + Screen.width + "×" + Screen.height , GUILayout.Width( 130 ) );
+            foreach ( var size in WindowSizes ) {
+                if ( GUILayout.Button( size.x + "×" + size.y ) ) Screen.SetResolution( size.x , size.y , FullScreenMode.Windowed );
+            }
+            if ( GUILayout.Button( "Full" ) ) {
+                var native = Screen.currentResolution;
+                Screen.SetResolution( native.width , native.height , FullScreenMode.FullScreenWindow );
+            }
+            GUILayout.EndHorizontal();
+        }
+
+        DrawTrailerText();
 
         LoadSpots();
         string placed = "";
@@ -1234,6 +1877,7 @@ public class BirdCapture : MonoBehaviour
         float sw = Screen.width / scale , sh = Screen.height / scale;
         float w  = 640f , h = Mathf.Min( 980f , sh - 80f );
 
+        menuScreenRect = new Rect( ( sw - w - 20f ) * scale , 60f * scale , w * scale , h * scale ); // ( clicks there are the menu's , not the gizmo's )
         GUILayout.BeginArea( new Rect( sw - w - 20f , 60f , w , h ) , "Bird Capture  ( F12 closes )" , GUI.skin.window );
         DrawControls();
         menuScroll = GUILayout.BeginScrollView( menuScroll );
@@ -1268,6 +1912,7 @@ public class BirdCapture : MonoBehaviour
             GUI.DrawTexture( new Rect( 0 , 0 , Screen.width , Screen.height ) , video.output , ScaleMode.ScaleToFit , false );
         }
 
+        if ( menuOpen ) DrawTrailerGizmo();
         if ( menuOpen ) DrawMenu();
 
         if ( statusUntil == float.MaxValue && !recording && status != null && !status.StartsWith( "REC" ) ) {

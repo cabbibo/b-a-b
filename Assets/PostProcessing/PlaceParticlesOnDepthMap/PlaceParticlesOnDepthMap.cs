@@ -59,6 +59,9 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
     public float fadeMargin   = 0.08f;
     public bool  renderBackground;
 
+    [Tooltip( "On : the splat camera draws the skybox , so splats over nothing take the sky's colours. Off : nothing is clear black ( and the splats there get discarded )" )]
+    public bool splatSky = true;
+
     public float hueRandomness;
     public float saturationRandomness;
     public float lightnessRandomness;
@@ -171,6 +174,8 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
             // set our camera to have the same transform as the main camera
             camera.transform.position = Camera.main.transform.position;
             camera.transform.rotation = Camera.main.transform.rotation;
+
+            camera.clearFlags = splatSky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
 
             if ( singleRender ) {
                 // colour + depth in one go ( the colour depth tested too )
@@ -295,6 +300,11 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
                 foregroundDepth = null;
             }
 
+            if ( lentDepth != null ) {
+                lentDepth.Release();
+                lentDepth = null;
+            }
+
             return;
         }
 
@@ -350,21 +360,25 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
     // just before the main camera culls ( so it's exactly where the main camera is this frame ) : the foreground's depth
     private void RenderForegroundDepth( Camera cam )
     {
-        if ( cam != outlineCamera || foregroundLayers.value == 0 ) {
+        if ( ( cam != outlineCamera && cam != lentCamera ) || foregroundLayers.value == 0 ) {
             return;
         }
 
+        // a lent camera gets its own , so the main one's isn't resized back and forth
+        ref RenderTexture depth = ref ( cam == lentCamera ? ref lentDepth : ref foregroundDepth );
+
         int w = cam.pixelWidth , h = cam.pixelHeight;
-        if ( foregroundDepth == null || foregroundDepth.width != w || foregroundDepth.height != h ) {
-            if ( foregroundDepth != null ) {
-                foregroundDepth.Release();
+        if ( depth == null || depth.width != w || depth.height != h ) {
+            if ( depth != null ) {
+                depth.Release();
             }
 
-            foregroundDepth = new RenderTexture( w , h , 24 , RenderTextureFormat.Depth ) { name = "Splat Foreground Depth" , hideFlags = HideFlags.HideAndDontSave };
-            foregroundDepth.Create();
-            outlineMaterial.SetTexture( "_ForegroundDepth" , foregroundDepth );
-            outlineMaterial.SetFloat( "_HasForeground" , 1 );
+            depth = new RenderTexture( w , h , 24 , RenderTextureFormat.Depth ) { name = "Splat Foreground Depth" , hideFlags = HideFlags.HideAndDontSave };
+            depth.Create();
         }
+
+        outlineMaterial.SetTexture( "_ForegroundDepth" , depth );
+        outlineMaterial.SetFloat( "_HasForeground" , 1 );
 
         if ( foregroundCamera == null ) {
             var go = new GameObject( "Splat Foreground Depth Camera" ) { hideFlags = HideFlags.HideAndDontSave };
@@ -378,8 +392,36 @@ public class PlaceParticlesOnDepthMap : MonoBehaviour
         foregroundCamera.depthTextureMode = DepthTextureMode.None;
         foregroundCamera.allowHDR = false;
         foregroundCamera.allowMSAA = false;
-        foregroundCamera.targetTexture = foregroundDepth;
+        foregroundCamera.targetTexture = depth;
         foregroundCamera.Render();
+    }
+
+
+    /*
+        Lend : another camera that should look like the main one ( the capture's lenses ) , for one render. The
+        outline only background lives in command buffers on the main camera , and CopyFrom leaves those behind
+    */
+    private Camera        lentCamera;
+    private RenderTexture lentDepth;
+
+    public void Lend( Camera cam , bool on )
+    {
+        if ( cam == null || outlineCamera == null || cam == outlineCamera ) {
+            return;
+        }
+
+        cam.RemoveCommandBuffer( CameraEvent.BeforeForwardAlpha , outlineBuffer );
+        cam.RemoveCommandBuffer( CameraEvent.AfterForwardAlpha , outlineOverBuffer );
+        lentCamera = null;
+
+        if ( on ) {
+            cam.AddCommandBuffer( CameraEvent.BeforeForwardAlpha , outlineBuffer );
+            cam.AddCommandBuffer( CameraEvent.AfterForwardAlpha , outlineOverBuffer );
+            cam.depthTextureMode |= DepthTextureMode.Depth;
+            lentCamera = cam;
+        } else {
+            outlineMaterial.SetTexture( "_ForegroundDepth" , foregroundDepth != null ? foregroundDepth : Texture2D.whiteTexture );
+        }
     }
 
     public void Reset()

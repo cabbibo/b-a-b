@@ -37,12 +37,24 @@ public class BirdCaptureSettings
     public int   frameRate    = 60;
     public int   codec        = 0;    // CodecNames
     public int   quality      = 16;   // -cq / -crf : lower is better and bigger
+    public bool  encodeAfter  = false; // lossless while flying , compressed with the encoder / quality above once it stops
     public bool  lockedTiming = false;
     public bool  audio        = true;
     public int   superSample  = 1;
     public int   msaa         = 4;
     public int   gameSource   = 0;    // 0 render it again ( any size ) , 1 take the screen ( cheapest )
     public bool  flipScreen   = false;
+
+    // ------------------------------------------------------------ trailer text ( BirdCapture.UpdateTrailerText )
+
+    public bool   trailerText     = false; // shown at all
+    public string trailerMessage  = "";    // empty = whatever it says in the scene
+    public float  trailerScale    = 1f;    // times its size in the scene
+    public float  trailerDistance = 10f;   // metres in front of where it was placed
+    public float  trailerLightness = 1f;   // the opal's body tint , 1 white , 0 black ( Bird Opal text )
+    public float  trailerColorMultiplier = 1f; // the whole text's colour , times this ( Bird Opal text )
+    public int    trailerMode     = 0;     // 0 in the world , 1 on screen ( over everything , after the post )
+    public Vector2 trailerScreenPos = new Vector2( .5f , .5f ); // on screen : where its middle is , 0 - 1
 
     // ------------------------------------------------------------ screenshots and stills
 
@@ -72,6 +84,10 @@ public class BirdCaptureSettings
     public float lookSpeed         = 110f; // degrees a second at full stick
     public float mouseSensitivity  = .12f;
     public float lookSmoothing     = 8f;
+    public bool  gentleMove        = false; // stopped , it sways round where it is , looking at the focus point
+    public float gentleAmount      = .3f;   // metres
+    public float gentleSpeed       = .08f;  // loops a second
+    public float focusDistance     = 5f;    // metres ahead , what it keeps looking at
 
     // ------------------------------------------------------------ the angles
 
@@ -223,11 +239,12 @@ public class BirdCaptureSettings
             frameRate    = Pick( "Frame Rate" , frameRate , FrameRates , n => n + " fps" );
             codec        = Pick( "Encoder" , codec , CodecNames.Length , i => CodecNames[i] , true );
             if ( codec != 2 ) quality = Slide( "Quality ( lower = better , bigger )" , quality , 0 , 35 );
+            if ( codec < 2 ) encodeAfter = GUILayout.Toggle( encodeAfter , " Encode after ( lossless while flying , compressed at its best when you stop )" );
             superSample  = Pick( "Super Sample" , superSample , SuperSamples , n => n + "x" );
             msaa         = Pick( "MSAA" , msaa , Msaas , n => n + "x" );
             gameSource   = Pick( "Game angle" , gameSource , SourceNames.Length , i => SourceNames[i] );
             if ( gameSource == 1 ) {
-                GUILayout.Label( "   the screen as it is ( its size , no super sampling ) , but costs nothing to render" );
+                GUILayout.Label( "   the game itself , drawn at the video's size while recording ( no super sampling ) , costs nothing extra" );
                 flipScreen = GUILayout.Toggle( flipScreen , " Flip it ( only if it still comes out upside down )" );
             }
             audio        = GUILayout.Toggle( audio , " Sound : the game's sound in the video ( not with locked timing )" );
@@ -259,6 +276,12 @@ public class BirdCaptureSettings
             lookSpeed         = SlideF( "Stick look speed" , lookSpeed , 20f , 300f );
             mouseSensitivity  = SlideF( "Mouse look speed" , mouseSensitivity , .02f , .5f );
             lookSmoothing     = SlideF( "Look smoothing ( low = smoother )" , lookSmoothing , 1f , 30f );
+            gentleMove        = GUILayout.Toggle( gentleMove , " Gentle move : stopped , it sways round where it is , looking at the focus point" );
+            GUI.enabled       = gentleMove;
+            focusDistance     = SlideF( "Focus point distance ( m )" , focusDistance , .2f , 100f );
+            gentleAmount      = SlideF( "Sway ( m )" , gentleAmount , .01f , 3f );
+            gentleSpeed       = SlideF( "Sway speed" , gentleSpeed , .01f , .5f );
+            GUI.enabled       = true;
         }
 
         // ---- angles

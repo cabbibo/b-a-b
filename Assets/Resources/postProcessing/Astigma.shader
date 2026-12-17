@@ -110,7 +110,9 @@ Shader "VertexFragment/Astigma"
                     float3 col      = tex2D( tex , uvOffset ).rgb;
                     //totalCol += col * col * multiplier;
                     uvOffset = uv - offset * (float)i * texelSize;
-                    col      = tex2D( tex , uvOffset ).rgb;
+                    // frac : the steps go round the screen ( _ScreenParams.zw is 1 + 1 / size ) , and that's the look . It
+                    // relied on the texture repeating ; a capture's clamps , and found nothing . This repeats on any texture
+                    col      = tex2D( tex , frac( uvOffset ) ).rgb;
 
 
                     if ( length( col ) > _Cutoff )

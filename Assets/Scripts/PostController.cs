@@ -627,6 +627,10 @@ public class PostController : MonoBehaviour
     float   whStartCA , whStartLD , whStartBI , whStartBT;
     bool    whHolding;
 
+    // the latest half started owns the post : an older one still running ( two runners overlapping , a menu
+    // opened mid load ) stops , instead of an old In climbing back to the peak after a newer Out finished
+    int     whRun;
+
     // what the wormhole comes back down to : whatever the current settings say
     void CaptureWormholeStart()
     {
@@ -666,8 +670,13 @@ public class PostController : MonoBehaviour
 
         float t = whHolding ? 1f : whStartCA / (maxChromaticAberration != 0f ? maxChromaticAberration : 1f);
         whHolding = true;
+        int run = ++whRun;
 
         while (t < 1f) {
+            if ( run != whRun ) {
+                yield break;
+            }
+
             t = Mathf.Min( 1f , t + speed );
             wormholeAmount = t;
             float ft = t * t;
@@ -691,8 +700,13 @@ public class PostController : MonoBehaviour
         }
 
         float t = 1f;
+        int run = ++whRun;
 
         while (t > 0f) {
+            if ( run != whRun ) {
+                yield break;
+            }
+
             t = Mathf.Max( 0f , t - speed );
             wormholeAmount = t;
             float ft = t * t;
