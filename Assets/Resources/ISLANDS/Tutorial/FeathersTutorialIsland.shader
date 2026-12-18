@@ -354,7 +354,7 @@ Shader "Islands/Tutorial/Feathers"
                 float minBary = min( barys.x , min( barys.y , barys.z ) );
 
                 col = lerp( 1 , 0 , saturate( minBary * 10 ) );
-                col *= hsv( v.collectionType / 7 , 1 , 1 );
+                //col *= hsv( v.collectionType / 7 , 1 , 1 ); // just white lines on black
 
 
                 //col = bgCol.xyz + col*col *col*col * 10;
