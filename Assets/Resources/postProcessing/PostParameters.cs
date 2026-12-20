@@ -171,6 +171,16 @@ public class PostParameters : ScriptableObject
     public float splatLightnessRandomness  = 0;
     public float splatColorMultiplier      = 2;
 
+    [Tooltip( "0 : the splats as they always were. More : each one's a horizontal + vertical blur , wider and softer" )]
+    public int splatBlurPasses = 0;
+
+    [Tooltip( "Softer splats : a round falloff across each one ( softness ) , times the alpha texture ( whole quad )" )]
+    public bool splatAlphaMapped = false;
+
+    [UnityEngine.Range( 0 , 1 )]
+    public float     splatSoftness     = .5f;
+    public Texture2D splatAlphaTexture = null;
+
 
     [Section( "Ambient Occlusion" , nameof( ambientOcclusion ) , typeof( AmbientOcclusion ) )]
     public float ambientOcclusionIntensity = 1;
@@ -335,6 +345,17 @@ public class PostParameters : ScriptableObject
     [Tooltip( "Outline Color As Color Of Background : 0 = Outline Color / Soft Color , 1 = the colour of the scene under the line" )]
     [UnityEngine.Range( 0f , 1f )]
     public float OutlineColorFromBackground = 0;
+
+    [Tooltip( "Wobbly lines : noise cells per screen height" )]
+    public float OutlineNoiseSize = 20;
+
+    public float OutlineNoiseSpeed = 1;
+
+    [Tooltip( "How far the lines get pushed around , pixels at 1080p. 0 = off" )]
+    public float OutlineNoisePower = 0;
+
+    [Tooltip( "0 : moves smoothly. 2 : on twos ( a new step every 2 frames at 24 fps ) , 3 : on threes .." )]
+    public int OutlineAnimateOn = 2;
 
 
     // WhiteBalanceEffect , SplitToningEffect , LutEffect , HalftoneEffect : on their own , so none of these need Color Grading on
@@ -909,6 +930,10 @@ public class PostParameters : ScriptableObject
             outlineEffect_Reference.SoftThickness.value = OutlineSoftThickness;
             outlineEffect_Reference.FrameFade.value = OutlineFadeOnFrame;
             outlineEffect_Reference.ColorFromScene.value = OutlineColorFromBackground;
+            outlineEffect_Reference.NoiseSize.value = OutlineNoiseSize;
+            outlineEffect_Reference.NoiseSpeed.value = OutlineNoiseSpeed;
+            outlineEffect_Reference.NoisePower.value = OutlineNoisePower;
+            outlineEffect_Reference.AnimateOn.value = OutlineAnimateOn;
 
             // added to the profile from code , so nothing was ticked as overridden : the stack then used the
             // defaults instead of these values. Tick them all.
@@ -1076,6 +1101,13 @@ public class PostParameters : ScriptableObject
 
         placeParticlesOnDepthMap.splatDiscardColor = splatDiscardColor;
         placeParticlesOnDepthMap.splatDiscardCutoff = splatDiscardCutoff;
+
+        // ( the metaball look isn't part of the post look yet )
+        placeParticlesOnDepthMap.splatLook = splatBlurPasses > 0 ? PlaceParticlesOnDepthMap.SplatLook.Blur : PlaceParticlesOnDepthMap.SplatLook.Normal;
+        placeParticlesOnDepthMap.lookBlurPasses = splatBlurPasses;
+        placeParticlesOnDepthMap.softAlpha = splatAlphaMapped;
+        placeParticlesOnDepthMap.softness = splatSoftness;
+        placeParticlesOnDepthMap.alphaTexture = splatAlphaTexture;
 
 
     }
@@ -1327,6 +1359,10 @@ public class PostParameters : ScriptableObject
         p.splatTextureSize = splatTextureSize;
         p.splatDiscardColor = splatDiscardColor;
         p.splatDiscardCutoff = splatDiscardCutoff;
+        p.splatBlurPasses = splatBlurPasses;
+        p.splatAlphaMapped = splatAlphaMapped;
+        p.splatSoftness = splatSoftness;
+        p.splatAlphaTexture = splatAlphaTexture;
 
 
         p.ambientOcclusionIntensity = ambientOcclusionIntensity;
@@ -1415,6 +1451,10 @@ public class PostParameters : ScriptableObject
         p.OutlineSoftThickness = OutlineSoftThickness;
         p.OutlineFadeOnFrame = OutlineFadeOnFrame;
         p.OutlineColorFromBackground = OutlineColorFromBackground;
+        p.OutlineNoiseSize = OutlineNoiseSize;
+        p.OutlineNoiseSpeed = OutlineNoiseSpeed;
+        p.OutlineNoisePower = OutlineNoisePower;
+        p.OutlineAnimateOn = OutlineAnimateOn;
 
 
         // Sun/Moon settings

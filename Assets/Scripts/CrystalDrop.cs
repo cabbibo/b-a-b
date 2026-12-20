@@ -339,6 +339,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         WriteSaved( wasUnlocked ? 0 : random.Next( 0 , crystalsToFill ) , wasUnlocked , wasUnlocked ? 1 : 0 );
     }
 
+    // the state presets window ( Window > Game State Presets , an island's details ) : set straight
+    public void SetSavedState( int ringCount , bool isUnlocked , int rings ) => WriteSaved( Mathf.Clamp( ringCount , 0 , crystalsToFill ) , isUnlocked , Mathf.Max( 0 , rings ) );
+
     void WriteSaved( int ringCount , bool isUnlocked , int rings )
     {
         if ( CountsForIsland ) IslandTotal = rings * Mathf.Max( 1 , crystalsToFill ); // ( the ring's own count : below )

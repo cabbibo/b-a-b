@@ -39,6 +39,21 @@ float  _FlameMaterialBirdScale; // the bird's light is this much bigger on mater
 float  _FlameBirdBrightness;    // the bird's light this much brighter ( on fire )
 float  _FlameFalloffPow;        // ( 1 - distance * mult / radius ) ^ pow : higher pow = drops off quicker
 float  _FlameFalloffMult;       // higher = reaches less far ( 1 = the radius )
+float  _FlameGlow;              // cleared : how much brighter the flames make things ( on top , no darkness )
+float  _FlameGlowHue;           // cleared : how much each torch's light goes its own zucconi hue ( 0 = the light color )
+float  _FlameGlowHueSpeed;      // how fast the hues drift round
+
+#include "Assets/Resources/Shaders/Chunks/zucconi.cginc"
+
+// torch id's light color : the light color , or its own drifting zucconi hue ( as bright )
+float3 FlameLightTint( uint id )
+{
+    float3 c = _FlameLightColor.rgb;
+    if ( _FlameGlowHue <= 0 ) return c;
+
+    float3 hue = zucconi( frac( id * .618034 + _Time.y * _FlameGlowHueSpeed ) ) * max( c.r , max( c.g , c.b ) );
+    return lerp( c , hue , _FlameGlowHue );
+}
 
 
 // torch shadows ( FlameTorchShadows ) : each torch's cube of how far it sees ( 1 / distance ), one per light id.
@@ -83,7 +98,7 @@ float FlameFalloff( float3 wp , float3 n , float3 pos , float radius )
 // how much flame light reaches this point ( ambient included ). birdScale : how big the bird's light is
 float3 FlameLightAt( float3 wp , float3 n , float birdScale )
 {
-    float total = 0;
+    float3 total = 0;
 
     if ( _FlameLightCount > 0 )
     {
@@ -106,14 +121,14 @@ float3 FlameLightAt( float3 wp , float3 n , float birdScale )
                 if ( _FlameShadowStrength > 0 && lit > 0 ) lit *= FlameShadow( wp , l.position , id );
                 #endif
 
-                total += lit;
+                total += lit * FlameLightTint( id );
             }
         }
     }
 
-    total += FlameFalloff( wp , n , _FlameBirdLight.xyz , _FlameBirdLight.w * birdScale ) * _FlameBirdBrightness;
+    total += FlameFalloff( wp , n , _FlameBirdLight.xyz , _FlameBirdLight.w * birdScale ) * _FlameBirdBrightness * _FlameLightColor.rgb;
 
-    return _FlameAmbient + _FlameLightColor.rgb * total;
+    return _FlameAmbient + total;
 }
 
 // the post effect

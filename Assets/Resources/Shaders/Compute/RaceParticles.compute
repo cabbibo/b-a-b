@@ -21,6 +21,8 @@ struct Ring{
   float3 fwd;
   float life;
   float id;
+  float3 outC; // the path's handle leaving it
+  float3 inC;  // the path's handle coming into it
 };
 
 RWStructuredBuffer<Ring> _RingBuffer;
@@ -123,6 +125,20 @@ void RaceParticles(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, 
        _RingBuffer[upCeil].fwd
    };
 
+    float3 outC[4] = {
+       _RingBuffer[downFloor].outC,
+       _RingBuffer[currFloor].outC,
+       _RingBuffer[currCeil].outC,
+       _RingBuffer[upCeil].outC
+   };
+
+    float3 inC[4] = {
+       _RingBuffer[downFloor].inC,
+       _RingBuffer[currFloor].inC,
+       _RingBuffer[currCeil].inC,
+       _RingBuffer[upCeil].inC
+   };
+
 
 
     float v = float(pID) / float(_Count);
@@ -154,8 +170,9 @@ void RaceParticles(uint threadID : SV_GroupIndex, uint3 u3GroupID : SV_GroupID, 
        // float3 targetLeft = cubicFromRings( inRing+.01 , downFloor )- targetPos;
 
 
-    float3 targetPos = cubicFromVals( inRing , pos[which] , fwd[which] ,pos[which+1] , fwd[which+1] );
-    float3 targetVel = cubicFromVals( inRing+.01 , pos[which] , fwd[which] ,pos[which+1] , fwd[which+1] )- targetPos;
+    // along the path's own handles ( so a bent path's followed )
+    float3 targetPos = cubicCurve( inRing , pos[which] , outC[which] , inC[which+1] , pos[which+1] );
+    float3 targetVel = cubicCurve( inRing+.01 , pos[which] , outC[which] , inC[which+1] , pos[which+1] )- targetPos;
     float3 targetLeft = normalize(cross(targetVel , float3(0,1,0)));
 
     if( particle.life < 0 ){

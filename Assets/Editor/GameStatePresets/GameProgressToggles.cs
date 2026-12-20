@@ -15,6 +15,7 @@ using WrenUtils;
 public static class GameProgressToggles
 {
     const string StartInKey = "GameProgressToggles.StartIn";
+    const string DetailsKey = "GameProgressToggles.Details."; // + island : its details open
 
     static double lastFlush;
 
@@ -44,7 +45,23 @@ public static class GameProgressToggles
             for ( int r = 0; r < all.Count; r++ ) {
                 var row = all[r];
                 EditorGUILayout.BeginHorizontal();
-                GUILayout.Label( row.label , GUILayout.Width( 100 ) );
+
+                // an island's name : click for its details ( underneath ) , playing too
+                bool detailsOpen = row.island >= 0 && EditorPrefs.GetBool( DetailsKey + row.island , false );
+
+                if ( row.island >= 0 ) {
+                    bool wasEnabled = GUI.enabled;
+                    GUI.enabled = true;
+
+                    if ( GUILayout.Button( ( detailsOpen ? "▼ " : "▶ " ) + row.label , EditorStyles.label , GUILayout.Width( 100 ) ) ) {
+                        detailsOpen = !detailsOpen;
+                        EditorPrefs.SetBool( DetailsKey + row.island , detailsOpen );
+                    }
+
+                    GUI.enabled = wasEnabled;
+                } else {
+                    GUILayout.Label( row.label , GUILayout.Width( 100 ) );
+                }
 
                 for ( int s = 0; s < row.steps.Count; s++ ) {
                     bool was = row.steps[s].get();
@@ -60,6 +77,13 @@ public static class GameProgressToggles
                 }
 
                 EditorGUILayout.EndHorizontal();
+
+                if ( detailsOpen ) {
+                    bool wasEnabled = GUI.enabled;
+                    GUI.enabled = true; // ( it disables itself while playing )
+                    IslandStateDetails.Draw( row.island );
+                    GUI.enabled = wasEnabled;
+                }
             }
 
             GUILayout.Space( 4 );

@@ -111,6 +111,12 @@ public class BirdCapture : MonoBehaviour
     Quaternion   camSavedRotation;
     float        camSavedFov;
 
+    // where the free cam was when it last went off , so it ( or the bird ) can go back there for more takes
+    bool         haveOldFreeCam;
+    Vector3      oldFreeCamPosition;
+    Quaternion   oldFreeCamRotation;
+    float        oldFreeCamFov;
+
     // ---- tripods and the flyby spot , per scene
     [Serializable]
     public class Spot
@@ -181,6 +187,9 @@ public class BirdCapture : MonoBehaviour
         overlay = new CaptureGamepadOverlay();
 
         gameObject.AddComponent<BirdCaptureLate>().capture = this;
+
+        // a recording left part way ( stopped too soon , scripts reloaded ) : carried on with here too , not just back in the editor
+        FinishLeftovers();
 
         Say( "Bird Capture : F12 menu , PS button tap = screenshot , hold = record , double tap = free cam" , 6f );
     }
@@ -1015,12 +1024,17 @@ public class BirdCapture : MonoBehaviour
         }
 
         if ( p.ExitCode == 0 ) {
-            if ( sound != null && tap != null ) AddSound( exe , path , sound , tap.sampleRate , tap.channels , hevc );
+            var todo = new Todo {
+                exe = exe , video = path , sound = tap != null ? sound : null , final = final , finalCodec = finalCodec ,
+                rate = tap != null ? tap.sampleRate : 0 , channels = tap != null ? tap.channels : 0 , hevc = hevc
+            };
+
             if ( final != null ) {
                 status      = "Compressing " + Path.GetFileName( final ) + " ...";
                 statusUntil = float.MaxValue;
-                path        = Compress( exe , path , final , finalCodec );
             }
+
+            path = Finish( todo , todo.sound != null || todo.final != null ? HoldTodo( todo ) : null );
             Debug.Log( "[BirdCapture] Saved " + path );
             status = "Saved " + Path.GetFileName( path );
         } else {
@@ -1032,10 +1046,115 @@ public class BirdCapture : MonoBehaviour
 
 
     /*
+     * What's left once the recording's whole : the sound in , then ( encode after ) the compress. Written down
+     * first ( <video>.todo ) and held open ( locked ) while it's done , so if play stops or the scripts reload
+     * part way , BirdCaptureFinisher ( editor ) finds it after and does the rest. Never in a finally : a reload
+     * aborts the thread , and that runs finally blocks , which would throw away the note
+     */
+    [Serializable]
+    public class Todo
+    {
+        public string exe , video , sound , final , finalCodec;
+        public int    rate , channels , pid; // pid : the compressing ffmpeg , so one left running can be stopped
+        public bool   hevc;
+    }
+
+    static FileStream HoldTodo( Todo t )
+    {
+        try {
+            var held = new FileStream( t.video + ".todo" , FileMode.Create , FileAccess.ReadWrite , FileShare.Read );
+            WriteTodo( held , t );
+            return held;
+        }
+        catch ( Exception e ) {
+            Debug.LogWarning( "[BirdCapture] Couldn't write " + t.video + ".todo ( it won't be picked up if this stops part way ) : " + e.Message );
+            return null;
+        }
+    }
+
+    static void WriteTodo( FileStream held , Todo t )
+    {
+        if ( held == null ) return;
+        byte[] json = Encoding.UTF8.GetBytes( JsonUtility.ToJson( t ) );
+        held.SetLength( 0 );
+        held.Write( json , 0 , json.Length );
+        held.Flush( true );
+    }
+
+    static string Finish( Todo t , FileStream held )
+    {
+        string path = t.video;
+
+        if ( t.sound != null ) AddSound( t.exe , t.video , t.sound , t.rate , t.channels , t.hevc );
+        if ( t.final != null ) path = Compress( t.exe , t.video , t.final , t.finalCodec , pid => { t.pid = pid; WriteTodo( held , t ); } );
+
+        if ( held != null ) {
+            string note = held.Name;
+            held.Dispose();
+            try { File.Delete( note ); } catch { }
+        }
+
+        return path;
+    }
+
+    /*
+     * Starting up ( play , or a capture build ) and the editor back out of play ( or reloaded ) : finish any
+     * recording nobody's holding the note for , one after another on a thread
+     */
+    public static void FinishLeftovers()
+    {
+        string dir = Path.Combine( Folder , "Video" );
+        if ( !Directory.Exists( dir ) ) return;
+
+        var claimed = new System.Collections.Generic.List<(Todo t , FileStream held)>();
+
+        foreach ( string note in Directory.GetFiles( dir , "*.todo" ) ) {
+            FileStream held;
+            try { held = new FileStream( note , FileMode.Open , FileAccess.ReadWrite , FileShare.None ); }
+            catch ( IOException ) { continue; } // still being worked on
+
+            Todo t = null;
+            try {
+                byte[] b = new byte[held.Length];
+                held.Read( b , 0 , b.Length );
+                t = JsonUtility.FromJson<Todo>( Encoding.UTF8.GetString( b ) );
+            }
+            catch { }
+
+            if ( t == null || string.IsNullOrEmpty( t.video ) || !File.Exists( t.video ) ) { // nothing left to do with it
+                held.Dispose();
+                try { File.Delete( note ); } catch { }
+                continue;
+            }
+
+            // the ffmpeg that was compressing it , if it's still going on its own : stopped , and it's done again from the start
+            if ( t.pid > 0 ) {
+                try {
+                    var old = Process.GetProcessById( t.pid );
+                    if ( old.ProcessName.ToLower().Contains( "ffmpeg" ) ) { old.Kill(); old.WaitForExit( 5000 ); }
+                }
+                catch { }
+            }
+
+            claimed.Add( ( t , held ) );
+        }
+
+        if ( claimed.Count == 0 ) return;
+
+        new Thread( () => {
+            foreach ( var ( t , held ) in claimed ) {
+                Debug.Log( "[BirdCapture] Finishing " + Path.GetFileName( t.video ) + " ( left part way last time ) ..." );
+                Debug.Log( "[BirdCapture] Saved " + Finish( t , held ) );
+            }
+        } ) { IsBackground = true , Name = "BirdCapture finish leftovers" }.Start();
+    }
+
+
+    /*
      * Encode after : the lossless recording ( and its sound , copied ) into the final one . Behind the game
      * ( below normal priority ) so flying on doesn't stutter . If it fails the lossless one is kept
      */
-    static string Compress( string exe , string lossless , string final , string codecArgs )
+    static string Compress( string exe , string lossless , string final , string codecArgs , Action<int> started = null )
     {
         string args = "-y -loglevel error -i \"" + lossless + "\" -map 0 " + codecArgs + " -c:a copy" +
                       " -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \"" + final + "\"";
@@ -1043,6 +1162,7 @@ public class BirdCapture : MonoBehaviour
         try {
             using var c = Process.Start( new ProcessStartInfo( exe , args ) { UseShellExecute = false , CreateNoWindow = true , RedirectStandardError = true } );
             try { c.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+            started?.Invoke( c.Id );
             string err = c.StandardError.ReadToEnd();
             c.WaitForExit();
 
@@ -1198,6 +1318,11 @@ public class BirdCapture : MonoBehaviour
             if ( settings.freezeWithFreeCam ) Freeze( true );
             Say( "Free cam : WASD / sticks , right mouse to look , 1 2 ( d-pad left right ) place Tripod A , B" , 6f );
         } else {
+            haveOldFreeCam     = true;
+            oldFreeCamPosition = freeCam.position;
+            oldFreeCamRotation = freeCam.rotation;
+            oldFreeCamFov      = freeCam.fov;
+
             if ( cam != null ) {
                 cam.transform.SetPositionAndRotation( camSavedPosition , camSavedRotation );
                 cam.fieldOfView = camSavedFov;
@@ -1208,6 +1333,31 @@ public class BirdCapture : MonoBehaviour
             if ( birdHere ) BirdTo( freeCam.position , freeCam.rotation );
             Say( birdHere ? "Free cam off , bird here" : "Free cam off" );
         }
+    }
+
+
+    // back to where the free cam was when it last went off
+    void FreeCamToOld()
+    {
+        if ( !haveOldFreeCam ) return;
+
+        if ( !freeCamOn ) SetFreeCam( true );
+        if ( !freeCamOn ) return;
+
+        freeCam.Begin( oldFreeCamPosition , oldFreeCamRotation , oldFreeCamFov );
+        Say( "Free cam : back to the old spot" );
+    }
+
+    // the bird to where the free cam was when it last went off ( same as shift F5 did there ) , for another take
+    void BirdToOld()
+    {
+        if ( !haveOldFreeCam ) return;
+
+        if ( freeCamOn ) SetFreeCam( false );
+        else Freeze( false );
+
+        BirdTo( oldFreeCamPosition , oldFreeCamRotation );
+        Say( "Bird back at the old free cam spot" );
     }
 
 
@@ -1830,6 +1980,13 @@ public class BirdCapture : MonoBehaviour
         if ( GUILayout.Button( freeCamOn ? "Free cam off  ( F5 )" : "Free cam  ( F5 )" , GUILayout.Height( 32 ) ) ) Do( BirdCaptureSettings.Action.FreeCam );
         if ( freeCamOn && GUILayout.Button( "Free cam off , bird here  ( shift F5 )" , GUILayout.Height( 32 ) ) ) SetFreeCam( false , true );
         GUILayout.EndHorizontal();
+
+        if ( haveOldFreeCam ) {
+            GUILayout.BeginHorizontal();
+            if ( GUILayout.Button( "Old free cam spot" ) ) FreeCamToOld();
+            if ( GUILayout.Button( "Bird to old free cam spot" ) ) BirdToOld();
+            GUILayout.EndHorizontal();
+        }
 
         if ( freeCamOn ) {
             GUILayout.BeginHorizontal();

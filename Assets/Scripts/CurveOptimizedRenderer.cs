@@ -58,13 +58,20 @@ public class CurveOptimizedRenderer : MonoBehaviour
     [Tooltip( "Segments around the tube ( or across the ribbon ) up close" )]
     [Min( 2 )] public int nearRadialSegments = 12;
     [Min( 2 )] public int farRadialSegments = 3;
-    [Tooltip( "Closer than this = full resolution" )]
+    public enum LodMetric { Distance, ScreenSize }
+    [Tooltip( "Distance : near / far distance below. ScreenSize : how much of the screen ( height ) a chunk covers" )]
+    public LodMetric lodMetric = LodMetric.Distance;
+    [Tooltip( "Distance : closer than this = full resolution" )]
     public float nearDistance = 10;
-    [Tooltip( "Further than this = lowest resolution" )]
+    [Tooltip( "Distance : further than this = lowest resolution" )]
     public float farDistance = 200;
+    [Tooltip( "ScreenSize : a chunk covering this much of the screen height or more = full resolution ( .25 = a quarter )" )]
+    [Range( .001f , 2 )] public float fullResScreenSize = .5f;
+    [Tooltip( "ScreenSize : this much of the screen or less = lowest resolution" )]
+    [Range( .0001f , 1 )] public float lowestScreenSize = .02f;
     [Tooltip( "How it goes from near ( 0 ) to far ( 1 ) in between. Bow it down to keep detail further out" )]
     public AnimationCurve falloff = AnimationCurve.Linear( 0 , 0 , 1 , 1 );
-    [Tooltip( "Multiplies the distances : 2 = keeps detail twice as far out" )]
+    [Tooltip( "Multiplies the distances ( or screen sizes ) : 2 = keeps detail twice as far out" )]
     [Min( .01f )] public float lodBias = 1;
     [Tooltip( "Meters per chunk. Smaller = finer LOD steps + better culling, more draw calls" )]
     [Min( .1f )] public float chunkLength = 20;
@@ -87,6 +94,21 @@ public class CurveOptimizedRenderer : MonoBehaviour
     [Tooltip( "Last camera's triangles ( Scene view if that drew last )" )]
     public int drawnTriangles;
 
+    // what got drawn for each camera ( every camera picks its own LODs ), for the Quill Debug window
+    public class CameraStats
+    {
+        public int   chunks;
+        public int   strokePieces; // -1 = old bake without the counts, bake again
+        public int   triangles;
+        public int[] perLod = new int[0]; // chunks drawn at each LOD
+        public float ms;                  // CPU : picking LODs + submitting, not the GPU
+        public double time;               // when it last drew
+    }
+
+    [System.NonSerialized] public readonly Dictionary<Camera , CameraStats> cameraStats = new();
+    [System.NonSerialized] public int   fullResStrokePieces;
+    [System.NonSerialized] public float buildMs;
+
 
     struct Sample
     {
@@ -101,6 +123,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         public List<Sample> samples;
         public Shape shape;
         public float flatten = 1; // tube squashed along up ( Quill's ellipse brush )
+        public bool  square;      // tube with 4 flat sides , hard edges ( Quill's cube brush ) , at every LOD
     }
 
     // a stretch of one strand : chunks are made of these
@@ -112,6 +135,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
     class Chunk
     {
         public Mesh[] lods;
+        public int[]  pieces; // stroke pieces in each LOD ( null from an old bake )
         public Bounds bounds; // in Space
         public int    lastLod;
     }
@@ -177,6 +201,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
         ShowSourceRenderer();
         ClearChunks();
+        cameraStats.Clear();
     }
 
     void OnValidate() { dirty = true; }
@@ -217,10 +242,24 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
         if ( dirty ) {
             dirty = false;
+            long b = System.Diagnostics.Stopwatch.GetTimestamp();
             Build();
+            buildMs = (float)( ( System.Diagnostics.Stopwatch.GetTimestamp() - b ) * 1000.0 / System.Diagnostics.Stopwatch.Frequency );
         }
 
-        Draw( cam );
+        if ( !cameraStats.TryGetValue( cam , out var stats ) ) {
+            // a new camera : forget the ones that are gone ( play mode cameras etc )
+            var gone = new List<Camera>();
+            foreach (var k in cameraStats.Keys) if ( k == null ) gone.Add( k );
+            foreach (var k in gone) cameraStats.Remove( k );
+
+            cameraStats[cam] = stats = new CameraStats();
+        }
+
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
+        Draw( cam , stats );
+        stats.ms = (float)( ( System.Diagnostics.Stopwatch.GetTimestamp() - t ) * 1000.0 / System.Diagnostics.Stopwatch.Frequency );
+        stats.time = Time.realtimeSinceStartupAsDouble;
     }
 
 
@@ -228,7 +267,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
         Draw
     */
 
-    void Draw( Camera cam )
+    void Draw( Camera cam , CameraStats stats )
     {
         // no material of our own : the source's ( the renderer we're standing in for )
         var sourceRenderer = SourceRenderer;
@@ -251,20 +290,47 @@ public class CurveOptimizedRenderer : MonoBehaviour
         float near = nearDistance * lodBias;
         float far = Mathf.Max( near + .001f , farDistance * lodBias );
 
-        drawnTriangles = 0;
+        stats.triangles = 0;
+        stats.chunks = 0;
+        stats.strokePieces = 0;
+        if ( stats.perLod.Length != lodCount ) stats.perLod = new int[lodCount];
+        System.Array.Clear( stats.perLod , 0 , stats.perLod.Length );
+
+        // the chunk gizmos show the Scene view's LODs ( that's where they're drawn )
+        bool gizmoCam = cam.cameraType == CameraType.SceneView || !Application.isEditor;
+
+        // screen size : chunk radius over the half height the view covers at its distance
+        float halfFov = cam.orthographic ? 0 : Mathf.Tan( cam.fieldOfView * .5f * Mathf.Deg2Rad );
+        float logFull = Mathf.Log( Mathf.Max( 1e-5f , fullResScreenSize ) );
+        float logLowest = Mathf.Log( Mathf.Max( 1e-5f , Mathf.Min( lowestScreenSize , fullResScreenSize * .999f ) ) );
 
         foreach (var c in chunks) {
             float dist = Mathf.Sqrt( c.bounds.SqrDistance( camLocal ) ) * scale;
-            float t = falloff.Evaluate( Mathf.InverseLerp( near , far , dist ) );
+            float t;
+
+            if ( lodMetric == LodMetric.ScreenSize ) {
+                float radius = c.bounds.extents.magnitude * scale;
+                float centreDist = Vector3.Distance( c.bounds.center , camLocal ) * scale;
+                float halfView = cam.orthographic ? cam.orthographicSize : Mathf.Max( 1e-4f , centreDist ) * halfFov;
+                float screen = dist <= 0 ? 1e5f : radius / Mathf.Max( 1e-6f , halfView ) * lodBias; // inside the chunk = huge
+                t = falloff.Evaluate( Mathf.InverseLerp( logFull , logLowest , Mathf.Log( Mathf.Max( 1e-6f , screen ) ) ) );
+            } else {
+                t = falloff.Evaluate( Mathf.InverseLerp( near , far , dist ) );
+            }
             int lod = Mathf.Clamp( Mathf.RoundToInt( t * ( c.lods.Length - 1 ) ) , 0 , c.lods.Length - 1 );
 
-            c.lastLod = lod;
+            if ( gizmoCam ) c.lastLod = lod;
             var mesh = c.lods[lod];
             if ( mesh.GetIndexCount( 0 ) == 0 ) continue; // all tiny strokes, dropped at this LOD
 
             Graphics.DrawMesh( mesh , m , mat , gameObject.layer , cam , 0 , drawMpb , shadows , receiveShadows );
-            drawnTriangles += (int)mesh.GetIndexCount( 0 ) / 3;
+            stats.triangles += (int)mesh.GetIndexCount( 0 ) / 3;
+            stats.chunks++;
+            if ( lod < stats.perLod.Length ) stats.perLod[lod]++;
+            stats.strokePieces = c.pieces == null || stats.strokePieces < 0 ? -1 : stats.strokePieces + c.pieces[lod];
         }
+
+        drawnTriangles = stats.triangles;
     }
 
 
@@ -316,18 +382,21 @@ public class CurveOptimizedRenderer : MonoBehaviour
         }
 
         fullResTriangles = 0;
+        fullResStrokePieces = 0;
 
         foreach (var pieces in cells.Values) {
-            var chunk = new Chunk { lods = new Mesh[lodCount] };
+            var chunk = new Chunk { lods = new Mesh[lodCount] , pieces = new int[lodCount] };
 
             for ( int lod = 0; lod < lodCount; lod++ ) {
                 float l = lodCount == 1 ? 0 : (float)lod / ( lodCount - 1 );
                 int radial = Mathf.Max( 2 , Mathf.RoundToInt( Mathf.Lerp( nearRadialSegments , farRadialSegments , l ) ) );
                 chunk.lods[lod] = BuildChunkMesh( pieces , 1 << lod , radial );
+                chunk.pieces[lod] = builtPieces;
             }
 
             chunk.bounds = chunk.lods[0].bounds;
             fullResTriangles += (int)chunk.lods[0].GetIndexCount( 0 ) / 3;
+            fullResStrokePieces += chunk.pieces[0];
             chunks.Add( chunk );
         }
 
@@ -344,10 +413,12 @@ public class CurveOptimizedRenderer : MonoBehaviour
     readonly List<Vector2> uvs2 = new();
     readonly List<Color> cols = new();
     readonly List<int> tris = new();
+    int builtPieces; // how many pieces the last BuildChunkMesh kept
 
     Mesh BuildChunkMesh( List<Piece> pieces , int step , int radial )
     {
         verts.Clear(); norms.Clear(); tans.Clear(); uvs.Clear(); uvs2.Clear(); cols.Clear(); tris.Clear();
+        builtPieces = 0;
 
         foreach (var piece in pieces) {
             var strand = strands[piece.strand];
@@ -356,6 +427,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
             // the whole stroke is shorter than one ring step here : too small to see
             if ( dropTinyStrokes && step > 1 && last < step ) continue;
+            builtPieces++;
 
             rows.Clear();
             int from = hideSeams ? Mathf.Max( 0 , piece.start - step ) : piece.start;
@@ -365,7 +437,8 @@ public class CurveOptimizedRenderer : MonoBehaviour
             rows.Add( to );
 
             bool tube = strand.shape == Shape.Tube;
-            int across = tube ? radial + 1 : radial; // tube rings repeat their first vert for the uv seam
+            bool square = tube && strand.square;
+            int across = square ? 8 : tube ? radial + 1 : radial; // tube rings repeat their first vert for the uv seam , squares have 2 per corner ( one per face )
             int baseVert = verts.Count;
 
             foreach (int i in rows) {
@@ -378,7 +451,14 @@ public class CurveOptimizedRenderer : MonoBehaviour
                     float a = (float)j / ( across - 1 );
                     float3 pos, normal;
 
-                    if ( tube ) {
+                    if ( square ) {
+                        // face j / 2 runs between two corners , flat normal straight out of it : faces on up / rit like Quill's cube
+                        int face = j / 2;
+                        float corner = ( face + j % 2 ) * PI * .5f + PI * .25f;
+                        float faceAngle = face * PI * .5f + PI * .5f;
+                        pos = p.pos + ( rit * cos( corner ) + up * sin( corner ) ) * w * SQRT2;
+                        normal = rit * cos( faceAngle ) + up * sin( faceAngle );
+                    } else if ( tube ) {
                         // an ellipse squashed along up ( flatten 1 = round )
                         float angle = a * PI * 2;
                         pos = p.pos + ( rit * cos( angle ) + up * sin( angle ) * strand.flatten ) * w;
@@ -402,6 +482,8 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
             for ( int r = 0; r < rows.Count - 1; r++ ) {
                 for ( int j = 0; j < across - 1; j++ ) {
+                    if ( square && j % 2 == 1 ) continue; // between two faces : same spot , nothing to fill
+
                     int id1 = baseVert + r * across + j;
                     int id2 = id1 + 1;
                     int id3 = id1 + across;
@@ -470,6 +552,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
             if ( useQuillBrushShape ) {
                 strand.shape = brush == QuillStrokes.Brush.Ribbon ? Shape.Ribbon : Shape.Tube;
                 if ( brush == QuillStrokes.Brush.Ellipse ) strand.flatten = quillEllipseFlatten;
+                if ( brush == QuillStrokes.Brush.Cube ) strand.square = true;
             }
 
             // Quill's width is half across : a ribbon here is the whole width
@@ -681,10 +764,17 @@ public class CurveOptimizedRenderer : MonoBehaviour
     {
         lodCount = baked.lodCount;
         fullResTriangles = baked.fullResTriangles;
+        fullResStrokePieces = 0;
+        bool hasPieces = baked.pieces != null && baked.pieces.Length == baked.meshes.Length;
 
         for ( int c = 0; c < baked.ChunkCount; c++ ) {
             var chunk = new Chunk { lods = new Mesh[lodCount] };
             System.Array.Copy( baked.meshes , c * lodCount , chunk.lods , 0 , lodCount );
+            if ( hasPieces ) {
+                chunk.pieces = new int[lodCount];
+                System.Array.Copy( baked.pieces , c * lodCount , chunk.pieces , 0 , lodCount );
+                fullResStrokePieces += chunk.pieces[0];
+            }
             if ( chunk.lods[0] == null ) continue;
 
             chunk.bounds = chunk.lods[0].bounds;
@@ -730,9 +820,11 @@ public class CurveOptimizedRenderer : MonoBehaviour
         }
 
         var meshes = new Mesh[chunks.Count * lodCount];
+        var pieces = new int[chunks.Count * lodCount];
 
         for ( int c = 0; c < chunks.Count; c++ ) {
             for ( int l = 0; l < lodCount; l++ ) {
+                pieces[c * lodCount + l] = chunks[c].pieces[l];
                 var mesh = chunks[c].lods[l];
                 mesh.name = name + " chunk " + c + " lod " + l;
                 mesh.hideFlags = HideFlags.None;
@@ -748,6 +840,7 @@ public class CurveOptimizedRenderer : MonoBehaviour
 
         asset.lodCount = lodCount;
         asset.meshes = meshes;
+        asset.pieces = pieces;
         asset.fullResTriangles = fullResTriangles;
 
         UnityEditor.EditorUtility.SetDirty( asset );
@@ -762,9 +855,21 @@ public class CurveOptimizedRenderer : MonoBehaviour
 #endif
     }
 
+    // the Quill Debug window turns this on while it's open : every renderer's chunks , not just the selected one's
+    public static bool debugDrawChunks;
+
+    void OnDrawGizmos()
+    {
+        if ( debugDrawChunks && !showChunks ) DrawChunkGizmos();
+    }
+
     void OnDrawGizmosSelected()
     {
-        if ( !showChunks ) return;
+        if ( showChunks ) DrawChunkGizmos();
+    }
+
+    void DrawChunkGizmos()
+    {
 
         Gizmos.matrix = Space.localToWorldMatrix;
 

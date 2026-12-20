@@ -1297,7 +1297,14 @@ Shader "Islands/Canyon/Terrain"
                 //col = tex2D(_BiomeMap1, v.uv) ;
 
                 // temple flames : as dark as FlameDarkness says ( terrain strength x overall ), lit by the closest torches + the bird
-                col = lerp( col , col * FlameMaterialLightAt( v.worldPos , fNor ) , saturate( _FlameTerrainDarkness ) );
+                // cleared : no darkness , the flames make things brighter instead ( _FlameGlow ) .
+                // ( neither : skip the light loop , outside the area / no FlameDarkness )
+                [branch] if ( _FlameTerrainDarkness > 0 || _FlameGlow > 0 )
+                {
+                    float3 flameLight = FlameMaterialLightAt( v.worldPos , fNor );
+                    col = lerp( col , col * flameLight , saturate( _FlameTerrainDarkness ) );
+                    col += col * ( flameLight - _FlameAmbient ) * _FlameGlow;
+                }
 
                 return float4( col , 1 );
             }

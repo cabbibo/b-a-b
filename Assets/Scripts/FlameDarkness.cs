@@ -94,6 +94,74 @@ public class FlameDarkness : MonoBehaviour
     [Range( 0 , 1 )]
     public float overall; // the eased fade every darkness gets multiplied by ( debug, it's driven by the area )
 
+    // every extra torch lit ( the bottom ones ) : the lit torches' light spreads out till it fills everything,
+    // then the darkness fades away . Lit before ( loaded a save ) : already gone
+    [Header( "Clearing ( all the extra torches lit )" )]
+    [Tooltip( "On : clears by itself over Clear Time once the last one's lit . Off : Cleared is animated ( the end cut scene's " +
+              "timeline , hooked to TempleFlames' On All Extras Lit )" )]
+    public bool clearByItself = false;
+    [Tooltip( "Clear By Itself : seconds after the last one's lit before it starts ( let the cut scene camera get there )" )]
+    public float clearDelay = 1;
+    public float clearTime  = 8;
+    [Tooltip( "How many times bigger the lit torches' light gets by the end" )]
+    public float clearRadiusMultiplier = 20;
+    [Range( 0 , 1 ) , Tooltip( "How far through clearing the darkness itself starts fading ( before that it's just the light spreading )" )]
+    public float clearFadeStart = .5f;
+
+    // cleared : no darkness , the torches ( same lights , same flicker ) make things brighter instead
+    [Tooltip( "Cleared : how much brighter the torches make what they light ( 0 = no light at all once it's cleared )" )]
+    public float clearedGlow = 1;
+    [Tooltip( "Cleared : the lit torches' light this many times its lit radius ( the spread pulls back to this as the dark goes )" )]
+    public float clearedRadiusMultiplier = 1.5f;
+    [Range( 0 , 1 ) , Tooltip( "Cleared : how much each torch's light goes its own zucconi hue ( comes in at the very end )" )]
+    public float clearedHue = .4f;
+    [Tooltip( "How fast the hues drift round ( times round a second )" )]
+    public float clearedHueSpeed = .03f;
+
+    [Range( 0 , 1 ) , Tooltip( "How far it's cleared from around the flames : animate this in the cut scene ( or Clear By Itself " +
+                               "drives it ) . Edit mode : drag it to see" )]
+    public float cleared;
+
+    bool  clearSet;     // worked out if it was already cleared ( first frame in play )
+    bool  wasAllExtras; // all the extras lit last frame
+    float clearStartTime = -1;
+
+    float ClearSpread => Mathf.SmoothStep( 0 , 1 , cleared );                                                  // the light spreading
+    float ClearFade   => 1 - Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( clearFadeStart , 1 , cleared ) ); // the darkness left
+
+    // lit torches' radius : spreads out to Clear Radius Multiplier while there's dark left , pulls back to Cleared
+    // Radius Multiplier as it goes ( so the cleared glow pools round the torches )
+    float ClearRadiusScale => Mathf.Lerp( Mathf.Lerp( 1 , clearedRadiusMultiplier , ClearSpread ) , clearRadiusMultiplier , ClearSpread * ClearFade );
+
+    void UpdateClearing()
+    {
+        if ( !Application.isPlaying || flames == null ) return; // ( edit mode : as the slider's set )
+
+        bool all = flames.AllExtrasLit;
+
+        // first frame : already done before , straight to cleared
+        if ( !clearSet ) {
+            clearSet = true;
+            wasAllExtras = all;
+            cleared = all ? 1 : 0;
+        }
+
+        if ( all && !wasAllExtras ) clearStartTime = Time.time; // just lit the last one
+        wasAllExtras = all;
+
+        if ( clearByItself ) {
+            if ( clearStartTime >= 0 ) {
+                cleared = Mathf.Clamp01( ( Time.time - clearStartTime - clearDelay ) / Mathf.Max( clearTime , .01f ) );
+            }
+        } else if ( all ) {
+            // animated : only ever goes up ( the timeline putting it back when it stops doesn't bring the dark back )
+            cleared = Mathf.Max( cleared , clearedMax );
+            clearedMax = cleared;
+        }
+    }
+
+    float clearedMax;
+
     [Header( "Softness" )]
     public int downsample = 4; // light worked out at screen size / this ( bigger = cheaper + softer )
     [Range( 0 , 8 )]
@@ -288,6 +356,8 @@ public class FlameDarkness : MonoBehaviour
         Shader.SetGlobalFloat( "_FlameDarknessStrength" , 0 );
         Shader.SetGlobalFloat( "_FlameTerrainDarkness" , 0 );
         Shader.SetGlobalFloat( "_FlameSkyboxDarkness" , 0 );
+        Shader.SetGlobalFloat( "_FlameGlow" , 0 );
+        Shader.SetGlobalFloat( "_FlameGlowHue" , 0 );
     }
 
     // the layer the camera's PostProcessLayer looks for volumes on
@@ -322,7 +392,14 @@ public class FlameDarkness : MonoBehaviour
             fade = EditCameraInside() ? 1 : 0;
         }
 
-        overall = Mathf.SmoothStep( 0 , 1 , fade );
+        UpdateClearing();
+        float areaFade = Mathf.SmoothStep( 0 , 1 , fade );
+        overall = areaFade * ClearFade;
+
+        // cleared : the brighter light instead , hues at the very end ( only in the area too )
+        Shader.SetGlobalFloat( "_FlameGlow" , clearedGlow * ClearSpread * areaFade );
+        Shader.SetGlobalFloat( "_FlameGlowHue" , clearedHue * Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( .8f , 1 , cleared ) ) );
+        Shader.SetGlobalFloat( "_FlameGlowHueSpeed" , clearedHueSpeed );
 
         if ( effect != null ) {
             effect.strength.value = postStrength * overall;
@@ -351,7 +428,7 @@ public class FlameDarkness : MonoBehaviour
                 }
 
                 d.position = flames.TorchCenter( i );
-                d.radius = ( isLit ? litRadius : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
+                d.radius = ( isLit ? litRadius * ClearRadiusScale : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
                 d.amount = Flicker( i + 500 ); // brightness flickers too, out of step with the size
 
                 // its fog radius ( 0 = the light's own radius ) + how much fog ( unlit ones barely any ),

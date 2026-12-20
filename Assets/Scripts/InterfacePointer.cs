@@ -568,13 +568,20 @@ public class InterfacePointer : MonoBehaviour
         // doing an activity : only its things. In an activity area : only its start
         var focus = FocusActivity( out bool doing );
 
-        if ( focus != null ) {
+        if ( focus != null && ( doing || Race.current == null ) ) {
             AddActivityFocusPointers( focus , doing );
+            return;
+        }
+
+        // in a race's area ( or racing ) : only the ring to fly through next
+        if ( Race.current != null ) {
+            AddRaceFocusPointers( Race.current );
             return;
         }
 
         AddAllQuests();
         AddAllActivities();
+        AddAllRaces();
         AddAllPortals();
         AddAllBugs();
         AddAllCustomPointsOfInterest();
@@ -648,6 +655,24 @@ public class InterfacePointer : MonoBehaviour
             AddPointer( activity.GetComponent<Activity>().mainPointOfInterest , 1 ,
                 activity.GetComponent<Activity>().numTimesCompleted );
         }
+    }
+
+
+    // each race's start ring , like an activity's center
+    public void AddAllRaces()
+    {
+        foreach (var race in Race.all) {
+            if ( race.rings.Count > 0 ) AddPointer( race.rings[0] , 1 , 0 );
+        }
+    }
+
+
+    public void AddRaceFocusPointers( Race race )
+    {
+        focusPointers.Clear();
+        AddPointer( race.FocusPoint , 1 , 0 );
+        focusPointers.Add( race.FocusPoint );
+        DropUnfocused();
     }
 
 
@@ -726,12 +751,35 @@ public class InterfacePointer : MonoBehaviour
                     focusPointers.Add( t );
                 }
             }
+        } else if ( !doing && activity.areaPointers.Count > 0 ) {
+            // in its area : its own pointers , and the main point of interest ( to start it again ) its own colour
+            for ( int i = 0; i < activity.areaPointers.Count; i++ ) {
+                var t = activity.areaPointers[i];
+
+                if ( t != null ) {
+                    bool done = i < activity.areaPointersDone.Count && activity.areaPointersDone[i];
+                    AddPointer( t , 1 , done ? new Vector4( 1 , 1 , 0 , 0 ) : Vector4.zero );
+                    focusPointers.Add( t );
+                }
+            }
+
+            if ( activity.mainPointOfInterest != null ) {
+                Color.RGBToHSV( activity.restartPointerColor , out float h , out float s , out float v );
+                AddPointer( activity.mainPointOfInterest , CustomPOI.PointerType , new Vector4( h , s , v , 0 ) );
+                focusPointers.Add( activity.mainPointOfInterest );
+            }
         } else if ( activity.mainPointOfInterest != null ) {
             AddPointer( activity.mainPointOfInterest , 1 , activity.numTimesCompleted );
             focusPointers.Add( activity.mainPointOfInterest );
         }
 
-        // drop everything else ( keeping the fades of the ones we kept, so a ping isn't cut off )
+        DropUnfocused();
+    }
+
+
+    // drop everything but focusPointers ( keeping the fades of the ones we kept, so a ping isn't cut off )
+    void DropUnfocused()
+    {
         for ( int i = pointerList.Count - 1; i >= 0; i-- ) {
             var t = pointerList[i];
 

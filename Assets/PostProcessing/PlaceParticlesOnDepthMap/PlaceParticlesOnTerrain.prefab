@@ -55,6 +55,8 @@ MonoBehaviour:
   kernelName: PlaceOnDepth
   renderSize: {x: 1920, y: 1080}
   debugDepthRenderer: {fileID: 4143625948816257581}
+  splatLookMaterial: {fileID: 2100000, guid: c3e49b4b23e94199a502fe9f5cf46f2d, type: 2}
+  splatLookShader: {fileID: 4800000, guid: f2019af0e3cf47d18085c12f03fec3d1, type: 3}
 --- !u!20 &483212268862285096
 Camera:
   m_ObjectHideFlags: 0

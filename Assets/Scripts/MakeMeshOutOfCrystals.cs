@@ -111,7 +111,14 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
               "are gone, they Rebuild back onto the mesh ( once its slides are over and it isn't being done )" )]
     public Activity activity;
 
+    [Tooltip( "With an Activity , once it's been done : rebuild when it's started again ( the redo ) , not before . Off : gone for " +
+              "good once it's done ( redoing it doesn't give them again )" )]
+    public bool rebuildForRedo = true;
+
     float canBeDoneSince;
+    bool  activityWasDoing; // ( a redo starting : it just started doing it )
+    bool  sawActivityLoaded;
+    float quietUntil = -1;  // ( realtime ) state changes till then are jumps : the activity just loaded
 
     // dissolved ( played, or already when it loaded ) : with an Activity, only a Rebuild brings them back ( playing ). A
     // timeline reverting its values when a slide's done ( Dissolving -> Locked -> Dissolving ) can't respawn + dissolve them again
@@ -507,8 +514,9 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
     // runs the transition when state has changed ( set here, in the inspector, or by an animation )
     void ApplyState()
     {
+
         // first time ( or jumped to ) : take the state as it is, nothing kicked off
-        if ( !stateApplied || takeStateQuietly ) {
+        if ( !stateApplied || takeStateQuietly || Time.realtimeSinceStartup < quietUntil ) {
             bool changed = !stateApplied || state != appliedState;
             takeStateQuietly = false;
             stateApplied = true;
@@ -852,6 +860,13 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
 
     void Simulate()
     {
+        // the activity's just loaded its save : whatever it sets us to now ( its timelines jumping to how far along it is )
+        // is a jump , even when it doesn't say so ( Slide Timelines Jumped ) . For a second
+        if ( activity != null && activity.loaded && !sawActivityLoaded ) {
+            sawActivityLoaded = true;
+            quietUntil = Time.realtimeSinceStartup + 1;
+        }
+
         // state changed from outside ( inspector, an animation / Timeline ) : run its transition
         ApplyState();
 
@@ -861,12 +876,17 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
             SetStateQuietly( CrystalState.Locked );
         }
 
-        // gone, but the activity can be done ( never done, or ready to redo ) : back onto the mesh. For a second, not just
-        // between two of its slides
-        bool canBeDone = Application.isPlaying && activity != null && ( mode == Mode.FollowCurve || mode == Mode.Shattered ) &&
-                         !activity.inSlide && !activity.doingActivity && ( activity.numTimesCompleted == 0 || activity.CanRecompleteNow );
+        // gone , but the activity's never been done : back onto the mesh . For a second , not just between two of its slides
+        // ( not till the activity's loaded its save : before that it looks never done , even when it has been )
+        bool gone = Application.isPlaying && activity != null && activity.loaded && ( mode == Mode.FollowCurve || mode == Mode.Shattered );
+        bool canBeDone = gone && !activity.inSlide && !activity.doingActivity && activity.numTimesCompleted == 0;
         if ( !canBeDone ) canBeDoneSince = Time.realtimeSinceStartup;
         else if ( Time.realtimeSinceStartup - canBeDoneSince > 1 ) Rebuild();
+
+        // done before : only when it's actually started again ( the redo ) , not just able to be
+        bool doing = activity != null && activity.doingActivity;
+        if ( gone && rebuildForRedo && doing && !activityWasDoing && activity.numTimesCompleted > 0 ) Rebuild();
+        activityWasDoing = doing;
 
         // real time, so it runs the same in edit mode. Several cameras in one frame only step it once
         // ( clamped too, so a hitch doesn't fling everything )

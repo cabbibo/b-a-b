@@ -46,6 +46,12 @@ Shader "PostProcessing/OutlineEffect"
     float  _FrameFade;
     float  _ColorFromScene; // 0 = the outline colours , 1 = the scene's own colour under the line
 
+    // wobbly lines : where the edges are looked for is pushed around by noise
+    float _NoiseSize;      // noise cells per screen height
+    float _NoiseSpeed;
+    float _NoisePower;     // how far , pixels at 1080p. 0 = off
+    float _NoiseAnimateOn; // 0 : moves smoothly. 2 : on twos ( a new step every 2 frames at 24 fps ) , 3 : on threes ..
+
     sampler2D _ForegroundDepth;
     float     _HasForeground;
     float4 _BackgroundColor;
@@ -106,9 +112,42 @@ Shader "PostProcessing/OutlineEffect"
     float IsSky( float d ) { return d > _ProjectionParams.z * .99 ? 1 : 0; }
 
 
+    float OutlineHash( float2 p ) { return frac( sin( dot( p , float2( 127.1 , 311.7 ) ) ) * 43758.5453 ); }
+
+    float OutlineValueNoise( float2 p )
+    {
+        float2 i = floor( p );
+        float2 f = frac( p );
+        f = f * f * ( 3 - 2 * f );
+
+        return lerp( lerp( OutlineHash( i ) , OutlineHash( i + float2( 1 , 0 ) ) , f.x ) ,
+                     lerp( OutlineHash( i + float2( 0 , 1 ) ) , OutlineHash( i + 1 ) , f.x ) , f.y );
+    }
+
+    float2 NoisyUV( float2 uv )
+    {
+        if ( _NoisePower <= 0 ) return uv;
+
+        float t = _Time.y;
+
+        if ( _NoiseAnimateOn > 0 )
+        {
+            float step = _NoiseAnimateOn / 24.0;
+            t = floor( t / step ) * step;
+        }
+
+        float2 p = uv * float2( _ScreenParams.x / _ScreenParams.y , 1 ) * _NoiseSize + t * _NoiseSpeed;
+        float2 n = float2( OutlineValueNoise( p ) , OutlineValueNoise( p + 17.3 ) ) * 2 - 1;
+
+        return uv + n * _NoisePower * ( _ScreenParams.y / 1080.0 ) / _ScreenParams.xy;
+    }
+
+
     // how much sharp line ( edge ) and soft line ( softEdge ) this pixel gets. useColor = 0 : depth edges only
     void Edges( float2 uv , float useColor , out float edge , out float softEdge )
     {
+        uv = NoisyUV( uv );
+
         // thickness in pixels at 1080p, so it looks the same at any resolution
         float2 px = _Thickness * ( _ScreenParams.y / 1080.0 ) / _ScreenParams.xy;
 

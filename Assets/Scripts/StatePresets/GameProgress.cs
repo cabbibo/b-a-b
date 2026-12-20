@@ -33,6 +33,7 @@ public static class GameProgress
         public string     label;
         public List<Step> steps = new List<Step>();
         public int[]      requires = new int[0]; // rows that have to be all done first
+        public int        island   = -1;         // an island's row : which ( its details in the presets window )
     }
 
 
@@ -100,6 +101,24 @@ public static class GameProgress
         PlayerPrefsX.SetBoolArray( "_IslandsCompleted" , done );
     }
 
+    /*
+        An island's crystals ( collected + not yet taken home ) out of what it needs ( the Ether gate's ) : the presets
+        window's number . Setting it leaves what's saved in the island's scene as it is ( no Scene State override ) .
+        Under what it needs : not filled , not complete . Enough , and it was complete : still complete ( all taken home )
+    */
+    public static int IslandNeeded( int i ) => Needed( i );
+
+    public static int IslandCrystals( int i ) => Ints( "_CrystalsCollectedPerIsland" )[i] + Ints( "_TMPCrystalsCollectedPerIsland" )[i];
+
+    public static void SetIslandCrystals( int i , int total )
+    {
+        total = Mathf.Max( 0 , total );
+        bool complete = Bools( "_IslandsCompleted" )[i] && total >= Needed( i );
+
+        if ( complete ) SetIsland( i , total , 0 , true );
+        else SetIsland( i , 0 , total , false );
+    }
+
     // the island's own scene : everything saved in it finished ( or fresh ), next time it loads
     static void SetIslandScene( int i , bool finished ) =>
         PlayerPrefs.SetInt( GameStatePreset.SceneStateKey + (int)GameStatePreset.SceneForIsland( i ) , finished ? 1 : 0 );
@@ -164,7 +183,7 @@ public static class GameProgress
         for ( int i = 0; i < GameStatePreset.NumIslands; i++ ) {
             int island = i;
             var ability = IslandAbilities[i];
-            var row = new Row { label = IslandLabels[i] , requires = new[] { 0 , 1 } };
+            var row = new Row { label = IslandLabels[i] , requires = new[] { 0 , 1 } , island = i };
 
             row.steps.Add( new Step
             {

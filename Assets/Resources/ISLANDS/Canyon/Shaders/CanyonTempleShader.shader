@@ -578,8 +578,16 @@ Shader "Canyon/CanyonTempleShader" {
                 DoWrenDiscard(v.worldPos);
 
                 // the flames : as dark as FlameDarkness says, lit by the closest torches + the bird
-                float3 flameLight = FlameMaterialLightAt( v.worldPos , triplanarNor );
-                col = lerp( col , col * flameLight , saturate( _FlameDarknessStrength * _FlameLightBlend ) );
+                // cleared : no darkness , the flames make things brighter instead ( _FlameGlow ) .
+                // ( neither : skip the light loop , outside the area )
+                float flameDark = saturate( _FlameDarknessStrength * _FlameLightBlend );
+                float flameGlow = _FlameGlow * _FlameLightBlend;
+                [branch] if ( flameDark > 0 || flameGlow > 0 )
+                {
+                    float3 flameLight = FlameMaterialLightAt( v.worldPos , triplanarNor );
+                    col = lerp( col , col * flameLight , flameDark );
+                    col += col * ( flameLight - _FlameAmbient ) * flameGlow;
+                }
 
                 return float4(col,1);
             }

@@ -23,6 +23,8 @@ public class RingSetParticles : MonoBehaviour
 
     
     public RingSet race;
+    public Race leanRace;   // the new Race , used instead of race when set
+    List<Transform> Rings => leanRace != null ? leanRace.rings : race.rings;
     public ComputeShader shader;
 
     public ComputeBuffer ringBuffer;
@@ -43,9 +45,11 @@ public class RingSetParticles : MonoBehaviour
 
     void OnEnable(){
 
+        if( race == null && leanRace == null ){ return; }
+        if( Rings.Count == 0 ){ return; }
 
-        ringBufferCount = race.rings.Count;
-        ringBuffer = new ComputeBuffer( ringBufferCount , sizeof(float) * 8 );
+        ringBufferCount = Rings.Count;
+        ringBuffer = new ComputeBuffer( ringBufferCount , sizeof(float) * 14 );
 
 
         particleBuffer = new ComputeBuffer( count , sizeof(float) * 8 );
@@ -62,24 +66,38 @@ public class RingSetParticles : MonoBehaviour
         if( particleBuffer != null ){particleBuffer.Dispose();}
     }
 
+    // each ring : position , forward , index , 0 , then the path's handles : leaving it , and coming into it
     public float[] ringFloats;
     public void UpdateRingBuffer(){
 
-            ringFloats = new float[ ringBufferCount * 8];
+            ringFloats = new float[ ringBufferCount * 14];
 
         int index = 0;
 
         for(int i = 0; i < ringBufferCount; i++ ){
 
           
-            ringFloats[index++] = race.rings[i].position.x; 
-            ringFloats[index++] = race.rings[i].position.y; 
-            ringFloats[index++] = race.rings[i].position.z; 
-            ringFloats[index++] = race.rings[i].forward.x; 
-            ringFloats[index++] = race.rings[i].forward.y; 
-            ringFloats[index++] = race.rings[i].forward.z; 
+            ringFloats[index++] = Rings[i].position.x; 
+            ringFloats[index++] = Rings[i].position.y; 
+            ringFloats[index++] = Rings[i].position.z; 
+            ringFloats[index++] = Rings[i].forward.x; 
+            ringFloats[index++] = Rings[i].forward.y; 
+            ringFloats[index++] = Rings[i].forward.z; 
             ringFloats[index++] = i; 
             ringFloats[index++] = 0; 
+
+            Vector3 outC = Rings[i].position;
+            Vector3 inC  = Rings[i].position;
+            Vector3 c1, c2;
+            if( i < ringBufferCount - 1 ){ Controls( i , out c1 , out c2 ); outC = c1; }
+            if( i > 0 ){ Controls( i - 1 , out c1 , out c2 ); inC = c2; }
+
+            ringFloats[index++] = outC.x; 
+            ringFloats[index++] = outC.y; 
+            ringFloats[index++] = outC.z; 
+            ringFloats[index++] = inC.x; 
+            ringFloats[index++] = inC.y; 
+            ringFloats[index++] = inC.z; 
 
         }
 
@@ -87,7 +105,14 @@ public class RingSetParticles : MonoBehaviour
 
     }
 
+    // the handles of the path from ring i to the next ( a Race's can be bent )
+    void Controls( int i , out Vector3 c1 , out Vector3 c2 ){
+        if( leanRace != null ){ leanRace.Controls( i , out c1 , out c2 ); }
+        else{ Race.DefaultControls( Rings[i] , Rings[i+1] , out c1 , out c2 ); }
+    }
+
     public void Begin(){
+        if( ringBuffer != null ){ UpdateRingBuffer(); } // ( the path as it is now )
         startTime = Time.time;
         started = true;
     }
@@ -104,7 +129,7 @@ public class RingSetParticles : MonoBehaviour
     if( started ){
 
       if( setFromRace ){
-          inRaceValue = race.inRaceVal;
+          inRaceValue = leanRace != null ? leanRace.inRaceVal : race.inRaceVal;
       }
 
         if( particleBuffer != null  && ringBuffer != null){

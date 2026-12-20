@@ -9,6 +9,9 @@ public class CurveOptimizedBake : ScriptableObject
     // chunk c's LOD l is meshes[ c * lodCount + l ]
     public Mesh[] meshes;
 
+    // stroke pieces in each of those meshes, same layout ( for the Quill Debug window )
+    public int[] pieces;
+
     public int fullResTriangles;
 
     public int ChunkCount => lodCount == 0 || meshes == null ? 0 : meshes.Length / lodCount;

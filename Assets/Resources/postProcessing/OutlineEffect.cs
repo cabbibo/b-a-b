@@ -60,6 +60,17 @@ public sealed class OutlineEffect : PostProcessEffectSettings
     [Tooltip( "0 = the outline colours , 1 = the colour of what's under the line ( the scene's own colour )" )]
     public FloatParameter ColorFromScene = new() { value = 0f };
 
+    [Tooltip( "Wobbly lines : noise cells per screen height" )]
+    public FloatParameter NoiseSize = new() { value = 20f };
+
+    public FloatParameter NoiseSpeed = new() { value = 1f };
+
+    [Tooltip( "How far the lines get pushed around , pixels at 1080p. 0 = off" )]
+    public FloatParameter NoisePower = new() { value = 0f };
+
+    [Tooltip( "0 : moves smoothly. 2 : on twos ( a new step every 2 frames at 24 fps ) , 3 : on threes .." )]
+    public IntParameter AnimateOn = new() { value = 2 };
+
 
     // the same values onto a plain material ( the splats' outline only background uses the shader outside the stack )
     public void SetOn( Material m )
@@ -80,6 +91,10 @@ public sealed class OutlineEffect : PostProcessEffectSettings
         m.SetFloat( "_SoftThickness" , SoftThickness.value );
         m.SetFloat( "_FrameFade" , FrameFade.value );
         m.SetFloat( "_ColorFromScene" , ColorFromScene.value );
+        m.SetFloat( "_NoiseSize" , NoiseSize.value );
+        m.SetFloat( "_NoiseSpeed" , NoiseSpeed.value );
+        m.SetFloat( "_NoisePower" , NoisePower.value );
+        m.SetFloat( "_NoiseAnimateOn" , AnimateOn.value );
     }
 
 
@@ -117,6 +132,10 @@ public sealed class OutlineEffectRenderer : PostProcessEffectRenderer<OutlineEff
         sheet.properties.SetFloat( "_SoftThickness" , settings.SoftThickness.value );
         sheet.properties.SetFloat( "_FrameFade" , settings.FrameFade.value );
         sheet.properties.SetFloat( "_ColorFromScene" , settings.ColorFromScene.value );
+        sheet.properties.SetFloat( "_NoiseSize" , settings.NoiseSize.value );
+        sheet.properties.SetFloat( "_NoiseSpeed" , settings.NoiseSpeed.value );
+        sheet.properties.SetFloat( "_NoisePower" , settings.NoisePower.value );
+        sheet.properties.SetFloat( "_NoiseAnimateOn" , settings.AnimateOn.value );
 
         // after the halftone ( dragged there in PostParameters ) : find the edges in the picture from before its dots
         sheet.properties.SetFloat( "_UseHalftoneClean" , HalftoneEffectRenderer.cleanFrame == Time.frameCount ? 1 : 0 );

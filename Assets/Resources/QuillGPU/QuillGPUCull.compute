@@ -1,0 +1,120 @@
+// Quill GPU Cull : every frame , for one camera ( see QuillGPURenderer )
+//
+//   Clear : counters to 0
+//   Cull  : one group per cluster. Thread 0 tests the cluster ( in view , its biggest stroke big enough on
+//           screen ) , then every thread takes one of its segments : in view ? stroke big enough ? which LOD
+//           keeps it under _MaxError of the screen ? Then it copies that LOD's triangles into the drawing
+//           mesh's index buffer , at a spot it grabs with an atomic add
+//   Tail  : everything after the last index written ( up to what the mesh draws ) becomes empty triangles
+//
+// Sizes are fractions of the screen height.
+
+#pragma kernel Clear
+#pragma kernel Cull
+#pragma kernel Tail
+
+struct Segment { float3 center; float strokeSize; float3 extents; int stroke; };
+struct Cluster { float3 center; float maxStrokeSize; float3 extents; int segmentStart; };
+
+StructuredBuffer<Segment> _Segments;
+StructuredBuffer<Cluster> _Clusters;
+StructuredBuffer<uint2>   _Ranges;    // segment * _LodCount + lod : ( first index , index count ) in _SrcIndices
+StructuredBuffer<float>   _LodError;  // meters
+ByteAddressBuffer         _SrcIndices;
+RWByteAddressBuffer       _OutIndices; // the drawing mesh's index buffer ( 32 bit )
+RWStructuredBuffer<uint>  _Counters;   // 0 indices written , 1 segments drawn , 2 clusters drawn , 3 indices that didn't fit
+
+float4x4 _LocalToWorld;
+float    _Scale;
+float4   _Planes[6];
+float3   _CamPos;
+float    _ViewHeightPerMeter; // view height at 1m ( 2 tan( fov / 2 ) ) , 0 = orthographic
+float    _OrthoHeight;
+float    _MaxError;
+float    _CullSize;
+uint     _LodCount;
+uint     _SegmentCount;
+uint     _Limit;               // indices the mesh draws this frame
+
+float ScreenFraction( float size , float dist )
+{
+    float view = _ViewHeightPerMeter > 0 ? max( dist , 1e-4 ) * _ViewHeightPerMeter : _OrthoHeight;
+    return size / view;
+}
+
+bool InView( float3 c , float r )
+{
+    [unroll] for ( int i = 0; i < 6; i++ ) {
+        if ( dot( _Planes[i].xyz , c ) + _Planes[i].w < -r ) return false;
+    }
+    return true;
+}
+
+[numthreads( 1 , 1 , 1 )]
+void Clear( uint3 id : SV_DispatchThreadID )
+{
+    _Counters[0] = 0; _Counters[1] = 0; _Counters[2] = 0; _Counters[3] = 0;
+}
+
+groupshared uint gsVisible;
+
+[numthreads( 64 , 1 , 1 )]
+void Cull( uint3 gid : SV_GroupID , uint gi : SV_GroupIndex )
+{
+    if ( gi == 0 ) {
+        Cluster cl = _Clusters[gid.x];
+        float3 c = mul( _LocalToWorld , float4( cl.center , 1 ) ).xyz;
+        float r = length( cl.extents ) * _Scale;
+        float d = max( distance( c , _CamPos ) - r , 0 );
+        uint vis = InView( c , r ) && ScreenFraction( cl.maxStrokeSize * _Scale , d ) >= _CullSize ? 1 : 0;
+        gsVisible = vis;
+        if ( vis ) InterlockedAdd( _Counters[2] , 1 );
+    }
+
+    GroupMemoryBarrierWithGroupSync();
+    if ( gsVisible == 0 ) return;
+
+    uint s = gid.x * 64 + gi;
+    if ( s >= _SegmentCount ) return;
+
+    Segment sg = _Segments[s];
+    float3 c = mul( _LocalToWorld , float4( sg.center , 1 ) ).xyz;
+    float r = length( sg.extents ) * _Scale;
+    float d = max( distance( c , _CamPos ) - r , 0 );
+
+    if ( !InView( c , r ) ) return;
+    if ( ScreenFraction( sg.strokeSize * _Scale , d ) < _CullSize ) return;
+
+    // coarsest LOD that's still close enough
+    uint lod = 0;
+    for ( int l = (int)_LodCount - 1; l > 0; l-- ) {
+        if ( ScreenFraction( _LodError[l] * _Scale , d ) <= _MaxError ) { lod = (uint)l; break; }
+    }
+
+    uint2 range = _Ranges[s * _LodCount + lod];
+    if ( range.y == 0 ) return;
+
+    uint at;
+    InterlockedAdd( _Counters[0] , range.y , at );
+
+    if ( at + range.y > _Limit ) {
+        // didn't fit this frame ( the mesh grows next frame ) : blank the part that did , so nothing stale shows
+        InterlockedAdd( _Counters[3] , range.y );
+        for ( uint i = at; i < _Limit; i++ ) _OutIndices.Store( i * 4 , 0 );
+        return;
+    }
+
+    for ( uint i = 0; i < range.y; i++ ) {
+        _OutIndices.Store( ( at + i ) * 4 , _SrcIndices.Load( ( range.x + i ) * 4 ) );
+    }
+
+    InterlockedAdd( _Counters[1] , 1 );
+}
+
+[numthreads( 256 , 1 , 1 )]
+void Tail( uint3 id : SV_DispatchThreadID )
+{
+    uint i = id.x;
+    if ( i >= _Limit ) return;
+    if ( i >= _Counters[0] ) _OutIndices.Store( i * 4 , 0 );
+}

@@ -48,6 +48,42 @@ public class PlayCutScene : MonoBehaviour
 
     public Transform wrenCrashPosition;
 
+    [Tooltip( "The bird's held right where it is ( in the air too ) through the cut scene , then let go from there with the " +
+              "speed it had . Instead of crashing it to the ground ( Wren Crash Position / Wren Target aren't used )" )]
+    public bool pauseBirdInPlace = false;
+
+    // held in place like PauseAndLookAt : not kinematic ( that loses it from triggers ) , frozen , given its speed back after
+    bool                 birdHeld;
+    RigidbodyConstraints constraintsWas;
+    Vector3              velocityWas , angularVelocityWas;
+
+    void HoldBird()
+    {
+        var rb = God.wren.physics != null ? God.wren.physics.rb : null;
+        if ( rb == null ) return;
+
+        birdHeld = true;
+        constraintsWas = rb.constraints;
+        velocityWas = rb.velocity;
+        angularVelocityWas = rb.angularVelocity;
+        rb.velocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.constraints = RigidbodyConstraints.FreezeAll;
+    }
+
+    void ReleaseBird()
+    {
+        if ( !birdHeld ) return;
+        birdHeld = false;
+
+        var rb = God.wren != null && God.wren.physics != null ? God.wren.physics.rb : null;
+        if ( rb == null ) return;
+
+        rb.constraints = constraintsWas;
+        rb.velocity = velocityWas;
+        rb.angularVelocity = angularVelocityWas;
+    }
+
 
     private bool played;
 
@@ -84,6 +120,8 @@ public class PlayCutScene : MonoBehaviour
     {
         director.played -= Director_Played;
         director.stopped -= Director_Stopped;
+
+        ReleaseBird(); // ( turned off mid cut scene : don't leave it frozen )
 
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update -= EditModeSteal;
@@ -243,7 +281,7 @@ public class PlayCutScene : MonoBehaviour
 
             director.playableGraph.GetRootPlayable( 0 ).SetSpeed( fSpeed );
 
-            if ( God.wren != null && wrenTarget != null ) {
+            if ( God.wren != null && wrenTarget != null && !pauseBirdInPlace ) {
                 God.wren.canMove = false;
 
                 if ( wrenTarget != null ) {
@@ -263,7 +301,7 @@ public class PlayCutScene : MonoBehaviour
             if ( God.wren != null ) {
                 God.wren.canMove = false;
 
-                if ( wrenCrashPosition != null ) {
+                if ( wrenCrashPosition != null && !pauseBirdInPlace ) {
                     God.wren.transform.position = wrenCrashPosition.position;
                     God.wren.transform.rotation = wrenCrashPosition.rotation;
                 }
@@ -346,6 +384,8 @@ public class PlayCutScene : MonoBehaviour
 
         CutSceneFinished.Invoke();
 
+        ReleaseBird();
+
         if ( God.wren != null ) {
             God.wren.canMove = true;
         }
@@ -380,7 +420,9 @@ public class PlayCutScene : MonoBehaviour
 
             // Our bird shouldn't be flying during 
             // cut scenes!
-            if ( God.wren ) {
+            if ( God.wren && pauseBirdInPlace ) {
+                HoldBird();
+            } else if ( God.wren ) {
                 if ( wrenCrashPosition != null ) {
                     God.wren.Crash( wrenCrashPosition.position );
                 } else {

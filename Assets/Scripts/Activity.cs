@@ -187,6 +187,13 @@ public class Activity : MonoBehaviour, IPersistentState
     public List<Transform> activityPointers     = new();
     public List<bool>      activityPointersDone = new(); // same order, shows as complete on the compass
 
+    // what it points at while in its area , not doing it ( none : just the main point of interest ) . With some , the
+    // main point of interest gets its own pointer ( Restart Pointer Color ) , so it doesn't look like the rest
+    public List<Transform> areaPointers     = new();
+    public List<bool>      areaPointersDone = new();
+    [ColorUsage( false , false )]
+    public Color restartPointerColor = Color.white;
+
 
     [Header( "Data" )]
     public float AmountComplete;
@@ -242,6 +249,9 @@ public class Activity : MonoBehaviour, IPersistentState
         return activityName + " " + uniqueID;
     }
 
+    // its save's been loaded ( Initialize , once the island's in ) : before that it looks never done
+    [NonSerialized] public bool loaded;
+
     public void Initialize()
     {
 
@@ -249,6 +259,7 @@ public class Activity : MonoBehaviour, IPersistentState
         fullName = GetFullName(); //activityName + " " + uniqueID;
 
         LoadState();
+        loaded = true;
 
         // reset time completed if we have reset our totalTimeInGame state! ( only really matters in edit mode not in built stuff!)
         // ( only when it's ahead of the game clock, otherwise every load restarted the recomplete countdown )
@@ -727,6 +738,7 @@ public class Activity : MonoBehaviour, IPersistentState
             God.audio.Play( God.sounds.activityEnterClip , 1 , 1 );
 
             // God.wren.interfaceUtils.AddPointer(mainPointOfInterest);
+            God.wren.interfaceUtils.UpdatePointerState(); // compass onto just this one's center
             God.wren.interfaceUtils.PingPointer( mainPointOfInterest ); // just ping it once!
 
         }
@@ -790,6 +802,12 @@ public class Activity : MonoBehaviour, IPersistentState
 
         if ( doingActivity ) {
             QuitActivity();
+        }
+
+        // out : the compass back onto everything there is to do , and one ping of it all for free
+        if ( God.wren != null ) {
+            God.wren.interfaceUtils.UpdatePointerState();
+            God.wren.interfaceUtils.PingAll();
         }
 
         //God.wren.interfaceUtils.SetPointerFade(mainPointOfInterest, 0);

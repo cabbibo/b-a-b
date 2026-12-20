@@ -34,10 +34,12 @@ public class CaptureFreeCam
     Vector3 sway;
 
 
-    public void Begin( Transform from , float startFov )
+    public void Begin( Transform from , float startFov ) => Begin( from.position , from.rotation , startFov );
+
+    public void Begin( Vector3 startPosition , Quaternion startRotation , float startFov )
     {
-        position = from.position;
-        Vector3 e = from.rotation.eulerAngles;
+        position = startPosition;
+        Vector3 e = startRotation.eulerAngles;
         yaw      = targetYaw   = e.y;
         pitch    = targetPitch = Mathf.DeltaAngle( 0f , e.x );
         fov      = targetFov   = startFov;

@@ -12,7 +12,7 @@ using WrenUtils;
     The bird keeps its speed : held still while it looks , let go with the same speed it had
 
     Where the camera sits : at View From if there is one , else wherever the camera was when it started ( pulled in /
-    out to Distance ) , then moving round the target :
+    out to Distance , or Distance in front of the target with From Front ) , then moving round the target :
 
         Orbit            : round and round it ( Amount = degrees a second )
         Seesaw           : swinging side to side round it ( Amount = degrees each way , Speed = swings a second )
@@ -38,6 +38,9 @@ public class PauseAndLookAt : MonoBehaviour
 
     [Tooltip( "How far from the target ( when there's no View From )" )]
     public float distance = 20;
+
+    [Tooltip( "Sits Distance in front of the target ( its -forward , where a text reads from ) , not where the camera was" )]
+    public bool fromFront = false;
 
     [Tooltip( "Seesaw : swings a second . Gentle Oscillate : how fast it drifts . ( not Orbit )" )]
     public float speed  = .1f;
@@ -277,6 +280,8 @@ public class PauseAndLookAt : MonoBehaviour
     // where it sits , from the target : View From , else where the camera is , at Distance
     public Vector3 FromOffset( Vector3 cameraPosition )
     {
+        if ( viewFrom == null && fromFront ) return -target.forward * distance;
+
         Vector3 from = viewFrom != null ? viewFrom.position : cameraPosition;
         Vector3 offset = from - target.position;
         return viewFrom != null ? offset : offset.normalized * distance;
