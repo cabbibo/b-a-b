@@ -6,6 +6,7 @@ Shader "Custom/CrystalDropCurve"
     {
         _MainTex ("Texture", 2D) = "white" {}
         _Amount("Amount",float) = 1
+        _FadeOtherEnd("Fade From Other End",float) = 0
         _RepeatSize("_RepeatSize",Vector) =  (1,1,1,1)
         _FlowSpeed("_FlowSpeed",Vector) =  (1,1,1,1)
         _Color( "Color", Color) = (1,1,1,1)
@@ -61,6 +62,7 @@ Blend One One // Additive
             float4 _MainTex_ST;
 
             float _Amount;
+            float _FadeOtherEnd; // ( 1 : Amount shows from the other end , going off it erases the way it went on )
             float4 _Color;
             float4 _FlowSpeed;
 
@@ -106,6 +108,8 @@ Blend One One // Additive
                 if(_WhichDirection > 0){
                     val = i.uv.x- col.x * .05; 
                 }
+
+                if( _FadeOtherEnd > .5 ) val = 1 - val;
 
               
                 if( val > _Amount * 1.1 - .05 ){

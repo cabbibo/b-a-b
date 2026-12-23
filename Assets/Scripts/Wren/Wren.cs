@@ -184,6 +184,7 @@ public class Wren : MonoBehaviour
 
         cameraWork.Offset( p - transform.position );
         bird.PhaseShift( p - transform.position );
+        if ( shards != null && shards.shardTrail != null ) shards.shardTrail.PhaseShift( p - transform.position ); // ( the trail too )
 
         physics.TransportToPosition( p , physics.rb.velocity );
 
@@ -201,6 +202,7 @@ public class Wren : MonoBehaviour
 
         cameraWork.Offset( transform , t );
         bird.PhaseShift( t.position - transform.position );
+        if ( shards != null && shards.shardTrail != null ) shards.shardTrail.PhaseShift( t.position - transform.position ); // ( the trail too )
 
 
         physics.TransportToTransform( t , physics.rb.velocity );
@@ -799,6 +801,7 @@ public class Wren : MonoBehaviour
                 carrying.GroundHit( Carryable.DropSettings.FromCrash( c ) );
                 TempleFlames.WrenCrashed(); // ( a flame it's carrying goes out too )
                 SnowCarve.Crashed( c.contacts.Length > 0 ? c.contacts[0].point : transform.position ); // ( a crater in the snow , on the mountain )
+                EtherTutorialStateManager.WrenCrashed( c ); // ( "TAKE OFF" , the first few crashes in the Ether )
             }
 
             if ( !inEther ) {

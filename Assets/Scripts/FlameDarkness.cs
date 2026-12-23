@@ -87,6 +87,11 @@ public class FlameDarkness : MonoBehaviour
     [Tooltip( "Darkness fades in ( up to strength ) while the bird is inside this, out when it leaves. Empty = everywhere" )]
     public Collider area;
     public float fadeTime = 5;
+    [Tooltip( "The camera jumping further than this in one frame ( a cut : a teleport , a cut scene , a shot ) : straight to dark / " +
+              "light for wherever the bird is , no fade. 0 = always fades" )]
+    public float cutDistance = 20;
+    Vector3 lastCameraPosition;
+    bool    hadCamera;
 
     [Range( 0 , 1 )]
     public float fade; // how far faded in right now, linear ( debug )
@@ -254,6 +259,11 @@ public class FlameDarkness : MonoBehaviour
 
         volume = PostProcessManager.instance.QuickVolume( VolumeLayer() , 100 , effect );
 
+#if UNITY_EDITOR
+        Camera.onPreCull += SceneViewOffPreCull;
+        Camera.onPostRender += SceneViewOffPostRender;
+#endif
+
         needsBake = true;
         SwapLitMaterials( true );
 
@@ -333,6 +343,8 @@ public class FlameDarkness : MonoBehaviour
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaving -= OnSceneSaving;
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaved -= OnSceneSaved;
         UnityEditor.EditorApplication.update -= EditCameraWatch;
+        Camera.onPreCull -= SceneViewOffPreCull;
+        Camera.onPostRender -= SceneViewOffPostRender;
 #endif
 
         if ( Application.isPlaying && God.sceneController != null ) {
@@ -380,6 +392,39 @@ public class FlameDarkness : MonoBehaviour
     }
 
     private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "FlameDarkness.Update" , "World" );
+#if UNITY_EDITOR
+    // a Scene view with Post Processing off ( its effects menu ) : no darkness / glow in it either , even though that's
+    // in the materials , not the post . Just for its render : put back after , for the Game view
+    static readonly string[] sceneViewOffGlobals = { "_FlameDarknessStrength" , "_FlameTerrainDarkness" , "_FlameSkyboxDarkness" , "_FlameGlow" };
+    readonly float[] sceneViewOffSaved = new float[4];
+    Camera sceneViewOffCamera;
+
+    void SceneViewOffPreCull( Camera cam )
+    {
+        if ( cam.cameraType != CameraType.SceneView ) return;
+
+        foreach (UnityEditor.SceneView sv in UnityEditor.SceneView.sceneViews) {
+            if ( sv.camera != cam || sv.sceneViewState.imageEffectsEnabled ) continue;
+
+            for ( int i = 0; i < sceneViewOffGlobals.Length; i++ ) {
+                sceneViewOffSaved[i] = Shader.GetGlobalFloat( sceneViewOffGlobals[i] );
+                Shader.SetGlobalFloat( sceneViewOffGlobals[i] , 0 );
+            }
+
+            sceneViewOffCamera = cam;
+            return;
+        }
+    }
+
+    void SceneViewOffPostRender( Camera cam )
+    {
+        if ( cam != sceneViewOffCamera ) return;
+
+        for ( int i = 0; i < sceneViewOffGlobals.Length; i++ ) Shader.SetGlobalFloat( sceneViewOffGlobals[i] , sceneViewOffSaved[i] );
+        sceneViewOffCamera = null;
+    }
+#endif
+
     private void Update()
     {
         using var _perf = s_perfUpdate.Auto();
@@ -388,6 +433,18 @@ public class FlameDarkness : MonoBehaviour
         if ( Application.isPlaying ) {
             bool inside = area == null || ( God.wren != null && InArea( God.wren.transform.position ) );
             fade = Mathf.MoveTowards( fade , inside ? 1 : 0 , Time.deltaTime / Mathf.Max( .01f , fadeTime ) );
+
+            // the camera cut : already there
+            var cam = God.camera;
+            if ( cam != null ) {
+                Vector3 p = cam.transform.position;
+                if ( hadCamera && cutDistance > 0 && ( p - lastCameraPosition ).sqrMagnitude > cutDistance * cutDistance ) {
+                    fade = inside ? 1 : 0;
+                }
+
+                lastCameraPosition = p;
+                hadCamera = true;
+            }
         } else {
             fade = EditCameraInside() ? 1 : 0;
         }
@@ -428,7 +485,8 @@ public class FlameDarkness : MonoBehaviour
                 }
 
                 d.position = flames.TorchCenter( i );
-                d.radius = ( isLit ? litRadius * ClearRadiusScale : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
+                // ( a First Torch coming in : grows from unlit to lit with it )
+                d.radius = ( isLit ? Mathf.Lerp( unlitRadius , litRadius * ClearRadiusScale , flames.TorchLight( i ) ) : unlitRadius ) * flames.TorchScale( i ) * Flicker( i );
                 d.amount = Flicker( i + 500 ); // brightness flickers too, out of step with the size
 
                 // its fog radius ( 0 = the light's own radius ) + how much fog ( unlit ones barely any ),

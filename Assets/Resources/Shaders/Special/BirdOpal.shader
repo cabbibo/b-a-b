@@ -30,6 +30,12 @@ Properties {
 	_OpalRefract		("Opal Refraction ( the dome bending the trace )", Range(0,2)) = .5
 	_OpalGloss			("Opal Gloss", Range(0,4)) = 1
 	_OpalGlossPower		("Opal Gloss Sharpness", Range(2,256)) = 60
+	// a Screen Space Overlay canvas ( the menu ) has no camera to tilt against and its units are pixels : this
+	// puts the stone ( and the bands ) on the screen instead , measured in screen heights , looked at from an eye
+	// out in front of the screen's middle ( so the play changes across the screen )
+	[ToggleUI] _OpalScreen	("Opal Screen Space ( on for menu / overlay text )", Float) = 0
+	_OpalScreenScale	("Opal Screen Scale ( units per screen height )", float) = 10
+	_OpalScreenEye		("Opal Screen Eye Distance ( screen heights , nearer = more change across it )", Range(0.2,5)) = 1
 
 	_IriFace			("Iridescence Face", Range(0,1)) = 1
 	_IriOutline			("Iridescence Outline", Range(0,1)) = 0.5
@@ -320,7 +326,14 @@ SubShader {
 			float3 objView = ObjSpaceViewDir(vert);
 			// ( a Screen Space Overlay canvas can give zero here : normalizing it was NaN , and the whole letter black )
 			objView = dot(objView, objView) > 1e-8 ? normalize(objView) : float3(0, 0, -1);
-			output.iri = float4(vert.xy, objView.x + objView.y, _IriBrightness);
+			float2 iriPos = vert.xy;
+			if (_OpalScreen > .5) {
+				// ( -aspect/2 .. aspect/2 , -.5 .. .5 : screen heights from the middle )
+				float2 screen = vPosition.xy / vPosition.w * .5 * float2(_ScreenParams.x / _ScreenParams.y, 1);
+				iriPos = screen * _OpalScreenScale;
+				objView = normalize(float3(-screen, -_OpalScreenEye)); // toward the eye ( the text faces -z )
+			}
+			output.iri = float4(iriPos, objView.x + objView.y, _IriBrightness);
 			output.opalView = objView;
 
 			return output;

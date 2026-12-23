@@ -70,7 +70,8 @@ namespace WrenUtils
         public LerpTo         _lerpTo;
         public PostController _postController;
 
-        public bool inCutScene;
+        // ( not saved : it was saved on in the God prefab , so every game started "in a cut scene" )
+        [System.NonSerialized] public bool inCutScene;
 
         public Texture fullColorMap;
 

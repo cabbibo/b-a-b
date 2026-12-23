@@ -37,16 +37,7 @@ public static class IslandStateDetails
             GUILayout.Label( "/ " + needed , GUILayout.Width( 60 ) );
             EditorGUILayout.EndHorizontal();
 
-            if ( now != had ) {
-                GameProgress.SetIslandCrystals( island , now );
-                KeepDetails( island );
-                PlayerPrefs.Save();
-
-                // the root drops count from the island's : show it
-                if ( scene.IsValid() && scene.isLoaded ) {
-                    foreach (var d in All<CrystalDrop>( scene )) d.Refresh();
-                }
-            }
+            if ( now != had ) SetCrystals( island , now );
         }
 
         if ( !scene.IsValid() || !scene.isLoaded ) {
@@ -345,6 +336,21 @@ public static class IslandStateDetails
     // loads ) would undo it , so it's dropped
     static void KeepDetails( int island ) =>
         PlayerPrefs.DeleteKey( GameStatePreset.SceneStateKey + (int)GameStatePreset.SceneForIsland( island ) );
+
+    // the island's crystals ( the presets window's number , its row and its details ) : saved , and its open scene's
+    // drops show it
+    public static void SetCrystals( int island , int count )
+    {
+        GameProgress.SetIslandCrystals( island , count );
+        KeepDetails( island );
+        PlayerPrefs.Save();
+
+        // the root drops count from the island's : show it
+        var scene = IslandScene( island , out _ , out _ );
+        if ( scene.IsValid() && scene.isLoaded ) {
+            foreach (var d in All<CrystalDrop>( scene )) d.Refresh();
+        }
+    }
 
     // the island's scene : as it's open in the editor , else where it is ( to open it )
     static Scene IslandScene( int island , out string sceneName , out string scenePath )

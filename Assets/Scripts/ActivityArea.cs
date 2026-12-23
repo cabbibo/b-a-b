@@ -7,9 +7,26 @@ public class ActivityArea : MonoBehaviour
 
     public Activity activity;
 
-    // disintegrating ( or a rewind ) puts the wren on another layer, so the trigger "loses" it and gets it back when it
-    // pulls together : not a real leave. Only counts if it's still outside once it's whole again
-    bool exitedWhileApart;
+    // the bird's away : disintegrating ( or a rewind ) puts it on another layer , a cut scene moves it ( Wren Target ,
+    // Crash Position ) , a slide has it . The trigger losing it / finding it then isn't the bird leaving / coming : once
+    // it's back , wherever it actually is counts ( checked every frame it's not away : only a change is told )
+    bool wrenIn;   // what the activity's been told
+
+    // ( doing another activity , or racing : not watched till it's done , then wherever it is counts )
+    bool Away()
+    {
+        return Apart() || activity.inSlide || (WrenUtils.God.instance != null && WrenUtils.God.instance.inCutScene) ||
+               (activity.BusyElsewhere && !activity.doingActivity);
+    }
+
+    void SetIn(bool inside)
+    {
+        if (inside == wrenIn) return;
+        wrenIn = inside;
+
+        if (inside) activity.OnActivityAreaEntered();
+        else activity.OnActivityAreaExited();
+    }
 
     bool Apart()
     {
@@ -32,44 +49,9 @@ public class ActivityArea : MonoBehaviour
 
     void Update()
     {
-        // whole again outside it : that was a real leave ( inside, the trigger finds us again : OnTriggerEnter clears it )
-        if (exitedWhileApart && !Apart() && !WrenInside())
-        {
-            exitedWhileApart = false;
-
-            if (activity.inSlide == false)
-            {
-                activity.OnActivityAreaExited();
-            }
-        }
-    }
-
-    public void OnTriggerEnter(Collider other)
-    {
-
-        if (WrenUtils.God.IsOurWren(other))
-        {
-            // back together inside : we never left
-            if (exitedWhileApart) { exitedWhileApart = false; return; }
-
-            if (activity.inSlide == false)
-            {
-                activity.OnActivityAreaEntered();
-            }
-        }
-    }
-
-    public void OnTriggerExit(Collider other)
-    {
-        if (WrenUtils.God.IsOurWren(other))
-        {
-            if (Apart()) { exitedWhileApart = true; return; }
-
-            if (activity.inSlide == false)
-            {
-                activity.OnActivityAreaExited();
-            }
-        }
+        // where it actually is ( not the trigger : that loses / finds it with every layer or collider change ) ,
+        // whenever it's here to count ( through the portal : as soon as it's in and the loading / slide's done )
+        if (WrenUtils.God.wren != null && activity != null && !Away()) SetIn(WrenInside());
     }
 
 }

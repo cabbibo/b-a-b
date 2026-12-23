@@ -8,7 +8,7 @@ using UnityEngine;
 // Builds the Windows game that gets uploaded to Steam, as a debug, demo or release build.
 // Pick the type in Bird Island > Build Helper (BuildHelperWindow), or
 // Menu: Bird Island > Build Steam Demo (Windows) for the demo straight away.
-// Uses the scenes ticked in Build Settings, writes to Builds/Steam<Type>/,
+// Uses the scenes ticked in Build Settings ( the demo only BaseScene , TutorialIsland , TheEther ) , writes to Builds/Steam<Type>/,
 // and removes the Burst debug folder so it never ships to Steam.
 //
 //   Debug   - development build (profiler, console logs on screen). Steam branch "debug"
@@ -87,16 +87,25 @@ public static class SteamDemoBuild
         }
     }
 
+    // the demo only needs these ( the Ether's island portals end the demo ) , every other build the ticked scenes
+    static readonly string[] DemoScenes = { "BaseScene" , "TutorialIsland" , "TheEther" };
+    public static bool IsDemo( BuildType type ) => type == BuildType.Demo || type == BuildType.DemoDevelopment;
+
     // strip : leave out Resources / StreamingAssets the build scenes don't use (BuildStrip)
     public static bool Build( BuildType type , bool strip = true )
     {
         string[] scenes = EditorBuildSettings.scenes
             .Where( s => s.enabled )
+            .Where( s => !IsDemo( type ) || DemoScenes.Contains( Path.GetFileNameWithoutExtension( s.path ) ) )
             .Select( s => s.path )
             .ToArray();
 
         if ( scenes.Length == 0 ) {
             Debug.LogError( "SteamDemoBuild: no scenes are ticked in Build Settings." );
+            return false;
+        }
+        if ( IsDemo( type ) && scenes.Length < DemoScenes.Length ) {
+            Debug.LogError( "SteamDemoBuild: the demo needs " + string.Join( " , " , DemoScenes ) + " ticked in Build Settings." );
             return false;
         }
 
@@ -122,7 +131,13 @@ public static class SteamDemoBuild
         ApplyAppIcon();
         ClearBurstLeftovers();
         lap( "icon + clear burst" );
-        string[][] opened = LoadScenesForBuild();
+
+        // Build Settings ticks just the scenes being built while building ( Normcore and BuildStrip read it ) , put back after
+        var oldBuildScenes = EditorBuildSettings.scenes;
+        EditorBuildSettings.scenes = oldBuildScenes.Select( s => new EditorBuildSettingsScene( s.path , s.enabled && scenes.Contains( s.path ) ) ).ToArray();
+        string[][] opened;
+        try { opened = LoadScenesForBuild(); }
+        catch { EditorBuildSettings.scenes = oldBuildScenes; throw; }
         lap( "loading scenes" );
 
         try {
@@ -166,6 +181,7 @@ public static class SteamDemoBuild
             lap( "restore stripped" );
             PutScenesBack( opened );
             lap( "putting scenes back" );
+            EditorBuildSettings.scenes = oldBuildScenes;
             PlayerSettings.productName = oldProductName;
             Debug.Log( times.ToString() );
         }

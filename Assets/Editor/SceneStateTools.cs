@@ -4,8 +4,8 @@ using UnityEngine;
 
 /*
 
-    Wren > Scene State > Reset Scene State
-    Wren > Scene State > Complete All In Scene
+    Bird Island > Scene State > Reset Scene State
+    Bird Island > Scene State > Complete All In Scene
 
     Runs on everything in the loaded scene(s) with a saved state ( IPersistentState :
     shards, shard groups, crystal fillers, activities ), inactive objects included.
@@ -14,7 +14,7 @@ using UnityEngine;
 */
 public static class SceneStateTools
 {
-    [MenuItem( "Wren/Scene State/Reset Scene State" )]
+    [MenuItem( "Bird Island/Scene State/Reset Scene State" )]
     public static void ResetSceneState()
     {
         int n = 0;
@@ -28,7 +28,7 @@ public static class SceneStateTools
         Debug.Log( "[SceneState] Reset " + n + " persistent objects" );
     }
 
-    [MenuItem( "Wren/Scene State/Complete All In Scene" )]
+    [MenuItem( "Bird Island/Scene State/Complete All In Scene" )]
     public static void CompleteAllInScene()
     {
         int n = 0;
@@ -42,8 +42,8 @@ public static class SceneStateTools
         Debug.Log( "[SceneState] Completed " + n + " persistent objects" );
     }
 
-    [MenuItem( "Wren/Scene State/Reset Scene State" , true )]
-    [MenuItem( "Wren/Scene State/Complete All In Scene" , true )]
+    [MenuItem( "Bird Island/Scene State/Reset Scene State" , true )]
+    [MenuItem( "Bird Island/Scene State/Complete All In Scene" , true )]
     private static bool OnlyInPlayMode()
     {
         return Application.isPlaying;

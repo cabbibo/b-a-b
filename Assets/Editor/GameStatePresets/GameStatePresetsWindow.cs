@@ -45,12 +45,10 @@ public class GameStatePresetsWindow : EditorWindow
     private void OnFocus() => Refresh();
     private void OnProjectChange() => Refresh();
 
-    // playing : the progress toggles follow the game
+    // the progress toggles ( and island details ) follow the game , and the save when something else changes it
     private void OnInspectorUpdate()
     {
-        if ( EditorApplication.isPlaying ) {
-            Repaint();
-        }
+        Repaint();
     }
 
     private const string ShowPresetsKey = "GameStatePresets.ShowPresets";

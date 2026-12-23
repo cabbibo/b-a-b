@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 /*
 
-    Wren > Terrain Painter
+    Bird Island > Terrain Painter
 
     The wind / biome / food painters as an editor tool : nothing needs to be in the scene.
     Pick a painter, turn on Paint, and paint on the island terrain in the Scene view.
@@ -24,7 +24,8 @@ using UnityEngine.SceneManagement;
 
     Only works with ONE island scene open ( BaseScene etc are fine ).
 
-    Keys while painting :  hold C = reverse ( paint the opposite way / erase ),  Alt + drag = orbit as usual
+    Keys while painting :  hold C = reverse ( paint the opposite way / erase ),  Alt + drag = orbit as usual,
+                          Ctrl+Z / Ctrl+Y = undo / redo a stroke ( goes through Unity's undo )
 
 */
 public class TerrainPaintToolWindow : EditorWindow
@@ -123,6 +124,9 @@ public class TerrainPaintToolWindow : EditorWindow
     readonly List<UndoEntry> undoStack = new();
     int undoPos;
 
+    // Unity's own undo ( Ctrl+Z / Ctrl+Y / Edit menu ) records undoPos on this, and we jump there when it changes
+    TerrainPaintUndoTracker tracker;
+
     // brush / stroke
     bool hasHit;
     Vector3 hitPoint;
@@ -160,7 +164,7 @@ public class TerrainPaintToolWindow : EditorWindow
     int BrushChannel => brush % 4;
 
 
-    [MenuItem("Wren/Terrain Painter")]
+    [MenuItem("Bird Island/Terrain Painter")]
     public static void Open()
     {
         GetWindow<TerrainPaintToolWindow>("Terrain Painter").Show();
@@ -173,6 +177,10 @@ public class TerrainPaintToolWindow : EditorWindow
         Camera.onPreCull += DrawPreview;
         EditorSceneManager.sceneClosing += OnSceneClosing;
         EditorSceneManager.sceneOpened += OnSceneOpened;
+        Undo.undoRedoPerformed += OnUndoRedo;
+
+        tracker = CreateInstance<TerrainPaintUndoTracker>();
+        tracker.hideFlags = HideFlags.HideAndDontSave;
     }
 
     void OnDisable()
@@ -181,9 +189,13 @@ public class TerrainPaintToolWindow : EditorWindow
         Camera.onPreCull -= DrawPreview;
         EditorSceneManager.sceneClosing -= OnSceneClosing;
         EditorSceneManager.sceneOpened -= OnSceneOpened;
+        Undo.undoRedoPerformed -= OnUndoRedo;
 
         MaybeSave();
         Release();
+
+        Undo.ClearUndo(tracker);
+        DestroyImmediate(tracker);
     }
 
     void OnSceneClosing(Scene scene, bool removingScene)
@@ -387,16 +399,16 @@ public class TerrainPaintToolWindow : EditorWindow
 
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button("Undo"))
+            if (GUILayout.Button("Undo  ( Ctrl+Z )"))
             {
-                UndoStroke();
+                Undo.PerformUndo();
             }
 
             GUI.enabled = undoPos < undoStack.Count - 1;
 
-            if (GUILayout.Button("Redo"))
+            if (GUILayout.Button("Redo  ( Ctrl+Y )"))
             {
-                RedoStroke();
+                Undo.PerformRedo();
             }
         }
 
@@ -750,6 +762,32 @@ public class TerrainPaintToolWindow : EditorWindow
         }
 
         undoPos = undoStack.Count - 1;
+
+        Undo.RecordObject(tracker, "Paint Stroke");
+        tracker.pos = undoPos;
+    }
+
+    // Ctrl+Z / Ctrl+Y put tracker.pos back : step our history to match
+    void OnUndoRedo()
+    {
+        if (layers == null || tracker.pos == undoPos)
+        {
+            return;
+        }
+
+        int target = Mathf.Clamp(tracker.pos, OldestUndoPos(), undoStack.Count - 1);
+
+        while (undoPos > target)
+        {
+            UndoStroke();
+        }
+
+        while (undoPos < target)
+        {
+            RedoStroke();
+        }
+
+        Repaint();
     }
 
     // can't undo past the point where every layer has a snapshot
@@ -878,6 +916,10 @@ public class TerrainPaintToolWindow : EditorWindow
         undoPos = undoStack.Count - 1;
         loadedPainter = which;
 
+        // fresh history : forget Unity undo steps from before the load
+        Undo.ClearUndo(tracker);
+        tracker.pos = undoPos;
+
         SceneView.RepaintAll();
     }
 
@@ -982,4 +1024,10 @@ public class TerrainPaintToolWindow : EditorWindow
         undoPos = 0;
         stroking = false;
     }
+}
+
+// what Unity's undo records for the Terrain Painter : just where we are in its own history
+public class TerrainPaintUndoTracker : ScriptableObject
+{
+    public int pos;
 }

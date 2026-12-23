@@ -19,6 +19,9 @@ public class WalkingTutorial : TutorialCoroutine
 
     public LerpOnCurveAmount etherCurve;
 
+    [Tooltip( "Walls around the path while you follow it ( hit one : a pulse , and turned back along the path )" )]
+    public PathSafeZone safeZone;
+
 
 /*
     public override void SetStartState()
@@ -45,6 +48,19 @@ public class WalkingTutorial : TutorialCoroutine
     }
 */
 
+    // the tube's off till the first cut scene's done ( and once this is )
+    public override void SetPreState()
+    {
+        base.SetPreState();
+        if ( safeZone != null ) safeZone.gameObject.SetActive( false );
+    }
+
+    public override void SetPostState()
+    {
+        base.SetPostState();
+        if ( safeZone != null ) safeZone.gameObject.SetActive( false );
+    }
+
     public override bool ConditionsForCompleted()
     {
 
@@ -69,6 +85,12 @@ public class WalkingTutorial : TutorialCoroutine
         God.state.wrenCanDo.takeOff = false; // ( straight away : not after the wait )
 
         God.wren.shards.SetToBodyShards(); // NO EXTRAS PLEASE
+
+        // the first cut scene's done : the tube's shimmer grows in , its walls on ( TURN / FORWARD too )
+        if ( safeZone != null ) {
+            safeZone.wallsOn = true;
+            safeZone.gameObject.SetActive( true );
+        }
 
         God.wren.interfaceUtils.ClearPointers();
 
@@ -95,6 +117,8 @@ public class WalkingTutorial : TutorialCoroutine
         God.interfaceTutorial.TutorialSectionComplete();
 
         foreach (var preObject in preObjects) preObject.SetActive( false );
+
+        if ( safeZone != null ) safeZone.gameObject.SetActive( false ); // ( skipped too )
 
         stateManager.OnTutorialEnd( this );
     }
@@ -173,7 +197,7 @@ public class WalkingTutorial : TutorialCoroutine
 
         God.interfaceTutorial.SetControllerHint(
             InterfaceTutorial.ControllerHint.None ,
-            "WALK"
+            "FOLLOW THE PATH"
         );
 
 
@@ -194,6 +218,8 @@ public class WalkingTutorial : TutorialCoroutine
 
 
         reachParticleSystem.Stop();
+
+        if ( safeZone != null ) safeZone.gameObject.SetActive( false );
 
         God.state.wrenCanDo.takeOff = true;
 

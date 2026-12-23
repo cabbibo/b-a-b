@@ -178,14 +178,26 @@ public class ShardTrail : MonoBehaviour
         }
     }
 
+    Vector3 lastBirdPosition;
+
     // Update is called once per frame
     public void UpdateShards()
     {
-        for ( int i = numPointsTrail - 1; i > 0; i-- ) {
-            trailPoints[i] = trailPoints[i - 1];
-        }
+        // the bird frozen ( cut scene / Pause And Look At hold it , the menu / a slide / a tutorial make it kinematic ) :
+        // the trail stays where it is too , not running on up into the bird . Moved while it's kinematic ( carried
+        // somewhere ) , it follows as usual
+        var rb = wren.physics.rb;
+        bool birdFrozen = rb != null && ( rb.isKinematic || rb.constraints == RigidbodyConstraints.FreezeAll ) &&
+                          ( wren.transform.position - lastBirdPosition ).sqrMagnitude < 1e-6f;
+        lastBirdPosition = wren.transform.position;
 
-        trailPoints[0] = wren.bird.shoulder.position;
+        if ( !birdFrozen ) {
+            for ( int i = numPointsTrail - 1; i > 0; i-- ) {
+                trailPoints[i] = trailPoints[i - 1];
+            }
+
+            trailPoints[0] = wren.bird.shoulder.position;
+        }
 
 
         debugLineRenderer.positionCount = numPointsTrail;
@@ -339,12 +351,28 @@ public class ShardTrail : MonoBehaviour
         shader.SetFloat( "_Reset" , 0 );
     }
 
+    // teleported ( Wren.PhaseShift , like the feathers ) : the whole trail and its shards moved along with the bird ,
+    // not stretched back to where it was
     public void PhaseShift( Vector3 delta )
     {
+        if ( trailPoints == null || trailBuffer == null ) return;
 
-        shader.SetFloat( "_Reset" , 2 );
-        shader.SetVector( "_PhaseShiftDelta" , delta );
-        UpdateShards();
-        shader.SetFloat( "_Reset" , 0 );
+        for ( int i = 0; i < numPointsTrail; i++ ) {
+            trailPoints[i] += delta;
+        }
+
+        lastBirdPosition += delta;
+
+        trailBuffer.SetData( trailPoints );
+
+        if ( shardBuffer != null ) {
+            shader.GetKernelThreadGroupSizes( 0 , out numThreads , out _ , out _ );
+            shader.SetBuffer( 0 , "_VertBuffer" , shardBuffer );
+            shader.SetInt( "_VertBuffer_COUNT" , maxShards );
+            shader.SetFloat( "_Reset" , 2 );
+            shader.SetVector( "_PhaseShiftDelta" , delta );
+            shader.Dispatch( 0 , Mathf.Max( 1 , ( maxShards + ( (int)numThreads - 1 ) ) / (int)numThreads ) , 1 , 1 );
+            shader.SetFloat( "_Reset" , 0 );
+        }
     }
 }

@@ -249,6 +249,7 @@ Shader "Canyon/CanyonTempleShader" {
         float3 normal : NORMAL;
         float4 texcoord : TEXCOORD0;
         float4 texcoord1 : TEXCOORD1;
+        float4 texcoord2 : TEXCOORD2; // QuillGPURenderer : the stroke segment ( for QuillFade )
         fixed4 color : COLOR;
         
         uint   id                : SV_VertexID;
@@ -277,6 +278,7 @@ Shader "Canyon/CanyonTempleShader" {
         float3 tspace1 : TEXCOORD14;
         float3 tspace2 : TEXCOORD15;
         float offsetAmount : TEXCOORD16;
+        float quillFade : TEXCOORD17;
         uint instanceID : SV_InstanceID;
 
         // UNITY_VERTEX_INPUT_INSTANCE_ID // use this to access instanced properties in the fragment shader.
@@ -288,6 +290,7 @@ Shader "Canyon/CanyonTempleShader" {
 
 
     #include "Assets/Resources/Shaders/Chunks/ShadowCasterPos.cginc"
+    #include "Assets/Resources/Shaders/Chunks/QuillGPUFade.cginc"
     float4 CustomShadowPos(float4 vertex, float3 normal)
     {
         float4 wPos = vertex;
@@ -406,6 +409,7 @@ Shader "Canyon/CanyonTempleShader" {
                 o.color = vert.color;
                 o.tangent = vert.tangent.xyz * vert.tangent.w;
                 o.offsetAmount = length(windOffset);
+                o.quillFade = QuillFade( vert.texcoord2.x );
 
                 half3 wNormal = o.nor;
                 half3 wTangent = mul( unity_ObjectToWorld,float4(vert.tangent.xyz,0) ).xyz* vert.tangent.w;
@@ -495,6 +499,7 @@ Shader "Canyon/CanyonTempleShader" {
             //Pixel function returns a solid color for each point.
             float4 frag (varyings v) : COLOR {
 
+                QuillFadeDither( v.quillFade , v.pos.xy );
 
                 LightingData lightingData;
                 float3 col;
@@ -589,6 +594,7 @@ Shader "Canyon/CanyonTempleShader" {
                     col += col * ( flameLight - _FlameAmbient ) * flameGlow;
                 }
 
+                col = QuillFadeTint( col , v.quillFade );
                 return float4(col,1);
             }
 
@@ -628,6 +634,7 @@ Shader "Canyon/CanyonTempleShader" {
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma target 4.5
 
 
 
@@ -666,6 +673,7 @@ Shader "Canyon/CanyonTempleShader" {
 
                 // o.pos = mul (UNITY_MATRIX_VP, float4(worldPos,1.0f));
                 o.eye = _WorldSpaceCameraPos - o.worldPos.xyz;
+                o.quillFade = QuillFade( vert.texcoord2.x );
                 //float4 worldPos = mul(unity_ObjectToWorld, v.vertex);
                 float3 worldNormal  = o.nor;// UnityObjectToWorldNormal( vert.normal);
 
@@ -683,6 +691,7 @@ Shader "Canyon/CanyonTempleShader" {
 
             float4 frag(varyings i) : SV_Target
             {
+                QuillFadeDither( i.quillFade , i.pos.xy );
                 LightingData lightingData;
                 GetLightingData( i.worldPos , i.eye , i.nor , _WorldSpaceLightPos0.xyz , lightingData );
                 // discard;

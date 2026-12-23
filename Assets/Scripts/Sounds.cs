@@ -118,4 +118,18 @@ public class Sounds : MonoBehaviour
 
     public AudioClip crystalTogetherClip;
     public AudioClip crystalApartClip;
+
+    [Header( "Crystal Drop" )]
+    public AudioClip crystalDropOnDropOffClip;         // the bird drops its crystals off
+    public AudioClip crystalDropOnNewPointFilledClip;  // a point lights ( a dropper's own Lit Sound wins )
+    public AudioClip crystalDropOnAllPointsFilledClip; // the last one lights : every point full
+
+    [Header( "Race" )] // ( empty : the older sounds above play instead , where there was one )
+    public AudioClip raceRingHitClip;                 // through a ring ( else Ring Hit Sounds )
+    public AudioClip raceRingMissedClip;              // Relaxed : missed one , put back into it
+    public AudioClip raceStartedClip;                 // through the first ring
+    public AudioClip raceFinishedClip;                // through the last ( else Race End Sound )
+    public AudioClip raceFailedClip;                  // out of time , or left it
+    public AudioClip raceCollectablePickedUpClip;     // a time pickup ( else Point Collected Sounds )
+    public AudioClip raceNewHighScoreClip;            // finished , beating your best ( instead of Race Finished )
 }

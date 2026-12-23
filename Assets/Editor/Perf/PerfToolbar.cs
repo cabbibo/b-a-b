@@ -11,8 +11,9 @@ using UnityEngine.UIElements;
 
     Perf bits for the top toolbar , just left of the play button :
 
-        [Full Screen] [Lite] [Perf: Compact v] [● Rec 12s]  ▶ ❚❚ ▶❚
+        [Compile: Default] [Recompile] [Full Screen] [Lite] [Perf: Compact v] [● Rec 12s]  ▶ ❚❚ ▶❚
 
+    Compile   - click round Default / Hot Reload / On Force , Recompile - recompile now , see RecompileMode.cs
     Full Screen - pop the Game view out over the whole monitor ( F1 , again to close ) , see FullscreenGameView.cs
     Lite - while playing the editor does as little as it can on top of the game ( green while on ) , see LiteMode.cs
 
@@ -63,6 +64,8 @@ public static class PerfToolbar
     static ToolbarMenu   perfMenu;
     static ToolbarButton recButton;
     static ToolbarButton fullButton;
+    static ToolbarButton compileButton;
+    static ToolbarButton recompileButton;
     static ToolbarButton liteButton;
     static ToolbarButton buildButton;
     static double        nextUpdate;
@@ -141,11 +144,19 @@ public static class PerfToolbar
         buildButton = new ToolbarButton( () => EditorApplication.delayCall += PerfBuild.BuildAndRun ) { text = "Perf Build" ,
             tooltip = "Build a release player ( no editor overhead , perf tools still in ) and run it. Its captures land in Perf Captures too" };
 
+        compileButton = new ToolbarButton( () => { RecompileMode.Next(); Refresh(); } );
+
+        recompileButton = new ToolbarButton( RecompileMode.ForceRecompile ) { text = "Recompile" ,
+            tooltip = "Pick up whatever's changed and recompile the scripts now , whichever mode" };
+
+        box.Add( compileButton );
+        box.Add( recompileButton );
         box.Add( fullButton );
         box.Add( liteButton );
         box.Add( perfMenu );
         box.Add( recButton );
         box.Add( buildButton );
+        box.Add( HaltMcp.Button() );
 
         EditorApplication.update -= Update;
         EditorApplication.update += Update;
@@ -218,6 +229,15 @@ public static class PerfToolbar
         }
 
         perfMenu.text = "Perf: " + modeNames[(int)mode];
+        compileButton.text = "Compile: " + RecompileMode.names[(int)RecompileMode.mode];
+        compileButton.style.color = RecompileMode.mode == RecompileMode.Mode.HotReload && RecompileMode.HotReloadRunning ? new Color( 1f , .55f , .25f )
+                                  : RecompileMode.mode == RecompileMode.Mode.OnForce ? new Color( 1f , .85f , .3f ) : StyleKeyword.Null;
+        compileButton.tooltip = "Click to go round :\n" +
+                                "Default : saving a script recompiles ( Unity's Auto Refresh ) , Hot Reload stopped\n" +
+                                "Hot Reload : Hot Reload's server patches code as you save ( Auto Refresh off )" +
+                                ( RecompileMode.HotReloadInstalled ? "" : " - not found" ) + "\n" +
+                                "On Force : nothing recompiles till you press Recompile";
+
         fullButton.text = FullscreenGameView.isOpen ? "Exit Full Screen" : "Full Screen";
 
         // green while on , yellow while the C# is Debug ( slower , Lite can't change that while playing )

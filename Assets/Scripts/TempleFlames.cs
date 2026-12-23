@@ -27,6 +27,15 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     public List<Torch> mandatoryTorches = new();
     public List<Torch> extraTorches = new();
 
+    [Tooltip("First Torches : out till Light First Torches is called ( an event , a cut scene ) , then lit for good , like the " +
+             "start lit ones ( resets leave them lit , they don't count towards finishing ) . Any set : every other torch starts " +
+             "out , whatever its Start Lit says . Empty : each Torch's Start Lit , like before")]
+    public List<Torch> firstTorches = new();
+
+    [Range(0, 1), Tooltip("Animate this ( a timeline , a cut scene ) to bring the First Torches in : above 0 they're on , their fire " +
+                          "and light growing with it . At 1 ( playing ) they're lit for good , Light First Torches . Once lit : not used")]
+    public float firstTorchesLight;
+
     [Tooltip("Populate Torches : every Torch under these goes into Mandatory / Extra")]
     public Transform mandatoryTorchesParent;
     public Transform extraTorchesParent;
@@ -224,6 +233,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     // show all lit's just for looking : the fires go back to how they really are while the scene saves
     void OnSceneSaving( UnityEngine.SceneManagement.Scene scene , string path )
     {
+        PutBackFireScales(); // ( First Torches Light part way : the fires saved at their own size , grown again next frame )
         if ( !showAllLit ) return;
         savingScene = true;
         ApplyFlames();
@@ -286,8 +296,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         extra.Clear();
         startLit.Clear();
 
-        foreach (var t in mandatoryTorches) AddTorch(t, false);
-        foreach (var t in extraTorches) AddTorch(t, true);
+        foreach (var t in mandatoryTorches) if (t != null) AddTorch(t, false); // ( empty slots left out )
+        foreach (var t in extraTorches) if (t != null) AddTorch(t, true);
 
         while (lit.Count < torches.Count) lit.Add(false);
         if (lit.Count > torches.Count) lit.RemoveRange(torches.Count, lit.Count - torches.Count);
@@ -418,6 +428,8 @@ public class TempleFlames : MonoBehaviour, IPersistentState
             SetForAllLit();
         }
 
+        if (Application.isPlaying) AnimateFirstTorches();
+
         // edit mode : the start lit torches lit , the rest out ( so the scene , and FlameDarkness , show how it
         // starts ) . With a Debug Wren to test lighting with , the start lit ones stay lit and the rest are up to it
         if (!Application.isPlaying)
@@ -436,6 +448,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
                 editSaveLoaded = true;
             }
 
+            AnimateFirstTorches();
             ApplyFlames();
             editLitShown = lit.ToArray(); // ( what's showing : a change from this in the inspector gets saved , OnValidate )
 
@@ -593,8 +606,13 @@ public class TempleFlames : MonoBehaviour, IPersistentState
     // ( UseTorches ) . Empty = just the first one, like it always was
     [HideInInspector] public List<bool> startLit = new();
 
-    bool StartsLit(int i) => startLit != null && startLit.Count > 0 ? i < startLit.Count && startLit[i] : i == 0;
+    bool StartsLit(int i)
+    {
+        if (UsesFirstTorches) return FirstTorchesLit && IsFirst(i);
+        return startLit != null && startLit.Count > 0 ? i < startLit.Count && startLit[i] : i == 0;
+    }
 
+    // First Torches set : those ( lit or not yet ) are the ones you don't light yourself
     int StartLitTorches
     {
         get
@@ -603,11 +621,110 @@ public class TempleFlames : MonoBehaviour, IPersistentState
 
             for (int i = 0; i < lit.Count; i++)
             {
-                if (StartsLit(i) && !IsExtra(i)) n++;
+                if (IsExtra(i)) continue;
+                if (UsesFirstTorches ? IsFirst(i) : StartsLit(i)) n++;
             }
 
             return n;
         }
+    }
+
+    bool UsesFirstTorches => firstTorches != null && firstTorches.Count > 0;
+
+    bool IsFirst(int i) => UsesFirstTorches && i < torches.Count && torches[i] != null && firstTorches.Contains(TorchAt(i));
+
+    // Light First Torches has been called ( saved : stays lit after , through resets )
+    string SaveKeyFirstLit => $"temple_flames_first_lit_{uniqueFlamesID}";
+    [System.NonSerialized] bool firstLitNoSave; // ( no ID to save under )
+
+    public bool FirstTorchesLit => string.IsNullOrEmpty(uniqueFlamesID) ? firstLitNoSave : PlayerPrefs.GetInt(SaveKeyFirstLit, 0) == 1;
+
+    // how lit torch i is ( 0 - 1 , FlameDarkness ) : the First Torches while First Torches Light brings them in , the rest 1
+    public float TorchLight(int i) => IsFirst(i) && !FirstTorchesLit ? firstTorchesLight : 1;
+
+    // First Torches Light : on above 0 , the fires grown with it , lit for good at 1 ( playing )
+    readonly Dictionary<GameObject, Vector3> fireScales = new(); // ( the fires' own scales )
+
+    void AnimateFirstTorches()
+    {
+        if (!UsesFirstTorches) return;
+
+        if (FirstTorchesLit)
+        {
+            PutBackFireScales();
+            return;
+        }
+
+        if (Application.isPlaying && firstTorchesLight >= 1)
+        {
+            PutBackFireScales();
+            LightFirstTorches();
+            return;
+        }
+
+        bool on = firstTorchesLight > 0;
+        bool changed = false;
+
+        for (int i = 0; i < lit.Count; i++)
+        {
+            if (!IsFirst(i)) continue;
+
+            if (lit[i] != on)
+            {
+                lit[i] = on;
+                changed = true;
+            }
+
+            var fire = flames[i];
+            if (fire == null) continue;
+            if (!fireScales.ContainsKey(fire)) fireScales[fire] = fire.transform.localScale;
+            fire.transform.localScale = fireScales[fire] * Mathf.Max(firstTorchesLight, .001f);
+        }
+
+        if (changed && Application.isPlaying) ApplyFlames();
+    }
+
+    void PutBackFireScales()
+    {
+        foreach (var kv in fireScales)
+        {
+            if (kv.Key != null) kv.Key.transform.localScale = kv.Value;
+        }
+
+        fireScales.Clear();
+    }
+
+    // the First Torches on , for good ( call it from an event / a cut scene / the activity starting )
+    [EasyButtons.Button("Light First Torches")]
+    public void LightFirstTorches() => SetFirstTorchesLit(true);
+
+    // ( testing : back out , like it's never been called )
+    [EasyButtons.Button("Put Out First Torches")]
+    public void PutOutFirstTorches() => SetFirstTorchesLit(false);
+
+    void SetFirstTorchesLit(bool on)
+    {
+        UseTorches();
+
+        if (string.IsNullOrEmpty(uniqueFlamesID)) firstLitNoSave = on;
+        else
+        {
+            PlayerPrefs.SetInt(SaveKeyFirstLit, on ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        for (int i = 0; i < lit.Count; i++)
+        {
+            if (IsFirst(i)) lit[i] = on;
+        }
+
+        SaveState();
+        ApplyFlames();
+
+#if UNITY_EDITOR
+        EditorApplication.QueuePlayerLoopUpdate(); // ( FlameDarkness picks it up )
+        SceneView.RepaintAll();
+#endif
     }
 
     // the start lit ones on ( on top of whatever's lit already )
@@ -1040,6 +1157,7 @@ public class TempleFlames : MonoBehaviour, IPersistentState
         }
 
         PlayerPrefs.DeleteKey(SaveKeyLit);
+        PlayerPrefs.DeleteKey(SaveKeyFirstLit);
         PlayerPrefs.Save();
     }
 

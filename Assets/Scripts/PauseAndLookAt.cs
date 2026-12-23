@@ -71,6 +71,20 @@ public class PauseAndLookAt : MonoBehaviour
     public bool  hold = false;
     public float minTimeBeforeContinue = 1;
 
+    [Tooltip( "X ends it early ( after Min Time Before Continue ) even when it ends by itself : speed through" )]
+    public bool xSkips = true;
+
+    [Tooltip( "Circle ends it too ( Circled says it was Circle , Pressed says X , neither = its time ran out )" )]
+    public bool circleEnds = false;
+    public bool circled { get; private set; }
+    public bool pressed { get; private set; }
+
+    [Tooltip( "Shown once X can end it ( bottom right )" )]
+    public string continueText = "X : Continue";
+    [Tooltip( "With Circle Ends : shown next to it" )]
+    public string circleText = "O : Cancel";
+    bool prompting;
+
     [Header( "Controller" )]
     [Tooltip( "How far the sticks nudge the camera while it's looking ( 0 = not at all )" )]
     public float controllerWiggle = 2;
@@ -138,6 +152,8 @@ public class PauseAndLookAt : MonoBehaviour
         looking = true;
         lookingCount++;
         done = true;
+        circled = false;
+        pressed = false;
         startTime = Time.time;
 
         fromOffset = FromOffset( God.camera.transform.position );
@@ -184,6 +200,11 @@ public class PauseAndLookAt : MonoBehaviour
         if ( !looking ) return;
         looking = false;
         lookingCount--;
+
+        if ( prompting ) {
+            prompting = false;
+            if ( God.text != null ) God.text.HidePrompt();
+        }
 
         if ( God.wren != null ) {
             var rb = God.wren.physics != null ? God.wren.physics.rb : null;
@@ -266,12 +287,20 @@ public class PauseAndLookAt : MonoBehaviour
         float t = Time.time - startTime;
 
         bool timeUp = EndsByTime && t >= time;
-        bool pressed = hold && t >= minTimeBeforeContinue &&
-                       God.wren.input.o_ex < .5f && God.wren.input.ex > .5f;
+        bool canPress = ( hold || xSkips ) && t >= minTimeBeforeContinue;
+        pressed = canPress && God.wren.input.o_ex < .5f && God.wren.input.ex > .5f;
+        circled = canPress && circleEnds &&
+                  God.wren.input.o_circle < .5f && God.wren.input.circle > .5f;
 
-        if ( timeUp || pressed || target == null ) {
+        if ( timeUp || pressed || circled || target == null ) {
             End();
             return;
+        }
+
+        // X can end it now : say so
+        if ( ( hold || xSkips ) && !prompting && God.text != null ) { // ( shown right away )
+            prompting = true;
+            God.text.ShowPrompt( circleEnds ? continueText + " || " + circleText : continueText );
         }
 
         Move();

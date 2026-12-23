@@ -16,6 +16,7 @@ public class BindCollectionDataAdd : Binder
     public override void Create()
     {
         form.count = maxRows * crystalCollection.CrownCount;
+        lerpedPercentage = 0; // ( starts empty , not whatever was left saved in the scene )
     }
 
     public override void Bind()

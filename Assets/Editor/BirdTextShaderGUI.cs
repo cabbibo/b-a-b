@@ -60,13 +60,16 @@ public class BirdTextShaderGUI : TMP_SDFShaderGUI
             if( p != null ){ editor.ShaderProperty( p , p.displayName ); }
         }
 
-        // Bird Opal's ( everything starting _Opal , the version dropdown first )
-        bool opalHeader = false;
-        foreach( MaterialProperty p in props )
+        // Bird Opal's ( everything starting _Opal , the version dropdown first ) , Temple Text's ( _Temple )
+        foreach( string group in new[] { "Opal" , "Temple" } )
         {
-            if( !p.name.StartsWith( "_Opal" ) ) continue;
-            if( !opalHeader ){ EditorGUILayout.Space(); EditorGUILayout.LabelField( "Opal" , EditorStyles.boldLabel ); opalHeader = true; }
-            editor.ShaderProperty( p , p.displayName );
+            bool header = false;
+            foreach( MaterialProperty p in props )
+            {
+                if( !p.name.StartsWith( "_" + group ) ) continue;
+                if( !header ){ EditorGUILayout.Space(); EditorGUILayout.LabelField( group , EditorStyles.boldLabel ); header = true; }
+                editor.ShaderProperty( p , p.displayName );
+            }
         }
     }
 

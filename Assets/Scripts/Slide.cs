@@ -18,6 +18,8 @@ public class Slide : MonoBehaviour
     public string tmpText;
 
     public Transform lookTarget;
+    [Tooltip( "The text sits here in the scene ( its scale , how big ) instead of riding on the camera . Selected , the slide shows " +
+              "handles for it in the Scene view ( Put Text In Scene makes one )" )]
     public Transform textTarget;
 
 
@@ -27,6 +29,23 @@ public class Slide : MonoBehaviour
     public Transform orbitTarget;
     [Tooltip( "Degrees per second, negative goes the other way" )]
     public float orbitSpeed = 10;
+
+    [Tooltip( "How far the sticks nudge the camera while it's up ( meters , 0 = not at all ) : like Pause And Look At" )]
+    public float controllerWiggle = 2;
+    [Tooltip( "How quickly the nudge follows the sticks ( 0 - 1 a frame )" )]
+    public float wiggleFollow = .05f;
+    [Tooltip( "Gentle Oscillate : meters the camera drifts about where it sits ( 0 = still )" )]
+    public float oscillateAmount = .3f;
+    [Tooltip( "Gentle Oscillate : how fast it drifts ( swings a second )" )]
+    public float oscillateSpeed = .1f;
+    [Tooltip( "While it wiggles / drifts , the camera keeps looking at the spot this far straight out from where it's placed " +
+              "( meters , 0 = it just moves , not turning )" )]
+    public float wiggleLookDistance = 20;
+    [Tooltip( "Depth of field : how much the focus drifts in and out ( .1 = 10% nearer / further , 0 = still ). It focuses on " +
+              "the Look Target , or with none the spot Wiggle Look Distance out" )]
+    public float focusOscillate = .1f;
+    [Tooltip( "Depth of field : how fast the focus drifts ( swings a second )" )]
+    public float focusOscillateSpeed = .07f;
 
     public bool canCancel;
     public bool canReset;
@@ -124,10 +143,16 @@ public class Slide : MonoBehaviour
 
 
 
-    // Start is called before the first frame update
-    void Start()
+    // its own text's only on while it's up
+    void Awake()
     {
+        if (Application.isPlaying) HideOwnText();
+    }
 
+    public void HideOwnText()
+    {
+        var own = OwnText;
+        if (own != null && own.gameObject.activeSelf) own.gameObject.SetActive(false);
     }
 
     // Update is called once per frame
@@ -189,6 +214,10 @@ public class Slide : MonoBehaviour
         //print(text);
         //print(tmpText);
 
+        // the one before ( going on to the next slide doesn't release it ) : its own text off
+        var before = God.cameraManager.slideManager.currentSlide;
+        if (before != null && before != this) before.HideOwnText();
+
         God.cameraManager.slideManager.SetSlide(this);
 
         // animated, text after : nothing shown till the animation's done ( and the camera's settled )
@@ -196,6 +225,7 @@ public class Slide : MonoBehaviour
         {
             God.text.SetInfoText("");
             God.text.SetLargeText("");
+            God.text.HidePrompt();
 
             if (textAfterAnimation != null) StopCoroutine(textAfterAnimation);
             textAfterAnimation = StartCoroutine(ShowTextAfterAnimation());
@@ -234,37 +264,79 @@ public class Slide : MonoBehaviour
         }
     }
 
+    // its own text : a TextMeshPro as its Text Target ( Populate Slide Texts on the Activity , Add Slide Text on the slide ) .
+    // Shown with its Text while the slide's up , off otherwise . None : the shared info text , like before
+    public TMPro.TMP_Text OwnText => textTarget != null ? textTarget.GetComponent<TMPro.TMP_Text>() : null;
+
+    // what it says , with its \n's as new lines
+    public string DisplayText()
+    {
+        string t = string.IsNullOrEmpty(tmpText) ? text : tmpText;
+        return (t ?? "").Replace("\\n", "\n");
+    }
+
     void ShowText()
     {
+        var own = OwnText;
+        if (own != null)
+        {
+            God.text.SetInfoText("");
+            own.text = tmpText;
+            own.gameObject.SetActive(true);
+            God.text.ShowPrompt(PromptText()); // ( bottom right , after the post )
+            return;
+        }
+
         God.text.SetInfoText(tmpText, transform);
 
-        if (canCancel)
-        {
-            if (canReset)
-            {
+        God.text.ShowPrompt(PromptText()); // ( bottom right , after the post )
 
-                God.text.SetLargeText(continueText + " || " + cancelText + " || " + resetText, transform);
-            }
-            else
-            {
-                God.text.SetLargeText(continueText + " || " + cancelText, transform);
-            }
-        }
-        else
-        {
+        // in the scene where it's been put , else on the camera so it stays legible ( orbiting etc )
+        if (textTarget != null) God.text.PlaceInfoText(textTarget);
+        else God.text.StickToCamera(true);
+    }
 
-            if (canReset)
-            {
-                God.text.SetLargeText(continueText + " || " + resetText, transform);
-            }
-            else
-            {
-                God.text.SetLargeText(continueText, transform);
-            }
-        }
+    // the gentle drift about where the camera sits , t seconds in ( like Pause And Look At's Gentle Oscillate ) , as
+    // seen from rot ( the game and the edit mode preview )
+    public Vector3 Oscillation(float t, Quaternion rot)
+    {
+        float w = t * oscillateSpeed * 2 * Mathf.PI;
+        return rot * new Vector3(
+            Mathf.Sin(w * 1.2f + 12.313f),
+            Mathf.Sin(w * .9f + 312.32f),
+            Mathf.Sin(w + .31f)) * oscillateAmount;
+    }
 
-        // text on the camera so it stays legible ( orbiting etc )
-        God.text.StickToCamera(true);
+    // moved from where it was placed ( basePos , baseRot ) to pos : still looking at the spot Wiggle Look Distance straight
+    // out from where it was placed . 0 : the rotation it was placed with
+    public Quaternion LookingAt(Vector3 basePos, Quaternion baseRot, Vector3 pos)
+    {
+        if (wiggleLookDistance <= 0) return baseRot;
+
+        Vector3 forward = baseRot * Vector3.forward;
+        Vector3 to = basePos + forward * wiggleLookDistance - pos;
+        if (to.sqrMagnitude < 1e-6f) return baseRot;
+
+        // ( turned only as far as it takes to look there : no roll )
+        return Quaternion.FromToRotation(forward, to) * baseRot;
+    }
+
+    // depth of field : meters from the camera ( at camPos ) to focus at , t seconds in . On the look target , or with none the
+    // spot it looks at ( Wiggle Look Distance out from where it's placed ) , drifting gently nearer and further
+    public float FocusDistance(Vector3 camPos, float t)
+    {
+        Vector3 spot = lookTarget != null ? lookTarget.position : transform.position + transform.forward * Mathf.Max(wiggleLookDistance, 1);
+        float drift = 1 + Mathf.Sin(t * focusOscillateSpeed * 2 * Mathf.PI + 1.7f) * focusOscillate;
+        return Mathf.Max(.1f, Vector3.Distance(camPos, spot) * drift);
+    }
+
+    // the buttons it says it takes ( the edit mode preview , SlideEditor , shows it too )
+    public string PromptText()
+    {
+        string p = continueText;
+        if (canCancel) p += " || " + cancelText;
+        if (canReset) p += " || " + resetText;
+        return p;
     }
 
     public void Release()
@@ -275,10 +347,13 @@ public class Slide : MonoBehaviour
             textAfterAnimation = null;
         }
 
+        HideOwnText();
+
         God.cameraManager.slideManager.ReleaseSlide();
         God.text.StickToCamera(false);
         God.text.SetInfoText("");
         God.text.SetLargeText("");
+        God.text.HidePrompt();
         onRelease.Invoke();
 
         God.wren.state.canTakeOff = true;

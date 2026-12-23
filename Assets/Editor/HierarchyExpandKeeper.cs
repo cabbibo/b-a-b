@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 // SceneController unloads + reloads the island when play starts, which gives every object a new
 // instance id, so the hierarchy forgets what was open. This remembers what was expanded in edit
 // mode ( by scene name + object path ) and opens the same things again whenever a scene loads
-// during play.
+// during play. Same trick for the selection when play stops, so whatever you clicked on while
+// playing is selected again in edit mode.
 [InitializeOnLoad]
 public static class HierarchyExpandKeeper
 {
@@ -27,6 +28,45 @@ public static class HierarchyExpandKeeper
     {
         if (change == PlayModeStateChange.ExitingEditMode) Save();
         if (change == PlayModeStateChange.EnteredPlayMode) Restore(null);
+
+        // the selection too, the other way : what you clicked on while playing is still selected after
+        if (change == PlayModeStateChange.ExitingPlayMode) SaveSelection();
+        if (change == PlayModeStateChange.EnteredEditMode) EditorApplication.delayCall += RestoreSelection;
+    }
+
+    const string selectionKey = "HierarchyExpandKeeper.selection";
+
+    static void SaveSelection()
+    {
+        var lines = new List<string>();
+        foreach (var go in Selection.gameObjects)
+        {
+            if (go.scene.IsValid()) lines.Add(go.scene.name + "|" + PathOf(go.transform));
+        }
+
+        SessionState.SetString(selectionKey, string.Join("\n", lines));
+    }
+
+    static void RestoreSelection()
+    {
+        var saved = SessionState.GetString(selectionKey, "");
+        if (saved == "") return;
+
+        var found = new List<Object>();
+        foreach (var line in saved.Split('\n'))
+        {
+            int bar = line.IndexOf('|');
+            if (bar < 0) continue;
+
+            var scene = SceneManager.GetSceneByName(line.Substring(0, bar));
+            if (!scene.IsValid() || !scene.isLoaded) continue;
+
+            var t = Find(scene, line.Substring(bar + 1));
+            if (t != null) found.Add(t.gameObject);
+        }
+
+        // ( nothing found, e.g. a DontDestroyOnLoad object : keep whatever Unity put back )
+        if (found.Count > 0) Selection.objects = found.ToArray();
     }
 
     static void OnSceneLoaded(Scene scene, LoadSceneMode mode)

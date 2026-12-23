@@ -199,6 +199,14 @@ void Flow( uint3 id : SV_DispatchThreadID )
     offset = ( normalize( offset ) ) * 1;
 
 
+    // teleported ( ShardTrail.PhaseShift ) : all of them moved with the bird , nothing else
+    if ( _Reset > 1.5 && _Reset < 2.5 )
+    {
+        vert.pos += _PhaseShiftDelta;
+        _VertBuffer[ pID ] = vert;
+        return;
+    }
+
     // handed over to the crown : gone
     if ( _Reset > 2.5 && _Reset < 3.5 && pID < _CrownCount )
     {

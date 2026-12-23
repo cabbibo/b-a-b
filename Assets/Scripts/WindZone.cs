@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace WrenUtils
 {
+    [ExecuteAlways] // ( on in edit mode too , so the wind particles see it there )
     public class WindZone : MonoBehaviour
     {
 
@@ -61,11 +62,30 @@ namespace WrenUtils
         }
         public bool wrenInside;
 
+        [Tooltip( "Instead of pushing ( and bouncing you off ) , just takes away your speed going against the wind , so you slow down and can't go in" )]
+        public bool justStop = false;
+        [Tooltip( "How fast it takes that speed away ( higher = stops you sooner )" )]
+        public float stopSpeed = 4;
+        [Tooltip( "With Just Stop : still pushes you with Wind Power too ( a soft push , so it lifts you back out )" )]
+        public bool alsoPush = false;
+
+        void FixedUpdate()
+        {
+            if ( !Application.isPlaying || !justStop || !wrenInside || God.wren.state.onGround ) return;
+
+            var rb   = God.wren.physics.rb;
+            var dir  = WindDirection;
+            float into = Vector3.Dot( rb.velocity , -dir ); // speed going against the wind
+            if ( into > 0 ) {
+                rb.velocity += dir * into * ( 1 - Mathf.Exp( -stopSpeed * Time.fixedDeltaTime ) );
+            }
+        }
+
         // Update is called once per frame
         void Update()
         {
 
-            if (wrenInside)
+            if (Application.isPlaying && wrenInside && (!justStop || alsoPush))
             {
                 if (!God.wren.state.onGround)
                 {

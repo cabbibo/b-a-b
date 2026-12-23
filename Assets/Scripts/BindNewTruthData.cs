@@ -907,12 +907,16 @@ public class BindNewTruthData : Binder
 
         // the ones waiting to be added ( tmp ) counted too : this can run before StateCheck's ConsumeCrystals, and then
         // they'd have no particles
+        // ( edit mode : what's saved , not FullState's numbers left in BaseScene - its LoadState only runs playing )
         var state = WrenUtils.God.state;
-        var perIsland = (int[])state.crystalsCollectedPerIsland.Clone();
-        if ( state.tmpCrystalsCollectedPerIsland != null ) {
-            for ( int i = 0; i < perIsland.Length && i < state.tmpCrystalsCollectedPerIsland.Length; i++ ) {
-                perIsland[i] += state.tmpCrystalsCollectedPerIsland[i];
-            }
+        bool live = Application.isPlaying && state != null;
+        var collected = live ? state.crystalsCollectedPerIsland : PlayerPrefsX.GetIntArray( "_CrystalsCollectedPerIsland" );
+        var tmp = live ? state.tmpCrystalsCollectedPerIsland : PlayerPrefsX.GetIntArray( "_TMPCrystalsCollectedPerIsland" );
+
+        var perIsland = new int[7];
+        for ( int i = 0; i < perIsland.Length; i++ ) {
+            if ( collected != null && i < collected.Length ) perIsland[i] += collected[i];
+            if ( tmp != null && i < tmp.Length ) perIsland[i] += tmp[i];
         }
 
         total = 0;

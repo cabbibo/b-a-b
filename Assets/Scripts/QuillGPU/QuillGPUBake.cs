@@ -23,6 +23,7 @@ using UnityEngine;
 public class QuillGPUBake : ScriptableObject
 {
     public const int ClusterSize = 64; // = numthreads in QuillGPUCull.compute
+    public const int Version = 0;      // bump when Build or QuillGPUCollision changes : every .gpstrokes with GPU Bake on bakes again
 
     // GPU layouts : 32 bytes each
     [StructLayout( LayoutKind.Sequential )]
@@ -59,11 +60,14 @@ public class QuillGPUBake : ScriptableObject
     public Bounds bounds;
 
     // packed ( one hex line each in the asset )
-    public byte[] segmentBytes;  // Segment per segment , cluster ordered
-    public byte[] clusterBytes;  // Cluster per cluster
-    public int[]  segmentPoints; // per segment : first , last painted point ( into the QuillStrokes ) , stroke first , stroke last
-    public int[]  lodStarts;     // per segment * lodCount + lod : where its points start in kept ( + 1 past the last = the next one's start )
-    public int[]  kept;          // painted point indices , every segment's LODs back to back
+    public byte[] segmentBytes;      // Segment per segment , cluster ordered
+    public byte[] clusterBytes;      // Cluster per cluster
+    public byte[] segmentPointBytes; // int x 4 per segment : first , last painted point ( into the QuillStrokes ) , stroke first , stroke last
+    public byte[] lodStartBytes;     // int per segment * lodCount + lod : where its points start in kept ( one extra at the end )
+    public byte[] keptBytes;         // int painted point indices , every segment's LODs back to back
+
+    public Mesh collisionMesh;   // for a MeshCollider ( QuillGPUCollision ) , kept inside this asset
+    public QuillGPUCollision.Settings collisionSettings;
 
     public Node[] nodes;         // bvh , leaves first ( one per cluster ) then each level up
     public int[]  levelStarts;   // level l = nodes[ levelStarts[l] .. levelStarts[l + 1] )
@@ -72,6 +76,9 @@ public class QuillGPUBake : ScriptableObject
 
     public Segment[] Segments() => Cast<Segment>( segmentBytes );
     public Cluster[] Clusters() => Cast<Cluster>( clusterBytes );
+    public int[] SegmentPoints() => Cast<int>( segmentPointBytes );
+    public int[] LodStarts() => Cast<int>( lodStartBytes );
+    public int[] Kept() => Cast<int>( keptBytes );
 
     static T[] Cast<T>( byte[] b ) where T : struct => b == null ? new T[0] : MemoryMarshal.Cast<byte , T>( b ).ToArray();
     static byte[] Bytes<T>( T[] a ) where T : struct => MemoryMarshal.AsBytes( a.AsSpan() ).ToArray();
@@ -81,6 +88,7 @@ public class QuillGPUBake : ScriptableObject
         Building
     */
 
+    [Serializable]
     public struct Settings
     {
         public int   maxSegmentPoints, lodCount;
@@ -171,8 +179,8 @@ public class QuillGPUBake : ScriptableObject
 
         segmentCount = segs.Count;
         var sorted = new Segment[segmentCount];
-        segmentPoints = new int[segmentCount * 4];
-        lodStarts = new int[segmentCount * lodCount + 1];
+        var segmentPoints = new int[segmentCount * 4];
+        var lodStarts = new int[segmentCount * lodCount + 1];
         var keptList = new List<int>();
 
         for ( int i = 0; i < segmentCount; i++ ) {
@@ -187,8 +195,10 @@ public class QuillGPUBake : ScriptableObject
         }
 
         lodStarts[segmentCount * lodCount] = keptList.Count;
-        kept = keptList.ToArray();
-        keptPoints = kept.Length;
+        keptPoints = keptList.Count;
+        segmentPointBytes = Bytes( segmentPoints );
+        lodStartBytes = Bytes( lodStarts );
+        keptBytes = Bytes( keptList.ToArray() );
 
         // clusters : every ClusterSize segments
         clusterCount = ( segmentCount + ClusterSize - 1 ) / ClusterSize;

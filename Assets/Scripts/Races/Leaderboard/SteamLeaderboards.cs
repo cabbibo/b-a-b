@@ -20,6 +20,7 @@ using Steamworks;
         SteamLeaderboards.PostAndFetch( board , seconds , count , done )
                                                           -> finds ( or makes ) the board , keeps your best ,
                                                              then done( the top count , and you if you're not in it )
+        SteamLeaderboards.Fetch( board , count , done )   -> just the top count , nothing posted ( a race not finished )
 
     Boards are fastest first , shown as times. In the editor and Debug builds they're "dev_" ones , so testing
     doesn't go on the real boards.
@@ -67,6 +68,8 @@ public class SteamLeaderboards : MonoBehaviour
     public static bool Init() => false;
 
     public static void PostAndFetch( string board , float seconds , int count , Action<List<Entry>> done ) { }
+
+    public static void Fetch( string board , int count , Action<List<Entry>> done ) { }
 
 #else
 
@@ -155,14 +158,37 @@ public class SteamLeaderboards : MonoBehaviour
                 Call<LeaderboardScoresDownloaded_t>( SteamUserStats.DownloadLeaderboardEntries( handle ,
                     ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobal , 1 , count ) , downloaded => {
 
-                    done( Entries( downloaded , uploaded , seconds ) );
+                    done( Entries( downloaded , uploaded.m_nGlobalRankNew , seconds ) );
                 } );
             } );
         } );
     }
 
 
-    static List<Entry> Entries( LeaderboardScoresDownloaded_t downloaded , LeaderboardScoreUploaded_t uploaded , float seconds )
+    public static void Fetch( string board , int count , Action<List<Entry>> done )
+    {
+        if ( !Init() ) return;
+
+        string boardName = BoardName( board );
+
+        Call<LeaderboardFindResult_t>( SteamUserStats.FindLeaderboard( boardName ) , found => {
+
+            if ( found.m_bLeaderboardFound == 0 ) {
+                done( new List<Entry>() ); // ( nobody's finished it yet )
+                return;
+            }
+
+            Call<LeaderboardScoresDownloaded_t>( SteamUserStats.DownloadLeaderboardEntries( found.m_hSteamLeaderboard ,
+                ELeaderboardDataRequest.k_ELeaderboardDataRequestGlobal , 1 , count ) , downloaded => {
+
+                done( Entries( downloaded , 0 , 0 ) );
+            } );
+        } );
+    }
+
+
+    // yourRank 0 : you're only in it if you're in the top
+    static List<Entry> Entries( LeaderboardScoresDownloaded_t downloaded , int yourRank , float seconds )
     {
         var entries = new List<Entry>();
         CSteamID me = SteamUser.GetSteamID();
@@ -181,9 +207,9 @@ public class SteamLeaderboards : MonoBehaviour
         }
 
         // not in the top : you on the end , where you are
-        if ( !youIn ) {
+        if ( !youIn && yourRank > 0 ) {
             entries.Add( new Entry {
-                rank = uploaded.m_nGlobalRankNew ,
+                rank = yourRank ,
                 name = SteamFriends.GetPersonaName() ,
                 time = seconds ,
                 you = true

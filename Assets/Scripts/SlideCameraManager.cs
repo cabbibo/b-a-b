@@ -32,6 +32,10 @@ public class SlideCameraManager : BaseCameraManager
         {
             // where the slide wants the camera this frame ( moves if the slide orbits )
             SlidePose(out Vector3 slidePos, out Quaternion slideRot);
+            Jiggle(ref slidePos, ref slideRot);
+
+            // depth of field on what it's looking at ( PostParameters ) , drifting a little
+            PostParameters.focusDistanceOverride = currentSlide.FocusDistance(God.camera.transform.position, Time.time - slideStartTime);
 
             if (currentSlide.transitionType == Slide.TransitionType.instant)
             {
@@ -193,6 +197,27 @@ public class SlideCameraManager : BaseCameraManager
         rot = spin * rot;
     }
 
+    Vector2 wiggle; // the sticks , smoothed
+
+    // on top : drifting gently about , and nudged by the sticks ( side to side , up and down , as seen )
+    void Jiggle(ref Vector3 pos, ref Quaternion rot)
+    {
+        Vector3 basePos = pos;
+
+        if (God.wren != null)
+        {
+            var input = God.wren.input;
+            var stick = new Vector2(input.leftX + input.rightX, input.leftY + input.rightY);
+            wiggle = Vector2.Lerp(wiggle, Vector2.ClampMagnitude(stick, 1), currentSlide.wiggleFollow);
+        }
+
+        pos += rot * new Vector3(wiggle.x, wiggle.y, 0) * currentSlide.controllerWiggle;
+        pos += currentSlide.Oscillation(Time.time - slideStartTime, rot);
+
+        // still looking at the spot it was looking at ( Wiggle Look Distance out )
+        rot = currentSlide.LookingAt(basePos, rot, pos);
+    }
+
 
     public bool inSlide = false;
 
@@ -213,6 +238,7 @@ public class SlideCameraManager : BaseCameraManager
         lerpSpeed = slide.lerpSpeed;
         slideStartTime = Time.time;
         currentSlide = slide;
+        wiggle = Vector2.zero;
         // Time.timeScale = TIMESCALE_LOW;
 
         slideStartPosition = God.camera.transform.position;
@@ -264,6 +290,7 @@ public class SlideCameraManager : BaseCameraManager
 
         inSlide = false;
         currentSlide = null;
+        PostParameters.focusDistanceOverride = 0; // ( back to the bird )
         weight = 0;
         ReleasePriority();
 

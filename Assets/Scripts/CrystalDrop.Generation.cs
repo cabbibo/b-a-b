@@ -8,7 +8,7 @@ using UnityEngine;
       - a central crystal, cut by CrystalCutters ( or use your own : Central Crystal Override, the portal's logo )
       - the crystal points round the ring : a tiny sphere, a little cut crystal, an arm line each
       - from each point, a Connect With Magic Curves curve to the Focus Point
-      - with a Drop Parent, one meta curve up to it
+      - with a Drop Parent, one meta curve up to it ( Regenerate On Change keeps one that's there : only its start moves )
       - all drawn by CurveOptimizedRenderers, and plugged into itself
 
     How it builds is its Generator settings ( its own copy : tune them, then Save To Preset ). No Generator Preset, no
@@ -79,6 +79,12 @@ public partial class CrystalDrop
         if ( drop.focusPoint == null ) {
             Debug.LogWarning( "[CrystalDrop] Set the CrystalDrop's Focus Point ( the portal ) : the point curves go to it" , this );
         }
+
+        // rebuilding on a change : a meta curve made already is kept ( maybe shaped by hand ) , only its start follows
+        Transform keptMeta = keepMetaNextBuild && generated != null ? generated.transform.Find( "MetaCurve" ) : null;
+        keepMetaNextBuild = false;
+        if ( keptMeta != null && metaBuiltFor == drop.dropParent ) keptMeta.SetParent( transform , true );
+        else keptMeta = null;
 
         Clear();
 
@@ -188,8 +194,9 @@ public partial class CrystalDrop
         builtFocus = drop.focusPoint;
 #endif
 
-        // up to the parent : one curve of its own
-        GenerateMeta();
+        // up to the parent : one curve of its own ( or the one kept , its start moved )
+        if ( keptMeta != null ) KeepMeta( keptMeta );
+        else GenerateMeta();
 
         drop.Refresh();
 
@@ -236,6 +243,7 @@ public partial class CrystalDrop
         meta.widthShape = generator.metaWidthShape;
         meta.endTaperLength = generator.metaEndTaper * DropScale;
         meta.endResolutionWeight = generator.metaEndResolutionWeight;
+        meta.endsFollow = true; // ( moving the dropper / its parent : only its ends go with it , not shaped again )
         meta.GenerateNow();
 
         if ( meta.curves.Count > 0 ) drop.metaCurve = meta.curves[0];
@@ -243,6 +251,31 @@ public partial class CrystalDrop
 #if UNITY_EDITOR
         UnityEditor.EditorUtility.SetDirty( this );
 #endif
+    }
+
+    [System.NonSerialized] bool keepMetaNextBuild; // ( Regenerate On Change : keep the meta curve there is )
+
+    // the meta curve there was , back under the new build : not shaped again , just its first point onto where it
+    // starts now
+    void KeepMeta( Transform kept )
+    {
+        kept.SetParent( generated.transform , true );
+
+        var meta = kept.GetComponent<ConnectWithMagicCurves>();
+        Transform metaStart = focusPoint != null ? focusPoint : centralCrystal;
+        metaCurve = null;
+        if ( meta == null ) return;
+
+        meta.endsFollow = true;
+        meta.pointA = metaStart;
+
+        foreach (var curve in meta.curves) {
+            if ( curve == null || curve.positions.Count == 0 || metaStart == null ) continue;
+            curve.positions[0] = metaStart.position;
+            curve.FullBake();
+        }
+
+        if ( meta.curves.Count > 0 ) metaCurve = meta.curves[0];
     }
 
     [SerializeField, HideInInspector] CrystalDrop metaBuiltFor;
@@ -456,7 +489,10 @@ public partial class CrystalDrop
         UnityEditor.EditorApplication.update -= RegenerateWhenReleased;
         regenerateQueued = false;
 
-        if ( isActiveAndEnabled && generated != null && !Application.isPlaying ) Generate();
+        if ( isActiveAndEnabled && generated != null && !Application.isPlaying ) {
+            keepMetaNextBuild = true;
+            Generate();
+        }
     }
 #endif
 }

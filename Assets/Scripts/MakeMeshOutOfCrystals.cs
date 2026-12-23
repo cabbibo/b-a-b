@@ -700,6 +700,13 @@ public class MakeMeshOutOfCrystals : MonoBehaviour
         lastTime = Time.realtimeSinceStartup;
         Build();
 
+        // turned off and on again once they'd gone ( the Activity's In Activity Area Objects , leaving and coming back :
+        // the new buffer would put them all back home , then down the curve into the Crystal Drop again ) : still gone
+        if ( Application.isPlaying && dissolved ) {
+            hideNow = true;
+            delivering = false;
+        }
+
         // simulate + draw right before each camera renders : edit mode doesn't run Update every
         // repaint, so this is what keeps them there ( and moving ) in the Scene view
         Camera.onPreCull += OnCameraPreCull;

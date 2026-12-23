@@ -21,8 +21,17 @@ public class IslandCrystalCollection : MonoBehaviour
 
     public int islandID => isEther ? portal.sceneID - 2 : portal.biome;
 
+    // ( edit mode : what's saved , not FullState's numbers left in BaseScene - its LoadState only runs playing )
     public int crystalCount =>
-        God.state.crystalsCollectedPerIsland[islandID] + God.state.tmpCrystalsCollectedPerIsland[islandID];
+        Application.isPlaying
+            ? God.state.crystalsCollectedPerIsland[islandID] + God.state.tmpCrystalsCollectedPerIsland[islandID]
+            : Saved( "_CrystalsCollectedPerIsland" ) + Saved( "_TMPCrystalsCollectedPerIsland" );
+
+    int Saved( string key )
+    {
+        int[] a = PlayerPrefsX.GetIntArray( key );
+        return islandID >= 0 && islandID < a.Length ? a[islandID] : 0;
+    }
 
 
     public int crystalsNeededForCompletion => God.state.crystalsNeededForIslandCompletion[islandID];

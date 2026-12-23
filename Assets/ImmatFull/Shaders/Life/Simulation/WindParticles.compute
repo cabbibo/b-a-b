@@ -201,6 +201,15 @@ float3 randomPosition( int pID )
     return float3( hash( float( pID ) * 20 ) + hash( float( pID ) * 23.1 ) - 1 , hash( float( pID ) * 11 ) + hash( float( pID ) * 33.1 ) - 1 , hash( float( pID ) * 231 ) + hash( float( pID ) * 331 ) ) * .5;
 }
 
+// ring buffer emission ( BindWindPaintInfo ) : the cpu says exactly which slots are born this frame ,
+// the rest wait dead till their turn . 0 = the old way ( all of them at once , respawning when they die )
+int _UseEmission;
+int _EmitStart;
+int _EmitCount;
+
+float _WindGrip;      // how fast they take on the wind ( and lose it after )
+float _OutOfWindLife; // out of the wind , life left to fade out with
+
 #define NR_THREADS 128
 
 [numthreads(NR_THREADS,1,1)]
@@ -211,17 +220,29 @@ void Flow2( uint3 id : SV_DispatchThreadID )
     pID       = safeID( pID , _VertBuffer_COUNT );
     Vert vert = _VertBuffer[ pID ];
 
+    bool emitting = _UseEmission == 1;
+    bool born     = emitting
+        ? ( pID - _EmitStart + _VertBuffer_COUNT ) % _VertBuffer_COUNT < _EmitCount
+        : vert.life < 0;
+
 
     if ( vert.pos.x == 0 && vert.pos.y == 0 && vert.pos.z == 0 )
     {
         DoInit( vert , float( pID ) );
 
-        vert.pos = DoRemitPosition( pID ); // ) mul( _Transform , float4( 1000 * randomPosition( pID ) , 1 ) );
-        vert.vel = DoRemitVelocity( pID );
+        if ( emitting )
+        {
+            vert.life = -1; // ( waits dead till it's emitted )
+        }
+        else
+        {
+            vert.pos = DoRemitPosition( pID ); // ) mul( _Transform , float4( 1000 * randomPosition( pID ) , 1 ) );
+            vert.vel = DoRemitVelocity( pID );
+        }
     }
 
 
-    if ( vert.life < 0 )
+    if ( born )
     {
 
         vert.pos = DoRemitPosition( pID ); // mul( _Transform , float4( 1000 * randomPosition( pID ) , 1 ) );
@@ -230,15 +251,16 @@ void Flow2( uint3 id : SV_DispatchThreadID )
         vert.life = 1; //
 
     }
-    else
+    else if ( vert.life >= 0 ) // ( dead : waits , not drawn )
     {
 
-        float3 force = 0; // DoForce( vert , pID); //float3(0,0,0);
-        force += getWindPower( vert.pos ) * 1;
+        float3 wind = getWindPower( vert.pos );
 
+        // eases towards the wind ( instead of being it ) , so out of the wind it coasts to a stop
+        vert.vel += ( wind * .3 - vert.vel ) * _WindGrip;
 
-
-        vert.vel = getWindPower( vert.pos ) * .3;
+        // out of the wind : fades out over its last bit of life ( rather than stopping and shrinking )
+        if ( length( wind ) < .001 ) { vert.life = min( vert.life , _OutOfWindLife ); }
 
         float d = terrainHeight( vert.pos );
         if ( d < 1 )
@@ -251,8 +273,6 @@ void Flow2( uint3 id : SV_DispatchThreadID )
 
         vert.life -= .001 * ( 3 + sin( float( pID ) ) );
         vert.pos += vert.vel;
-
-        vert.vel *= .9; //DoDampening( vert , pID );
 
         vert.nor     = cross( normalize( vert.vel ) , _CameraForward );
         vert.tangent = normalize( vert.vel );

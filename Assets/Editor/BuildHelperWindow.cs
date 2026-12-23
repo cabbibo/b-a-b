@@ -25,45 +25,45 @@ using BuildType = SteamDemoBuild.BuildType;
 */
 public class BuildHelperWindow : EditorWindow
 {
-    const string TypeKey  = "BeABird.BuildHelper.Type";
+    const string TypeKey = "BeABird.BuildHelper.Type";
     const string LoginKey = "BeABird.BuildHelper.SteamLogin";
     const string StripKey = "BeABird.BuildHelper.Strip";
 
     const string BuildsPage = "https://partner.steamgames.com/apps/builds/5768620";
 
-    enum Target { Release , Demo , Debug }
+    enum Target { Release, Demo, Debug }
 
-    static Target TargetOf( BuildType t )
+    static Target TargetOf(BuildType t)
     {
-        if ( t == BuildType.Release || t == BuildType.ReleaseDevelopment ) return Target.Release;
-        if ( t == BuildType.Demo || t == BuildType.DemoDevelopment ) return Target.Demo;
+        if (t == BuildType.Release || t == BuildType.ReleaseDevelopment) return Target.Release;
+        if (t == BuildType.Demo || t == BuildType.DemoDevelopment) return Target.Demo;
         return Target.Debug;
     }
 
-    static BuildType TypeOf( Target target , bool development )
+    static BuildType TypeOf(Target target, bool development)
     {
-        if ( target == Target.Release ) return development ? BuildType.ReleaseDevelopment : BuildType.Release;
-        if ( target == Target.Demo ) return development ? BuildType.DemoDevelopment : BuildType.Demo;
+        if (target == Target.Release) return development ? BuildType.ReleaseDevelopment : BuildType.Release;
+        if (target == Target.Demo) return development ? BuildType.DemoDevelopment : BuildType.Demo;
         return BuildType.Debug;
     }
 
     BuildType type;
-    string    steamLogin;
-    bool      strip;
+    string steamLogin;
+    bool strip;
 
 
-    [MenuItem( "Bird Island/Build Helper" )]
+    [MenuItem("Bird Island/Build Helper")]
     public static void Open()
     {
-        GetWindow<BuildHelperWindow>( "Build Helper" ).Show();
+        GetWindow<BuildHelperWindow>("Build Helper").Show();
     }
 
 
     void OnEnable()
     {
-        type = (BuildType)EditorPrefs.GetInt( TypeKey , (int)BuildType.Demo );
-        steamLogin = EditorPrefs.GetString( LoginKey , "" );
-        strip = EditorPrefs.GetBool( StripKey , true );
+        type = (BuildType)EditorPrefs.GetInt(TypeKey, (int)BuildType.Demo);
+        steamLogin = EditorPrefs.GetString(LoginKey, "");
+        strip = EditorPrefs.GetBool(StripKey, true);
     }
 
 
@@ -73,70 +73,84 @@ public class BuildHelperWindow : EditorWindow
 
         EditorGUI.BeginChangeCheck();
         // a dropdown for which build , and a toggle for development ( Debug is always one )
-        Target target = TargetOf( type );
-        target = (Target)EditorGUILayout.EnumPopup( "Build" , target );
-        using ( new EditorGUI.DisabledScope( target == Target.Debug ) ) {
+        Target target = TargetOf(type);
+        target = (Target)EditorGUILayout.EnumPopup("Build", target);
+        using (new EditorGUI.DisabledScope(target == Target.Debug))
+        {
             bool development = target == Target.Debug || type == BuildType.DemoDevelopment || type == BuildType.ReleaseDevelopment;
-            development = EditorGUILayout.Toggle( new GUIContent( "Development" , "A development build (profiler, logs on screen) of it. Local only, never uploaded. Debug always is one." ) , development );
-            type = TypeOf( target , development );
+            development = EditorGUILayout.Toggle(new GUIContent("Development", "A development build (profiler, logs on screen) of it. Local only, never uploaded. Debug always is one."), development);
+            type = TypeOf(target, development);
         }
-        steamLogin = EditorGUILayout.TextField( new GUIContent( "Steamworks Login" , "Leave empty to be asked every time" ) , steamLogin );
-        strip = EditorGUILayout.Toggle( new GUIContent( "Strip For Build" , "Leave out Resources / StreamingAssets the build scenes don't use (BuildStrip). Try Bird Island > Strip For Build (Dry Run) to see what goes." ) , strip );
+        steamLogin = EditorGUILayout.TextField(new GUIContent("Steamworks Login", "Leave empty to be asked every time"), steamLogin);
+        strip = EditorGUILayout.Toggle(new GUIContent("Strip For Build", "Leave out Resources / StreamingAssets the build scenes don't use (BuildStrip). Try Bird Island > Strip For Build (Dry Run) to see what goes."), strip);
 
-        if ( EditorGUI.EndChangeCheck() ) {
-            EditorPrefs.SetInt( TypeKey , (int)type );
-            EditorPrefs.SetString( LoginKey , steamLogin );
-            EditorPrefs.SetBool( StripKey , strip );
+        if (EditorGUI.EndChangeCheck())
+        {
+            EditorPrefs.SetInt(TypeKey, (int)type);
+            EditorPrefs.SetString(LoginKey, steamLogin);
+            EditorPrefs.SetBool(StripKey, strip);
         }
 
-        EditorGUILayout.HelpBox( Describe( type ) , MessageType.None );
+        EditorGUILayout.HelpBox(Describe(type), MessageType.None);
 
         // What's sitting in the build folder right now
-        string exe = SteamDemoBuild.ExePath( type );
-        bool built = File.Exists( exe );
-        EditorGUILayout.LabelField( "Last build" , built ? File.GetLastWriteTime( exe ).ToString( "ddd d MMM, HH:mm" ) : "none yet" );
+        string exe = SteamDemoBuild.ExePath(type);
+        bool built = File.Exists(exe);
+        EditorGUILayout.LabelField("Last build", built ? File.GetLastWriteTime(exe).ToString("ddd d MMM, HH:mm") : "none yet");
 
         EditorGUILayout.Space();
 
-        using ( new EditorGUILayout.HorizontalScope() ) {
-            if ( GUILayout.Button( "Build" , GUILayout.Height( 30 ) ) ) {
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("Build", GUILayout.Height(30)))
+            {
                 Build();
             }
 
-            bool canUpload = SteamDemoBuild.CanUpload( type );
+            bool canUpload = SteamDemoBuild.CanUpload(type);
 
-            using ( new EditorGUI.DisabledScope( !built || !canUpload ) ) {
-                if ( GUILayout.Button( "Upload" , GUILayout.Height( 30 ) ) ) {
+            using (new EditorGUI.DisabledScope(!built || !canUpload))
+            {
+                if (GUILayout.Button("Upload", GUILayout.Height(30)))
+                {
                     Upload();
                 }
             }
 
-            using ( new EditorGUI.DisabledScope( !canUpload ) ) {
-                if ( GUILayout.Button( "Build + Upload" , GUILayout.Height( 30 ) ) ) {
-                    if ( Build() ) {
+            using (new EditorGUI.DisabledScope(!canUpload))
+            {
+                if (GUILayout.Button("Build + Upload", GUILayout.Height(30)))
+                {
+                    if (Build())
+                    {
                         Upload();
                     }
                 }
             }
         }
 
-        using ( new EditorGUILayout.HorizontalScope() ) {
-            using ( new EditorGUI.DisabledScope( !built ) ) {
-                if ( GUILayout.Button( "Show Build Folder" ) ) {
-                    EditorUtility.RevealInFinder( exe );
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            using (new EditorGUI.DisabledScope(!built))
+            {
+                if (GUILayout.Button("Show Build Folder"))
+                {
+                    EditorUtility.RevealInFinder(exe);
                 }
             }
 
-            if ( GUILayout.Button( "Steamworks Builds Page" ) ) {
-                Application.OpenURL( BuildsPage );
+            if (GUILayout.Button("Steamworks Builds Page"))
+            {
+                Application.OpenURL(BuildsPage);
             }
         }
     }
 
 
-    static string Describe( BuildType t )
+    static string Describe(BuildType t)
     {
-        switch (t) {
+        switch (t)
+        {
             case BuildType.Debug:
                 return "Development build (profiler, logs on screen).\n" +
                        "Goes live on the Steam branch \"debug\" (password: debug).";
@@ -152,7 +166,7 @@ public class BuildHelperWindow : EditorWindow
                 return "Full build, with F12 capture menu, F11 game state menu and F9 post menu.\n" +
                        "Goes live on the Steam branch \"release\" (password: release).";
             default:
-                return "The demo everyone gets, Steam's default branch.\n" +
+                return "The demo everyone gets, Steam's default branch. Only BaseScene, TutorialIsland and TheEther go in.\n" +
                        "Steam won't let uploads set the default branch live : after uploading, set it live on the Steamworks builds page.";
         }
     }
@@ -160,10 +174,11 @@ public class BuildHelperWindow : EditorWindow
 
     bool Build()
     {
-        bool ok = SteamDemoBuild.Build( type , strip );
+        bool ok = SteamDemoBuild.Build(type, strip);
 
-        if ( !ok ) {
-            EditorUtility.DisplayDialog( "Build Helper" , type + " build failed, see the Console." , "OK" );
+        if (!ok)
+        {
+            EditorUtility.DisplayDialog("Build Helper", type + " build failed, see the Console.", "OK");
         }
 
         return ok;
@@ -173,11 +188,12 @@ public class BuildHelperWindow : EditorWindow
     // upload.bat in its own console window, so steamcmd can ask for the password / Steam Guard code
     void Upload()
     {
-        string bat = Path.GetFullPath( "Steam/upload.bat" );
+        string bat = Path.GetFullPath("Steam/upload.bat");
 
-        Process.Start( new ProcessStartInfo( bat , type.ToString().ToLower() + " " + steamLogin ) {
+        Process.Start(new ProcessStartInfo(bat, type.ToString().ToLower() + " " + steamLogin)
+        {
             UseShellExecute = true,
-            WorkingDirectory = Path.GetDirectoryName( bat )
-        } );
+            WorkingDirectory = Path.GetDirectoryName(bat)
+        });
     }
 }

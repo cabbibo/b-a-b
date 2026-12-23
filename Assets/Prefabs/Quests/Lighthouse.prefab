@@ -333,6 +333,7 @@ MonoBehaviour:
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
+  pauseBirdInPlace: 0
   playing: 0
   playNextFrame: 0
 --- !u!320 &765258990186232864
@@ -2073,6 +2074,7 @@ MonoBehaviour:
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
+  pauseBirdInPlace: 0
   playing: 0
   playNextFrame: 0
 --- !u!320 &2481374520125145819
@@ -2342,6 +2344,7 @@ MonoBehaviour:
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
+  pauseBirdInPlace: 0
   playing: 0
   playNextFrame: 0
 --- !u!320 &9080477931542213712

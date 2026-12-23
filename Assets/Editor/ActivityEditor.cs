@@ -31,6 +31,12 @@ public class ActivityEditor : Editor
             activity.LoadState();
         }
 
+        if ( GUILayout.Button( new GUIContent( "Populate Slide Texts" , "Each of its slides its own text ( Prefabs/Slide Text ) , " +
+                 "as its Text Target . Again : the ones made like this are made again , the current way" ) ) ) {
+            int made = SlideTexts.Populate( activity );
+            Debug.Log( "[Slide Texts] " + activity.name + " : " + made + " made" , activity );
+        }
+
         // how long til it can be done again
         if ( Application.isPlaying && WrenUtils.God.state != null ) {
             string recomplete;

@@ -5,12 +5,20 @@ using UnityEngine;
 // Connect two points with magic curves : drops in some curve prefabs ( anything with a MagicCurve Curve in it,
 // like tubeCurve / RibbonPath ) and bends each one from A to B. They fan out around the line between the two,
 // how far along the way set by the spread shape ( 0 at the ends keeps them pinned to the points ), with noise on top.
-// Works in edit mode : move the points or change anything and they re-shape.
+// Works in edit mode : move the points or change anything and they re-shape. Not when it's loaded or scripts reload ( what
+// they were left as stays : points moved by hand too ) , not at all with Keep Shape , and re-shaping is on the undo
 [ExecuteAlways]
 public class ConnectWithMagicCurves : MonoBehaviour
 {
     public Transform pointA;
     public Transform pointB;
+
+    [Tooltip( "Never re-shape by itself ( the curves' points edited by hand ) : only Rebuild does" )]
+    public bool keepShape = false;
+
+    [Tooltip( "A or B moving only moves the curves' first / last point with it ( the rest stays as it's shaped ) , " +
+              "instead of shaping them all again . Settings changing / Rebuild still shape them" )]
+    public bool endsFollow = false;
 
     [Header( "Curves" )]
     public GameObject curvePrefab; // has a Curve on it ( or in its children )
@@ -67,19 +75,64 @@ public class ConnectWithMagicCurves : MonoBehaviour
 
     [SerializeField, HideInInspector] GameObject builtPrefab;
 
-    bool    dirty = true;
-    Vector3 lastA, lastB;
-    Quaternion lastRotA, lastRotB;
+    bool dirty;
 
+    // where A + B were , and the settings , when they were last shaped ( saved : loading isn't a change )
+    [SerializeField, HideInInspector] bool       shaped;
+    [SerializeField, HideInInspector] Vector3    lastA, lastB;
+    [SerializeField, HideInInspector] Quaternion lastRotA, lastRotB;
+    [SerializeField, HideInInspector] string     shapedSettings;
 
-    void OnEnable() { dirty = true; }
-    void OnValidate() { dirty = true; }
+    bool Built => curves.Count == count && !curves.Contains( null );
+
+    void OnEnable() { dirty = !Built; } // ( already there : left as they are )
+
+    // ( called on load too : only a setting really changed re-shapes )
+    void OnValidate()
+    {
+        if ( shaped && !string.IsNullOrEmpty( shapedSettings ) && Settings() != shapedSettings ) dirty = true;
+    }
+
+    // what the shape's made from , as text
+    string Settings()
+    {
+        string Shape( AnimationCurve c )
+        {
+            if ( c == null ) return "";
+            string k = "";
+            foreach (var key in c.keys) k += key.time + ":" + key.value + ":" + key.inTangent + ":" + key.outTangent + ";";
+            return k;
+        }
+
+        return string.Join( "," , curvePrefab != null ? curvePrefab.name : "" , count , pointsPerCurve , seed , Shape( spreadShape ) , spread ,
+            spreadRandomness , twist , forwardOffsetStart , forwardOffsetEnd , forwardOffsetMultiplier , noiseAmount , noiseSize ,
+            width , Shape( widthShape ) , endTaperLength , endResolutionWeight , optimizedRenderer ,
+            optimizedMaterial != null ? optimizedMaterial.name : "" , optimizedRadius );
+    }
+
+    void Remember()
+    {
+        shaped = true;
+        lastA = pointA.position;
+        lastB = pointB.position;
+        lastRotA = pointA.rotation;
+        lastRotB = pointB.rotation;
+        shapedSettings = Settings();
+    }
 
     void Update()
     {
         if ( pointA == null || pointB == null || curvePrefab == null ) {
             return;
         }
+
+        // ( made before this was saved : what's there stays , from here on it's known )
+        if ( !shaped && Built ) {
+            Remember();
+            return;
+        }
+
+        if ( keepShape ) return;
 
         bool moved = pointA.position != lastA || pointB.position != lastB ||
                      pointA.rotation != lastRotA || pointB.rotation != lastRotB;
@@ -89,14 +142,32 @@ public class ConnectWithMagicCurves : MonoBehaviour
             return;
         }
 
+        // just moved , Ends Follow : only the ends go with it
+        if ( !dirty && !drifting && endsFollow && Built ) {
+            Remember();
+            MoveEnds();
+            return;
+        }
+
         dirty = false;
-        lastA = pointA.position;
-        lastB = pointB.position;
-        lastRotA = pointA.rotation;
-        lastRotB = pointB.rotation;
+        Remember();
 
         BuildCurves();
         ShapeCurves();
+    }
+
+    // each curve's first point onto A , last onto B , the rest left as they are
+    void MoveEnds()
+    {
+        foreach (var curve in curves) {
+            if ( curve == null || curve.positions.Count < 2 ) continue;
+#if UNITY_EDITOR
+            if ( !Application.isPlaying ) UnityEditor.Undo.RecordObject( curve , "Move Curve Ends" );
+#endif
+            curve.positions[0] = pointA.position;
+            curve.positions[curve.positions.Count - 1] = pointB.position;
+            curve.FullBake();
+        }
     }
 
     // build + shape them right now ( a generator setting us up ), not on the next Update
@@ -106,10 +177,7 @@ public class ConnectWithMagicCurves : MonoBehaviour
 
         builtPrefab = null; // fresh copies
         dirty = false;
-        lastA = pointA.position;
-        lastB = pointB.position;
-        lastRotA = pointA.rotation;
-        lastRotB = pointB.rotation;
+        Remember();
 
         BuildCurves();
         ShapeCurves();
@@ -118,9 +186,8 @@ public class ConnectWithMagicCurves : MonoBehaviour
     [EasyButtons.Button( "Rebuild" )]
     public void Rebuild()
     {
-        // fresh copies of the prefab ( after editing it )
-        builtPrefab = null;
-        dirty = true;
+        // fresh copies of the prefab ( after editing it ) , shaped now ( Keep Shape too )
+        GenerateNow();
     }
 
 
@@ -271,6 +338,9 @@ public class ConnectWithMagicCurves : MonoBehaviour
                 positions.Add( p );
             }
 
+#if UNITY_EDITOR
+            if ( !Application.isPlaying ) UnityEditor.Undo.RecordObject( curve , "Re-shape Curves" ); // ( Ctrl Z puts it back )
+#endif
             curve.positions = positions;
             curve.rotations = new List<Quaternion>();
             curve.powers = new List<Vector3>();

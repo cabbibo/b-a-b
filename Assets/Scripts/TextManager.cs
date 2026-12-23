@@ -21,6 +21,34 @@ public class TextManager : MonoBehaviour
 
     }
 
+    // an island's text material ( ScenePostSettings' Text Material ) , null puts each text's own back
+    Material ownLarge, ownSmall, ownInfo;
+    public void SetMaterial(Material m)
+    {
+        if (ownLarge == null) { ownLarge = textLarge.fontSharedMaterial; ownSmall = textSmall.fontSharedMaterial; ownInfo = textInfo.fontSharedMaterial; }
+        textLarge.fontSharedMaterial = m != null ? m : ownLarge;
+        textSmall.fontSharedMaterial = m != null ? m : ownSmall;
+        textInfo.fontSharedMaterial = m != null ? m : ownInfo;
+    }
+
+    // an island's own font ( ScenePostSettings' Text Font ) drawn with m ( null = the font's default material ) ,
+    // a null font puts each text's own font and material back
+    TMPro.TMP_FontAsset ownLargeFont, ownSmallFont, ownInfoFont;
+    public TMPro.TMP_FontAsset OwnInfoFont => ownInfoFont != null ? ownInfoFont : textInfo.font;
+    public void SetFont(TMPro.TMP_FontAsset f, Material m)
+    {
+        if (ownLargeFont == null) { ownLargeFont = textLarge.font; ownSmallFont = textSmall.font; ownInfoFont = textInfo.font; }
+        if (ownLarge == null) { ownLarge = textLarge.fontSharedMaterial; ownSmall = textSmall.fontSharedMaterial; ownInfo = textInfo.fontSharedMaterial; }
+        textLarge.font = f != null ? f : ownLargeFont;
+        textSmall.font = f != null ? f : ownSmallFont;
+        textInfo.font = f != null ? f : ownInfoFont;
+        if (f == null) { SetMaterial(null); return; }
+        if (m == null) m = f.material;
+        textLarge.fontSharedMaterial = m;
+        textSmall.fontSharedMaterial = m;
+        textInfo.fontSharedMaterial = m;
+    }
+
     public void SetLargeText(string text)
     {
         CalculateTextPosition(God.camera.transform, 1.5f);
@@ -82,6 +110,72 @@ public class TextManager : MonoBehaviour
     Vector3   largeHomeScale;
     Vector3   infoWorldScale;  // how big they are in the world normally, kept the same on the camera
     Vector3   largeWorldScale;
+
+    // "X : Continue" for anything waiting on X ( cut scenes , crystal drops , leaderboards ) : small , bottom right ,
+    // on an overlay canvas so it's drawn after the post ( like the menu ) . Made the first time , in Prompt Font ( else the menu's )
+    [Header("Prompt")]
+    public float promptSize = 26;
+    public Vector2 promptMargin = new Vector2(40, 32);
+    public Color promptColor = new Color(1, 1, 1, .85f);
+    [Tooltip("The prompt's font ( its own material comes with it ) . Empty = the menu's")]
+    public TMPro.TMP_FontAsset promptFont;
+
+    TMPro.TextMeshProUGUI prompt;
+
+    public void ShowPrompt(string text)
+    {
+        if (prompt == null) MakePrompt();
+        prompt.text = text.Replace(" || ", "\n"); // ( each button on its own line )
+        prompt.fontSize = promptSize; // ( each time : changed in the inspector , it follows )
+        prompt.color = promptColor;
+        if (promptFont != null && prompt.font != promptFont) prompt.font = promptFont;
+        prompt.enabled = true;
+    }
+
+    public void HidePrompt()
+    {
+        if (prompt != null) prompt.enabled = false;
+    }
+
+    void MakePrompt()
+    {
+        var go = new GameObject("Prompt Canvas");
+        if (!Application.isPlaying) go.hideFlags = HideFlags.DontSave; // ( the slide preview , SlideEditor )
+        go.transform.SetParent(transform, false);
+        var canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+        var scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
+        scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 1;
+
+        var t = new GameObject("Prompt").AddComponent<TMPro.TextMeshProUGUI>();
+        t.transform.SetParent(go.transform, false);
+        t.gameObject.hideFlags = go.hideFlags;
+        var r = t.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(1, 0);
+        r.anchoredPosition = new Vector2(-promptMargin.x, promptMargin.y);
+        r.sizeDelta = new Vector2(900, 300); // ( room for a few lines , growing up from the bottom )
+        t.alignment = TMPro.TextAlignmentOptions.BottomRight;
+        t.fontSize = promptSize;
+        t.color = promptColor;
+        t.raycastTarget = false;
+
+        var menuText = promptFont == null && God.instance != null && God.menu != null ? God.menu.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
+        if (promptFont != null) t.font = promptFont;
+        else if (menuText != null) t.font = menuText.font;
+
+        prompt = t;
+    }
+
+    // a slide's text out in the scene : at the spot , its scale times the text's usual size
+    public void PlaceInfoText(Transform spot)
+    {
+        StickToCamera(false); // ( off the camera , if it was )
+        textInfo.transform.SetPositionAndRotation(spot.position, spot.rotation);
+        textInfo.transform.localScale = infoHomeScale * spot.lossyScale.x;
+    }
 
     public void StickToCamera(bool on)
     {

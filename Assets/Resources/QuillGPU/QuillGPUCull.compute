@@ -4,7 +4,8 @@
 //   Cull  : one group per cluster. Thread 0 tests the cluster ( in view , its biggest stroke big enough on
 //           screen ) , then every thread takes one of its segments : in view ? stroke big enough ? which LOD
 //           keeps it under _MaxError of the screen ? Then it copies that LOD's triangles into the drawing
-//           mesh's index buffer , at a spot it grabs with an atomic add
+//           mesh's index buffer , at a spot it grabs with an atomic add. Close to switching to the next coarser
+//           LOD , that one's triangles go in too , and they cross fade ( dithered , each the pixels the other leaves )
 //   Tail  : everything after the last index written ( up to what the mesh draws ) becomes empty triangles
 //
 // Sizes are fractions of the screen height.
@@ -18,11 +19,13 @@ struct Cluster { float3 center; float maxStrokeSize; float3 extents; int segment
 
 StructuredBuffer<Segment> _Segments;
 StructuredBuffer<Cluster> _Clusters;
-StructuredBuffer<uint2>   _Ranges;    // segment * _LodCount + lod : ( first index , index count ) in _SrcIndices
 StructuredBuffer<float>   _LodError;  // meters
-ByteAddressBuffer         _SrcIndices;
+ByteAddressBuffer         _SrcIndices; // every LOD's triangles , then from _RangesAt ( bytes ) : segment * _LodCount + lod -> ( first index , index count )
 RWByteAddressBuffer       _OutIndices; // the drawing mesh's index buffer ( 32 bit )
 RWStructuredBuffer<uint>  _Counters;   // 0 indices written , 1 segments drawn , 2 clusters drawn , 3 indices that didn't fit
+RWStructuredBuffer<float> _Fade;       // segment * _LodCount + lod , how it draws ( the material dithers it : Shaders/Chunks/QuillGPUFade.cginc ) :
+                                       //   0 - 1 fading in from the cull size , 2 - 3 a LOD fading out ( 2 + how much stays ) ,
+                                       //   -2 - -3 the next coarser LOD fading in ( the pixels the other leaves )
 
 float4x4 _LocalToWorld;
 float    _Scale;
@@ -32,9 +35,14 @@ float    _ViewHeightPerMeter; // view height at 1m ( 2 tan( fov / 2 ) ) , 0 = or
 float    _OrthoHeight;
 float    _MaxError;
 float    _CullSize;
+float    _FadeBand;            // strokes fade in from _CullSize to _CullSize * ( 1 + this ) , 0 = no fade
+float    _LodBand;             // the next coarser LOD fades in over this much of the way to where it takes over ( 1 = all of it ) , 0 = pop
 uint     _LodCount;
 uint     _SegmentCount;
 uint     _Limit;               // indices the mesh draws this frame
+uint     _RangesAt;            // where the ranges start in _SrcIndices , in bytes
+
+uint2 Range( uint i ) { return _SrcIndices.Load2( _RangesAt + i * 8 ); }
 
 float ScreenFraction( float size , float dist )
 {
@@ -48,6 +56,14 @@ bool InView( float3 c , float r )
         if ( dot( _Planes[i].xyz , c ) + _Planes[i].w < -r ) return false;
     }
     return true;
+}
+
+// a segment's LOD's fade : the one the LOD's triangles were made for ( one with the same points as the LOD before reuses its triangles )
+uint FadeSlot( uint s , uint lod )
+{
+    uint2 r = Range( s * _LodCount + lod );
+    while ( lod > 0 && all( Range( s * _LodCount + lod - 1 ) == r ) ) lod--;
+    return s * _LodCount + lod;
 }
 
 [numthreads( 1 , 1 , 1 )]
@@ -83,7 +99,11 @@ void Cull( uint3 gid : SV_GroupID , uint gi : SV_GroupIndex )
     float d = max( distance( c , _CamPos ) - r , 0 );
 
     if ( !InView( c , r ) ) return;
-    if ( ScreenFraction( sg.strokeSize * _Scale , d ) < _CullSize ) return;
+    float size = ScreenFraction( sg.strokeSize * _Scale , d );
+    if ( size < _CullSize ) return;
+
+    float band = _CullSize * _FadeBand;
+    float fade = band > 0 ? saturate( ( size - _CullSize ) / band ) : 1;
 
     // coarsest LOD that's still close enough
     uint lod = 0;
@@ -91,21 +111,44 @@ void Cull( uint3 gid : SV_GroupID , uint gi : SV_GroupIndex )
         if ( ScreenFraction( _LodError[l] * _Scale , d ) <= _MaxError ) { lod = (uint)l; break; }
     }
 
-    uint2 range = _Ranges[s * _LodCount + lod];
+    uint2 range = Range( s * _LodCount + lod );
     if ( range.y == 0 ) return;
 
+    // nearly far enough for the next coarser LOD : it draws too , dithering in as this one dithers out ( t = how far in )
+    uint2 next = 0;
+    float t = 0;
+    if ( _LodBand > 0 && fade >= 1 && lod + 1 < _LodCount ) {
+        float over = ScreenFraction( _LodError[lod + 1] * _Scale , d ) / _MaxError; // > 1 : not close enough yet
+        t = saturate( 1 - ( over - 1 ) / _LodBand );
+        next = Range( s * _LodCount + lod + 1 );
+        if ( next.y == 0 || next.x == range.x ) t = 0; // ( the same triangles : nothing to fade between )
+    }
+    uint count = range.y + ( t > 0 ? next.y : 0 );
+
     uint at;
-    InterlockedAdd( _Counters[0] , range.y , at );
+    InterlockedAdd( _Counters[0] , count , at );
 
     if ( at + range.y > _Limit ) {
         // didn't fit this frame ( the mesh grows next frame ) : blank the part that did , so nothing stale shows
-        InterlockedAdd( _Counters[3] , range.y );
+        InterlockedAdd( _Counters[3] , count );
         for ( uint i = at; i < _Limit; i++ ) _OutIndices.Store( i * 4 , 0 );
         return;
     }
 
     for ( uint i = 0; i < range.y; i++ ) {
         _OutIndices.Store( ( at + i ) * 4 , _SrcIndices.Load( ( range.x + i ) * 4 ) );
+    }
+
+    if ( t > 0 && at + count <= _Limit ) {
+        for ( uint j = 0; j < next.y; j++ ) {
+            _OutIndices.Store( ( at + range.y + j ) * 4 , _SrcIndices.Load( ( next.x + j ) * 4 ) );
+        }
+        _Fade[FadeSlot( s , lod )] = 3 - t;      // 2 + how much stays
+        _Fade[FadeSlot( s , lod + 1 )] = t - 3;  // the pixels it leaves
+    } else {
+        // no room for the coarser one this frame : this one solid , its spot blanked
+        for ( uint k = at + range.y; k < at + count && k < _Limit; k++ ) _OutIndices.Store( k * 4 , 0 );
+        _Fade[FadeSlot( s , lod )] = fade;
     }
 
     InterlockedAdd( _Counters[1] , 1 );

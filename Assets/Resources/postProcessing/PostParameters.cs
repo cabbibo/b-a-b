@@ -126,6 +126,13 @@ public class PostParameters : ScriptableObject
     public float depthOfFieldFocusDistance = 10;
     public bool  focusOnWren               = true;
 
+    // something else saying what's in focus ( a slide : what it's looking at ) : meters from the camera , 0 = nobody
+    public static float focusDistanceOverride;
+
+    // ( play stopped mid slide , no domain reload : not left on next time )
+    [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.SubsystemRegistration )]
+    static void ResetFocusOverride() => focusDistanceOverride = 0;
+
 
     [Section( "Glitch" , nameof( glitchEffect ) , typeof( GlitchEffect ) )]
     public float glitchIntensity = 1;
@@ -765,7 +772,9 @@ public class PostParameters : ScriptableObject
         mainPost_Reference._Blend.value = mainBlend;
         mainPost_Reference._Fade.value = mainFade;
 
-        if ( God.wren != null && focusOnWren ) {
+        if ( focusDistanceOverride > 0 ) {
+            depthOfFieldFocusDistance = focusDistanceOverride;
+        } else if ( God.wren != null && focusOnWren ) {
             depthOfFieldFocusDistance = Vector3.Distance( God.wren.transform.position , God.camera.transform.position );
         }
 

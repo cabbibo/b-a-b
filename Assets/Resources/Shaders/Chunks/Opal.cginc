@@ -28,6 +28,9 @@ float  _OpalGloss;
 float  _OpalGlossPower;
 float  _OpalRoundness;
 float  _OpalDarkness;
+float  _OpalScreen;
+float  _OpalScreenScale;
+float  _OpalScreenEye;
 
 float3 OpalHash(float3 p)
 {

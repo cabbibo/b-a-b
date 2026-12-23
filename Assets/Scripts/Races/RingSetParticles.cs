@@ -48,7 +48,7 @@ public class RingSetParticles : MonoBehaviour
         if( race == null && leanRace == null ){ return; }
         if( Rings.Count == 0 ){ return; }
 
-        ringBufferCount = Rings.Count;
+        ringBufferCount = leanRace != null ? leanRace.PathCount : Rings.Count; // ( a Race with points : one each )
         ringBuffer = new ComputeBuffer( ringBufferCount , sizeof(float) * 14 );
 
 
@@ -76,21 +76,24 @@ public class RingSetParticles : MonoBehaviour
 
         for(int i = 0; i < ringBufferCount; i++ ){
 
-          
-            ringFloats[index++] = Rings[i].position.x; 
-            ringFloats[index++] = Rings[i].position.y; 
-            ringFloats[index++] = Rings[i].position.z; 
-            ringFloats[index++] = Rings[i].forward.x; 
-            ringFloats[index++] = Rings[i].forward.y; 
-            ringFloats[index++] = Rings[i].forward.z; 
-            ringFloats[index++] = i; 
-            ringFloats[index++] = 0; 
-
-            Vector3 outC = Rings[i].position;
-            Vector3 inC  = Rings[i].position;
+            Vector3 pos , fwd , outC , inC;
             Vector3 c1, c2;
-            if( i < ringBufferCount - 1 ){ Controls( i , out c1 , out c2 ); outC = c1; }
-            if( i > 0 ){ Controls( i - 1 , out c1 , out c2 ); inC = c2; }
+            if( leanRace != null ){ leanRace.PathEntry( i , out pos , out fwd , out outC , out inC ); }
+            else{
+                pos = Rings[i].position; fwd = Rings[i].forward;
+                outC = pos; inC = pos;
+                if( i < ringBufferCount - 1 ){ Controls( i , out c1 , out c2 ); outC = c1; }
+                if( i > 0 ){ Controls( i - 1 , out c1 , out c2 ); inC = c2; }
+            }
+
+            ringFloats[index++] = pos.x;
+            ringFloats[index++] = pos.y;
+            ringFloats[index++] = pos.z;
+            ringFloats[index++] = fwd.x;
+            ringFloats[index++] = fwd.y;
+            ringFloats[index++] = fwd.z;
+            ringFloats[index++] = i;
+            ringFloats[index++] = 0;
 
             ringFloats[index++] = outC.x; 
             ringFloats[index++] = outC.y; 
@@ -112,7 +115,9 @@ public class RingSetParticles : MonoBehaviour
     }
 
     public void Begin(){
-        if( ringBuffer != null ){ UpdateRingBuffer(); } // ( the path as it is now )
+        // ( the path as it is now : remade if it's got more or fewer points )
+        if( leanRace != null && ringBuffer != null && leanRace.PathCount != ringBufferCount ){ OnDisable(); OnEnable(); }
+        if( ringBuffer != null ){ UpdateRingBuffer(); }
         startTime = Time.time;
         started = true;
     }

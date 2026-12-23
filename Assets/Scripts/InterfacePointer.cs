@@ -568,6 +568,13 @@ public class InterfacePointer : MonoBehaviour
         // doing an activity : only its things. In an activity area : only its start
         var focus = FocusActivity( out bool doing );
 
+        // a race's activity : the race's rings , not the activity's pointers
+        var focusRace = focus != null ? Race.all.Find( r => r.activity == focus ) : null;
+        if ( focusRace != null ) {
+            AddRaceFocusPointers( focusRace );
+            return;
+        }
+
         if ( focus != null && ( doing || Race.current == null ) ) {
             AddActivityFocusPointers( focus , doing );
             return;
@@ -662,7 +669,7 @@ public class InterfacePointer : MonoBehaviour
     public void AddAllRaces()
     {
         foreach (var race in Race.all) {
-            if ( race.rings.Count > 0 ) AddPointer( race.rings[0] , 1 , 0 );
+            if ( race.rings.Count > 0 && race.activity == null ) AddPointer( race.rings[0] , 1 , 0 ); // ( an activity's is its own )
         }
     }
 

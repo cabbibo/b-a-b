@@ -64,6 +64,13 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     [Tooltip( "Off : once it's unlocked, every drop goes straight up to the Drop Parent. On : it fills the ring again each time, " +
               "and only sends them all up once it's full ( the first fill unlocks it either way )" )]
     public bool  quantizeGiving = false;
+    [Tooltip( "Quantized , after it's unlocked : a full ring goes off like the portal's - bright , off down the point curves to " +
+              "the focus point , and on up the meta curve - and the points empty to fill again ( the meta curve stays ) . " +
+              "Off = they go straight up the meta curve from the ring" )]
+    public bool  fireWhenFull = true;
+
+    // quantized + firing : the points fill again each ring ( not all lit for good once it's unlocked )
+    bool RefillsPoints => !IsRoot && quantizeGiving && fireWhenFull;
 
     [Section( "Root ( no Drop Parent )" )]
     [Tooltip( "Which island the crystals count toward ( like IslandCrystalCollection )" )]
@@ -81,6 +88,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     [Section( "Dropping" )]
     public float triggerDistance = 20; // how close to the central crystal the bird has to get
     public float armDistance     = 3;  // and how much further than that away to drop again
+    [Tooltip( "On : flying up to it drops nothing. It only fills from an Activity finishing ( one with this as its Crystal Drop, " +
+              "giving its reward )" )]
+    public bool  onlyFillOnActivityComplete = false;
 
     [Section( "Crystals" )]
     [Tooltip( "Empty = the bird's shard mesh" )]
@@ -127,7 +137,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     public float birdVortexReach = 20;
 
     [Section( "Point Lit" )]
-    [Tooltip( "Played when a point lights ( empty = God's small success sound )" )]
+    [Tooltip( "Played when a point lights ( empty = Sounds' Crystal Drop On New Point Filled , else God's small success sound )" )]
     public AudioClip       litSound;
     public float           litVolume         = 1;
     public float           litPitchStep      = .08f; // each point round a little higher
@@ -152,7 +162,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     [Tooltip( "Straight on to the ring, this many times its radius out" )]
     public float cameraDistance     = 3;
     [Tooltip( "Invert Look Side : the camera looks from the side of the ring the curves are on ( the way the Focus Point faces ) - " +
-              "this flips it to the other side" )]
+              "this flips it to the other side ( not when it's watching crystals arrive up a meta curve : that's from the side they come in )" )]
     public bool  cameraFromBack     = false;
     [Tooltip( "Meters the camera softly drifts about ( for every 20m it is from what it's looking at, so it feels the same near or far ), " +
               "still looking where it should" )]
@@ -165,6 +175,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     public float cameraNudgeSmoothing = 3;
     [Tooltip( "Seconds after everything's finished before the camera lets go" )]
     public float cameraHoldTime     = 1;
+    [Tooltip( "X : Fast Forward shows through the shot : holding X speeds it up ( Fast Forward times ) , and lets go at the end sooner" )]
+    public bool  waitForContinue    = true;
+    public float fastForward        = 4;
     [Tooltip( "The root firing : seconds for the camera to back out till it sees the ring and the focus point both" )]
     public float pullOutTime        = 4;
     public float pullOutFraming     = 1.3f; // more = further back
@@ -1318,6 +1331,15 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
             if ( c.mode == Travel ) {
                 if ( PathT( c ) >= 1 ) {
+                    // down a point curve to the focus point ( a mini going off ) : on up the meta curve from there
+                    if ( c.path >= 0 && !IsRoot && dropParent != null && metaCurve != null ) {
+                        c.path = -1;
+                        c.pathT0 = 0;
+                        c.travelStart = simTime;
+                        Sync( c );
+                        continue;
+                    }
+
                     Arrive( c );
                     RemoveCrystal( i );
                 }
@@ -1432,8 +1454,25 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             sendAt = now + unlockDelay;
         }
 
+        // unlocked , quantized + firing , full again : bright , then off down the point curves ( like the portal's )
+        if ( RefillsPoints && unlocked && !sending && !firing && !firstTrip && count >= crystalsToFill ) {
+            firing = true;
+            fireAt = now + brightTime;
+
+            foreach (var c in crystals) {
+                if ( c.mode != Ring || c.slot >= crystalsToFill ) continue;
+                c.targetBrightness = brightBrightness;
+                Sync( c );
+            }
+        }
+
+        if ( firing && now >= fireAt ) {
+            firing = false;
+            FireUp();
+        }
+
         // unlocked with crystals in the ring : up the meta curve they go ( quantized : once it's full again )
-        if ( unlocked && !sending && ( quantizeGiving ? count >= crystalsToFill : count > 0 ) ) {
+        if ( unlocked && !sending && !RefillsPoints && ( quantizeGiving ? count >= crystalsToFill : count > 0 ) ) {
             sending = true;
             sendAt = now + sendDelay;
         }
@@ -1454,6 +1493,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         anyDropping = true;
         armed = false;
+        StartCoroutine( FastForwardWhileDropping() );
 
         FrameShot();
         Shot( shotLookAt , shotFrom , MaxShotTime );
@@ -1462,10 +1502,35 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         yield return null; // ( firing's set : Busy from here till they've all gone down )
         while ( NetworkBusy && Time.time < giveUp ) yield return null;
 
-        yield return new WaitForSeconds( cameraHoldTime );
+        yield return HoldForContinue();
 
         God.cameraManager.pointOfInterestManager.ClearPointOfInterest();
         anyDropping = false;
+    }
+
+    // all played out : Camera Hold Time ( X lets go sooner )
+    IEnumerator HoldForContinue()
+    {
+        float until = Time.time + cameraHoldTime;
+        while ( Time.time < until && !( waitForContinue && XHeld ) ) yield return null;
+    }
+
+    static bool XHeld => God.wren != null && God.wren.input != null && God.wren.input.ex > .5f;
+
+    // through the whole shot : X : Fast Forward showing , holding it speeds the game up ( everything here runs on its clock )
+    IEnumerator FastForwardWhileDropping()
+    {
+        if ( !waitForContinue || God.text == null ) yield break;
+        God.text.ShowPrompt( "X : Fast Forward" );
+
+        while ( anyDropping ) {
+            bool paused = God.menu != null && God.menu.menuOn;
+            if ( !paused ) Time.timeScale = XHeld ? fastForward : 1;
+            yield return null;
+        }
+
+        if ( !( God.menu != null && God.menu.menuOn ) ) Time.timeScale = 1;
+        God.text.HidePrompt();
     }
 
     void SendUp()
@@ -1496,6 +1561,39 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         firstTrip = false;
         dropParent.incoming += n;
         SaveState();
+    }
+
+    // a mini's full ring going off : down the point curves to the focus point ( then up the meta curve , as they
+    // arrive ) , the ring emptied to fill again
+    void FireUp()
+    {
+        int n = 0;
+
+        foreach (var c in crystals) {
+            if ( c.mode != Ring || c.pending ) continue;
+
+            if ( c.slot < crystalsToFill ) {
+                int k = NextPointFrom( (float)c.slot / crystalsToFill * Mathf.PI * 2 );
+                c.mode = Travel;
+                c.path = k;
+                c.pathT0 = -c.stagger * travelStagger * travelSpeed / Mathf.Max( 1 , CachedPathLength( k ) );
+                c.travelStart = simTime;
+                c.targetBrightness = brightBrightness;
+                n++;
+            } else {
+                c.slot -= crystalsToFill; // the next ring's start : slide round into place
+                settleUntil = System.Math.Max( settleUntil , simTime + 3 );
+            }
+
+            Sync( c );
+        }
+
+        count = Mathf.Max( 0 , count - crystalsToFill );
+        fullRings++; // ( a white ring round the crystal for it )
+        if ( dropParent != null && metaCurve != null ) dropParent.incoming += n;
+
+        SaveState();
+        UpdatePoints( false );
     }
 
     void Fire()
@@ -1551,7 +1649,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         long lit = 0;
 
         for ( int k = 0; k < points && k < 63; k++ ) {
-            if ( ( !IsRoot && unlocked ) || count >= PointThreshold( k ) ) lit |= 1L << k;
+            if ( ( !IsRoot && unlocked && !RefillsPoints ) || count >= PointThreshold( k ) ) lit |= 1L << k;
         }
 
         if ( lit == pointsLit && !instant ) {
@@ -1565,6 +1663,10 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             for ( int k = 0; k < points && k < 63; k++ ) {
                 if ( ( justLit & ( 1L << k ) ) != 0 && crystalPoints[k] != null ) PointLitEffects( k );
             }
+
+            // the last one : every point full
+            long all = points >= 63 ? long.MaxValue : ( 1L << points ) - 1;
+            if ( justLit != 0 && lit == all ) PlaySound( God.sounds != null ? God.sounds.crystalDropOnAllPointsFilledClip : null );
         }
 
         pointsLit = lit;
@@ -1575,7 +1677,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             if ( p == null ) continue;
 
             bool on = k < 63 && ( lit & ( 1L << k ) ) != 0;
-            SetCurves( p.transform , on , instant );
+            // going off : erasing along it at the crystals' pace ( from the point , following them down to the focus point )
+            float along = on ? -1 : CachedPathLength( k ) / Mathf.Max( .01f , travelSpeed ) + travelStagger;
+            SetCurves( p.transform , on , instant , along , true );
 
             // the rest of what's under it ( not the curve's own meshes ) : on while it's lit. Its crystals ( + sphere )
             // stay, grey till it's lit ( ApplyCrystalGrey, below )
@@ -1655,12 +1759,18 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         return best;
     }
 
+    static void PlaySound( AudioClip clip )
+    {
+        if ( clip != null && God.audio != null ) God.audio.Play( clip , 1 , 1 );
+    }
+
     // God's shared sound + particles, at the point ( a little higher each point round )
     void PointLitEffects( int k )
     {
         Vector3 at = crystalPoints[k].transform.position;
 
-        var clip = litSound != null ? litSound : God.sounds != null ? God.sounds.smallSuccessSound : null;
+        var clip = litSound;
+        if ( clip == null && God.sounds != null ) clip = God.sounds.crystalDropOnNewPointFilledClip != null ? God.sounds.crystalDropOnNewPointFilledClip : God.sounds.smallSuccessSound;
         if ( clip != null && God.audio != null ) God.audio.Play( clip , 1 + k * litPitchStep , litVolume );
 
         var particles = God.particleSystems != null ? God.particleSystems.Get( litParticles ) : null;
@@ -1706,7 +1816,9 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     }
 
     // the CurveMaterialControllers on / under it animate in / out
-    void SetCurves( Component under , bool on , bool instant , float animateTime = -1 )
+    // ( fadeAlong : going off , they erase from where they started on , following along - the point curves , with the
+    // crystals going down them - not shrinking back )
+    void SetCurves( Component under , bool on , bool instant , float animateTime = -1 , bool fadeAlong = false )
     {
         float time = animateTime > 0 ? animateTime : curveAnimateTime;
 
@@ -1715,6 +1827,8 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         var root = under.gameObject;
 
         foreach (var c in root.GetComponentsInChildren<CurveMaterialController>( true )) {
+            c.fadeFromOtherEnd = fadeAlong && !on && !instant && Application.isPlaying; // ( on : back to growing from its start )
+
             if ( !Application.isPlaying ) {
                 // edit mode shows them in / out too ( a test puts them back after )
                 if ( testing && !savedAmount.ContainsKey( c ) ) savedAmount[c] = c.amount;
@@ -1774,6 +1888,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     */
 
     static bool anyDropping;
+    public static bool AnyDropping => anyDropping; // ( a drop's shot going : the camera's busy )
     bool        armed;
     Transform   shotLookAt , shotFrom;
 
@@ -1840,7 +1955,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         var wren = God.wren;
 
-        if ( wren == null || centralCrystal == null || testing ) {
+        if ( wren == null || centralCrystal == null || testing || onlyFillOnActivityComplete ) {
             return;
         }
 
@@ -1907,7 +2022,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         // after any other drop, and once the slides are over ( given mid slides : the shot would take the camera from the
         // next one ). Out of them for a moment, not just between two
-        float clearSince = Time.time;
+        float clearSince = Time.time - 1; // ( clear already : straight away , the same frame , no gap )
         while ( anyDropping || Time.time - clearSince < .3f ) {
             bool inSlide = God.cameraManager != null && God.cameraManager.slideManager != null && God.cameraManager.slideManager.inSlide;
             bool loading = God.sceneController != null && God.sceneController.inLoadingTransition;
@@ -1920,6 +2035,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
 
         anyDropping = true;
         armed = false;
+        StartCoroutine( FastForwardWhileDropping() );
 
         FrameShot();
         Shot( shotLookAt , shotFrom , MaxShotTime );
@@ -1995,6 +2111,8 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     {
         anyDropping = true;
         armed = false;
+        StartCoroutine( FastForwardWhileDropping() );
+        PlaySound( God.sounds != null ? God.sounds.crystalDropOnDropOffClip : null );
 
         var shards = God.wren.shards;
         var trail = shards.shardTrail;
@@ -2096,7 +2214,8 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             while ( ( sending || HasRingCrystals ) && Time.time < giveUp ) yield return null;
             yield return FollowMetaCurve();
         } else if ( goingUp ) {
-            while ( ( sending || HasRingCrystals ) && Time.time < giveUp ) yield return null;
+            // ( going off down the point curves first : till they're all on the meta curve )
+            while ( ( sending || firing || HasRingCrystals || GoingDownPoints ) && Time.time < giveUp ) yield return null;
             yield return new WaitForSeconds( Scaled( 1 ) );
 
             dropParent.FrameShot( MetaApproach );
@@ -2110,7 +2229,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         // ( arriving, unlocking, curves animating in, going up, the root firing down to the portal )
         while ( NetworkBusy && Time.time < giveUp ) yield return null;
 
-        yield return new WaitForSeconds( cameraHoldTime );
+        yield return HoldForContinue();
 
         God.cameraManager.pointOfInterestManager.ClearPointOfInterest();
         anyDropping = false;
@@ -2212,6 +2331,15 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
     // an unlocked mini that isn't quantized : no ring to fill, every drop goes straight up
     bool PassesThrough => !IsRoot && unlocked && !quantizeGiving;
 
+    bool GoingDownPoints
+    {
+        get
+        {
+            foreach (var c in crystals) if ( c.mode == Travel && c.path >= 0 ) return true;
+            return false;
+        }
+    }
+
     bool HasRingCrystals
     {
         get
@@ -2295,7 +2423,7 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
             if ( Mathf.Abs( facing ) > .1f ) side = facing < 0 ? -1 : 1;
         }
 
-        if ( cameraFromBack ) side = -side;
+        if ( cameraFromBack && comingFrom == null ) side = -side; // ( watching them arrive : always the side they come from )
 
         Vector3 from = ring + centralCrystal.forward * side * RingRadius * cameraDistance;
 
@@ -2403,7 +2531,11 @@ public partial class CrystalDrop : MonoBehaviour, IPersistentState, IUsesPreset
         UnityEditor.EditorApplication.update -= EditorTick;
 #endif
 
-        if ( anyDropping ) anyDropping = false;
+        if ( anyDropping ) {
+            anyDropping = false;
+            if ( Application.isPlaying && Time.timeScale > 1 ) Time.timeScale = 1; // ( cut off fast forwarding )
+            if ( Application.isPlaying && God.instance != null && God.text != null ) God.text.HidePrompt();
+        }
 
         ReleaseGpu();
     }

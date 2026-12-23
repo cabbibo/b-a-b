@@ -710,8 +710,20 @@ public class Activity : MonoBehaviour, IPersistentState
     */
 
 
+    // doing another activity ( or racing ) : this one's left alone till that's done ( only leaving that one counts )
+    public bool BusyElsewhere
+    {
+        get {
+            var a = God.state != null ? God.state.currentlyActiveActivity : null;
+            return Race.AnyRacingBesides( this ) || ( a != null && a != this && ( a.doingActivity || a.inSlide ) );
+        }
+    }
+
+
     public void OnActivityAreaEntered()
     {
+
+        if ( BusyElsewhere && !doingActivity ) return;
 
         print( "Activity Area Entered" );
         inActivityArea = true;
@@ -866,6 +878,9 @@ public class Activity : MonoBehaviour, IPersistentState
             print( "entering into activityArea" );
             insideActivityInfoArea = true;
 
+            // ( none of the slides it'd show : nothing to tell , nothing starts . A race starts at its start ring )
+            if ( !started && numTimesCompleted == 0 && !HasSlides( discoverSlides ) ) return;
+
             if ( !discovered && !started && numTimesCompleted == 0 ) {
                 OnDiscoverBegin();
                 return;
@@ -882,7 +897,7 @@ public class Activity : MonoBehaviour, IPersistentState
             if ( started && !currentlyComplete ) // we are in the middle of doing the activity
             {
 
-                if ( canRenterActivityInfoArea ) {
+                if ( canRenterActivityInfoArea && HasSlides( reenterInfoAreaSlides ) ) {
                     OnReenterInfoAreaBegin();
                 }
 
@@ -894,9 +909,9 @@ public class Activity : MonoBehaviour, IPersistentState
 
             if ( numTimesCompleted > 0 ) {
                 if ( CanRecompleteNow ) {
-                    OnCompletedCanRedoBegin();
+                    if ( HasSlides( completedCanRedoSlides ) ) OnCompletedCanRedoBegin();
                 } else {
-                    OnCompletedCantRedoBegin();
+                    if ( HasSlides( completedCantRedoSlides ) ) OnCompletedCantRedoBegin();
                 }
 
                 return;
@@ -951,7 +966,7 @@ public class Activity : MonoBehaviour, IPersistentState
 
         SaveState();
 
-        SetSlide( discoverSlides[0] );
+        StartSlides( discoverSlides , OnDiscoverEnd );
 
     }
 
@@ -1019,7 +1034,7 @@ public class Activity : MonoBehaviour, IPersistentState
         print( "first START BEGIN" );
         AlwaysStartBegin();
 
-        SetSlide( firstStartSlides[0] );
+        StartSlides( firstStartSlides , OnFirstStartEnd );
 
 
     }
@@ -1055,7 +1070,7 @@ public class Activity : MonoBehaviour, IPersistentState
 
         print( "REENTER INFO AREA" );
         PauseTimer();
-        SetSlide( reenterInfoAreaSlides[0] );
+        StartSlides( reenterInfoAreaSlides , OnReenterInfoAreaEnd );
     }
 
     // can just cancel doing the activity using circle here
@@ -1104,7 +1119,9 @@ public class Activity : MonoBehaviour, IPersistentState
 
         SaveState();
 
-        SetSlide( completeSlides[0] );
+        // ( no complete slides : nothing to give the reward from , so given now )
+        if ( completeSlides == null || completeSlides.Length == 0 ) GiveReward();
+        StartSlides( completeSlides , OnCompleteEnd );
     }
 
     public void OnCompleteEnd()
@@ -1159,7 +1176,7 @@ public class Activity : MonoBehaviour, IPersistentState
         insideActivityInfoArea = true;
 
         QuitActivity();
-        SetSlide( failureSlides[0] ); // set the wren position here! 
+        StartSlides( failureSlides , OnFailureEnd ); // set the wren position here! 
     }
 
 
@@ -1191,7 +1208,7 @@ public class Activity : MonoBehaviour, IPersistentState
         print( "ON Restart" );
         // onStartAgainEvent.Invoke();
         AlwaysStartBegin();
-        SetSlide( restartSlides[0] );
+        StartSlides( restartSlides , OnRestartEnd );
 
     }
 
@@ -1219,6 +1236,7 @@ public class Activity : MonoBehaviour, IPersistentState
         // turn off activity objects
         TurnOffActivityObjects();
         EndSlide( currentSlide );
+        AlwaysEnd(); // ( not doing it after all : not the active one )
 
 
     }
@@ -1230,7 +1248,7 @@ public class Activity : MonoBehaviour, IPersistentState
         ResetPercentages();
         onRedoEvent.Invoke();
         SaveState();
-        SetSlide( completedCanRedoSlides[0] );
+        StartSlides( completedCanRedoSlides , OnCompletedCanRedoEnd );
     }
 
 
@@ -1251,7 +1269,7 @@ public class Activity : MonoBehaviour, IPersistentState
     public void OnCompletedCantRedoBegin()
     {
         print( "ON COMPLETED CANT REDO START" );
-        SetSlide( completedCantRedoSlides[0] );
+        StartSlides( completedCantRedoSlides , OnCompletedCantRedoEnd );
 
     }
 
@@ -1700,6 +1718,8 @@ public class Activity : MonoBehaviour, IPersistentState
         fullCompleted = false;
 
         SaveState();
+
+        if ( crystalDrop != null ) crystalDrop.ClearSaved(); // ( its crystals came from here : gone with it )
     }
 
     public void ResetState()
@@ -1798,11 +1818,25 @@ public class Activity : MonoBehaviour, IPersistentState
 
     }
 
+    static bool HasSlides( Slide[] slides ) => slides != null && slides.Length > 0 && slides[0] != null;
+
+    // its first slide , if it has any ( none : straight on , as if they'd been gone through )
+    void StartSlides( Slide[] slides , Action skip )
+    {
+        if ( slides != null && slides.Length > 0 && slides[0] != null ) {
+            SetSlide( slides[0] );
+            return;
+        }
+
+        currentSlide = null;
+        skip();
+    }
+
     public void EndSlide( Slide s )
     {
         slideChangeTime = Time.time;
         inSlide = false;
-        s.Release();
+        if ( s != null ) s.Release(); // ( skipped slides : none to let go of )
         Release();
     }
 
@@ -1816,7 +1850,7 @@ public class Activity : MonoBehaviour, IPersistentState
 
     public void SetTierInfo( int tier )
     {
-        completeSlides[0].text = tierCompleteText[tier]; // TODO will this set shit wrong for the future?
+        if ( completeSlides.Length > 0 && tier < tierCompleteText.Length ) completeSlides[0].text = tierCompleteText[tier]; // TODO will this set shit wrong for the future?
         numCrystalsAward = crystalRewards[tier];
     }
 

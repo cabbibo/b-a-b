@@ -56,6 +56,9 @@ public static class GameProgress
     static bool Flag( string key ) => PlayerPrefsX.GetBool( key , false );
     static void Flag( string key , bool v ) => PlayerPrefsX.SetBool( key , v );
 
+    // ( not saved yet : seen if it's walked , like the Ether does )
+    static bool EtherCutScene( string key ) => PlayerPrefs.HasKey( key ) ? Flag( key ) : Int( "hasLearnedWalk" );
+
     static bool Int( string key ) => PlayerPrefs.GetInt( key , 0 ) == 1;
     static void Int( string key , bool v ) => PlayerPrefs.SetInt( key , v ? 1 : 0 );
 
@@ -175,7 +178,11 @@ public static class GameProgress
         rows.Add( tutorial );
 
         var ether = new Row { label = "Ether" , requires = new[] { 0 } };
+        ether.steps.Add( new Step { label = "First Cut Scene" , get = () => EtherCutScene( EtherTutorialStateManager.FirstCutSceneKey ) ,
+                                    set = v => Flag( EtherTutorialStateManager.FirstCutSceneKey , v ) } );
         ether.steps.Add( new Step { label = "Walking" , get = () => Int( "hasLearnedWalk" ) , set = v => Int( "hasLearnedWalk" , v ) } );
+        ether.steps.Add( new Step { label = "Second Cut Scene" , get = () => EtherCutScene( EtherTutorialStateManager.SecondCutSceneKey ) ,
+                                    set = v => Flag( EtherTutorialStateManager.SecondCutSceneKey , v ) } );
         rows.Add( ether );
 
         var islandRows = new List<int>();

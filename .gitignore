@@ -98,3 +98,12 @@ WrenAssets/
 # Renders and screenshots for social media / pitch decks - keep local only
 /social media/
 /PitchDeck_2026/
+
+# Quill GPU : bakes + their collision meshes are made inside each .gpstrokes import ( GPStrokesImporter , in Library ) ,
+# so only the .gpstrokes + their .meta ( the bake settings ) are committed. Built drawing meshes are Library/QuillGPU/*.qgpu
+/[Aa]ssets/Models/TempleGPU/Bakes/
+/[Aa]ssets/Models/TempleGPU/Bakes.meta
+# collision versions ( Quill GPU swap's "Collision version" experiments ) , saved next to the strokes
+/[Aa]ssets/**/Strokes/Collision/
+/[Aa]ssets/**/Strokes/Collision.meta
+*.qgpu

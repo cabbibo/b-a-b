@@ -123,6 +123,11 @@ public class PlayCutScene : MonoBehaviour
 
         ReleaseBird(); // ( turned off mid cut scene : don't leave it frozen )
 
+        // turned off ( unloaded , a portal ) before it finished : not in it any more ( else In Cut Scene stays on for good :
+        // activity areas never count the bird , the island audio thinks it's a cut scene )
+        if ( startedCutScene && Application.isPlaying && God.instance != null ) God.instance.inCutScene = false;
+        startedCutScene = false;
+
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update -= EditModeSteal;
         ReleaseStolenCamera();
@@ -131,6 +136,7 @@ public class PlayCutScene : MonoBehaviour
 
     private bool transitioning;
     public  bool playing = false;
+    bool startedCutScene; // ( this one turned In Cut Scene on , and hasn't finished )
 
 
 #if UNITY_EDITOR
@@ -270,7 +276,10 @@ public class PlayCutScene : MonoBehaviour
 //            print( "playing cutscene" );
             float fSpeed = 1;
 
-            if ( God.input.x ) {
+            // X fast forwards , O rewinds ( stepped back by hand : a timeline won't play backwards )
+            bool rewind = God.input.circle && !God.input.x && director.time > 0;
+
+            if ( God.input.x || rewind ) {
                 GameAudio.SetListenerScale( .1f );
                 fSpeed *= 10;
             } else {
@@ -279,7 +288,13 @@ public class PlayCutScene : MonoBehaviour
 
             fSpeed *= speedMultiplier;
 
-            director.playableGraph.GetRootPlayable( 0 ).SetSpeed( fSpeed );
+            if ( rewind ) {
+                director.playableGraph.GetRootPlayable( 0 ).SetSpeed( 0 );
+                director.time = System.Math.Max( 0 , director.time - Time.deltaTime * fSpeed );
+                director.Evaluate();
+            } else {
+                director.playableGraph.GetRootPlayable( 0 ).SetSpeed( fSpeed );
+            }
 
             if ( God.wren != null && wrenTarget != null && !pauseBirdInPlace ) {
                 God.wren.canMove = false;
@@ -336,6 +351,7 @@ public class PlayCutScene : MonoBehaviour
         }
 
         GameAudio.SetListenerScale( 1 );
+        if ( God.text != null ) God.text.HidePrompt();
         Stop();
     }
 
@@ -349,6 +365,7 @@ public class PlayCutScene : MonoBehaviour
 
         GameAudio.SetListenerScale( 1 );
         playing = true;
+        if ( God.text != null ) God.text.ShowPrompt( "X : Fast Forward || O : Rewind" );
 
     }
 
@@ -381,6 +398,7 @@ public class PlayCutScene : MonoBehaviour
 
         print( "finished " );
         God.instance.inCutScene = false;
+        startedCutScene = false;
 
         CutSceneFinished.Invoke();
 
@@ -408,6 +426,7 @@ public class PlayCutScene : MonoBehaviour
             lerpTo = God.cameraManager.lerpManager;
 
             God.instance.inCutScene = true;
+            startedCutScene = true;
             CutSceneStarted.Invoke();
 
             CutScenePathFollow.ClearCurrent();
