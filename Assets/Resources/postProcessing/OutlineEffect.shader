@@ -45,6 +45,7 @@ Shader "PostProcessing/OutlineEffect"
     float  _SoftThickness;
     float  _FrameFade;
     float  _ColorFromScene; // 0 = the outline colours , 1 = the scene's own colour under the line
+    float  _ColorMultiplier; // times both line colours ( after the scene's mixed in )
 
     // wobbly lines : where the edges are looked for is pushed around by noise
     float _NoiseSize;      // noise cells per screen height
@@ -231,8 +232,8 @@ Shader "PostProcessing/OutlineEffect"
         Edges( uv , 1 , edge , softEdge );
 
         float3 scene    = SceneColor( uv );
-        float3 lineCol  = lerp( _OutlineColor.rgb , scene , _ColorFromScene );
-        float3 softCol  = lerp( _SoftColor.rgb , scene , _ColorFromScene );
+        float3 lineCol  = lerp( _OutlineColor.rgb , scene , _ColorFromScene ) * _ColorMultiplier;
+        float3 softCol  = lerp( _SoftColor.rgb , scene , _ColorFromScene ) * _ColorMultiplier;
 
         color.rgb = lerp( color.rgb , _BackgroundColor.rgb , _OnlyOutline );
         color.rgb = lerp( color.rgb , softCol , softEdge * _SoftStrength * _SoftColor.a );
@@ -286,8 +287,8 @@ Shader "PostProcessing/OutlineEffect"
         Edges( uv , 1 , edge , softEdge ); // _MainTex is still the copy of the scene from before the splats
 
         float3 scene   = tex2D( _MainTex , uv ).rgb;
-        float3 lineCol = lerp( _OutlineColor.rgb , scene , _ColorFromScene );
-        float3 softCol = lerp( _SoftColor.rgb , scene , _ColorFromScene );
+        float3 lineCol = lerp( _OutlineColor.rgb , scene , _ColorFromScene ) * _ColorMultiplier;
+        float3 softCol = lerp( _SoftColor.rgb , scene , _ColorFromScene ) * _ColorMultiplier;
 
         float sa = saturate( softEdge * _SoftStrength * _SoftColor.a );
         float ea = saturate( edge * _Strength * _OutlineColor.a );

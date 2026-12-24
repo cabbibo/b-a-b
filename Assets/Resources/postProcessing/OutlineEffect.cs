@@ -60,6 +60,9 @@ public sealed class OutlineEffect : PostProcessEffectSettings
     [Tooltip( "0 = the outline colours , 1 = the colour of what's under the line ( the scene's own colour )" )]
     public FloatParameter ColorFromScene = new() { value = 0f };
 
+    [Tooltip( "Times the outline colours ( after the scene's colour is mixed in ) : above 1 brighter , below darker" )]
+    public FloatParameter ColorMultiplier = new() { value = 1f };
+
     [Tooltip( "Wobbly lines : noise cells per screen height" )]
     public FloatParameter NoiseSize = new() { value = 20f };
 
@@ -94,6 +97,7 @@ public sealed class OutlineEffect : PostProcessEffectSettings
         m.SetFloat( "_NoiseSize" , NoiseSize.value );
         m.SetFloat( "_NoiseSpeed" , NoiseSpeed.value );
         m.SetFloat( "_NoisePower" , NoisePower.value );
+        m.SetFloat( "_ColorMultiplier" , ColorMultiplier.value );
         m.SetFloat( "_NoiseAnimateOn" , AnimateOn.value );
     }
 
@@ -135,6 +139,7 @@ public sealed class OutlineEffectRenderer : PostProcessEffectRenderer<OutlineEff
         sheet.properties.SetFloat( "_NoiseSize" , settings.NoiseSize.value );
         sheet.properties.SetFloat( "_NoiseSpeed" , settings.NoiseSpeed.value );
         sheet.properties.SetFloat( "_NoisePower" , settings.NoisePower.value );
+        sheet.properties.SetFloat( "_ColorMultiplier" , settings.ColorMultiplier.value );
         sheet.properties.SetFloat( "_NoiseAnimateOn" , settings.AnimateOn.value );
 
         // after the halftone ( dragged there in PostParameters ) : find the edges in the picture from before its dots

@@ -93,6 +93,7 @@ public class GameStatePresetsWindow : EditorWindow
 
         if ( !showPresets ) {
             EditorGUILayout.EndScrollView();
+            DrawReload();
             return;
         }
 
@@ -148,6 +149,8 @@ public class GameStatePresetsWindow : EditorWindow
 
         EditorGUILayout.EndScrollView();
 
+        DrawReload();
+
         GUILayout.Space( 6 );
 
         EditorGUILayout.BeginHorizontal();
@@ -178,6 +181,28 @@ public class GameStatePresetsWindow : EditorWindow
         }
 
         EditorGUILayout.EndHorizontal();
+    }
+
+
+    // playing : Reload Into loaded in the running game with the save as it is now ( the toggles above )
+    private void DrawReload()
+    {
+        if ( !EditorApplication.isPlaying ) {
+            return;
+        }
+
+        GUILayout.Space( 6 );
+        var oldBg = GUI.backgroundColor;
+        GUI.backgroundColor = new Color( .55f , .8f , 1f );
+
+        if ( GUILayout.Button( new GUIContent( "Reload Game With New State  ->  " + (GameStatePreset.GameScene)GameStatePresetLoader.ReloadScene ,
+                                               "Loads Reload Into in the running game ( like F11's Go To ) with the save as it is now : where the bird is " +
+                                               "if it's the same scene , else its start" ) , GUILayout.Height( 32 ) ) ) {
+            GameStatePresetLoader.ReloadWithSave();
+        }
+
+        GUI.backgroundColor = oldBg;
+        GUILayout.Space( 4 );
     }
 
 

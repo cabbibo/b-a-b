@@ -48,6 +48,12 @@ public class Portal : MonoBehaviour
     public void OnEnable()
     {
         portalCollision.portal = this;
+
+        // ( an empty Collider broke the portal : opening it and flying in both switch it ) the portal mesh's own
+        if ( collider == null ) {
+            collider = portalCollision.GetComponent<Collider>();
+            if ( collider == null ) Debug.LogWarning( name + " : no Collider set on the portal , or on its portal mesh" , this );
+        }
     }
 
 

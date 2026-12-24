@@ -9,8 +9,9 @@ using WrenUtils;
 
     The top of Window > Game State Presets : the save as toggles ( GameProgress has the rows and what each does ).
 
-    Edit mode : click one to change the save. Playing : they show the game as it goes ( and can't be clicked :
-    F11 in game changes it while playing, GameStateMenu ).
+    Edit mode : click one to change the save. Playing : they show the game as it goes , and clicking one changes
+    the save and the running game at once ( like F11's GameStateMenu ) . Reload Into + the window's Reload Game
+    With New State button : that scene hard loaded in the running game with the save as it is now.
 
     Clear All = a brand new save. Fill All = everything done. Current Scene = the save's scene ( changing it changes
     the save ). Play = the game from there, as saved.
@@ -38,12 +39,11 @@ public static class GameProgressToggles
             God.state.UpdateState();
         }
 
-        EditorGUILayout.LabelField(playing ? "Progress ( playing : as the game goes )" : "Progress ( click to change the save )", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField(playing ? "Progress ( playing : as the game goes , click to change it )" : "Progress ( click to change the save )", EditorStyles.boldLabel);
 
         var on = new Color(.55f, 1f, .6f);
         var oldBg = GUI.backgroundColor;
 
-        using (new EditorGUI.DisabledScope(playing))
         {
             var all = GameProgress.Rows();
 
@@ -85,6 +85,7 @@ public static class GameProgressToggles
                         if (now) GameProgress.TurnOn(r, s);
                         else GameProgress.TurnOff(r, s);
                         PlayerPrefs.Save();
+                        ToGame();
                     }
                 }
 
@@ -100,6 +101,7 @@ public static class GameProgressToggles
                     {
                         if (count > 0) GameProgress.TurnOn(r, 0);
                         IslandStateDetails.SetCrystals(row.island, count);
+                        ToGame();
                     }
                 }
 
@@ -122,6 +124,7 @@ public static class GameProgressToggles
             {
                 GameProgress.ClearAll();
                 GameStatePresetLoader.ClearLastLoaded();
+                ToGame();
             }
 
             if (GUILayout.Button(new GUIContent("Fill All", "Everything done, every island complete, the game finished")))
@@ -129,9 +132,21 @@ public static class GameProgressToggles
                 GameProgress.FillAll();
                 PlayerPrefs.Save();
                 GameStatePresetLoader.ClearLastLoaded();
+                ToGame();
             }
 
             EditorGUILayout.EndHorizontal();
+
+            if (playing)
+            {
+                // playing : the game keeps writing its own scene + position , so these are for the reload
+                var into = (GameStatePreset.GameScene)GameStatePresetLoader.ReloadScene;
+                var pickedInto = (GameStatePreset.GameScene)EditorGUILayout.EnumPopup(new GUIContent("Reload Into",
+                    "Where Reload Game With New State ( the bottom of the window ) starts : where the bird is now if it's this scene , " +
+                    "else the scene's start ( an island through its portal )"), into);
+                if (pickedInto != into) GameStatePresetLoader.ReloadScene = (int)pickedInto;
+                return;
+            }
 
             EditorGUILayout.BeginHorizontal();
 
@@ -155,6 +170,18 @@ public static class GameProgressToggles
 
             DrawPosition(picked);
         }
+    }
+
+
+    // playing : what was just changed in the save , into the running game ( F11's GameStateMenu does the same )
+    static void ToGame()
+    {
+        if (!EditorApplication.isPlaying || God.instance == null || God.state == null) return;
+
+        God.state.LoadState();
+        if (God.wren != null && God.wren.shards != null) God.wren.shards.LoadCount();
+        PlayerPrefs.Save();
+        GameStatePresetLoader.ClearLastLoaded();
     }
 
 

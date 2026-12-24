@@ -108,6 +108,14 @@ public class WalkingTutorial : TutorialCoroutine
 
     }
 
+    // gone back from CLIMB : its sparkles and pointer off again
+    public override void GoBack()
+    {
+        reachParticleSystem.Stop();
+        God.wren.interfaceUtils.ClearPointers();
+        base.GoBack();
+    }
+
     public override void OnComplete()
     {
 
@@ -134,70 +142,77 @@ public class WalkingTutorial : TutorialCoroutine
         float t;
 
 
-        God.interfaceTutorial.SetControllerHint(
-            InterfaceTutorial.ControllerHint.Ground_Left ,
-            "TURN"
-        );
+        if ( Section( 0 ) ) {
+            God.interfaceTutorial.SetControllerHint(
+                InterfaceTutorial.ControllerHint.Ground_Left ,
+                "TURN"
+            );
 
-        t = 0;
+            t = 0;
 
-        while (t < 1) {
-            if ( God.wren.input.leftY < 0 && God.wren.input.rightY > 0 ) {
-                t += Time.deltaTime;
-                God.interfaceTutorial.ShowProgress( t );
+            while (t < 1) {
+                if ( God.wren.input.leftY < 0 && God.wren.input.rightY > 0 ) {
+                    t += Time.deltaTime;
+                    God.interfaceTutorial.ShowProgress( t );
+                }
+
+                yield return null;
             }
 
-            yield return null;
-        }
-
-        God.interfaceTutorial.ShowProgress( 0 );
-        God.interfaceTutorial.SmallSectionComplete();
-
-
-        God.interfaceTutorial.SetControllerHint(
-            InterfaceTutorial.ControllerHint.Ground_Right ,
-            "TURN"
-        );
-
-        t = 0;
-
-        while (t < 1) {
-            if ( God.wren.input.leftY > 0 && God.wren.input.rightY < 0 ) {
-                t += Time.deltaTime;
-                God.interfaceTutorial.ShowProgress( t );
-            }
-
-            yield return null;
-        }
-
-        God.interfaceTutorial.ShowProgress( 0 );
-        God.interfaceTutorial.SmallSectionComplete();
-
-
-        God.interfaceTutorial.SetControllerHint(
-            InterfaceTutorial.ControllerHint.Ground_Forward ,
-            "FORWARD"
-        );
-
-        t = 0;
-
-        while (t < 1) {
-            if ( God.wren.input.leftY > 0 && God.wren.input.rightY > 0 ) {
-                t += Time.deltaTime;
-                God.interfaceTutorial.ShowProgress( t );
-            }
-
-            yield return null;
+            God.interfaceTutorial.ShowProgress( 0 );
+            God.interfaceTutorial.SmallSectionComplete();
         }
 
 
-        God.interfaceTutorial.ShowProgress( 0 );
-        God.interfaceTutorial.SmallSectionComplete();
+        if ( Section( 1 ) ) {
+            God.interfaceTutorial.SetControllerHint(
+                InterfaceTutorial.ControllerHint.Ground_Right ,
+                "TURN"
+            );
+
+            t = 0;
+
+            while (t < 1) {
+                if ( God.wren.input.leftY > 0 && God.wren.input.rightY < 0 ) {
+                    t += Time.deltaTime;
+                    God.interfaceTutorial.ShowProgress( t );
+                }
+
+                yield return null;
+            }
+
+            God.interfaceTutorial.ShowProgress( 0 );
+            God.interfaceTutorial.SmallSectionComplete();
+        }
 
 
+        if ( Section( 2 ) ) {
+            God.interfaceTutorial.SetControllerHint(
+                InterfaceTutorial.ControllerHint.Ground_Forward ,
+                "FORWARD"
+            );
+
+            t = 0;
+
+            while (t < 1) {
+                if ( God.wren.input.leftY > 0 && God.wren.input.rightY > 0 ) {
+                    t += Time.deltaTime;
+                    God.interfaceTutorial.ShowProgress( t );
+                }
+
+                yield return null;
+            }
+
+
+            God.interfaceTutorial.ShowProgress( 0 );
+            God.interfaceTutorial.SmallSectionComplete();
+        }
+
+
+        Section( 3 );
         God.interfaceTutorial.SetControllerHint(
             InterfaceTutorial.ControllerHint.None ,
-            "FOLLOW THE PATH"
+            "CLIMB"
         );
 
 

@@ -97,7 +97,15 @@ Shader "Quill/TriplanarLava" {
       uniform int _NumberMeshes;
       //Our vertex function simply fetches a point from the buffer corresponding to the vertex index
       //which we transform with the view-projection matrix before passing to the pixel program.
-      varyings vert (appdata_full vert){
+// only what vert reads : appdata_full also declares tangent / texcoord1-3 , which kept them in every mesh in the build
+struct appdata_quill {
+    float4 vertex : POSITION;
+    float3 normal : NORMAL;
+    float4 texcoord : TEXCOORD0;
+    fixed4 color : COLOR;
+};
+
+      varyings vert (appdata_quill vert){
         varyings o;
         
         o.worldPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;

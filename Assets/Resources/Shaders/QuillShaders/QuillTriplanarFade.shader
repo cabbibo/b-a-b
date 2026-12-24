@@ -73,11 +73,9 @@ Shader "Quill/TriplanarTextureFade" {
     float3 _FadeLocation;
 struct appdata_full2 {
     float4 vertex : POSITION;
-    float4 tangent : TANGENT;
     float3 normal : NORMAL;
     float4 texcoord : TEXCOORD0;
-    float4 texcoord1 : TEXCOORD1;
-    fixed4 color : COLOR;
+    fixed4 color : COLOR;   // ( no tangent / texcoord1 : unused , and declaring them kept them in every mesh in the build )
      uint   id                : SV_VertexID;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
     

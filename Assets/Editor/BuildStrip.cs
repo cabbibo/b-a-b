@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,11 +15,13 @@ using UnityEngine;
     references never change.
 
         Resources        kept if a build scene uses it, if code loads it by name (KeepResources),
-                         or if it's code / shader (Shader.Find). Plugins' Resources are left alone.
+                         or if it's code / shader (Shader.Find). Plugins' Resources are left alone,
+                         except SebClouds' saved "<scene>_*Noise" for scenes not in the build.
 
-        StreamingAssets  DNA/<saveName>.dna kept if a build scene ( or its prefabs ) has that saveName.
-                         Terrain/<Island>_<Painter>.dna kept if a build scene has a GameObject named <Island>
-                         ( TerrainPainter.safeName ). Everything else in StreamingAssets is left alone.
+        StreamingAssets  DNA/<saveName>.dna kept if a Form in a build scene ( or its prefabs , or a Resources prefab )
+                         reads it ( DnaAuditWindow.UsedBy : alwaysRemake Forms never read theirs ).
+                         Terrain/*.dna always left out : only TerrainPainter reads it , in the editor.
+                         Everything else in StreamingAssets is left alone.
 
     Bird Island > Strip For Build (Dry Run)        logs what would be left out, moves nothing.
     Bird Island > Restore Stripped Build Assets    puts everything back if Unity died mid-build
@@ -43,6 +44,12 @@ public static class BuildStrip
         "Shaders/Debug/BuildShardGrid",
         "XTRAS/Texturina-VariableFont_opsz,wght SDF",
         "XTRAS/GUI TEXT",
+        "Prefabs/God",                              // Portal
+        "postProcessing/Clouds/",                   // CloudsEffect's default 3D noise
+        "postProcessing/LUTs/",                     // PostParameters lutPreset
+        "ISLANDS/Mountain/Textures/snowNormalMap",  // MemoriesEffect's default normal map
+        "WrenMain",                                 // Realtime.Instantiate( WrenMaker.AvatarPrefabName ) , Normcore loads by name
+        "TargetMark",                               // Realtime.Instantiate( WrenTargetingSystem.guidePrefabName )
     };
 
     // never parked : code, and shaders that get found by name
@@ -118,11 +125,16 @@ public static class BuildStrip
         var resources = all.Where( p => p.Contains( "/Resources/" ) && !p.StartsWith( "Assets/Plugins/" ) && !p.Contains( "/Editor/" )
                                         && !p.StartsWith( "Assets/NormcoreProjectSettingsBuildProcessor/" ) ).ToList();
         var used = new HashSet<string>( AssetDatabase.GetDependencies( scenes.Concat( resources.Where( Keep ) ).ToArray() , true ) );
-        var names = SceneNames( used );
+        var dna = DnaAuditWindow.UsedBy( scenes );
 
         var park = resources.Where( p => !used.Contains( p ) ).ToList();
-        park.AddRange( all.Where( p => p.StartsWith( "Assets/StreamingAssets/DNA/" ) && !names.Contains( Path.GetFileNameWithoutExtension( p ) ) ) );
-        park.AddRange( all.Where( p => p.StartsWith( "Assets/StreamingAssets/Terrain/" ) && !names.Contains( Path.GetFileName( p ).Split( '_' )[0] ) ) );
+        park.AddRange( all.Where( p => p.StartsWith( "Assets/StreamingAssets/DNA/" ) && !dna.Contains( Path.GetFileNameWithoutExtension( p ) ) ) );
+        // Terrain/*.dna is TerrainPainter's editable data , only read in the editor ( runInPlayMode is off ) : never shipped
+        park.AddRange( all.Where( p => p.StartsWith( "Assets/StreamingAssets/Terrain/" ) ) );
+        // SebClouds' saved noise is Resources.Load'ed as "<active scene>_ShapeNoise" : only the build's scenes' noise is ever read
+        var sceneNames = scenes.Select( s => Path.GetFileNameWithoutExtension( s ) + "_" ).ToArray();
+        park.AddRange( all.Where( p => p.StartsWith( "Assets/Plugins/SebClouds/Resources/" ) && p.EndsWith( "Noise.asset" )
+                                       && !sceneNames.Any( n => Path.GetFileName( p ).StartsWith( n ) ) ) );
         return park;
     }
 
@@ -134,23 +146,6 @@ public static class BuildStrip
         string inResources = path.Substring( path.LastIndexOf( "/Resources/" ) + "/Resources/".Length );
         inResources = Path.ChangeExtension( inResources , null );
         return KeepResources.Any( k => inResources.StartsWith( k ) );
-    }
-
-
-    // every saveName and GameObject name in the used scenes and prefabs, prefab overrides included
-    static HashSet<string> SceneNames( IEnumerable<string> used )
-    {
-        var names = new HashSet<string>();
-        var direct = new Regex( @"(?:saveName|m_Name): (.+)" );
-        var overrides = new Regex( @"propertyPath: (?:saveName|m_Name)\r?\n\s*value: (.+)" );
-
-        foreach ( string path in used.Where( p => p.EndsWith( ".unity" ) || p.EndsWith( ".prefab" ) ) ) {
-            string text = File.ReadAllText( path );
-            foreach ( Match m in direct.Matches( text ) ) names.Add( m.Groups[1].Value.Trim() );
-            foreach ( Match m in overrides.Matches( text ) ) names.Add( m.Groups[1].Value.Trim() );
-        }
-
-        return names;
     }
 
 
@@ -171,6 +166,8 @@ public static class BuildStrip
         try {
             foreach ( var m in moves ) {
                 if ( !File.Exists( m[from] ) ) continue;
+                // something remade the parked file while it was away ( a Form rewriting its DNA ) : if it is the same , drop the parked copy
+                if ( File.Exists( m[to] ) && File.ReadAllBytes( m[to] ).SequenceEqual( File.ReadAllBytes( m[from] ) ) ) { AssetDatabase.DeleteAsset( m[from] ); continue; }
                 string error = AssetDatabase.MoveAsset( m[from] , m[to] );
                 if ( !string.IsNullOrEmpty( error ) ) Debug.LogWarning( "BuildStrip: " + error );
             }

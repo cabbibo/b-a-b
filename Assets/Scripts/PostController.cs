@@ -92,6 +92,8 @@ public class PostController : MonoBehaviour
     public MemoriesEffect       memories_Reference;
     public CloudsEffect         clouds_Reference;
     public AnamorphicFlareEffect anamorphicFlare_Reference;
+    public OpalEffect           opal_Reference;
+    public FeedbackEffect       feedback_Reference;
 
 
     // Other controllers
@@ -143,6 +145,8 @@ public class PostController : MonoBehaviour
         memories_Reference = null;
         clouds_Reference = null;
         anamorphicFlare_Reference = null;
+        opal_Reference = null;
+        feedback_Reference = null;
 
         // Reset the working instance too (optional)
         DestroyWorkingInstance();
@@ -240,6 +244,8 @@ public class PostController : MonoBehaviour
         AddToProfileIfMissing<MemoriesEffect>();
         AddToProfileIfMissing<CloudsEffect>();
         AddToProfileIfMissing<AnamorphicFlareEffect>();
+        AddToProfileIfMissing<OpalEffect>();
+        AddToProfileIfMissing<FeedbackEffect>();
 #endif
         CachePersistentSetting( ref outlineEffect_Reference );
         CachePersistentSetting( ref frameVignette_Reference );
@@ -250,6 +256,8 @@ public class PostController : MonoBehaviour
         CachePersistentSetting( ref memories_Reference );
         CachePersistentSetting( ref clouds_Reference );
         CachePersistentSetting( ref anamorphicFlare_Reference );
+        CachePersistentSetting( ref opal_Reference );
+        CachePersistentSetting( ref feedback_Reference );
 
         EnsureWorkingInstanceInitialized();
         SafeApplyToPipeline();
@@ -371,6 +379,8 @@ public class PostController : MonoBehaviour
             memories_Reference ,
             clouds_Reference ,
             anamorphicFlare_Reference ,
+            opal_Reference ,
+            feedback_Reference ,
             placeParticlesOnDepthMap
         );
 

@@ -26,6 +26,9 @@ public class PlayCutScene : MonoBehaviour
     public bool          playOnce;
     public float         transitionInSpeed;
     public float         transitionOutSpeed;
+    [Tooltip( "After the transition out : how fast the camera locks back onto the bird ( a blend per step , 1 = straight away , " +
+              ".01 = the game's default , slow )" )]
+    [Range( .01f , 1 )] public float relockSpeed = .1f;
 
     private LerpTo           lerpTo;
     private GlitchHit        glitch;
@@ -280,7 +283,7 @@ public class PlayCutScene : MonoBehaviour
             bool rewind = God.input.circle && !God.input.x && director.time > 0;
 
             if ( God.input.x || rewind ) {
-                GameAudio.SetListenerScale( .1f );
+                GameAudio.SetListenerScale( rewind && reverseAudio ? rewindVolume : .1f );
                 fSpeed *= 10;
             } else {
                 GameAudio.SetListenerScale( 1 );
@@ -295,6 +298,7 @@ public class PlayCutScene : MonoBehaviour
             } else {
                 director.playableGraph.GetRootPlayable( 0 ).SetSpeed( fSpeed );
             }
+            RewindAudio( rewind , fSpeed );
 
             if ( God.wren != null && wrenTarget != null && !pauseBirdInPlace ) {
                 God.wren.canMove = false;
@@ -328,6 +332,105 @@ public class PlayCutScene : MonoBehaviour
     }
 
 
+    // ---- rewinding plays the cut scene's audio backwards . A timeline won't : stepped back by hand its audio
+    // tracks just scrub little bits forwards ( the broken sound ) . So while rewinding they're kept quiet on
+    // seeking , and each audio clip under the playhead plays on its own AudioSource at negative pitch instead
+    // ( from the same spot , backwards . Unity's lowest pitch is -3 , so it's slower than the 10x picture )
+    [Tooltip( "Rewinding plays the cut scene's audio backwards ( off : the old scrubbing )" )]
+    public bool reverseAudio = true;
+    [Tooltip( "How loud everything is while rewinding ( fast forward stays at .1 )" )]
+    [Range( 0 , 1 )] public float rewindVolume = .6f;
+
+    readonly Dictionary<TimelineClip , AudioSource> reverseSources = new Dictionary<TimelineClip , AudioSource>();
+    readonly List<AudioSource> spareReverseSources = new List<AudioSource>();
+    bool wasRewinding;
+
+    void RewindAudio( bool rewind , float speed )
+    {
+        if ( !reverseAudio ) return;
+
+        if ( rewind != wasRewinding ) {
+            wasRewinding = rewind;
+            SetTimelineAudioOnSeek( !rewind );
+            if ( !rewind ) director.Evaluate(); // ( the audio tracks back to where the playhead is now )
+        }
+
+        // the audio clips under the playhead now
+        var under = new List<TimelineClip>();
+        var timelineAsset = director.playableAsset as TimelineAsset;
+        if ( rewind && timelineAsset != null ) {
+            foreach ( var track in timelineAsset.GetOutputTracks() ) {
+                if ( !( track is AudioTrack ) || track.muted ) continue;
+                foreach ( var clip in track.GetClips() ) {
+                    if ( director.time >= clip.start && director.time < clip.end && clip.asset is AudioPlayableAsset a && a.clip != null ) {
+                        under.Add( clip );
+                    }
+                }
+            }
+        }
+
+        // done with : stopped and kept for the next one
+        var done = new List<TimelineClip>();
+        foreach ( var kv in reverseSources ) if ( !under.Contains( kv.Key ) ) done.Add( kv.Key );
+        foreach ( var clip in done ) {
+            reverseSources[clip].Stop();
+            spareReverseSources.Add( reverseSources[clip] );
+            reverseSources.Remove( clip );
+        }
+
+        foreach ( var clip in under ) {
+            var audio = ( (AudioPlayableAsset)clip.asset ).clip;
+            if ( !reverseSources.TryGetValue( clip , out var source ) ) {
+                source = ReverseSource();
+                reverseSources[clip] = source;
+                source.clip = audio;
+                // ( a looping clip : where in the loop the playhead is )
+                double local = clip.ToLocalTime( director.time ) % audio.length;
+                source.time = Mathf.Clamp( (float)local , 0 , audio.length - .01f );
+                source.Play();
+            }
+            source.pitch = -Mathf.Min( speed , 3 );
+        }
+    }
+
+    AudioSource ReverseSource()
+    {
+        if ( spareReverseSources.Count > 0 ) {
+            var spare = spareReverseSources[spareReverseSources.Count - 1];
+            spareReverseSources.RemoveAt( spareReverseSources.Count - 1 );
+            return spare;
+        }
+        var source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0;
+        source.volume = GameAudio.Gain( GameAudio.Channel.Effects );
+        return source;
+    }
+
+    // the timeline's audio tracks playing a bit each time it's stepped ( seeked ) by hand , or not
+    void SetTimelineAudioOnSeek( bool on )
+    {
+        if ( !director.playableGraph.IsValid() ) return;
+        var graph = director.playableGraph;
+        int count = graph.GetOutputCountByType<UnityEngine.Audio.AudioPlayableOutput>();
+        for ( int i = 0; i < count; i++ ) {
+            var output = (UnityEngine.Audio.AudioPlayableOutput)graph.GetOutputByType<UnityEngine.Audio.AudioPlayableOutput>( i );
+            output.SetEvaluateOnSeek( on );
+        }
+    }
+
+    void StopRewindAudio()
+    {
+        foreach ( var kv in reverseSources ) {
+            kv.Value.Stop();
+            spareReverseSources.Add( kv.Value );
+        }
+        reverseSources.Clear();
+        if ( wasRewinding ) SetTimelineAudioOnSeek( true );
+        wasRewinding = false;
+    }
+
+
     public void OnTransitionInComplete()
     {
         // Lets go we made it in!
@@ -351,6 +454,7 @@ public class PlayCutScene : MonoBehaviour
         }
 
         GameAudio.SetListenerScale( 1 );
+        StopRewindAudio();
         if ( God.text != null ) God.text.HidePrompt();
         Stop();
     }
@@ -397,6 +501,7 @@ public class PlayCutScene : MonoBehaviour
     {
 
         print( "finished " );
+        StopRewindAudio();
         God.instance.inCutScene = false;
         startedCutScene = false;
 

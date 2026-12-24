@@ -1,0 +1,170 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Tutorial Label Black
+  m_Shader: {fileID: 4800000, guid: 68e6db2ebdc24f95958faec2be5558d6, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _OPAL_CRYSTAL
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap:
+    BirdTextQueue: Transparent
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Cube:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FaceTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: -1313570922151379691, guid: cf6f0f041417d414c9fbb90d8b489aec,
+          type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OutlineTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Ambient: 0.5
+    - _Bevel: 1
+    - _BevelClamp: 1
+    - _BevelOffset: 0.5
+    - _BevelRoundness: 1
+    - _BevelWidth: 0.5
+    - _BumpFace: 0
+    - _BumpOutline: 0
+    - _ColorMask: 15
+    - _ColorMultiplier: 1
+    - _CullMode: 0
+    - _Diffuse: 0.5
+    - _DstBlend: 10
+    - _FaceDilate: 0
+    - _FaceShininess: 0
+    - _FaceUVSpeedX: 0
+    - _FaceUVSpeedY: 0
+    - _GlowInner: 0
+    - _GlowOffset: 1
+    - _GlowOuter: 1
+    - _GlowPower: 0.292
+    - _GradientScale: 6
+    - _IriAngle: 1.08
+    - _IriBrightness: -5.3
+    - _IriContour: 1
+    - _IriFace: 0
+    - _IriGUIBrightness: 0.5
+    - _IriNoise: 1
+    - _IriNoiseBands: 3.11
+    - _IriNoiseSize: 1
+    - _IriNoiseSpeed: 0
+    - _IriOutline: 0
+    - _IriOutlineOffset: 0
+    - _IriScale: 0.1
+    - _IriSpeed: 0.46
+    - _IriView: 5
+    - _LightAngle: 3.57
+    - _MaskSoftnessX: 0
+    - _MaskSoftnessY: 0
+    - _Opal: 1
+    - _OpalAmount: 1
+    - _OpalDarkness: 0
+    - _OpalDepth: 0.4
+    - _OpalDimBrightness: 0.109
+    - _OpalDimContrast: -0.31
+    - _OpalDimDarkness: 1
+    - _OpalDome: 1
+    - _OpalDomeWidth: 10.3
+    - _OpalFire: 8
+    - _OpalGloss: 1.62
+    - _OpalGlossPower: 90.1
+    - _OpalLitBrightness: 0.847
+    - _OpalLitContrast: 0.4
+    - _OpalMilk: 0.04
+    - _OpalRefract: 0.5
+    - _OpalRoundness: 0.7
+    - _OpalScale: 6
+    - _OpalScreen: 1
+    - _OpalScreenEye: 1
+    - _OpalScreenScale: 10
+    - _OpalSharpness: 5
+    - _OpalShimmer: 0.525
+    - _OpalShimmerSpeed: 2.95
+    - _OpalSpacing: 6
+    - _OpalSteps: 15.7
+    - _OutlineShininess: 0
+    - _OutlineSoftness: 0
+    - _OutlineUVSpeedX: 0
+    - _OutlineUVSpeedY: 0
+    - _OutlineWidth: 0.185
+    - _PerspectiveFilter: 0.875
+    - _Reflectivity: 10
+    - _ScaleRatioA: 0.8333333
+    - _ScaleRatioB: 0.33854166
+    - _ScaleRatioC: 0.6770833
+    - _ScaleX: 1
+    - _ScaleY: 1
+    - _ShaderFlags: 0
+    - _ShadowColorMask: 0
+    - _Sharpness: 0
+    - _ShineScale: 0
+    - _ShineSpeed: 2
+    - _ShineWidth: 0.5
+    - _Solid: 1
+    - _SolidCutoff: 0.01
+    - _SpecularPower: 2
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _TextureHeight: 512
+    - _TextureWidth: 512
+    - _UnderlayDilate: 1
+    - _UnderlayOffsetX: 0
+    - _UnderlayOffsetY: 0
+    - _UnderlaySoftness: 0
+    - _UseUIAlphaClip: 0
+    - _VertexOffsetX: 0
+    - _VertexOffsetY: 0
+    - _WeightBold: 0.75
+    - _WeightNormal: 0
+    - _ZTestMode: 4
+    - _ZWrite: 0
+    m_Colors:
+    - _ClipRect: {r: -32767, g: -32767, b: 32767, a: 32767}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EnvMatrixRotation: {r: 0, g: 0, b: 0, a: 0}
+    - _FaceColor: {r: 0, g: 0, b: 0, a: 1}
+    - _GlowColor: {r: 5.3403134, g: 5.3403134, b: 5.3403134, a: 0.5}
+    - _MaskCoord: {r: 0, g: 0, b: 32767, a: 32767}
+    - _OpalBody: {r: 1, g: 1, b: 1, a: 1}
+    - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
+    - _ReflectFaceColor: {r: 0, g: 0, b: 0, a: 1}
+    - _ReflectOutlineColor: {r: 0, g: 0, b: 0, a: 1}
+    - _ShineColor: {r: 1, g: 0, b: 0, a: 0}
+    - _SpecColor: {r: 0, g: 0, b: 0, a: 1}
+    - _SpecularColor: {r: 1, g: 1, b: 1, a: 1}
+    - _UnderlayColor: {r: 0, g: 0, b: 0, a: 1}
+  m_BuildTextureStacks: []

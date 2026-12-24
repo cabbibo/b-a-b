@@ -141,7 +141,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 33.15, y: 5.650001}
+  m_AnchoredPosition: {x: 33.15001, y: 5.6500015}
   m_SizeDelta: {x: -38.500004, y: 11.299998}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6111986541390433598
@@ -174,9 +174,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: CONTINUE
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -299,7 +298,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -567,7 +566,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -621,7 +620,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -106.4, y: 115.6}
+  m_AnchoredPosition: {x: -106.4, y: 147.34904}
   m_SizeDelta: {x: 44.2041, y: 23.912102}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4797770602676081230
@@ -644,7 +643,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -719,7 +718,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -794,7 +793,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -5762,7 +5761,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3202220193941548581
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6297,7 +6296,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -6782,7 +6781,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1.0174103, y: -16.842102}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4271552105469079054
@@ -6815,15 +6814,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: L2
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278205013
-  m_fontColor: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6848,7 +6847,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 2
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_wordSpacing: 0
@@ -7041,7 +7040,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -7325,8 +7324,8 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7501,7 +7500,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -7749,8 +7748,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: L1
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -7873,7 +7872,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -8000,7 +7999,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -662.0005, y: -34.320312}
+  m_AnchoredPosition: {x: -662.00024, y: -34.319824}
   m_SizeDelta: {x: -1623.4286, y: -527.3593}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9084346653861874410
@@ -8288,7 +8287,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -8875,7 +8874,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b837b7e23018c8d42bf11704faca7abe, type: 2}
   - {fileID: 11400000, guid: ecb395c822e247844b3e2e968506460a, type: 2}
   initialTemplateForRuntime: {fileID: 0}
-  workingInstance: {fileID: 0}
   updateOnValidate: 1
   volume: {fileID: 8489540983590714719}
   profile: {fileID: 11400000, guid: 2d5abacb54392c54ab8f744c34354a4c, type: 2}
@@ -8910,6 +8908,17 @@ MonoBehaviour:
   distanceFogEffect_Reference: {fileID: 0}
   heatWaveEffect_Reference: {fileID: 0}
   lensFlareEffect_Reference: {fileID: 0}
+  outlineEffect_Reference: {fileID: 0}
+  frameVignette_Reference: {fileID: 0}
+  whiteBalance_Reference: {fileID: 0}
+  splitToning_Reference: {fileID: 0}
+  lut_Reference: {fileID: 0}
+  halftone_Reference: {fileID: 0}
+  memories_Reference: {fileID: 0}
+  clouds_Reference: {fileID: 0}
+  anamorphicFlare_Reference: {fileID: 0}
+  opal_Reference: {fileID: 0}
+  feedback_Reference: {fileID: 0}
   customFog: {fileID: 3464314134721847616}
   crestUnderwaterRenderer: {fileID: 3574243286826504403}
   placeParticlesOnDepthMap: {fileID: 4355192861394326052}
@@ -9384,7 +9393,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -9471,8 +9480,8 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -9550,6 +9559,7 @@ GameObject:
   - component: {fileID: 5760225995779796061}
   - component: {fileID: 6544698414879748159}
   - component: {fileID: 4088399821426521271}
+  - component: {fileID: 7608251074006200454}
   m_Layer: 0
   m_Name: Canvas
   m_TagString: Untagged
@@ -9588,9 +9598,9 @@ Canvas:
   m_GameObject: {fileID: 1836148736194841036}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
+  m_RenderMode: 1
   m_Camera: {fileID: 0}
-  m_PlaneDistance: 100
+  m_PlaneDistance: 1
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
@@ -9633,6 +9643,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1836148736194841036}
   m_CullTransparentMesh: 0
+--- !u!114 &7608251074006200454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1836148736194841036}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f2aaeb49aadb6a46b5e8f7efbfa2a72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1841896729748024456
 GameObject:
   m_ObjectHideFlags: 0
@@ -9782,7 +9804,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -9836,7 +9858,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 109.5463, y: 115.6}
+  m_AnchoredPosition: {x: 109.5463, y: 147.34904}
   m_SizeDelta: {x: 44.2041, y: 23.912102}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &586992228708905121
@@ -9859,7 +9881,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -10055,7 +10077,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -25150,7 +25172,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.000038146973, y: -17.307396}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5826143714112582591
@@ -25181,19 +25203,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'R2
-
-'
+  m_text: R2
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278205013
-  m_fontColor: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -25218,7 +25238,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 2
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_wordSpacing: 0
@@ -25309,7 +25329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -30246,9 +30266,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your Sticks Are Your Wings
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -30381,8 +30400,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Not yet
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -30601,9 +30620,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: HOLD
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -35882,7 +35900,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -36071,9 +36089,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: TAP
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -36416,7 +36433,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -36491,7 +36508,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -37133,8 +37150,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: End
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -37267,8 +37284,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: L1
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -37597,14 +37614,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 1}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.5}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 1ef19a36dd8cc374dbd1af0e3ba1287c, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2250106bb5b6ad04081e412f0ddf109f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -37758,7 +37775,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -37882,7 +37899,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -37967,9 +37984,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Rings
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -38246,7 +38262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 2100000, guid: 4c48575f52794e34386997e7e39dff4d, type: 2}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -38334,7 +38350,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -38641,7 +38657,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -39214,8 +39230,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Continue
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -39393,6 +39409,11 @@ MonoBehaviour:
   groupBoost: {fileID: 5410411553948950983}
   groupPing: {fileID: 6891129584659991845}
   groupMagnetize: {fileID: 0}
+  groupDisintegrate: {fileID: 0}
+  groupRewind: {fileID: 0}
+  groupHover: {fileID: 0}
+  groupCall: {fileID: 0}
+  groupBeacon: {fileID: 0}
   button1: {fileID: 4903838940575853238}
   button2: {fileID: 292652377786575408}
   button3: {fileID: 4549998622427433304}
@@ -39545,7 +39566,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -39733,7 +39754,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8464013670306813564
 RectTransform:
   m_ObjectHideFlags: 0
@@ -39885,7 +39906,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.76773864, g: 0.52111614, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -40046,8 +40067,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
-  m_Color: {r: 0.6320754, g: 0.6320754, b: 0.6320754, a: 1}
+  m_Material: {fileID: 2100000, guid: 358dd59ed0ab3064393a24fd36822462, type: 2}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -40183,7 +40204,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1176932487841234116
@@ -40216,9 +40237,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: WIGGLE
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -40464,8 +40484,8 @@ MonoBehaviour:
   _skyboxUpdater: {fileID: 594729393305208409}
   _lerpTo: {fileID: 1158200428394184292}
   _postController: {fileID: 4204163270679819401}
-  inCutScene: 1
   fullColorMap: {fileID: 2800000, guid: f8c737d36394ae744bf3e9bc348fec92, type: 3}
+  globalColorMap: {fileID: 0}
   _biomeController: {fileID: 2182003993313255267}
   _cameraManager: {fileID: 7016778205585633601}
   _text: {fileID: 6046194326799112557}
@@ -40523,6 +40543,7 @@ MonoBehaviour:
   autoLoad: 1
   menuController: {fileID: 0}
   inLoadingTransition: 0
+  logLoadReport: 1
   OnSceneLoadEvent:
     m_PersistentCalls:
       m_Calls: []
@@ -40530,6 +40551,19 @@ MonoBehaviour:
   portalAnimationOutLength: 3
   fadeInLength: 3
   demoEnder: {fileID: 5560358861742559117}
+  steamDemo: 1
+  demoFadeTime: 2.5
+  demoFadeOutSound: 1
+  demoEndText: 'Thanks for playing our demo!
+
+    <size=60%>We can''t wait to show
+    you more!</size>
+
+
+    <size=50%>hello@be-a-bird.com</size>'
+  demoQuitTime: 10
+  demoAutoQuit: 1
+  demoEnded: 0
 --- !u!114 &3145534780063148030
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -42038,9 +42072,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: RELEASE
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -42142,7 +42175,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -106.4, y: 115.6}
+  m_AnchoredPosition: {x: -106.4, y: 147.34904}
   m_SizeDelta: {x: 44.2041, y: 23.912102}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3760179398344568494
@@ -42165,7 +42198,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -42292,7 +42325,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -42599,7 +42632,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -47525,7 +47558,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -48096,7 +48129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -48181,9 +48214,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Fly through the rings to get a boost.
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -48364,7 +48396,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -48511,7 +48543,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.18633473, g: 0.12647799, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -48563,7 +48595,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.000038146973, y: -17.307396}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5920455714636119513
@@ -48594,19 +48626,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'R2
-
-'
+  m_text: R2
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278205013
-  m_fontColor: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -48631,7 +48661,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 2
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_wordSpacing: 0
@@ -48717,6 +48747,14 @@ MonoBehaviour:
   textSmall: {fileID: 4014832396723344672}
   textInfo: {fileID: 2992871648061856861}
   tmpTextTransform: {fileID: 3291474687857984748}
+  slideTextScale: 1
+  promptSize: 26
+  promptMargin: {x: 40, y: 32}
+  promptColor: {r: 1, g: 1, b: 1, a: 0.85}
+  promptFont: {fileID: 0}
+  promptFadeAfter: 3
+  promptFadeTime: 0.75
+  promptHeldSize: 1.3
 --- !u!1 &6700467668365150236
 GameObject:
   m_ObjectHideFlags: 0
@@ -48860,7 +48898,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -49010,9 +49048,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Do you want to end the demo?
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -49408,7 +49445,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -49483,7 +49520,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -50011,7 +50048,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6854795488774578820
 RectTransform:
   m_ObjectHideFlags: 0
@@ -50178,7 +50215,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -50395,7 +50432,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1.0174103, y: -16.842102}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1419008110255152547
@@ -50428,15 +50465,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: L2
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278205013
-  m_fontColor: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -50461,7 +50498,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 2
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_wordSpacing: 0
@@ -51396,6 +51433,16 @@ MonoBehaviour:
   hoverClip: {fileID: 0}
   crystalTogetherClip: {fileID: 8300000, guid: 2a0d0f8673c5eb946b3e855551c58829, type: 3}
   crystalApartClip: {fileID: 8300000, guid: a70c49499cb70c24d92b7f7b23ef300c, type: 3}
+  crystalDropOnDropOffClip: {fileID: 0}
+  crystalDropOnNewPointFilledClip: {fileID: 0}
+  crystalDropOnAllPointsFilledClip: {fileID: 0}
+  raceRingHitClip: {fileID: 0}
+  raceRingMissedClip: {fileID: 0}
+  raceStartedClip: {fileID: 0}
+  raceFinishedClip: {fileID: 0}
+  raceFailedClip: {fileID: 0}
+  raceCollectablePickedUpClip: {fileID: 0}
+  raceNewHighScoreClip: {fileID: 0}
 --- !u!1 &8069992192969298431
 GameObject:
   m_ObjectHideFlags: 0
@@ -51544,7 +51591,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 5.5400095, y: 0}
+  m_AnchoredPosition: {x: 5.5400085, y: 0}
   m_SizeDelta: {x: 0.47998118, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &744791793589049547
@@ -51839,7 +51886,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -52122,7 +52169,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &7467659709487569250
 RectTransform:
   m_ObjectHideFlags: 0
@@ -57392,7 +57439,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -57590,7 +57637,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 29.199951}
+  m_AnchoredPosition: {x: 0, y: 29.199707}
   m_SizeDelta: {x: 344.4, y: 77.1382}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1490552032059057670
@@ -57675,7 +57722,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -57750,7 +57797,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -57825,7 +57872,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -57900,7 +57947,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -58027,7 +58074,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -58114,9 +58161,8 @@ MonoBehaviour:
 
 '
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: fe165612f95e06940ab4a9cc4c01b9fb, type: 2}
-  m_sharedMaterial: {fileID: 5809369387821494603, guid: fe165612f95e06940ab4a9cc4c01b9fb,
-    type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cf6f0f041417d414c9fbb90d8b489aec, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: b95f2b2fa61f57d44b88200d3bd16919, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -58340,7 +58386,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 109.5463, y: 115.6}
+  m_AnchoredPosition: {x: 109.5463, y: 147.34904}
   m_SizeDelta: {x: 44.2041, y: 23.912102}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &344132117976905560
@@ -58363,7 +58409,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -58513,7 +58559,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 574771567dfa1be449d9f3321f53f6ad, type: 2}
   m_Color: {r: 0.33276343, g: 0.22586904, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}

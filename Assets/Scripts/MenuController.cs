@@ -28,6 +28,132 @@ public class MenuController : MonoBehaviour
 
     public string currentMenu = "";
 
+    [Header("Menu Post")]
+    [Tooltip("Post processing while the menu is up ( at the loading area ) . Empty = the Loading Area's ( the loading look )")]
+    public PostParameters menuPostParameters;
+
+    [Tooltip("Post processing on just the menu ( its text , not the world behind ) while it's up : a Post-processing " +
+             "Profile ( Create > Post-processing Profile ) , add any effects to it . Empty = none ( the Menu GUI Post " +
+             "component next to this does it , in edit mode too )")]
+    public UnityEngine.Rendering.PostProcessing.PostProcessProfile guiPostProfile;
+    [Range(0, 1)] public float guiPostWeight = 1;
+
+    // the menu text's opal ( Bird Opal ) : the selected option is white , the rest grey , and the shader picks
+    // these by that . Set on the menu text's material ( the font's own , so it's kept )
+    [Header("Menu Text")]
+    [Tooltip("Empty = the menu text's own material")]
+    public Material menuTextMaterial;
+    [Range(0, 1)] public float selectedDarkness = 0;
+    [Range(-1, 4)] public float selectedContrast = 0;
+    [Range(0, 4)] public float selectedBrightness = 1.6f;
+    [Range(0, 1)] public float unselectedDarkness = .85f;
+    [Range(-1, 4)] public float unselectedContrast = 0;
+    [Range(0, 4)] public float unselectedBrightness = 1;
+    [Tooltip("The tutorial prompts' text ( COLLECT , FLAP ... ) : a copy of the menu text's , kept the same , but always the selected look whatever colour it's given")]
+    public Material tutorialTextMaterial;
+    [Tooltip("The tutorial's images ( the controller's outline , its yellow buttons / sticks / arrows ) : UI/Bird Opal , its opal kept the same as the menu text's ( bright images the selected look , dark ones the unselected )")]
+    public Material tutorialImageMaterial;
+    [Tooltip("The tutorial images' opal patch size against the text's ( 1 = the same , above 1 = bigger patches )")]
+    [Range(.1f, 4)] public float tutorialImageOpalSize = 1.6f;
+    [Tooltip("The tutorial images' shimmer speed against the text's ( 1 = the same )")]
+    [Range(0, 4)] public float tutorialImageShimmerSpeed = 1;
+    [Tooltip("The controller's outline : a copy of the tutorial image material , kept the same , but this much as bright")]
+    public Material tutorialOutlineMaterial;
+    [Range(0, 2)] public float tutorialOutlineBrightness = .7f;
+    [Tooltip("The outline's darkness and contrast : high = almost black , only little glints of fire")]
+    [Range(0, 1)] public float tutorialOutlineDarkness = .95f;
+    [Range(-1, 8)] public float tutorialOutlineContrast = 2;
+    [Tooltip("The outline's fire ( the glints ) : the contrast blows up anything over 1 , so keep it low")]
+    [Range(0, 8)] public float tutorialOutlineFire = 1;
+    [Tooltip("The outline's opal patch size and shimmer speed against the text's ( 1 = the same )")]
+    [Range(.1f, 4)] public float tutorialOutlineOpalSize = 1.6f;
+    [Range(0, 4)] public float tutorialOutlineShimmerSpeed = 1;
+
+    Material MenuTextMaterial
+    {
+        get
+        {
+            if (menuTextMaterial != null) return menuTextMaterial;
+            var t = canvas != null ? canvas.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+            return t != null ? t.fontSharedMaterial : null;
+        }
+    }
+
+    void ApplyMenuText()
+    {
+        var m = MenuTextMaterial;
+        if (m == null || !m.HasProperty("_OpalDimDarkness")) return;
+        m.SetFloat("_OpalDarkness", selectedDarkness);
+        m.SetFloat("_OpalLitContrast", selectedContrast);
+        m.SetFloat("_OpalLitBrightness", selectedBrightness);
+        m.SetFloat("_OpalDimDarkness", unselectedDarkness);
+        m.SetFloat("_OpalDimContrast", unselectedContrast);
+        m.SetFloat("_OpalDimBrightness", unselectedBrightness);
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(m);
+#endif
+
+        // the tutorial's images : every _Opal value the menu text has ( and its version )
+        var im = tutorialImageMaterial;
+        if (im != null && im != m)
+        {
+            var sh = m.shader;
+            for (int i = 0; i < sh.GetPropertyCount(); i++)
+            {
+                string n = sh.GetPropertyName(i);
+                if (!n.StartsWith("_Opal") || !im.HasProperty(n)) continue;
+                var type = sh.GetPropertyType(i);
+                if (type == UnityEngine.Rendering.ShaderPropertyType.Color || type == UnityEngine.Rendering.ShaderPropertyType.Vector) im.SetVector(n, m.GetVector(n));
+                else if (type == UnityEngine.Rendering.ShaderPropertyType.Float || type == UnityEngine.Rendering.ShaderPropertyType.Range) im.SetFloat(n, m.GetFloat(n));
+            }
+            foreach (var k in new[] { "_OPAL_FIRE", "_OPAL_CRYSTAL", "_OPAL_BLACK" })
+            {
+                if (m.IsKeywordEnabled(k)) im.EnableKeyword(k); else im.DisableKeyword(k);
+            }
+            if (m.HasProperty("_OpalScreenScale")) im.SetFloat("_OpalScreenScale", m.GetFloat("_OpalScreenScale") / Mathf.Max(tutorialImageOpalSize, .01f));
+            im.SetFloat("_OpalShimmerSpeed", m.GetFloat("_OpalShimmerSpeed") * tutorialImageShimmerSpeed);
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(im);
+#endif
+
+            // the outline : the images' , dimmer
+            var o = tutorialOutlineMaterial;
+            if (o != null && o != im)
+            {
+                o.CopyPropertiesFromMaterial(im);
+                o.SetFloat("_OpalLitBrightness", im.GetFloat("_OpalLitBrightness") * tutorialOutlineBrightness);
+                o.SetFloat("_OpalDimBrightness", im.GetFloat("_OpalDimBrightness") * tutorialOutlineBrightness);
+                o.SetFloat("_OpalDarkness", tutorialOutlineDarkness);
+                o.SetFloat("_OpalDimDarkness", tutorialOutlineDarkness);
+                o.SetFloat("_OpalLitContrast", tutorialOutlineContrast);
+                o.SetFloat("_OpalDimContrast", tutorialOutlineContrast);
+                o.SetFloat("_OpalFire", tutorialOutlineFire);
+                o.SetFloat("_OpalScreenScale", m.GetFloat("_OpalScreenScale") / Mathf.Max(tutorialOutlineOpalSize, .01f));
+                o.SetFloat("_OpalShimmerSpeed", m.GetFloat("_OpalShimmerSpeed") * tutorialOutlineShimmerSpeed);
+#if UNITY_EDITOR
+                UnityEditor.EditorUtility.SetDirty(o);
+#endif
+            }
+        }
+
+        // the tutorial's : the menu's , but grey / coloured text ( the prompts pulse their colour ) looks selected too
+        var t = tutorialTextMaterial;
+        if (t == null || t == m) return;
+        t.CopyPropertiesFromMaterial(m);
+        t.SetFloat("_OpalDimDarkness", selectedDarkness);
+        t.SetFloat("_OpalDimContrast", selectedContrast);
+        t.SetFloat("_OpalDimBrightness", selectedBrightness);
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(t);
+#endif
+    }
+
+    // ( dragging a slider , playing or not )
+    void OnValidate()
+    {
+        ApplyMenuText();
+    }
+
     // Start is called before the first frame update
 
     void OnEnable()

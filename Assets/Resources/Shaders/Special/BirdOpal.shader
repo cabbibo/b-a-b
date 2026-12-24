@@ -16,6 +16,7 @@ Properties {
 	_OpalBody			("Opal Body Tint", Color) = (1,1,1,1)
 	_OpalFire			("Opal Fire ( flash brightness )", Range(0,8)) = 2
 	_OpalScale			("Opal Patch Scale ( patches per unit )", float) = 2
+	_OpalEvenPatches	("Opal Even Patches ( Crystal : 0 = tall streaks , 1 = 1:1 )", Range(0,1)) = 0
 	_OpalRoundness		("Opal Roundness ( 0 = sharp edged patches , 1 = round soft blobs )", Range(0,1)) = .7
 	_OpalDarkness		("Opal Darkness ( contrast : darker stone , brighter flash )", Range(0,1)) = 0
 	_OpalDepth			("Opal Depth ( how far down it traces , units )", float) = .6
@@ -36,6 +37,13 @@ Properties {
 	[ToggleUI] _OpalScreen	("Opal Screen Space ( on for menu / overlay text )", Float) = 0
 	_OpalScreenScale	("Opal Screen Scale ( units per screen height )", float) = 10
 	_OpalScreenEye		("Opal Screen Eye Distance ( screen heights , nearer = more change across it )", Range(0.2,5)) = 1
+	// the text's colour picks between these ( the menu greys the options that aren't selected ) : white = Opal
+	// Darkness and Opal Lit Brightness , grey = Opal Dim Darkness
+	_OpalDimDarkness	("Opal Dim Darkness ( grey text , the menu's unselected : contrast / darkness )", Range(0,1)) = 0
+	_OpalLitBrightness	("Opal Lit Brightness ( white text , the menu's selected )", Range(0,4)) = 1
+	_OpalDimBrightness	("Opal Dim Brightness ( grey text )", Range(0,4)) = 1
+	_OpalLitContrast	("Opal Lit Contrast ( white text , more on top of its darkness )", Range(-1,4)) = 0
+	_OpalDimContrast	("Opal Dim Contrast ( grey text )", Range(-1,4)) = 0
 
 	_IriFace			("Iridescence Face", Range(0,1)) = 1
 	_IriOutline			("Iridescence Outline", Range(0,1)) = 0.5
@@ -392,9 +400,14 @@ SubShader {
 			float jitter = frac(52.9829189 * frac(dot(input.position.xy, float2(.06711056, .00583715))));
 			float trans;
 			float3 opalFire = OpalTrace(float3(input.iri.xy, 0), rd, float3(0, 0, -1), jitter, trans);
-			float3 opal = OpalBody() * _OpalBody.rgb * lerp(.35, 1, 1 - trans * .7) * (1 - _OpalDarkness * .9)
-						+ opalFire * _OpalFire * OpalFireScale() * (1 + _OpalDarkness);
-			opal = pow(max(opal, 0), 1 + _OpalDarkness); // ( the contrast : darks go darker , bright flash stays )
+			// white text : Opal Darkness , brighter by Lit Brightness . grey ( half or less ) : Dim Darkness
+			float dim = saturate((1 - max(input.color.r, max(input.color.g, input.color.b))) * 2);
+			float dark = lerp(_OpalDarkness, _OpalDimDarkness, dim);
+			float3 opal = OpalBody() * _OpalBody.rgb * lerp(.35, 1, 1 - trans * .7) * (1 - dark * .9)
+						+ opalFire * _OpalFire * OpalFireScale() * (1 + dark);
+			float contrast = lerp(_OpalLitContrast, _OpalDimContrast, dim);
+			opal = pow(max(opal, 0), max(1 + dark + contrast, .05)); // ( the contrast : darks go darker , bright flash stays )
+			opal *= lerp(_OpalLitBrightness, _OpalDimBrightness, dim);
 
 			faceColor.rgb = lerp(faceColor.rgb, opal, _OpalAmount);
 

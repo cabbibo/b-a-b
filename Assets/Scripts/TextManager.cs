@@ -120,21 +120,87 @@ public class TextManager : MonoBehaviour
     [Tooltip("The prompt's font ( its own material comes with it ) . Empty = the menu's")]
     public TMPro.TMP_FontAsset promptFont;
 
+    [Tooltip("A prompt with Fast Forward / Rewind in it shows this long , then fades ( holding one of its buttons keeps it up , that line bigger )")]
+    public float promptFadeAfter = 3;
+    public float promptFadeTime = .75f;
+    [Tooltip("How much bigger the line of the button being held is")]
+    public float promptHeldSize = 1.3f;
+
     TMPro.TextMeshProUGUI prompt;
+    string promptText;
+    string[] promptLines;
+    bool promptFades;
+    float promptShownAt;
 
     public void ShowPrompt(string text)
     {
         if (prompt == null) MakePrompt();
-        prompt.text = text.Replace(" || ", "\n"); // ( each button on its own line )
+        if (text != promptText || !prompt.enabled || promptHiding) promptShownAt = Time.unscaledTime; // ( the same one again keeps its clock )
+        promptHiding = false;
+        promptText = text;
+        promptLines = text.Split(new[] { " || " }, System.StringSplitOptions.None); // ( each button on its own line )
+        promptFades = text.Contains("Fast Forward") || text.Contains("Rewind");
+        prompt.text = string.Join("\n", promptLines);
         prompt.fontSize = promptSize; // ( each time : changed in the inspector , it follows )
         prompt.color = promptColor;
         if (promptFont != null && prompt.font != promptFont) prompt.font = promptFont;
         prompt.enabled = true;
     }
 
+    // fading prompts : the held button's line bigger , the whole thing fading Prompt Fade After seconds after it
+    // showed ( or after letting go )
+    void Update()
+    {
+        if (prompt == null || !prompt.enabled || !promptFades) return;
+
+        var input = God.instance != null ? God.input : null;
+        bool anyHeld = false;
+        var lines = new string[promptLines.Length];
+        for (int i = 0; i < promptLines.Length; i++)
+        {
+            bool held = input != null && PromptHeld(promptLines[i], input);
+            anyHeld |= held;
+            lines[i] = held ? "<size=" + Mathf.RoundToInt(promptHeldSize * 100) + "%>" + promptLines[i] + "</size>" : promptLines[i];
+        }
+        if (anyHeld && !promptHiding) promptShownAt = Time.unscaledTime;
+
+        string text = string.Join("\n", lines);
+        if (prompt.text != text) prompt.text = text;
+
+        float fade = 1 - Mathf.Clamp01((Time.unscaledTime - promptShownAt - promptFadeAfter) / Mathf.Max(promptFadeTime, .01f));
+        if (promptHiding)
+        {
+            fade = Mathf.Min(fade, 1 - Mathf.Clamp01((Time.unscaledTime - promptHideAt) / Mathf.Max(promptFadeTime, .01f)));
+            if (fade <= 0) { promptHiding = false; prompt.enabled = false; return; }
+        }
+        var c = promptColor;
+        c.a *= fade;
+        prompt.color = c;
+    }
+
+    // the button a prompt line is for ( "X : ..." , "O : ..." )
+    static bool PromptHeld(string line, ControllerTest input)
+    {
+        line = line.TrimStart();
+        if (line.StartsWith("X")) return input.x;
+        if (line.StartsWith("O")) return input.circle;
+        if (line.StartsWith("[]") || line.StartsWith("□")) return input.square;
+        if (line.StartsWith("/\\") || line.StartsWith("△")) return input.triangle;
+        return false;
+    }
+
+    // a fading one ( Fast Forward / Rewind ) fades out over Prompt Fade Time , the rest go straight away
+    bool promptHiding;
+    float promptHideAt;
     public void HidePrompt()
     {
-        if (prompt != null) prompt.enabled = false;
+        if (prompt == null || !prompt.enabled) return;
+        if (promptFades && Application.isPlaying)
+        {
+            if (!promptHiding) { promptHiding = true; promptHideAt = Time.unscaledTime; }
+            return;
+        }
+        prompt.enabled = false;
     }
 
     void MakePrompt()

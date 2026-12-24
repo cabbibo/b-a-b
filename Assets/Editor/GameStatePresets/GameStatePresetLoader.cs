@@ -19,11 +19,50 @@ public static class GameStatePresetLoader
 
     private const string PendingKey  = "GameStatePresets.PendingGuid";
     private const string LastKey     = "GameStatePresets.LastLoaded";
+    private const string ReloadKey   = "GameStatePresets.ReloadInto";  // playing : the scene the reload goes to
 
     public static string LastLoadedGuid => SessionState.GetString( LastKey , "" );
 
     // the save's been changed some other way ( the progress toggles ) : no preset's the last loaded any more
     public static void ClearLastLoaded() => SessionState.EraseString( LastKey );
+
+
+    // playing : where Reload With Save goes ( -1 / unset = the scene the game's in )
+    public static int ReloadScene
+    {
+        get
+        {
+            int s = SessionState.GetInt( ReloadKey , -1 );
+            if ( s < 0 && WrenUtils.God.instance != null && WrenUtils.God.state != null ) s = WrenUtils.God.state.currentSceneID;
+            return Mathf.Max( s , 0 );
+        }
+        set => SessionState.SetInt( ReloadKey , value );
+    }
+
+
+    // playing : a hard load of Reload Scene in the running game ( like F11's Go To ) , with the save as it is now
+    // ( the toggles went into the game as they were clicked ) . The same scene : the bird where it is . Another :
+    // its start ( an island through its portal )
+    public static void ReloadWithSave()
+    {
+        if ( !EditorApplication.isPlaying || WrenUtils.God.instance == null || WrenUtils.God.state == null || WrenUtils.God.sceneController == null ) {
+            PlaySave();
+            return;
+        }
+
+        var state = WrenUtils.God.state;
+        int into = ReloadScene;
+
+        state.UpdateLastPosition();
+        state.UpdateState();
+        if ( into != state.currentSceneID ) GameProgress.SetStartScene( (GameStatePreset.GameScene)into );
+        state.LoadState();
+        PlayerPrefs.Save();
+
+        SessionState.EraseInt( ReloadKey );
+        Debug.Log( $"[GameStatePreset] Reloading with the save -> {(GameStatePreset.GameScene)into}" );
+        WrenUtils.God.sceneController.HardLoad( into );
+    }
 
 
     static GameStatePresetLoader()

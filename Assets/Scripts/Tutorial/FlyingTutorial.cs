@@ -164,7 +164,7 @@ public class FlyingTutorial : TutorialCoroutine
         }
 
 
-        yield return BeginningWait();
+        if ( !wentBack ) yield return BeginningWait();
 
         DoTutorialSequenceSetup();
 
@@ -179,6 +179,141 @@ public class FlyingTutorial : TutorialCoroutine
         print( "AFterFirstShot" );
 
 
+        // the wiggling : once , saved , so after it the flying starts at the swoop ( diving , coming back up ) . Game State Presets too
+        // ( gone back to it : it again )
+        if ( Section( 0 ) && ( wentBack || PlayerPrefs.GetInt( WiggleDoneKey , 0 ) == 0 ) ) {
+            yield return WigglingSection();
+            PlayerPrefs.SetInt( WiggleDoneKey , 1 );
+        } else {
+            SkipWiggling();
+        }
+
+
+        // OnRotateToFrontStart();
+        //cinematicCamera.tutorialCameraIdx = (float)Camera.Front;
+        // yield return WaitWithCheat(waitTimeInFirstShots);
+        //yield return LerpCamera((float)Camera.Front, (float)Camera.Play, 5);
+        // OnRotateToFrontEnd();
+
+        // yield return FadeBG(1, 0);
+
+        //God.wren.shards.SpendAllShards();
+
+        // yield return WaitWithCheat(waitTimeInFlightSpace);
+
+
+        God.interfaceTutorial.SetBGFade( 0 );
+
+        God.wren.physics.rb.isKinematic = false;
+        God.wren.physics.rb.velocity = Vector3.zero;
+        God.wren.physics.rb.angularVelocity = Vector3.zero;
+        God.wren.physics.rb.rotation = Quaternion.identity;
+        God.wren.transform.rotation = Quaternion.identity;
+        God.wren.canMove = true;
+
+
+        God.wren.interfaceUtils.showStaminaRing = true;
+
+
+        God.interfaceTutorial.TutorialSectionComplete();
+
+
+        God.interfaceTutorial.SetBGFade( 0 );
+        God.wren.parameters.LoadPhysics( upDownPhysics );
+
+
+        God.wren.bird.featherMaterial = featherMainMaterial;
+
+        yield return God.interfaceTutorial.WaitWithCheat( 1 );
+/*
+
+        yield return FlapSequence();
+        God.interfaceTutorial.TutorialSectionComplete();
+        yield return StopSequence();
+        God.interfaceTutorial.TutorialSectionComplete();
+
+        */
+
+
+        God.wren.bird.featherMaterial = featherMainMaterial;
+
+        if ( Section( 1 ) ) {
+            God.wren.parameters.LoadPhysics( swoopPhysics );
+
+            yield return SwoopSequence();
+
+            God.interfaceTutorial.TutorialSectionComplete();
+
+            yield return StopSequence();
+        }
+
+        // up down feels bad
+        //  God.wren.parameters.LoadPhysics("wrenTutorialSequence_UpDown");
+
+        if ( Section( 2 ) ) {
+            God.wren.parameters.LoadPhysics( swoopPhysics );
+            yield return God.interfaceTutorial.WaitWithCheat( 3 );
+            yield return FlapQuickSequence();
+            yield return UpDownSequence();
+
+            God.interfaceTutorial.TutorialSectionComplete();
+
+            yield return StopSequence();
+        }
+
+
+        if ( Section( 3 ) ) {
+            yield return God.interfaceTutorial.WaitWithCheat( 3 );
+            God.wren.parameters.LoadPhysics( leftRightPhysics );
+            yield return FlapQuickSequence();
+            yield return LeftRightSequence();
+
+
+            God.interfaceTutorial.TutorialSectionComplete();
+        }
+
+
+        God.interfaceTutorial.SetBGFade( 0 );
+
+        if ( Section( 4 ) ) {
+            yield return God.interfaceTutorial.WaitWithCheat( 3 );
+
+            God.wren.parameters.LoadPhysics( fullPhysics );
+            God.wren.interfaceUtils.showForces = true;
+
+            yield return FreeFlightSection();
+
+
+            // Start free flight
+            God.interfaceTutorial.TutorialSectionComplete();
+        }
+
+        Section( 5 );
+        God.wren.parameters.LoadPhysics( fullPhysics );
+        God.wren.interfaceUtils.showForces = true;
+
+        OnDiveInstructions();
+        yield return God.interfaceTutorial.WaitWithCheat( 3 );
+
+        God.interfaceTutorial.SetBGFade( 0 );
+
+        // DIVe
+        yield return DiveSequence();
+
+        God.interfaceTutorial.ShowProgress( 0 );
+        God.interfaceTutorial.FadeFullGroupCoroutine( 1 , 0 );
+
+        God.postController.WormHole( OnComplete );
+
+
+    }
+
+
+    public const string WiggleDoneKey = "_TutorialWiggleDone";
+
+    // the start : wiggling , the bird shown , zoomed out , exploded into its skeleton
+    IEnumerator WigglingSection()
+    {
         yield return God.interfaceTutorial.WaitWithCheat( 3 );
 
 
@@ -245,112 +380,16 @@ public class FlyingTutorial : TutorialCoroutine
         God.interfaceTutorial.TutorialSectionComplete();
         God.interfaceTutorial.HidePoetryText();
         God.cameraManager.cinematicManager.ReleasePriority( .1f );
+    }
 
-
-        // OnRotateToFrontStart();
-        //cinematicCamera.tutorialCameraIdx = (float)Camera.Front;
-        // yield return WaitWithCheat(waitTimeInFirstShots);
-        //yield return LerpCamera((float)Camera.Front, (float)Camera.Play, 5);
-        // OnRotateToFrontEnd();
-
-        // yield return FadeBG(1, 0);
-
-        //God.wren.shards.SpendAllShards();
-
-        // yield return WaitWithCheat(waitTimeInFlightSpace);
-
-
-        God.interfaceTutorial.SetBGFade( 0 );
-
-        God.wren.physics.rb.isKinematic = false;
-        God.wren.physics.rb.velocity = Vector3.zero;
-        God.wren.physics.rb.angularVelocity = Vector3.zero;
-        God.wren.physics.rb.rotation = Quaternion.identity;
-        God.wren.transform.rotation = Quaternion.identity;
-        God.wren.canMove = true;
-
-
-        God.wren.interfaceUtils.showStaminaRing = true;
-
-
-        God.interfaceTutorial.TutorialSectionComplete();
-
-
-        God.interfaceTutorial.SetBGFade( 0 );
-        God.wren.parameters.LoadPhysics( upDownPhysics );
-
-
-        God.wren.bird.featherMaterial = featherMainMaterial;
-
-        yield return God.interfaceTutorial.WaitWithCheat( 1 );
-/*
-
-        yield return FlapSequence();
-        God.interfaceTutorial.TutorialSectionComplete();
-        yield return StopSequence();
-        God.interfaceTutorial.TutorialSectionComplete();
-
-        */
-
-
-        God.wren.bird.featherMaterial = featherMainMaterial;
-        God.wren.parameters.LoadPhysics( swoopPhysics );
-
-        yield return SwoopSequence();
-
-        God.interfaceTutorial.TutorialSectionComplete();
-
-        yield return StopSequence();
-
-        // up down feels bad
-        //  God.wren.parameters.LoadPhysics("wrenTutorialSequence_UpDown");
-
-        God.wren.parameters.LoadPhysics( swoopPhysics );
-        yield return God.interfaceTutorial.WaitWithCheat( 3 );
-        yield return FlapQuickSequence();
-        yield return UpDownSequence();
-
-        God.interfaceTutorial.TutorialSectionComplete();
-
-        yield return StopSequence();
-
-
-        yield return God.interfaceTutorial.WaitWithCheat( 3 );
-        God.wren.parameters.LoadPhysics( leftRightPhysics );
-        yield return FlapQuickSequence();
-        yield return LeftRightSequence();
-
-
-        God.interfaceTutorial.TutorialSectionComplete();
-
-
-        God.interfaceTutorial.SetBGFade( 0 );
-
-        yield return God.interfaceTutorial.WaitWithCheat( 3 );
-
-        God.wren.parameters.LoadPhysics( fullPhysics );
-        God.wren.interfaceUtils.showForces = true;
-
-        yield return FreeFlightSection();
-
-
-        // Start free flight
-        God.interfaceTutorial.TutorialSectionComplete();
-
-        OnDiveInstructions();
-        yield return God.interfaceTutorial.WaitWithCheat( 3 );
-
-        God.interfaceTutorial.SetBGFade( 0 );
-
-        // DIVe
-        yield return DiveSequence();
-
-        God.interfaceTutorial.ShowProgress( 0 );
-        God.interfaceTutorial.FadeFullGroupCoroutine( 1 , 0 );
-
-        God.postController.WormHole( OnComplete );
-
-
+    // done before : where the wiggling leaves it ( exploded , no crystals , the after post ) , straight on to the flying
+    void SkipWiggling()
+    {
+        God.wren.shards.SpendAllShards();
+        God.wren.bird.drawSkeleton = true;
+        PostSplosion();
+        God.interfaceTutorial.HidePoetryText();
+        God.cameraManager.cinematicManager.ReleasePriority( .1f );
     }
 
 
@@ -1178,6 +1217,8 @@ _     _____ _____ _____    ___  ____    ____  ___ ____ _   _ _____   ____  _____
             God.interfaceTutorial.ShowProgress( t );
 
             if ( InterfaceTutorial.SkipPressed() ) {
+                // skipped : down on the ground under us , like the dive would have ended
+                God.wren.Crash( God.wren.transform.position );
                 break;
             }
 

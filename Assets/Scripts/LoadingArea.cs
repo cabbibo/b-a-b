@@ -154,8 +154,10 @@ public class LoadingArea : MonoBehaviour
     // the island's look, saved when we arrive so the menu can put it back
     PostParameters savedPost;
     Material       savedSkybox;
+    bool           setPost;
 
-    public void ApplyLook()
+    // loading = false is the menu : the Menu Controller's Menu Post Parameters if it has one
+    public void ApplyLook( bool loading = true )
     {
         savedPost = God.postController.currentPostParameterRef;
         savedSkybox = RenderSettings.skybox;
@@ -164,8 +166,11 @@ public class LoadingArea : MonoBehaviour
             God.skyboxUpdater.UpdateSkybox( skybox );
         }
 
-        if ( postParameters != null ) {
-            God.postController.SetPostParameters( postParameters , false );
+        var menu = God.sceneController != null ? God.sceneController.menuController : null;
+        var post = !loading && menu != null && menu.menuPostParameters != null ? menu.menuPostParameters : postParameters;
+        setPost = post != null;
+        if ( setPost ) {
+            God.postController.SetPostParameters( post , false );
         }
     }
 
@@ -176,7 +181,7 @@ public class LoadingArea : MonoBehaviour
             God.skyboxUpdater.UpdateSkybox( savedSkybox );
         }
 
-        if ( postParameters != null && savedPost != null ) {
+        if ( setPost && savedPost != null ) {
             God.postController.SetPostParameters( savedPost , false );
         }
     }

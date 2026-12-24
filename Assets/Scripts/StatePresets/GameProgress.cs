@@ -7,7 +7,7 @@ using WrenUtils;
 
     The save as a list of things done : a row a place, and along it each thing you finish there, in order :
 
-      Tutorial Island   Flying  Take Off  Collect  Island Done
+      Tutorial Island   Wiggling  Flying ( from the swoop )  Compass  Collect ( the island done too )
       Ether             Walking
       Mountain ...      Tutorial Done  Crystals Filled ( all in, not yet taken home )  Level Complete ( cut scene played )
       Ending            Game Finished
@@ -133,7 +133,18 @@ public static class GameProgress
 
         rows = new List<Row>();
 
+        // the tutorial island in its parts : wiggling , flying ( from the swoop ) , the compass , collecting ( the island done )
         var tutorial = new Row { label = "Tutorial Island" };
+        tutorial.steps.Add( new Step
+        {
+            label = "Wiggling" ,
+            get = () => Int( FlyingTutorial.WiggleDoneKey ) ,
+            set = v =>
+            {
+                Int( FlyingTutorial.WiggleDoneKey , v );
+                Flag( "_GameStarted" , v );
+            }
+        } );
         tutorial.steps.Add( new Step
         {
             label = "Flying" ,
@@ -141,19 +152,22 @@ public static class GameProgress
             set = v =>
             {
                 Int( "hasLearnedFlight" , v );
-                Flag( "_GameStarted" , v );
                 Int( "ping" , v );
                 Int( "takeOff" , v );
             }
         } );
-        tutorial.steps.Add( new Step { label = "Take Off" , get = () => Int( "hasLearnedTakeOff" ) , set = v => Int( "hasLearnedTakeOff" , v ) } );
+        tutorial.steps.Add( new Step { label = "Compass" , get = () => Int( PingTutorial.CompassDoneKey ) , set = v => Int( PingTutorial.CompassDoneKey , v ) } );
         tutorial.steps.Add( new Step
         {
+            // every start crystal in : the tutorial's over , the portal cut scene played , so the island's done too
             label = "Collect" ,
             get = () => Int( "hasLearnedPing" ) ,
             set = v =>
             {
                 Int( "hasLearnedPing" , v );
+                Int( "hasLearnedTakeOff" , v );
+                Flag( "_TutorialIslandFinished" , v );
+                Flag( "_TutorialFinished" , v );
 
                 // every start crystal collected : a full body
                 if ( v && !PlayerPrefs.HasKey( WrenShardManager.FullBodyPlusKey ) ) {
@@ -163,16 +177,6 @@ public static class GameProgress
                     PlayerPrefs.DeleteKey( WrenShardManager.FullBodyPlusKey );
                     PlayerPrefs.SetInt( "Shards" , 0 );
                 }
-            }
-        } );
-        tutorial.steps.Add( new Step
-        {
-            label = "Island Done" ,
-            get = () => Flag( "_TutorialIslandFinished" ) ,
-            set = v =>
-            {
-                Flag( "_TutorialIslandFinished" , v );
-                Flag( "_TutorialFinished" , v );
             }
         } );
         rows.Add( tutorial );

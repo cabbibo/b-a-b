@@ -31,13 +31,15 @@ public static class SteamDemoBuild
     public static bool IsDevelopment( BuildType type ) => type == BuildType.Debug || type == BuildType.DemoDevelopment || type == BuildType.ReleaseDevelopment;
     public static bool CanUpload( BuildType type ) => type != BuildType.DemoDevelopment && type != BuildType.ReleaseDevelopment;
 
+    // compressed builds : LZ4HC ( smallest , slow to build ) for what ships , LZ4 ( quick ) for development builds.
+    // Roughly halves the install ( meshes / terrains squash well ) , loads unpack it on the fly
     static BuildOptions Options( BuildType type )
     {
         if ( type == BuildType.DemoDevelopment || type == BuildType.ReleaseDevelopment ) {
-            return BuildOptions.Development | BuildOptions.AllowDebugging;
+            return BuildOptions.Development | BuildOptions.AllowDebugging | BuildOptions.CompressWithLz4;
         }
 
-        return IsDevelopment( type ) ? BuildOptions.Development : BuildOptions.None;
+        return IsDevelopment( type ) ? BuildOptions.Development | BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC;
     }
 
     static string[] Defines( BuildType type )

@@ -149,7 +149,7 @@ public class CutSceneCameraManager : BaseCameraManager
 //        print( "transition out complete" );
         // overallManager.lerpManager.transform.position = transform.position;
         // overallManager.lerpManager.transform.rotation = transform.rotation;
-        ReleasePriority();
+        ReleasePriority( cutScene.relockSpeed ); // ( the transition out already brought it to the bird : not the slow default )
         cutScene.OnTransitionOutComplete();
         cutScene = null;
 

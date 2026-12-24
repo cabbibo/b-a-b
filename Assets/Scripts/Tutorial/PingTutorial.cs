@@ -122,6 +122,61 @@ public class PingTutorial : TutorialCoroutine
 
 
 //        print( "PING SET" );
+        // the compass part : once , saved , so after it it's straight to collecting . Game State Presets too
+        if ( PlayerPrefs.GetInt( CompassDoneKey , 0 ) == 1 ) {
+            SkipCompass();
+        } else {
+            yield return CompassSection();
+            PlayerPrefs.SetInt( CompassDoneKey , 1 );
+        }
+
+        for ( int i = 0; i < connectToCenter.rings.Length; i++ ) {
+            connectToCenter.rings[i].GetComponent<Crysplosion>().Reset();
+        }
+
+        // Swap to all of them
+
+        God.wren.interfaceUtils.ClearPointers();
+        targetManager.EraseAllTargets();
+        God.interfaceTutorial.TutorialSectionComplete();
+
+
+        God.interfaceTutorial.SetControllerHint(
+            InterfaceTutorial.ControllerHint.None ,
+            "COLLECT"
+        );
+
+
+        God.interfaceTutorial.FadeFullGroupCoroutine( 0 , 1 ); //StartCoroutine(FadeGroup(groupContainer, 0, 1));
+        SetSecondTargets();
+
+
+        while (allConnected != true)
+            //  print("WAITING FOR CONNECTED");
+            // In the big section
+            yield return null;
+
+
+        God.wren.interfaceUtils.ClearPointers();
+
+        // ( else COLLECT stays in the hint text through the portal cut scene )
+        God.interfaceTutorial.SetControllerHint( InterfaceTutorial.ControllerHint.None );
+
+
+        //  print("WE DONE NOW");
+
+
+        // God.interfaceTutorial.FadeFullGroupCoroutine(1, 0);//StartCoroutine(FadeGroup(groupContainer, 0, 1));
+
+
+    }
+
+
+    public const string CompassDoneKey = "_TutorialCompassDone";
+
+    // compass : ping , fly to each of the first targets in turn
+    IEnumerator CompassSection()
+    {
         God.interfaceTutorial.FadeFullGroupCoroutine( 0 , 1 ); //StartCoroutine(FadeGroup(groupContainer, 0, 1));
 
         God.interfaceTutorial.SetControllerHint(
@@ -186,46 +241,16 @@ public class PingTutorial : TutorialCoroutine
 
             yield return null;
         }
+    }
 
-        for ( int i = 0; i < connectToCenter.rings.Length; i++ ) {
-            connectToCenter.rings[i].GetComponent<Crysplosion>().Reset();
+    // done before : the first targets' crystals given , on to collecting , from where the compass part ends ( its last target )
+    void SkipCompass()
+    {
+        God.wren.interfaceUtils.ClearPointers();
+        if ( tutorialTargets.Count > 0 && tutorialTargets[tutorialTargets.Count - 1] != null ) {
+            God.wren.PhaseShift( tutorialTargets[tutorialTargets.Count - 1].transform.position );
         }
-
-        // Swap to all of them
-
-        God.wren.interfaceUtils.ClearPointers();
-        targetManager.EraseAllTargets();
-        God.interfaceTutorial.TutorialSectionComplete();
-
-
-        God.interfaceTutorial.SetControllerHint(
-            InterfaceTutorial.ControllerHint.None ,
-            "COLLECT"
-        );
-
-
-        God.interfaceTutorial.FadeFullGroupCoroutine( 0 , 1 ); //StartCoroutine(FadeGroup(groupContainer, 0, 1));
-        SetSecondTargets();
-
-
-        while (allConnected != true)
-            //  print("WAITING FOR CONNECTED");
-            // In the big section
-            yield return null;
-
-
-        God.wren.interfaceUtils.ClearPointers();
-
-        // ( else COLLECT stays in the hint text through the portal cut scene )
-        God.interfaceTutorial.SetControllerHint( InterfaceTutorial.ControllerHint.None );
-
-
-        //  print("WE DONE NOW");
-
-
-        // God.interfaceTutorial.FadeFullGroupCoroutine(1, 0);//StartCoroutine(FadeGroup(groupContainer, 0, 1));
-
-
+        God.wren.shards.CollectShards( shardsPerTargetHit * tutorialTargets.Count , 0 , God.wren.transform.position );
     }
 
 
@@ -276,7 +301,8 @@ public class PingTutorial : TutorialCoroutine
                 new Vector4( 0 , 0 , 0 , 1 ) );
         }
 
-        God.cameraManager.pointOfInterestManager.SetPointOfInterestForTime( lerpTarget.transform , 2 , 20 , 80 , .03f );
+        // ( the camera's ConnectToCenter's now : its Camera Positions )
+        // God.cameraManager.pointOfInterestManager.SetPointOfInterestForTime( lerpTarget.transform , 2 , 20 , 80 , .03f );
 
 
     }

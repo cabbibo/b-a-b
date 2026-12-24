@@ -31,6 +31,17 @@ float  _OpalDarkness;
 float  _OpalScreen;
 float  _OpalScreenScale;
 float  _OpalScreenEye;
+float  _OpalDimDarkness;
+float  _OpalLitBrightness;
+float  _OpalDimBrightness;
+float  _OpalLitContrast;
+float  _OpalDimContrast;
+// each step deeper : shifted ( patches ) and its patches grown , so the layers don't line up into one sheet
+// ( 0 , 0 unset : as before , the text / bird don't use them )
+float3 _OpalStepOffset;
+float  _OpalStepGrow;
+// Crystal : 0 = its long rolling streaks ( patches 3x tall ) , 1 = even 1:1 patches ( 0 unset : as before )
+float  _OpalEvenPatches;
 
 float3 OpalHash(float3 p)
 {
@@ -69,12 +80,16 @@ void OpalCells(float3 p, out float3 id, out float edge, out float center)
 float3 OpalFlash(float3 id, float3 view, float3 outward)
 {
     float3 h = OpalHash(id + 17.1);
-    float3 n = normalize(OpalHash(id + 3.7) * 2 - 1 + outward * (1.2 + h.z));
+    // shimmer : each patch rocks on its own ( its own phase and speed ) , so they don't all move together
+    float3 phase = OpalHash(id + 41.3) * 6.2832;
+    float  st = _Time.y * _OpalShimmerSpeed * (.6 + h.y * .8);
+    float3 wobble = sin(st + phase) * _OpalShimmer * .5;
+    float3 n = normalize(OpalHash(id + 3.7) * 2 - 1 + outward * (1.2 + h.z) + wobble);
     float  c = saturate(dot(n, view));
     float  flash = pow(c, _OpalSharpness);
     // some patches are dead , as in real stones
     flash *= smoothstep(.15, .4, h.z);
-    float lambda = frac(h.x * 1.7 + h.y + (1 - c) * _OpalSpacing * 4);
+    float lambda = frac(h.x * 1.7 + h.y + (1 - c) * _OpalSpacing * 4 + sin(st * .7 + phase.x) * _OpalShimmer * .1);
     return zucconi(lambda) * flash;
 }
 
@@ -90,9 +105,9 @@ float3 OpalTrace(float3 start, float3 rd, float3 outward, float jitter, out floa
         if (i >= (int)_OpalSteps) break;
         float t = (i + jitter) * stepLen;
         float3 p = start + rd * t;
-        float3 q = p * _OpalScale;
+        float3 q = p * _OpalScale / pow(1 + _OpalStepGrow, i) + _OpalStepOffset * i;
     #if _OPAL_CRYSTAL
-        q.y *= .3; // long rolling streaks
+        q.y *= lerp(.3, 1, _OpalEvenPatches); // long rolling streaks
     #endif
         float3 id; float edge; float center;
         OpalCells(q, id, edge, center);
@@ -144,8 +159,7 @@ float3 OpalSurface(float3 worldPos, float3 nor, float3 pos, float jitter)
     nor = normalize(nor);
     if (dot(nor, camDir) < 0) nor = -nor; // two sided
 
-    float  st = _Time.y * _OpalShimmerSpeed;
-    float3 view = normalize(camDir + float3(sin(st), cos(st * .77), sin(st * .53)) * _OpalShimmer * .3);
+    float3 view = camDir; // ( the shimmer's per patch now , in OpalFlash )
     float3 rd = refract(-view, nor, 1 / 1.45);
     if (dot(rd, rd) < .001) rd = -nor;
     rd = normalize(lerp(-view, rd, saturate(_OpalRefract)));

@@ -126,9 +126,46 @@ public class TutorialCoroutine : MonoBehaviour
     public static bool AnyRunning => current != null && current.isActiveAndEnabled && current.tutSequence != null &&
                                      !current.hasFinished && !current.waitingToBegin;
 
+    // going back : ctrl + shift + left arrow restarts the tutorial from the section before the one going now .
+    // A TutorialSequence wraps its parts in if ( Section( n ) ) { ... } ; one that doesn't just starts over
+    [System.NonSerialized] public int  section;      // the section going now
+    [System.NonSerialized] public int  startSection; // restarted : the sections before this are skipped
+    [System.NonSerialized] public bool wentBack;     // restarted by going back ( not the first time through )
+
+    protected bool Section( int n )
+    {
+        if ( n < startSection ) return false;
+        section = n;
+        return true;
+    }
+
+    public static void CheckBack()
+    {
+        if ( AnyRunning && InterfaceTutorial.BackPressed() ) current.GoBack();
+    }
+
+    public virtual void GoBack()
+    {
+        if ( tutSequence != null ) StopCoroutine( tutSequence );
+
+        // what the section left up
+        if ( targetManager != null ) {
+            DeactivatePointer();
+            targetManager.EraseAllTargets();
+        }
+        God.interfaceTutorial.ShowProgress( 0 );
+
+        startSection = Mathf.Max( 0 , section - 1 );
+        section = 0;
+        wentBack = true;
+        tutSequence = StartCoroutine( TutorialSequence() );
+    }
+
     public void JumpStartTutorial()
     {
         current = this;
+        section = startSection = 0;
+        wentBack = false;
 
         //print( "JumpSTarting" );
         God.wren.PhaseShift( startPosition );
@@ -142,6 +179,8 @@ public class TutorialCoroutine : MonoBehaviour
     public void StartTutorial()
     {
         current = this;
+        section = startSection = 0;
+        wentBack = false;
         hasStarted = true;
         tutSequence = StartCoroutine( TutorialSequence() );
     }

@@ -33,6 +33,11 @@ public class SceneController : MonoBehaviour
     // STEP ONE UNLOAD EVERYTHING
     public void OnEnable()
     {
+        // the Menu switched off in edit mode ( to see past it ) : always back on to play
+        if (Application.isPlaying && menuController != null && !menuController.gameObject.activeSelf)
+        {
+            menuController.gameObject.SetActive(true);
+        }
 
 
         // Unloading all the scenes!
@@ -523,7 +528,7 @@ public class SceneController : MonoBehaviour
         God.postController.SetFade(0);
 
         area.Show(false);
-        area.ApplyLook();
+        area.ApplyLook(false);
         God.cameraManager.holdForTransition = true;
         HoldCamera(area);
 
@@ -542,7 +547,7 @@ public class SceneController : MonoBehaviour
 
         post.SetFade(0);
         area.Show(false);
-        area.ApplyLook();
+        area.ApplyLook(false);
         God.cameraManager.holdForTransition = true;
         HoldCamera(area);
         menuAreaShown = true;

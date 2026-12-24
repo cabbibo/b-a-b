@@ -37,6 +37,8 @@ public class PostParameters : ScriptableObject
     public bool memories            = false;
     public bool clouds              = false;
     public bool anamorphicFlare     = false;
+    public bool opal                = false;
+    public bool feedback            = false;
 
 
     // the order the sections are in ( dragged in the inspector ) , which is also the order the effects render in
@@ -63,6 +65,8 @@ public class PostParameters : ScriptableObject
 
     public float bloomThreshold     = 1;
     public float bloomDirtIntensity = 1;
+    [Tooltip( "How far the glow spreads ( 1 small and tight , 10 wide and hazy )" )]
+    [UnityEngine.Range( 1 , 10 )] public float bloomDiffusion = 7;
 
 
     [Section( "Color Grading" , nameof( colorGrading ) , typeof( ColorGrading ) )]
@@ -252,6 +256,83 @@ public class PostParameters : ScriptableObject
     public Texture3D ditherSecondary      = null;
     public float     ditherNoiseIntensity = 0;
 
+    // OpalEffect : the picture as opal , traced into its ( blurred ) depth like the text
+    [Section( "Opal" , nameof( opal ) , typeof( OpalEffect ) )]
+    [UnityEngine.Range( 0 , 1 )] public float opalAmount = 1;
+    [Tooltip( "0 Fire ( white ) , 1 Crystal ( clear , streaks + pinfire ) , 2 Black ( big harlequin patches )" )]
+    [UnityEngine.Range( 0 , 2 )] public int opalVersion = 0;
+    [Tooltip( "How far the depth's blurred ( screen heights )" )]
+    [UnityEngine.Range( 0 , .2f )] public float opalDepthBlur = .02f;
+    [Tooltip( "0 = blurred the same everywhere , 1 = only the bright parts blurred" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalBlurByBrightness = 1;
+    [Tooltip( "How far away the sky's surface is ( metres )" )]
+    public float opalSkyDistance = 300;
+    [Tooltip( "The opal fades to black in the sky ( 0 = opal sky too )" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalFadeToBlackInSky = 0;
+    [Tooltip( "Patches grow with distance , so far away isn't all noise ( 0 = the same size everywhere )" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalGrowWithDistance = .05f;
+    [Tooltip( "Patches per metre" )]
+    public float opalScale = 3;
+    [Tooltip( "How far down it traces ( metres )" )]
+    public float opalDepth = 1.5f;
+    [UnityEngine.Range( 1 , 16 )] public int opalSteps = 3;
+    [Tooltip( "Each step deeper is shifted this far ( patches ) , so the layers don't line up into one flat sheet" )]
+    public Vector3 opalStepOffset = new Vector3( .37f , .61f , .23f );
+    [Tooltip( "Each step deeper has patches this much bigger ( - smaller ) : layers you can tell apart" )]
+    [UnityEngine.Range( -.5f , 1 )] public float opalStepGrow = .3f;
+    [Tooltip( "0 = every pixel samples the middle of each step ( clean ) , 1 = noise per pixel ( smooths the steps , but its pattern shows with few steps )" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalStepNoise = 0;
+    [Tooltip( "Soaks the deep flash up" )]
+    [UnityEngine.Range( 0 , 20 )] public float opalMilk = .6f;
+    [Tooltip( "Flash brightness" )]
+    [UnityEngine.Range( 0 , 8 )] public float opalFire = 4;
+    [Tooltip( "Narrower angle each patch flashes at" )]
+    [UnityEngine.Range( 1 , 64 )] public float opalSharpness = 5;
+    [Tooltip( "How much the colour shifts with angle" )]
+    [UnityEngine.Range( 0 , 6 )] public float opalSpacing = 2;
+    [Tooltip( "0 = sharp edged patches , 1 = round soft blobs" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalRoundness = .7f;
+    [Tooltip( "Contrast : darker stone , brighter flash" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalDarkness = .3f;
+    [Tooltip( "The surface's slope bending the trace" )]
+    [UnityEngine.Range( 0 , 2 )] public float opalRefract = .5f;
+    [Tooltip( "Drift , so a still picture still plays" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalShimmer = .3f;
+    [UnityEngine.Range( 0 , 4 )] public float opalShimmerSpeed = .4f;
+    [Tooltip( "The sun off the surface" )]
+    [UnityEngine.Range( 0 , 4 )] public float opalGloss = .3f;
+    [UnityEngine.Range( 2 , 256 )] public float opalGlossPower = 60;
+    public Color opalBodyTint = Color.white;
+    [Tooltip( "Multiplies the whole opal , body and fire ( HDR : above 1 brightens )" )]
+    [ColorUsage( false , true )] public Color opalColor = Color.white;
+    [Tooltip( "How much the picture's brightness shades the opal ( 0 = flat opal )" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalFollowLight = 1;
+    [Tooltip( "How much of the picture's own colour tints it" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalKeepColor = .4f;
+    [Tooltip( "How far the picture under the opal is bent by the stone's surface ( screen heights ) : looking through it like glass" )]
+    [UnityEngine.Range( 0 , .2f )] public float opalPictureRefract = .03f;
+    [Tooltip( "Red bent less , blue more : rainbow edges on the bent picture" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalDispersion = .3f;
+    [Tooltip( "0 = the opal replaces the picture , 1 = it glows on top of the bent picture ( the crystal still shows )" )]
+    [UnityEngine.Range( 0 , 1 )] public float opalShowThrough = 0;
+
+    // FeedbackEffect : the last frame laid back in behind , faded , tinted , colours pulled apart ( chromatic ghosting )
+    [Section( "Feedback" , nameof( feedback ) , typeof( FeedbackEffect ) )]
+    [Tooltip( "How strongly the trail shows over the picture" )]
+    [UnityEngine.Range( 0 , 1 )] public float feedbackAmount = .6f;
+    [Tooltip( "How fast the trail dies away ( per second : small = long ghosts , big = short )" )]
+    [UnityEngine.Range( .5f , 30 )] public float feedbackFadeSpeed = 6;
+    [Tooltip( "How far red and blue pull apart each time round ( screen fraction )" )]
+    [UnityEngine.Range( 0 , .02f )] public float feedbackSpread = .002f;
+    [Tooltip( "The ghosts grow out ( + ) or shrink in ( - ) each time round" )]
+    [UnityEngine.Range( -.02f , .02f )] public float feedbackZoom = .001f;
+    [Tooltip( "The ghosts drift this way each time round ( screen fraction )" )]
+    public Vector2 feedbackDrift = Vector2.zero;
+    [Tooltip( "Colour the ghosts take on each time round" )]
+    public Color feedbackTint = new Color( .9f , .95f , 1f );
+    [Tooltip( "1 = ghosts only where brighter than the picture , 0 = mixed in everywhere" )]
+    [UnityEngine.Range( 0 , 1 )] public float feedbackLighten = 1;
+
     [Section( "Distance Fog" , nameof( distanceFog ) , typeof( DistanceFogEffect ) )]
     public float DistanceFogStart = 100;
 
@@ -352,6 +433,9 @@ public class PostParameters : ScriptableObject
     [Tooltip( "Outline Color As Color Of Background : 0 = Outline Color / Soft Color , 1 = the colour of the scene under the line" )]
     [UnityEngine.Range( 0f , 1f )]
     public float OutlineColorFromBackground = 0;
+
+    [Tooltip( "Times the outline colours ( after the background's colour is mixed in ) : above 1 brighter , below darker" )]
+    [UnityEngine.Range( 0 , 8 )] public float OutlineColorMultiplier = 1;
 
     [Tooltip( "Wobbly lines : noise cells per screen height" )]
     public float OutlineNoiseSize = 20;
@@ -730,6 +814,8 @@ public class PostParameters : ScriptableObject
         MemoriesEffect memories_Reference ,
         CloudsEffect clouds_Reference ,
         AnamorphicFlareEffect anamorphicFlare_Reference ,
+        OpalEffect opal_Reference ,
+        FeedbackEffect feedback_Reference ,
         PlaceParticlesOnDepthMap placeParticlesOnDepthMap
     )
     {
@@ -797,6 +883,7 @@ public class PostParameters : ScriptableObject
 
         bloom_Reference.intensity.value = bloomIntensity;
         bloom_Reference.threshold.value = bloomThreshold;
+        bloom_Reference.diffusion.Override( bloomDiffusion );
 
 
         bloom_Reference.dirtIntensity.value = bloomDirtIntensity;
@@ -939,6 +1026,7 @@ public class PostParameters : ScriptableObject
             outlineEffect_Reference.SoftThickness.value = OutlineSoftThickness;
             outlineEffect_Reference.FrameFade.value = OutlineFadeOnFrame;
             outlineEffect_Reference.ColorFromScene.value = OutlineColorFromBackground;
+            outlineEffect_Reference.ColorMultiplier.value = OutlineColorMultiplier;
             outlineEffect_Reference.NoiseSize.value = OutlineNoiseSize;
             outlineEffect_Reference.NoiseSpeed.value = OutlineNoiseSpeed;
             outlineEffect_Reference.NoisePower.value = OutlineNoisePower;
@@ -1072,6 +1160,54 @@ public class PostParameters : ScriptableObject
         }
 
 
+        if ( opal_Reference != null ) {
+            opal_Reference.enabled.Override( opal );
+            opal_Reference.Amount.value = opalAmount;
+            opal_Reference.Version.value = opalVersion;
+            opal_Reference.DepthBlur.value = opalDepthBlur;
+            opal_Reference.BlurByBrightness.value = opalBlurByBrightness;
+            opal_Reference.SkyDistance.value = opalSkyDistance;
+            opal_Reference.SkyFade.value = opalFadeToBlackInSky;
+            opal_Reference.GrowWithDistance.value = opalGrowWithDistance;
+            opal_Reference.Scale.value = opalScale;
+            opal_Reference.Depth.value = opalDepth;
+            opal_Reference.Steps.value = opalSteps;
+            opal_Reference.StepOffset.value = opalStepOffset;
+            opal_Reference.StepGrow.value = opalStepGrow;
+            opal_Reference.StepNoise.value = opalStepNoise;
+            opal_Reference.Milk.value = opalMilk;
+            opal_Reference.Fire.value = opalFire;
+            opal_Reference.Sharpness.value = opalSharpness;
+            opal_Reference.Spacing.value = opalSpacing;
+            opal_Reference.Roundness.value = opalRoundness;
+            opal_Reference.Darkness.value = opalDarkness;
+            opal_Reference.Refract.value = opalRefract;
+            opal_Reference.Shimmer.value = opalShimmer;
+            opal_Reference.ShimmerSpeed.value = opalShimmerSpeed;
+            opal_Reference.Gloss.value = opalGloss;
+            opal_Reference.GlossPower.value = opalGlossPower;
+            opal_Reference.BodyTint.value = opalBodyTint;
+            opal_Reference.Color.value = opalColor;
+            opal_Reference.FollowLight.value = opalFollowLight;
+            opal_Reference.KeepColor.value = opalKeepColor;
+            opal_Reference.PictureRefract.value = opalPictureRefract;
+            opal_Reference.Dispersion.value = opalDispersion;
+            opal_Reference.ShowThrough.value = opalShowThrough;
+            OverrideAll( opal_Reference );
+        }
+
+        if ( feedback_Reference != null ) {
+            feedback_Reference.enabled.Override( feedback );
+            feedback_Reference.Amount.value = feedbackAmount;
+            feedback_Reference.FadeSpeed.value = feedbackFadeSpeed;
+            feedback_Reference.Spread.value = feedbackSpread;
+            feedback_Reference.Zoom.value = feedbackZoom;
+            feedback_Reference.Drift.value = feedbackDrift;
+            feedback_Reference.Tint.value = feedbackTint;
+            feedback_Reference.Lighten.value = feedbackLighten;
+            OverrideAll( feedback_Reference );
+        }
+
         if ( splatAmount < 1 ) {
             splatAmount = 1;
         }
@@ -1188,6 +1324,15 @@ public class PostParameters : ScriptableObject
         p.halftone = halftone;
         p.memories = memories;
         p.clouds = clouds;
+        p.opal = opal;
+        p.feedback = feedback;
+        p.feedbackAmount = feedbackAmount;
+        p.feedbackFadeSpeed = feedbackFadeSpeed;
+        p.feedbackSpread = feedbackSpread;
+        p.feedbackZoom = feedbackZoom;
+        p.feedbackDrift = feedbackDrift;
+        p.feedbackTint = feedbackTint;
+        p.feedbackLighten = feedbackLighten;
         p.anamorphicFlare = anamorphicFlare;
         p.anamorphicIntensity = anamorphicIntensity;
         p.anamorphicThreshold = anamorphicThreshold;
@@ -1292,6 +1437,7 @@ public class PostParameters : ScriptableObject
         p.bloomIntensity = bloomIntensity;
         p.bloomThreshold = bloomThreshold;
         p.bloomDirtIntensity = bloomDirtIntensity;
+        p.bloomDiffusion = bloomDiffusion;
 
         p.colorFilter = colorFilter;
         p.hueShift = hueShift;
@@ -1424,6 +1570,37 @@ public class PostParameters : ScriptableObject
         p.ditherPrimary = ditherPrimary;
         p.ditherSecondary = ditherSecondary;
         p.ditherNoiseIntensity = ditherNoiseIntensity;
+        p.opalAmount = opalAmount;
+        p.opalVersion = opalVersion;
+        p.opalDepthBlur = opalDepthBlur;
+        p.opalBlurByBrightness = opalBlurByBrightness;
+        p.opalSkyDistance = opalSkyDistance;
+        p.opalFadeToBlackInSky = opalFadeToBlackInSky;
+        p.opalGrowWithDistance = opalGrowWithDistance;
+        p.opalScale = opalScale;
+        p.opalDepth = opalDepth;
+        p.opalSteps = opalSteps;
+        p.opalStepOffset = opalStepOffset;
+        p.opalStepGrow = opalStepGrow;
+        p.opalStepNoise = opalStepNoise;
+        p.opalMilk = opalMilk;
+        p.opalFire = opalFire;
+        p.opalSharpness = opalSharpness;
+        p.opalSpacing = opalSpacing;
+        p.opalRoundness = opalRoundness;
+        p.opalDarkness = opalDarkness;
+        p.opalRefract = opalRefract;
+        p.opalShimmer = opalShimmer;
+        p.opalShimmerSpeed = opalShimmerSpeed;
+        p.opalGloss = opalGloss;
+        p.opalGlossPower = opalGlossPower;
+        p.opalBodyTint = opalBodyTint;
+        p.opalColor = opalColor;
+        p.opalFollowLight = opalFollowLight;
+        p.opalKeepColor = opalKeepColor;
+        p.opalPictureRefract = opalPictureRefract;
+        p.opalDispersion = opalDispersion;
+        p.opalShowThrough = opalShowThrough;
 
         p.DistanceFogStart = DistanceFogStart;
         p.DistanceFogEnd = DistanceFogEnd;
@@ -1460,6 +1637,7 @@ public class PostParameters : ScriptableObject
         p.OutlineSoftThickness = OutlineSoftThickness;
         p.OutlineFadeOnFrame = OutlineFadeOnFrame;
         p.OutlineColorFromBackground = OutlineColorFromBackground;
+        p.OutlineColorMultiplier = OutlineColorMultiplier;
         p.OutlineNoiseSize = OutlineNoiseSize;
         p.OutlineNoiseSpeed = OutlineNoiseSpeed;
         p.OutlineNoisePower = OutlineNoisePower;

@@ -106,6 +106,8 @@ public class MenuSelector : OptionsMenu
             return false;
         }
 
+        // ( Continue back to its own size first : selected , it's scaled up , and the copy would keep that as its size )
+        continueGame.Deactivate();
         var go = Instantiate(continueGame.gameObject, continueGame.transform.parent);
         go.name = "Teleport To Last Portal";
         go.transform.SetSiblingIndex(continueGame.transform.GetSiblingIndex() + 1);

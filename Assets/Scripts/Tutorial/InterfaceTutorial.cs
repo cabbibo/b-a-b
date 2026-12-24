@@ -149,12 +149,20 @@ public class InterfaceTutorial : MonoBehaviour
     }
 
 
-    // skip to the next tutorial section : space or shift + right arrow
+    // skip to the next tutorial section : ctrl + shift + right arrow
     public static bool SkipPressed()
     {
-        return Input.GetKeyDown( KeyCode.Space ) ||
-               ( Input.GetKeyDown( KeyCode.RightArrow ) &&
-                 ( Input.GetKey( KeyCode.LeftShift ) || Input.GetKey( KeyCode.RightShift ) ) );
+        return Input.GetKeyDown( KeyCode.RightArrow ) &&
+               ( Input.GetKey( KeyCode.LeftShift ) || Input.GetKey( KeyCode.RightShift ) ) &&
+               ( Input.GetKey( KeyCode.LeftControl ) || Input.GetKey( KeyCode.RightControl ) );
+    }
+
+    // back to the tutorial section before : ctrl + shift + left arrow
+    public static bool BackPressed()
+    {
+        return Input.GetKeyDown( KeyCode.LeftArrow ) &&
+               ( Input.GetKey( KeyCode.LeftShift ) || Input.GetKey( KeyCode.RightShift ) ) &&
+               ( Input.GetKey( KeyCode.LeftControl ) || Input.GetKey( KeyCode.RightControl ) );
     }
 
     public IEnumerator WaitWithCheat( float seconds )
@@ -902,6 +910,7 @@ public class InterfaceTutorial : MonoBehaviour
 
     public void Update()
     {
+        TutorialCoroutine.CheckBack();
         SetUIPulse();
     }
 
