@@ -48,6 +48,7 @@ Shader "Quill/quillMainIslandShader" {
         _ImposterClip("Imposter edge", Range(0.1,0.9)) = .5
         _ImposterSharp("Imposter lean on nearest view", Range(1,4)) = 1.5
         _ImposterShadowBias("Imposter shadow bias", Range(0,0.2)) = .02
+        [Toggle(_FIELD)] _Field("Drawn by a FlowerField", float) = 0
         
 
 
@@ -249,6 +250,7 @@ Shader "Quill/quillMainIslandShader" {
     #include "AutoLight.cginc"
     #include "UnityLightingCommon.cginc"
     #include "../Chunks/OctaImposter.cginc"
+    #include "../Chunks/FlowerField.cginc"
     
     
     struct inputData {
@@ -291,6 +293,9 @@ Shader "Quill/quillMainIslandShader" {
             IMPOSTER_VARYINGS( 17 , 18 , 19 , 20 )
             float3 impRayWorld : TEXCOORD21;
         #endif
+        #ifdef _FIELD
+            nointerpolation float2 fieldFade : TEXCOORD22;
+        #endif
 
         // UNITY_VERTEX_INPUT_INSTANCE_ID // use this to access instanced properties in the fragment shader.
         
@@ -331,7 +336,23 @@ Shader "Quill/quillMainIslandShader" {
     
 
     UNITY_INSTANCING_BUFFER_START(Props)
+        #ifdef _FIELD
+            UNITY_DEFINE_INSTANCED_PROP( float , _FieldRank )
+        #endif
     UNITY_INSTANCING_BUFFER_END(Props)
+
+    // grows / shrinks this plant from its foot. Call it before anything reads the vertex
+    void FieldVert( inout float4 vertex , out float2 fade ){
+        #ifdef _FIELD
+            float size = FieldSize( mul( unity_ObjectToWorld , float4( 0 , 0 , 0 , 1 ) ).xyz , UNITY_ACCESS_INSTANCED_PROP( Props , _FieldRank ) , _ImposterClip , fade );
+            _ImposterGrow = max( size , 1e-4 );
+            #ifndef _IMPOSTER
+                vertex.xyz *= _ImposterGrow;
+            #endif
+        #else
+            fade = 0;
+        #endif
+    }
 
 
     #ifdef _IMPOSTER
@@ -368,6 +389,11 @@ Shader "Quill/quillMainIslandShader" {
             float3 windOffset = ImposterWindOffset( id , v.impPos , v.worldPos );
             ImposterShift( v.impPos , mul( (float3x3)unity_WorldToObject , windOffset ) );
 
+            #ifdef _FIELD
+                _ImposterClipNow = v.fieldFade.y;
+            #else
+                _ImposterClipNow = _ImposterClip;
+            #endif
             ImposterHit hit = ImposterFrag( v.impPos , v.impRay , v.impCell , v.impWeight );
 
             v.worldPos += v.impRayWorld * hit.t;
@@ -427,6 +453,7 @@ Shader "Quill/quillMainIslandShader" {
             #pragma instancing_options lodfade
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local _IMPOSTER
+            #pragma shader_feature_local _FIELD
             #pragma shader_feature_local_fragment _IMPOSTER_DEPTH
 
             
@@ -461,6 +488,13 @@ Shader "Quill/quillMainIslandShader" {
                 int instanceID = 0;
                 #if defined(UNITY_INSTANCING_ENABLED)
                     instanceID = UNITY_GET_INSTANCE_ID(vert);
+                #endif
+
+
+                float2 fieldFade;
+                FieldVert( vert.vertex , fieldFade );
+                #ifdef _FIELD
+                    o.fieldFade = fieldFade;
                 #endif
 
                 #ifdef _IMPOSTER
@@ -570,6 +604,9 @@ Shader "Quill/quillMainIslandShader" {
 
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_APPLY_DITHER_CROSSFADE(v.pos.xy);
+                #ifdef _FIELD
+                    FieldDither( v.pos.xy , v.fieldFade.x );
+                #endif
 
                 #ifdef _IMPOSTER
                     ImposterToVaryings( v );
@@ -710,6 +747,7 @@ Shader "Quill/quillMainIslandShader" {
             #pragma instancing_options lodfade
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local _IMPOSTER
+            #pragma shader_feature_local _FIELD
 
 
 
@@ -736,14 +774,24 @@ Shader "Quill/quillMainIslandShader" {
                 #endif
 
 
+
+                float2 fieldFade;
+                FieldVert( vert.vertex , fieldFade );
+
                 #ifdef _IMPOSTER
                     UNITY_INITIALIZE_OUTPUT( varyings , o );
                     UNITY_TRANSFER_INSTANCE_ID( vert , o );
+                    #ifdef _FIELD
+                        o.fieldFade = fieldFade;
+                    #endif
                     o.worldPos = ImposterVert( vert.vertex.xy , o.impPos , o.impRay , o.impCell , o.impWeight , o.impRayWorld );
                     o.pos = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1 ) );
                     return o;
                 #endif
 
+                #ifdef _FIELD
+                    o.fieldFade = fieldFade;
+                #endif
                 o.nor = normalize(mul( unity_ObjectToWorld,  float4( vert.normal,0)).xyz);
                 // o.worldPos = worldPos.xyz;
 
@@ -779,6 +827,9 @@ Shader "Quill/quillMainIslandShader" {
             {
                 UNITY_SETUP_INSTANCE_ID(i);
                 UNITY_APPLY_DITHER_CROSSFADE(i.pos.xy);
+                #ifdef _FIELD
+                    FieldDither( i.pos.xy , i.fieldFade.x );
+                #endif
 
                 #ifdef _IMPOSTER
                     // ( this pass draws the camera's depth texture too, only the shadow maps get the bias )

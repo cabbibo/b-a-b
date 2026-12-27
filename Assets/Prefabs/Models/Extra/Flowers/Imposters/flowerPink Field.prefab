@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &851087117289416256
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 605800658409421553}
+  - component: {fileID: 367489863690983045}
+  m_Layer: 0
+  m_Name: flowerPink Field
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &605800658409421553
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 851087117289416256}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &367489863690983045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 851087117289416256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 836828b3b2e26cb7af11e475c8d32745, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 234611283914027091, guid: 7ba221d0cd60b92449794bfc7f831fad, type: 3}
+  imposterQuad: {fileID: 4300000, guid: 8506536d44e5f4b1bb29b26c924b5a4b, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: a897e34413ec0052f45702e3c8918cb0, type: 2}
+  from: {fileID: 0}
+  scatterCount: 20000
+  scatterRadius: 700
+  scatterSize: {x: 1, y: 4}
+  meshScale: 100
+  grow: 0.25
+  thinOut: 2
+  farCutoff: 0.25
+  growFrom: 60
+  biggest: 4
+  swapAt: 45
+  fieldEnds: 1500
+  shadowsTo: 200
+  everyFlower: 0

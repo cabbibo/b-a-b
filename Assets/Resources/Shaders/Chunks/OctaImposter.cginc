@@ -28,6 +28,10 @@ float  _ImposterClip;       // where the edge is ( .5 )
 float  _ImposterSharp;      // 1 : blend the three nearest pictures evenly , higher : lean on the nearest
 float  _ImposterShadowBias; // pushes the shadow it casts back , in plant sizes
 
+// for a shader that wants to change these per plant or per pixel ( FlowerField does )
+static float _ImposterGrow    = 1;   // scales it from the plant's own zero , its foot
+static float _ImposterClipNow = .5;
+
 // how much of its cell each picture fills ( the rest is room for the mips ). The baker uses the same number
 #define IMPOSTER_FILL .9375
 
@@ -116,6 +120,8 @@ float3 ImposterVert( float2 corner , out float3 impPos , out float3 impRay , out
     float  n      = _ImposterCenter.w;
     float  lowest = _ImposterAxes.w;
 
+    // growing the plant is the same as shrinking everything else
+    if ( eye.w > .5 ) eyeObj.xyz /= _ImposterGrow;
     float3 toEye = eye.w > .5 ? eyeObj.xyz - center : eyeObj.xyz;
 
     // squash the ellipsoid to a ball , face the ball , make the quad just big enough to hide it , stretch back
@@ -142,7 +148,7 @@ float3 ImposterVert( float2 corner , out float3 impPos , out float3 impRay , out
     w            = pow( max( w , 0 ) , max( _ImposterSharp , 1 ) );
     impWeight    = w / ( w.x + w.y + w.z );
 
-    float3 world = mul( unity_ObjectToWorld , float4( center + impPos , 1 ) ).xyz;
+    float3 world = mul( unity_ObjectToWorld , float4( ( center + impPos ) * _ImposterGrow , 1 ) ).xyz;
     rayWorld     = eye.w > .5 ? world - eye.xyz : -eye.xyz;
     return world;
 }
@@ -270,7 +276,7 @@ ImposterHit ImposterLook( float3 impPos , float3 impRay , float4 impCell , float
 ImposterHit ImposterFrag( float3 impPos , float3 impRay , float4 impCell , float3 impWeight )
 {
     ImposterHit hit = ImposterLook( impPos , impRay , impCell , impWeight );
-    clip( hit.alpha - _ImposterClip );
+    clip( hit.alpha - _ImposterClipNow );
     return hit;
 }
 

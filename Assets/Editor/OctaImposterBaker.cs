@@ -651,6 +651,43 @@ public class OctaImposterBaker : EditorWindow
         return cam;
     }
 
+    const string FieldPrefab = "Assets/Prefabs/Models/Extra/Flowers/Imposters/flowerPink Field.prefab";
+
+    // 20,000 pink flowers on a hill to fly round. Tick Every Flower on the field to see it without the trick
+    [MenuItem( "Tools/Octahedral Imposter/Try the flower field" )]
+    static void TryField()
+    {
+        if ( !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) {
+            return;
+        }
+
+        var cam = NewLook( new Vector3( 0 , 40 , -560 ) );
+        Physics.SyncTransforms();
+        var field = (GameObject)PrefabUtility.InstantiatePrefab( AssetDatabase.LoadAssetAtPath<GameObject>( FieldPrefab ) );
+        Selection.activeGameObject = field;
+        if ( SceneView.lastActiveSceneView != null ) {
+            SceneView.lastActiveSceneView.AlignViewToObject( cam.transform );
+        }
+    }
+
+    // draws the pink flowers under what's selected as a field. Adds one object , changes nothing else : delete it and they're as they were
+    [MenuItem( "Tools/Octahedral Imposter/Draw selected pink flowers as a field" )]
+    static void FieldOver()
+    {
+        if ( Selection.activeTransform == null ) {
+            Debug.LogWarning( "[Imposter] Select the parent of the flowers first" );
+            return;
+        }
+        var from  = Selection.activeTransform;
+        var go    = (GameObject)PrefabUtility.InstantiatePrefab( AssetDatabase.LoadAssetAtPath<GameObject>( FieldPrefab ) , from.gameObject.scene );
+        var field = go.GetComponent<FlowerField>();
+        Undo.RegisterCreatedObjectUndo( go , "Flower field" );
+        field.enabled = false;
+        field.from    = from;
+        field.enabled = true;
+        Selection.activeGameObject = go;
+    }
+
     const string Building     = "Assets/Models/WesWrenAssets/City/building3.fbx";
     const string BuildingLODs = "Assets/Models/WesWrenAssets/City/LODs/building3 LODs.prefab";
 

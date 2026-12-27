@@ -42,6 +42,25 @@ Difference from a smooth render of the real oak, 100 pixels tall ( lower is clos
 
 All the plants in view from one Valley spot ( worked out from the scene, imposters under 12% of the screen ) : 402,000 triangles becomes 84,000. The whole frame was about 15.8 million in the Dec 14 capture, so plants aren't the big cost there. The buildings are, see below.
 
+## The flower field
+
+`Tools > Octahedral Imposter > Try the flower field` : 20,000 pink flowers to fly round. Tick Every Flower on it to see them all as meshes with no trick.
+For the ones on Valley : select their parent and use `Draw selected pink flowers as a field`. It adds one object and hides the originals while it's on. Delete it and they're back.
+
+Close ones are the mesh, far ones ( 45 m ) the imposter. With distance each one grows a little, fewer are drawn to pay for it, and the imposter's cutoff drops from 0.5 to 0.25 so the stem stays whole.
+
+- Grow : size = ( distance / 60 ) ^ 0.25 , so twice as big at 1 km. More than that and clumps turn into a few giants.
+- Thin out : drawn = 1 / size ^ 2 , about a quarter at 1 km. The ones that go shrink into the ground first, so nothing pops.
+- Color bleed : the baker already does it, for color, normal and depth.
+
+Today Valley has 157 pink flowers. They go to LOD1 at about 7 m, which has lost most of its stem, and vanish at about 96 m ( 37 to 144 by size ).
+
+Counted in the browser version, same shader, 30,000 flowers, one view : today 62 flowers and 5,600 triangles, every flower as a mesh 7,502 and 675,000, this 3,681 and 89,000. The far quads cover under 0.2 of the screen.
+
+Frame to frame at 35 and 80 m/s it changes about as much as drawing every flower does, with no spikes. Not looked at in motion in Unity.
+
+It's worth it for big fields. For 157 flowers it saves nothing, it only makes them visible from the air.
+
 ## The building ( building3 , mesh building_02.001 )
 
 `Tools > Octahedral Imposter > Try the building` : today's on the left, the LOD version on the right, five distances.
