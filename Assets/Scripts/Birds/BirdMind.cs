@@ -699,8 +699,8 @@ public class BirdMind
         if ( place == null ) { Go( Act.Fly ); return; }
         Vector3 d = spot - pos;
         float   l = d.magnitude;
+        if ( flownIn && clock < 12f ) return;           // the body says when its feet touch
         if ( l < .3f + kind.wingspan * .08f || clock > 12f ) { Touchdown(); return; }
-        if ( flownIn ) return;
 
         // Birds come in below a branch and swoop up onto it, so the climb does the braking.
         // Onto the ground they come down in a long slope.
@@ -758,7 +758,8 @@ public class BirdMind
             if ( l < s * dt * 1.5f ) { pos = spot; hopping = false; }
             else {
                 pos += d * ( s * dt / l );
-                float g = Mathf.Max( land.Ground( pos.x , pos.z ) , spot.y );
+                float g = place.offer == Offer.Shallows ? Mathf.Max( land.Ground( pos.x , pos.z ) , land.water - kind.wingspan * .2f )
+                                                        : land.Surface( pos.x , pos.z );
                 pos.y = g + Mathf.Abs( Mathf.Sin( clock * Lerp( 16f , 7f , kind.weight ) ) ) * .12f * ( 1f - kind.weight );
                 Face( d , dt , 9f );
             }

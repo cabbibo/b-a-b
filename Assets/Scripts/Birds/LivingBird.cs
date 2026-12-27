@@ -17,6 +17,17 @@ public class LivingBird : MonoBehaviour
 
     BirdLanding landing;                            // the swoop up onto a branch , for bodies that have it
 
+    // The swoop goes under the perch , so there has to be room for it all the way in. If not , it lands the simple way.
+    bool AirBelow()
+    {
+        float low = mind.spot.y - bird.body.landing.dip * mind.kind.wingspan * .5f;
+        for ( int i = 0; i < 6; i++ ) {
+            Vector3 p = mind.spot + ( mind.pos - mind.spot ) * ( i / 5f );
+            if ( Mathf.Min( low , p.y ) < mind.land.Surface( p.x , p.z ) + mind.kind.wingspan * .25f ) return false;
+        }
+        return true;
+    }
+
     float Scale() => mind.kind.wingspan / Mathf.Max( .01f , bird.body.wingspan );
 
     // Live for a moment , then show it.
@@ -27,7 +38,7 @@ public class LivingBird : MonoBehaviour
         // Onto a branch or a ledge with air under it the body flies its own landing. Take fright halfway and
         // the mind has it back at once.
         if ( bird.body != null && bird.body.landing.full && mind.act == Act.Land && mind.place != null && mind.place.radius <= 0f ) {
-            if ( !mind.flownIn && mind.spot.y - mind.land.Surface( mind.spot.x , mind.spot.z ) > mind.kind.wingspan ) {
+            if ( !mind.flownIn && AirBelow() ) {
                 if ( landing == null ) landing = new BirdLanding();
                 landing.Begin( bird.body , mind.pos , mind.vel , mind.spot , Scale() );
                 mind.flownIn = true;
