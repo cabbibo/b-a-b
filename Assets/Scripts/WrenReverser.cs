@@ -302,7 +302,7 @@ public class WrenReverser : MonoBehaviour
         {
             previousPositions.Insert(0, wren.transform.position);
             previousRotations.Insert(0, wren.transform.rotation);
-            previousVelocities.Insert(0, wren.physics.rb.velocity);
+            previousVelocities.Insert(0, wren.FlightVelocity);
             lastPosition = wren.transform.position;
             recordedSinceLanding++;
 

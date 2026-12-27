@@ -504,6 +504,13 @@ public class GameStateParametersWindow : EditorWindow
         DrawWrenBool(wrenSO, "hasLearnedCarry");
         DrawWrenBool(wrenSO, "hasLearnedWalk");
 
+        EditorGUILayout.Space(); // ( it has its own header )
+
+        DrawWrenBool(wrenSO, "targeting");
+        DrawWrenBool(wrenSO, "wake");
+        DrawWrenBool(wrenSO, "flip");
+        DrawWrenBool(wrenSO, "slowTime");
+
         wrenSO.ApplyModifiedProperties();
 
         if (GUI.changed)

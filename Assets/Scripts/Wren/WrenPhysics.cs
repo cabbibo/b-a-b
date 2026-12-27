@@ -517,6 +517,9 @@ public class WrenPhysics : MonoBehaviour
     public List<Force>   allForces  = new();
     public List<Vector3> allTorques = new();
 
+    // all of allForces added up , as of the last physics step ( slow time needs to know what's about to be added )
+    [System.NonSerialized] public Vector3 forceThisStep;
+
 
     public void HitGround()
     {
@@ -2010,6 +2013,11 @@ public class WrenPhysics : MonoBehaviour
 
 
         totalForcesApplied = allForces.Count;
+
+        forceThisStep = Vector3.zero;
+        for ( int i = 0; i < allForces.Count; i++ ) {
+            forceThisStep += allForces[i].force;
+        }
 
 
         if ( allForces.Count == 0 ) {

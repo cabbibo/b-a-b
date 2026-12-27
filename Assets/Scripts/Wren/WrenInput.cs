@@ -45,7 +45,7 @@ public class WrenInput : MonoBehaviour
 
     public float left1;
     public float right1;
-    public float fDebug;
+    public float fDebug; // spare , sent to everyone. 1 = drawing a wake ( WrenWake )
 
 
     public float dLeft;
@@ -230,6 +230,11 @@ public class WrenInput : MonoBehaviour
         // reducing our pushing up and down based on the max angle we can go
         // leftY = leftY *
 
+
+        // aiming with one of the sticks : it isn't flying its wing meanwhile
+        if ( wren.experiments != null && wren.experiments.targeting != null ) {
+            wren.experiments.targeting.ShapeFlight( this );
+        }
 
         leftStickNetworkData.localPosition = new Vector3( leftX , leftY , left2 );
         rightStickNetworkData.localPosition = new Vector3( rightX , rightY , right2 );

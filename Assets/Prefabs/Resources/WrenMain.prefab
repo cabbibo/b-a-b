@@ -26216,6 +26216,10 @@ GameObject:
   - component: {fileID: 2035757486640604507}
   - component: {fileID: 6886267601303656548}
   - component: {fileID: 6960692582476909970}
+  - component: {fileID: 7100000000000000101}
+  - component: {fileID: 7100000000000000102}
+  - component: {fileID: 7100000000000000103}
+  - component: {fileID: 7100000000000000104}
   m_Layer: 10
   m_Name: WrenMain
   m_TagString: Wren
@@ -32196,3 +32200,55 @@ MeshRenderer:
     type: 3}
   m_PrefabInstance: {fileID: 8026448697670012195}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7100000000000000101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6777034358615131737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bc32823c03a440ebbca55b952debd65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wren: {fileID: 6951865465235407638}
+--- !u!114 &7100000000000000102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6777034358615131737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a44bc2408bdd45a4a9882dbde1f243d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wren: {fileID: 6951865465235407638}
+--- !u!114 &7100000000000000103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6777034358615131737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44f80d338a984796b93f4df0cf1a6fc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wren: {fileID: 6951865465235407638}
+--- !u!114 &7100000000000000104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6777034358615131737}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f718ff81bbe547c485c88197ea74cb4f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  wren: {fileID: 6951865465235407638}
