@@ -40,6 +40,15 @@ public class SceneController : MonoBehaviour
         }
 
 
+#if UNITY_EDITOR
+        // the living birds' test scene ( GameStatePreset.GameScene.NewBirdsTest ) : here , so BaseScene doesn't have to change
+        if (scenes.Length == 11)
+        {
+            System.Array.Resize(ref scenes, 12);
+            scenes[11] = "new birds test";
+        }
+#endif
+
         // Unloading all the scenes!
         for (int i = 0; i < scenes.Length; i++)
         {

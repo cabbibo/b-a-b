@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Swallow
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: f6278a86625631bc1f096d9b3ca8c0fd, type: 2}
+  kind:
+    name: Swallow
+    wingspan: 1.5
+    speed: 15
+    weight: 0.16
+    flight: 2
+    hungryAfter: 26
+    tiredAfter: 80
+    lonelyAfter: 60
+    boredAfter: 18
+    eats: 8
+    restsOn: 1
+    company: 1
+    awake: 1
+    nerve: 8
+    nosy: 0.85
+    breath: 9
+    pace: 1.05
+    dodge: 0.6
+    catchRadius: 2
+  crystals: 80
+  crystalsForFollowingHome: 200
+  crystalType: 0.5
+  fullness: 0

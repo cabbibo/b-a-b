@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Butterfly
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 83d630a5e5830693aa7629ee883cf3f7, type: 2}
+  kind:
+    name: Butterfly
+    wingspan: 0.9
+    speed: 4
+    weight: 0
+    flight: 0
+    hungryAfter: 14
+    tiredAfter: 22
+    lonelyAfter: 200
+    boredAfter: 40
+    eats: 1
+    restsOn: 16
+    company: 0
+    awake: 1
+    nerve: 3.5
+    nosy: 0.1
+    breath: 30
+    pace: 0.3
+    dodge: 0.2
+    catchRadius: 1.8
+  crystals: 80
+  crystalsForFollowingHome: 80
+  crystalType: 0.5
+  fullness: 0

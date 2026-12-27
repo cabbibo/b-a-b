@@ -11,7 +11,7 @@ const names='shaders paint build sim kit species_ornate species_poems species_re
 let S=names.map(f=>fs.readFileSync(path.join(__dirname,'src',f+'.js'),'utf8')).join('\n');
 S=S.replace("cell:p.cell??cell(0),cells:p.cells,mat:p.mat||0,layer:.045","cell:cell(3),mat:s.mat||0,layer:.045");   // the thumb feathers match the coverts, not the wingtip
 S=S.replace('const legs=(B,o)=>{','const legs=()=>{};const oldLegs=(B,o)=>{');            // the page's legs only trail; ours can stand
-S+='\n'+fs.readFileSync(path.join(__dirname,'legs.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'game_species.js'),'utf8');
+S+='\n'+fs.readFileSync(path.join(__dirname,'legs.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'game_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'more_species.js'),'utf8');
 const{GAME,make}=new Function('createCanvas',S+`;return{GAME,make(g,q){const B=new Build(q);g.from.build(B,q);swingLegs(B,g.legs);return B.done()}, paint(g){}} `)(createCanvas);
 const Paint=new Function(S+';return Paint')();
 const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer);
