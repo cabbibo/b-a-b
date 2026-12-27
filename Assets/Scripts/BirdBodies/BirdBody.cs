@@ -170,7 +170,7 @@ public partial class BirdBody : MonoBehaviour
         beat   = new Vector4( _phase , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave , -.2f , .2f ) );
         stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
-        more   = new Vector4( open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
+        more   = new Vector4( _raise > 0 ? -_raise : open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
         land   = new Vector4( _ahead , _tail , _stretch , _foot );
     }
 

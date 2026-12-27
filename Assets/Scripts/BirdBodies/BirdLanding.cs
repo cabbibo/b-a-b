@@ -129,7 +129,7 @@ public class BirdLanding
             _bank = Mathf.Lerp( _bank , bank , 1 - Mathf.Exp( -8 * dt ) );
             if ( now.sqrMagnitude > .01f && TimeLeft > .3f ) pose.facing = now;
         }
-        pose.velocity = _velocity; pose.bank = _bank;
+        pose.velocity = _velocity; pose.bank = _bank; pose.perch = perch;
         if ( Touched ) { pose.motion = BirdMotion.Perched; pose.position = perch; TimeLeft = 0; }
         else           { pose.position = _at; pose.landIn = Mathf.Max( .001f , TimeLeft ); }
         return pose;

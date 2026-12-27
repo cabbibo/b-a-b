@@ -20,6 +20,7 @@ public struct BirdBodyPose
     public BirdMotion motion;
     public float      bank;         // degrees. positive = right wing down
     public float      landIn;       // Landing only: seconds until the feet touch. BirdLanding fills this in; 0 = not known
+    public Vector3    perch;        // Landing only: where the feet are going. It keeps its eyes on this
 }
 
 // For brains that only know "flying": breaks steady flight into a few flaps and a glide, the way this
