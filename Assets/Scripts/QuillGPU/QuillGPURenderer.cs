@@ -28,6 +28,10 @@ public class QuillGPURenderer : MonoBehaviour
     public Material material;
     public ShadowCastingMode shadows = ShadowCastingMode.Off;
     public bool receiveShadows = true;
+    [Tooltip("Meters : strokes just out of view still draw when the sun could throw their shadow this far into it. 0 = only what's in view casts")]
+    public float shadowReach = 0;
+    [Tooltip("Copies of the same strokes keep one set of vertices between them , each with its own list of triangles ( for lots of copies , like the city ruins )")]
+    public bool shareMesh = false;
 
     [Header("LOD ( % of the screen height )")]
     [Tooltip("How far off a LOD may be on screen. Smaller = more detail")]
@@ -105,8 +109,65 @@ public class QuillGPURenderer : MonoBehaviour
     readonly Vector4[] planes = new Vector4[6];
     readonly Plane[] planeArray = new Plane[6];
 
+    /*
+        Share Mesh : copies of one bake draw from one mesh , each has its own stretch of its index buffer ( a submesh )
+        for the triangles picked for it. The first copy to load makes it , with room for every copy that's on then
+    */
+
+    class Pool
+    {
+        public QuillGPUBake bake;
+        public byte[] data; // the bake's segments it was made from
+        public Mesh mesh, lods;
+        public QuillGPURenderer[] slots;
+        public int capacity, rangesAt;
+        public long gpuBytes;
+    }
+
+    static readonly List<Pool> pools = new();
+    static readonly HashSet<QuillGPURenderer> sharing = new(); // every enabled renderer with Share Mesh on
+    Pool pool; // null : the mesh is all ours
+    int slot, indexBase; // our submesh , and where its indices start
+
+    bool TakeSlot()
+    {
+        foreach (var p in pools) {
+            if (p.bake != bake || p.data != bake.segmentBytes || p.mesh == null || p.lods == null) continue;
+            int at = System.Array.IndexOf(p.slots, null);
+            if (at < 0) continue;
+            p.slots[at] = this;
+            pool = p; slot = at;
+            mesh = p.mesh; lods = p.lods;
+            capacity = p.capacity; rangesAt = p.rangesAt;
+            indexBase = at * p.capacity;
+            vertexCount = mesh.vertexCount;
+            limit = capacity;
+            mesh.SetSubMesh(slot, new SubMeshDescriptor(indexBase, limit) { bounds = bake.bounds }, NoChecks);
+            gpuBytes = p.gpuBytes / p.slots.Length;
+            return true;
+        }
+        return false;
+    }
+
+    void LeaveSlot()
+    {
+        if (pool == null) return;
+        pool.slots[slot] = null;
+        mesh = lods = null; // ( the others still draw them )
+        if (System.Array.TrueForAll(pool.slots, r => r == null)) {
+            pools.Remove(pool);
+            foreach (var m in new[] { pool.mesh, pool.lods }) {
+                if (m == null) continue;
+                if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
+            }
+        }
+        pool = null;
+        slot = indexBase = 0;
+    }
+
     void OnEnable()
     {
+        if (shareMesh) sharing.Add(this);
         Camera.onPreCull -= OnCameraPreCull;
         Camera.onPreCull += OnCameraPreCull;
         SyncCollider();
@@ -164,7 +225,8 @@ public class QuillGPURenderer : MonoBehaviour
     void OnDisable()
     {
         Camera.onPreCull -= OnCameraPreCull;
-        if (reloading && mesh != null && lods != null) Keep(); else DropKept();
+        sharing.Remove(this);
+        if (reloading && mesh != null && lods != null && pool == null) Keep(); else DropKept();
         Unload();
         cameraStats.Clear();
     }
@@ -280,7 +342,7 @@ public class QuillGPURenderer : MonoBehaviour
         ApplyLimit();
         Dispatch(cam);
 
-        Graphics.DrawMesh(mesh, transform.localToWorldMatrix, material, gameObject.layer, cam, 0, props, shadows, receiveShadows);
+        Graphics.DrawMesh(mesh, transform.localToWorldMatrix, material, gameObject.layer, cam, slot, props, shadows, receiveShadows);
 
         var c = cam;
         AsyncGPUReadback.Request(counters, r => OnCounters(r, c));
@@ -289,10 +351,31 @@ public class QuillGPURenderer : MonoBehaviour
         stats.time = Time.realtimeSinceStartupAsDouble;
     }
 
+    // the brightest directional light that's on ( looked for again every second )
+    static Light sunLight;
+    static double sunLooked = -10;
+    static Light Sun()
+    {
+        double now = Time.realtimeSinceStartupAsDouble;
+        if (now - sunLooked < 1) return sunLight;
+        sunLooked = now;
+        sunLight = null;
+        foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            if (l.type == LightType.Directional && l.isActiveAndEnabled && l.shadows != LightShadows.None && (sunLight == null || l.intensity > sunLight.intensity)) sunLight = l;
+        return sunLight;
+    }
+
     void Dispatch(Camera cam)
     {
         GeometryUtility.CalculateFrustumPlanes(cam, planeArray);
         for (int i = 0; i < 6; i++) planes[i] = new Vector4(planeArray[i].normal.x, planeArray[i].normal.y, planeArray[i].normal.z, planeArray[i].distance);
+
+        // a stroke out of view matters if its shadow , up to shadowReach long , crosses into it : let each side of the view out toward the sun
+        var sun = shadowReach > 0 && shadows != ShadowCastingMode.Off ? Sun() : null;
+        if (sun != null) {
+            Vector3 fromSun = sun.transform.forward;
+            for (int i = 0; i < 6; i++) planes[i].w += Mathf.Max(0, Vector3.Dot(planeArray[i].normal, fromSun)) * shadowReach;
+        }
 
         cull.SetMatrix("_LocalToWorld", transform.localToWorldMatrix);
         cull.SetFloat("_Scale", transform.lossyScale.x);
@@ -307,6 +390,7 @@ public class QuillGPURenderer : MonoBehaviour
         cull.SetInt("_LodCount", bake.lodCount);
         cull.SetInt("_SegmentCount", bake.segmentCount);
         cull.SetInt("_Limit", limit);
+        cull.SetInt("_OutBase", indexBase);
 
         cull.Dispatch(kClear, 1, 1, 1);
         if (bake.clusterCount > 0) cull.Dispatch(kCull, bake.clusterCount, 1, 1);
@@ -350,7 +434,7 @@ public class QuillGPURenderer : MonoBehaviour
         if (want > limit || want < limit / 2)
         {
             limit = want;
-            mesh.SetSubMesh(0, new SubMeshDescriptor(0, limit) { bounds = mesh.bounds }, NoChecks);
+            mesh.SetSubMesh(slot, new SubMeshDescriptor(indexBase, limit) { bounds = bake.bounds }, NoChecks);
         }
     }
 
@@ -411,6 +495,10 @@ public class QuillGPURenderer : MonoBehaviour
         loaded = bake;
         loadedData = bake.segmentBytes;
         if (Restore()) return;
+        if (shareMesh && TakeSlot()) {
+            if (!Bind()) Unload();
+            return;
+        }
         if (bake.source == null || bake.segmentCount == 0) return;
         var b = bake;
         var q = bake.source;
@@ -635,7 +723,17 @@ public class QuillGPURenderer : MonoBehaviour
         var job = building;
         building = null;
         if (job.task.IsFaulted) { Debug.LogException(job.task.Exception, this); Release(job); return false; }
+        if (shareMesh && TakeSlot()) { // ( another copy got here first )
+            Release(job);
+            return Bind();
+        }
         var built = job.task.Result;
+        int copies = 1;
+        if (shareMesh) {
+            copies = 0;
+            foreach (var r in sharing) if (r != null && r.bake == bake && r.pool == null) copies++;
+            copies = Mathf.Max(1, copies);
+        }
         var verts = built.verts;
         var tris = built.tris;
         var rangeData = built.rangeData;
@@ -643,16 +741,17 @@ public class QuillGPURenderer : MonoBehaviour
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
 
         vertexCount = verts.Length;
-        capacity = built.capacity;
+        capacity = Mathf.Max(3, built.capacity - built.capacity % 3);
 
         mesh = new Mesh { name = name + " (quill gpu)", hideFlags = HideFlags.DontSave, indexFormat = IndexFormat.UInt32 };
         mesh.indexBufferTarget |= GraphicsBuffer.Target.Raw;
         mesh.SetVertexBufferParams(vertexCount, VertexLayout);
         mesh.SetVertexBufferData(verts, 0, 0, vertexCount, 0, NoChecks);
-        mesh.SetIndexBufferParams(Mathf.Max(3, capacity), IndexFormat.UInt32);
+        mesh.SetIndexBufferParams(capacity * copies, IndexFormat.UInt32);
         mesh.bounds = bake.bounds;
-        limit = Mathf.Max(3, capacity - capacity % 3);
-        mesh.SetSubMesh(0, new SubMeshDescriptor(0, limit) { bounds = bake.bounds }, NoChecks);
+        limit = capacity;
+        if (copies > 1) mesh.subMeshCount = copies;
+        for (int i = 0; i < copies; i++) mesh.SetSubMesh(i, new SubMeshDescriptor(i * capacity, limit) { bounds = bake.bounds }, NoChecks);
         mesh.UploadMeshData(false);
 
         // every LOD's triangles then the ranges , in the index buffer of a mesh that's never drawn ( one vertex , so it has a vertex buffer )
@@ -666,10 +765,15 @@ public class QuillGPURenderer : MonoBehaviour
         lods.SetSubMesh(0, new SubMeshDescriptor(0, 0), NoChecks);
         lods.UploadMeshData(true); // ( no CPU copy )
 
-        if (!Bind()) { Release(job); return false; }
+        gpuBytes = (long)vertexCount * VertexBytes + (long)capacity * copies * 4 + (long)tris.Length * 4 + rangeData.Length * 4L +
+                   ( bake.segmentBytes.Length + bake.clusterBytes.Length + bake.segmentCount * 4L * L ) * copies;
 
-        gpuBytes = (long)vertexCount * VertexBytes + (long)capacity * 4 + (long)tris.Length * 4 +
-                   bake.segmentBytes.Length + bake.clusterBytes.Length + rangeData.Length * 4L + bake.segmentCount * 4L * L;
+        if (shareMesh) {
+            pools.Add(new Pool { bake = bake, data = bake.segmentBytes, mesh = mesh, lods = lods, slots = new QuillGPURenderer[copies], capacity = capacity, rangesAt = rangesAt, gpuBytes = gpuBytes });
+            TakeSlot();
+        }
+
+        if (!Bind()) { Release(job); return false; }
 
         float ms = (float)((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
         uploadMs += ms;
@@ -756,6 +860,7 @@ public class QuillGPURenderer : MonoBehaviour
     {
         outIndices?.Dispose(); srcIndices?.Dispose(); segments?.Dispose(); clusters?.Dispose(); // ( the meshes' buffers : just our handles )
         lodErrors?.Dispose(); counters?.Dispose(); fades?.Dispose();
+        LeaveSlot();
         outIndices = srcIndices = segments = clusters = lodErrors = counters = fades = null;
 
         if (mesh != null)

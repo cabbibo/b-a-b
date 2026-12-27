@@ -40,6 +40,7 @@ float    _LodBand;             // the next coarser LOD fades in over this much o
 uint     _LodCount;
 uint     _SegmentCount;
 uint     _Limit;               // indices the mesh draws this frame
+uint     _OutBase;             // where this renderer's part of _OutIndices starts , in indices ( copies that share a mesh each have a part , 0 otherwise )
 uint     _RangesAt;            // where the ranges start in _SrcIndices , in bytes
 
 uint2 Range( uint i ) { return _SrcIndices.Load2( _RangesAt + i * 8 ); }
@@ -131,23 +132,23 @@ void Cull( uint3 gid : SV_GroupID , uint gi : SV_GroupIndex )
     if ( at + range.y > _Limit ) {
         // didn't fit this frame ( the mesh grows next frame ) : blank the part that did , so nothing stale shows
         InterlockedAdd( _Counters[3] , count );
-        for ( uint i = at; i < _Limit; i++ ) _OutIndices.Store( i * 4 , 0 );
+        for ( uint i = at; i < _Limit; i++ ) _OutIndices.Store( ( _OutBase + i ) * 4 , 0 );
         return;
     }
 
     for ( uint i = 0; i < range.y; i++ ) {
-        _OutIndices.Store( ( at + i ) * 4 , _SrcIndices.Load( ( range.x + i ) * 4 ) );
+        _OutIndices.Store( ( _OutBase + at + i ) * 4 , _SrcIndices.Load( ( range.x + i ) * 4 ) );
     }
 
     if ( t > 0 && at + count <= _Limit ) {
         for ( uint j = 0; j < next.y; j++ ) {
-            _OutIndices.Store( ( at + range.y + j ) * 4 , _SrcIndices.Load( ( next.x + j ) * 4 ) );
+            _OutIndices.Store( ( _OutBase + at + range.y + j ) * 4 , _SrcIndices.Load( ( next.x + j ) * 4 ) );
         }
         _Fade[FadeSlot( s , lod )] = 3 - t;      // 2 + how much stays
         _Fade[FadeSlot( s , lod + 1 )] = t - 3;  // the pixels it leaves
     } else {
         // no room for the coarser one this frame : this one solid , its spot blanked
-        for ( uint k = at + range.y; k < at + count && k < _Limit; k++ ) _OutIndices.Store( k * 4 , 0 );
+        for ( uint k = at + range.y; k < at + count && k < _Limit; k++ ) _OutIndices.Store( ( _OutBase + k ) * 4 , 0 );
         _Fade[FadeSlot( s , lod )] = fade;
     }
 
@@ -159,5 +160,5 @@ void Tail( uint3 id : SV_DispatchThreadID )
 {
     uint i = id.x;
     if ( i >= _Limit ) return;
-    if ( i >= _Counters[0] ) _OutIndices.Store( i * 4 , 0 );
+    if ( i >= _Counters[0] ) _OutIndices.Store( ( _OutBase + i ) * 4 , 0 );
 }

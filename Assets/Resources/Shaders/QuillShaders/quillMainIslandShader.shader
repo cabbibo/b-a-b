@@ -49,6 +49,7 @@ Shader "Quill/quillMainIslandShader" {
         _ImposterSharp("Imposter lean on nearest view", Range(1,4)) = 1.5
         _ImposterShadowBias("Imposter shadow bias", Range(0,0.2)) = .02
         [Toggle(_FIELD)] _Field("Drawn by a FlowerField", float) = 0
+        [Toggle(_QUILL_GPU)] _QuillGpu("Drawn by a QuillGPURenderer", float) = 0
         
 
 
@@ -251,6 +252,9 @@ Shader "Quill/quillMainIslandShader" {
     #include "UnityLightingCommon.cginc"
     #include "../Chunks/OctaImposter.cginc"
     #include "../Chunks/FlowerField.cginc"
+    #ifdef _QUILL_GPU
+        #include "../Chunks/QuillGPUFade.cginc"
+    #endif
     
     
     struct inputData {
@@ -260,6 +264,9 @@ Shader "Quill/quillMainIslandShader" {
         float4 texcoord : TEXCOORD0;
         float4 texcoord1 : TEXCOORD1;
         fixed4 color : COLOR;
+        #ifdef _QUILL_GPU
+            float4 texcoord2 : TEXCOORD2; // the stroke segment ( for QuillFade )
+        #endif
         
         uint   id                : SV_VertexID;
         UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -295,6 +302,9 @@ Shader "Quill/quillMainIslandShader" {
         #endif
         #ifdef _FIELD
             nointerpolation float2 fieldFade : TEXCOORD22;
+        #endif
+        #ifdef _QUILL_GPU
+            nointerpolation float quillFade : TEXCOORD23;
         #endif
 
         // UNITY_VERTEX_INPUT_INSTANCE_ID // use this to access instanced properties in the fragment shader.
@@ -454,6 +464,7 @@ Shader "Quill/quillMainIslandShader" {
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local _IMPOSTER
             #pragma shader_feature_local _FIELD
+            #pragma shader_feature_local _QUILL_GPU
             #pragma shader_feature_local_fragment _IMPOSTER_DEPTH
 
             
@@ -493,6 +504,9 @@ Shader "Quill/quillMainIslandShader" {
 
                 float2 fieldFade;
                 FieldVert( vert.vertex , fieldFade );
+                #ifdef _QUILL_GPU
+                    o.quillFade = QuillFade( vert.texcoord2.x );
+                #endif
                 #ifdef _FIELD
                     o.fieldFade = fieldFade;
                 #endif
@@ -606,6 +620,9 @@ Shader "Quill/quillMainIslandShader" {
                 UNITY_APPLY_DITHER_CROSSFADE(v.pos.xy);
                 #ifdef _FIELD
                     FieldDither( v.pos.xy , v.fieldFade.x );
+                #endif
+                #ifdef _QUILL_GPU
+                    QuillFadeDither( v.quillFade , v.pos.xy );
                 #endif
 
                 #ifdef _IMPOSTER
@@ -748,6 +765,7 @@ Shader "Quill/quillMainIslandShader" {
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local _IMPOSTER
             #pragma shader_feature_local _FIELD
+            #pragma shader_feature_local _QUILL_GPU
 
 
 
@@ -777,6 +795,9 @@ Shader "Quill/quillMainIslandShader" {
 
                 float2 fieldFade;
                 FieldVert( vert.vertex , fieldFade );
+                #ifdef _QUILL_GPU
+                    o.quillFade = QuillFade( vert.texcoord2.x );
+                #endif
 
                 #ifdef _IMPOSTER
                     UNITY_INITIALIZE_OUTPUT( varyings , o );
@@ -829,6 +850,9 @@ Shader "Quill/quillMainIslandShader" {
                 UNITY_APPLY_DITHER_CROSSFADE(i.pos.xy);
                 #ifdef _FIELD
                     FieldDither( i.pos.xy , i.fieldFade.x );
+                #endif
+                #ifdef _QUILL_GPU
+                    QuillFadeDither( i.quillFade , i.pos.xy );
                 #endif
 
                 #ifdef _IMPOSTER
