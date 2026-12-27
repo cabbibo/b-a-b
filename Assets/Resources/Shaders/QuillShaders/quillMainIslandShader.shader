@@ -36,6 +36,18 @@ Shader "Quill/quillMainIslandShader" {
         _PainterlyLightImportance("PainterlyLightImportance", float) = 1
 
         _OverallMultiplier("OverallMultiplier", float) = 1
+
+        // the imposter version ( Tools > Octahedral Imposter fills these in on its own material )
+        [Header(Imposter)]
+        [Toggle(_IMPOSTER)] _Imposter("Imposter", float) = 0
+        [Toggle(_IMPOSTER_DEPTH)] _ImposterDepth("Write depth", float) = 1
+        [NoScaleOffset] _ImposterColor("Imposter color + coverage", 2D) = "black" {}
+        [NoScaleOffset] _ImposterNormal("Imposter normal + depth", 2D) = "gray" {}
+        _ImposterCenter("Imposter center , grid", Vector) = (0,0,0,16)
+        _ImposterAxes("Imposter radii , lowest view", Vector) = (1,1,1,-1)
+        _ImposterClip("Imposter edge", Range(0.1,0.9)) = .5
+        _ImposterSharp("Imposter lean on nearest view", Range(1,4)) = 1.5
+        _ImposterShadowBias("Imposter shadow bias", Range(0,0.2)) = .02
         
 
 
@@ -236,6 +248,7 @@ Shader "Quill/quillMainIslandShader" {
     #include "UnityCG.cginc"
     #include "AutoLight.cginc"
     #include "UnityLightingCommon.cginc"
+    #include "../Chunks/OctaImposter.cginc"
     
     
     struct inputData {
@@ -273,6 +286,11 @@ Shader "Quill/quillMainIslandShader" {
         float3 tspace2 : TEXCOORD15;
         float offsetAmount : TEXCOORD16;
         uint instanceID : SV_InstanceID;
+
+        #ifdef _IMPOSTER
+            IMPOSTER_VARYINGS( 17 , 18 , 19 , 20 )
+            float3 impRayWorld : TEXCOORD21;
+        #endif
 
         // UNITY_VERTEX_INPUT_INSTANCE_ID // use this to access instanced properties in the fragment shader.
         
@@ -314,6 +332,53 @@ Shader "Quill/quillMainIslandShader" {
 
     UNITY_INSTANCING_BUFFER_START(Props)
     UNITY_INSTANCING_BUFFER_END(Props)
+
+
+    #ifdef _IMPOSTER
+
+        // the mesh's wind jitters each vertex along the wind, a new jitter every tick, and the triangles smear between.
+        // There are no vertices here, so this jitters little patches about as big as those triangles, half blended together
+        float3 ImposterWindOffset( int id , float3 impPos , float3 worldPos ){
+
+            [branch]
+            if( _WindAmount == 0 ) return 0;
+
+            float3 cell = impPos / _ImposterAxes.xyz * 20;
+            float2 p = cell.xy + cell.z * float2( .37 , .61 );
+            float2 i = floor( p );
+            float2 f = smoothstep( .3 , .7 , p - i );
+            float3 o = GetWindOffset( id , float3( i , 0 ) );
+            float3 x = GetWindOffset( id , float3( i + float2( 1 , 0 ) , 0 ) );
+            float3 y = GetWindOffset( id , float3( i + float2( 0 , 1 ) , 0 ) );
+            float3 z = GetWindOffset( id , float3( i + 1 , 0 ) );
+            o = lerp( lerp( o , x , f.x ) , lerp( y , z , f.x ) , f.y );
+            // GetWindOffset grows with distance from the camera, but it was handed a grid point : put the real distance back
+            return o * length( worldPos - _WorldSpaceCameraPos ) / max( length( float3( i , 0 ) - _WorldSpaceCameraPos ) , 1e-3 );
+
+        }
+
+        // the pictures -> the same things the mesh's vert would have handed over
+        void ImposterToVaryings( inout varyings v ){
+
+            int id = 0;
+            #if defined(UNITY_INSTANCING_ENABLED)
+                id = v.instanceID;
+            #endif
+
+            float3 windOffset = ImposterWindOffset( id , v.impPos , v.worldPos );
+            ImposterShift( v.impPos , mul( (float3x3)unity_WorldToObject , windOffset ) );
+
+            ImposterHit hit = ImposterFrag( v.impPos , v.impRay , v.impCell , v.impWeight );
+
+            v.worldPos += v.impRayWorld * hit.t;
+            v.nor = normalize( mul( unity_ObjectToWorld , float4( hit.normal , 0 ) ).xyz );
+            v.color = float4( hit.color , 1 );
+            v.eye = _WorldSpaceCameraPos - v.worldPos;
+            v.offsetAmount = length( windOffset );
+
+        }
+
+    #endif
     
 
     ENDCG
@@ -340,6 +405,9 @@ Shader "Quill/quillMainIslandShader" {
 
     SubShader{
 
+        // ( batching bakes plants into world space, and the imposter needs to know where its own middle is. Instancing still works )
+        Tags { "DisableBatching" = "True" }
+
         Pass{
 
             
@@ -356,6 +424,10 @@ Shader "Quill/quillMainIslandShader" {
             #pragma multi_compile_fogV
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #pragma multi_compile_instancing
+            #pragma instancing_options lodfade
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local _IMPOSTER
+            #pragma shader_feature_local_fragment _IMPOSTER_DEPTH
 
             
 
@@ -391,8 +463,13 @@ Shader "Quill/quillMainIslandShader" {
                     instanceID = UNITY_GET_INSTANCE_ID(vert);
                 #endif
 
-                float3 wPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;
-                float3 windOffset = GetWindOffset( instanceID, wPos );
+                #ifdef _IMPOSTER
+                    float3 wPos = ImposterVert( vert.vertex.xy , o.impPos , o.impRay , o.impCell , o.impWeight , o.impRayWorld );
+                    float3 windOffset = 0; // ( per pixel instead, see ImposterWindOffset )
+                #else
+                    float3 wPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;
+                    float3 windOffset = GetWindOffset( instanceID, wPos );
+                #endif
                 o.worldPos = wPos + windOffset;//windAmount;
                 o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));
                 o.eye = _WorldSpaceCameraPos - o.worldPos;
@@ -485,8 +562,24 @@ Shader "Quill/quillMainIslandShader" {
             float _ShadowStrength;
 
             //Pixel function returns a solid color for each point.
-            float4 frag (varyings v) : COLOR {
+            float4 frag (varyings v
+            #if defined(_IMPOSTER) && defined(_IMPOSTER_DEPTH)
+                , out float depth : SV_Depth
+            #endif
+            ) : COLOR {
 
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_APPLY_DITHER_CROSSFADE(v.pos.xy);
+
+                #ifdef _IMPOSTER
+                    ImposterToVaryings( v );
+                    #ifdef _IMPOSTER_DEPTH
+                        depth = ImposterDepth( mul( UNITY_MATRIX_VP , float4( v.worldPos , 1 ) ) );
+                    #endif
+                    #if defined(UNITY_NO_SCREENSPACE_SHADOWS) && defined(SHADOWS_SCREEN)
+                        v._ShadowCoord = mul( unity_WorldToShadow[0] , float4( v.worldPos , 1 ) );
+                    #endif
+                #endif
 
                 LightingData lightingData;
                 float3 col;
@@ -504,6 +597,7 @@ Shader "Quill/quillMainIslandShader" {
 
                 float3 traceCol = 0;
                 float3 eye = v.eye;
+                #ifndef _IMPOSTER // ( it's all faded out by 100m )
                 for( int i = 0; i < 3; i++){
                     float ni = (float)i/3;
                     float3 fPos = v.worldPos - normalize(eye) * float(i) * 1.3;
@@ -511,6 +605,7 @@ Shader "Quill/quillMainIslandShader" {
                     traceCol += v;
                     
                 }//
+                #endif
 
 
 
@@ -567,7 +662,9 @@ Shader "Quill/quillMainIslandShader" {
                 col *= _LightColor0;
                 col *= _OverallMultiplier;
                 //DoEdgeDiscard(lightingData,v.worldPos,v.eye);
-                DoWrenDiscard(v.worldPos);
+                #ifndef _IMPOSTER // ( never between the camera and the wren )
+                    DoWrenDiscard(v.worldPos);
+                #endif
 
                 return float4(col,1);
             }
@@ -608,6 +705,11 @@ Shader "Quill/quillMainIslandShader" {
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_shadowcaster
+            #pragma target 4.5
+            #pragma multi_compile_instancing
+            #pragma instancing_options lodfade
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local _IMPOSTER
 
 
 
@@ -633,6 +735,14 @@ Shader "Quill/quillMainIslandShader" {
                     instanceID = UNITY_GET_INSTANCE_ID(vert);
                 #endif
 
+
+                #ifdef _IMPOSTER
+                    UNITY_INITIALIZE_OUTPUT( varyings , o );
+                    UNITY_TRANSFER_INSTANCE_ID( vert , o );
+                    o.worldPos = ImposterVert( vert.vertex.xy , o.impPos , o.impRay , o.impCell , o.impWeight , o.impRayWorld );
+                    o.pos = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1 ) );
+                    return o;
+                #endif
 
                 o.nor = normalize(mul( unity_ObjectToWorld,  float4( vert.normal,0)).xyz);
                 // o.worldPos = worldPos.xyz;
@@ -661,8 +771,24 @@ Shader "Quill/quillMainIslandShader" {
 
 
 
-            float4 frag(varyings i) : SV_Target
+            float4 frag(varyings i
+            #ifdef _IMPOSTER
+                , out float depth : SV_Depth
+            #endif
+            ) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
+                UNITY_APPLY_DITHER_CROSSFADE(i.pos.xy);
+
+                #ifdef _IMPOSTER
+                    // ( this pass draws the camera's depth texture too, only the shadow maps get the bias )
+                    ImposterToVaryings( i );
+                    float3 p = i.worldPos;
+                    if( unity_LightShadowBias.z != 0 ) p += i.impRayWorld * _ImposterShadowBias * length( mul( (float3x3)unity_ObjectToWorld , _ImposterAxes.xyz ) );
+                    depth = ImposterDepth( UnityApplyLinearShadowBias( mul( UNITY_MATRIX_VP , float4( p , 1 ) ) ) );
+                    return 0;
+                #endif
+
                 LightingData lightingData;
                 GetLightingData( i.worldPos , i.eye , i.nor , _WorldSpaceLightPos0.xyz , lightingData );
                 // discard;
