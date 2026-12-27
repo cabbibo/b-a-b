@@ -37,7 +37,9 @@ Shader "Unlit/WaterfallBouncePointRenderer"
       float _Size;
       float _SpriteSize;
 
-      float _LastCountFade;
+      int _MaxCountMultiplier;
+      float _VisibleCopies;
+      float _FadeCopies;
       float _VelocityMultiplier;
 
       
@@ -100,6 +102,10 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         int fullBase = base / _CountMultiplier;
         int countID = base % _CountMultiplier;
 
+        // base means a different particle every time _CountMultiplier changes, so anything random
+        // has to come from this instead : same particle, same id, however many are being drawn
+        int stableID = fullBase * _MaxCountMultiplier + countID;
+
         float offset = hash((float)fullBase + countID);
 
 
@@ -117,11 +123,8 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         );
 
 
-        float lastCountFadeMultiplier = 1;
-
-        if( countID == _CountMultiplier - 1 ){
-          lastCountFadeMultiplier =  _LastCountFade;
-        }
+        // the newest copies are still growing in
+        float lastCountFadeMultiplier = saturate((_VisibleCopies - countID) / _FadeCopies);
         
             if( fullBase < _Count ){
 
@@ -131,7 +134,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 float3 v = _Vels[fullBase];
 
                 float size =  _Size  * p.w * fadeUpAndDown * lastCountFadeMultiplier;
-                float offset = hash((float)base);
+                float offset = hash((float)stableID);
 
 
                 // Right and up of camera ( view not project ) matrix

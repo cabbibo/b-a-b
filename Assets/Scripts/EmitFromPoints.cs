@@ -82,7 +82,8 @@ public class EmitFromPoints : MonoBehaviour
     public float dist;
     public float distance;
 
-    public float lastCountFade;
+    [Tooltip( "How gradually copies grow in as you get closer : the part of maxCountMulitplier that is mid fade at once" )]
+    [Range( 0 , 1 )] public float fadeWidth = .25f;
 
 
     // Update is called once per frame
@@ -95,12 +96,14 @@ public class EmitFromPoints : MonoBehaviour
         dist = (distance - distanceToMax) / (distanceToZero - distanceToMax);
 
 
-        lastCountFade = Mathf.Lerp(maxCountMulitplier, 0, Mathf.Clamp01(dist));
-        countMultiplier = Mathf.FloorToInt(lastCountFade);
+        // Copies come in one after another as we get closer, copy 0 first. A whole band of them ( fadeCopies )
+        // is growing in at any time, so nothing pops even when flying in adds lots of them per frame.
+        // ( - 1 cause the last copy never used to show, keeps the count up close the same )
+        int allCopies = maxCountMulitplier > 0 ? Mathf.Max(1, maxCountMulitplier - 1) : 0;
+        float fadeCopies = Mathf.Max(1, maxCountMulitplier * fadeWidth);
+        float visibleCopies = Mathf.Lerp(allCopies - 1 + fadeCopies, 0, Mathf.Clamp01(dist));
 
-        lastCountFade = lastCountFade - (float)countMultiplier;
-
-
+        countMultiplier = Mathf.Min(allCopies, Mathf.CeilToInt(visibleCopies));
 
         if (count > 0 && countMultiplier > 0)
         {
@@ -113,7 +116,9 @@ public class EmitFromPoints : MonoBehaviour
             mpb.SetBuffer("_Vels", bufferVels);
             mpb.SetInt("_Count", count);
             mpb.SetInt("_CountMultiplier", countMultiplier);
-            mpb.SetFloat("_LastCountFade", lastCountFade);
+            mpb.SetInt("_MaxCountMultiplier", maxCountMulitplier);
+            mpb.SetFloat("_VisibleCopies", visibleCopies);
+            mpb.SetFloat("_FadeCopies", fadeCopies);
             //   print("Drawing " + points.Length + " points");
 
             Graphics.DrawProcedural(

@@ -41,7 +41,9 @@ Shader "Unlit/WaterfallEmitPointRenderer"
       float _Size;
       float _SpriteSize;
 
-      float _LastCountFade;
+      int _MaxCountMultiplier;
+      float _VisibleCopies;
+      float _FadeCopies;
       int _IsBottom;
 
       float _VelocityMultiplier;
@@ -102,6 +104,10 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         int fullBase = base / _CountMultiplier;
         int countID = base % _CountMultiplier;
 
+        // base means a different particle every time _CountMultiplier changes, so anything random
+        // has to come from this instead : same particle, same id, however many are being drawn
+        int stableID = fullBase * _MaxCountMultiplier + countID;
+
         float offset = hash((float)fullBase + countID) * 3;
 
 
@@ -120,11 +126,8 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         );
 
 
-        float lastCountFadeMultiplier = 1;
-
-        if( countID == _CountMultiplier - 1 ){
-          lastCountFadeMultiplier =  _LastCountFade;
-        }
+        // the newest copies are still growing in
+        float lastCountFadeMultiplier = saturate((_VisibleCopies - countID) / _FadeCopies);
         
             if( fullBase < _Count ){
 
@@ -137,8 +140,8 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 if( _IsBottom ){
                   v = reflect(v, float3(0,1,0));
                 }
-                float size =  _Size   * fadeUpAndDown * lastCountFadeMultiplier  * (hash((float)base) + sin(p.x)* sin(p.x));
-                float offset = hash((float)base);
+                float size =  _Size   * fadeUpAndDown * lastCountFadeMultiplier  * (hash((float)stableID) + sin(p.x)* sin(p.x));
+                float offset = hash((float)stableID);
 
 
                 float3 finalVelocity = _BaseVelocity + v * _VelocityMultiplier + physicalOffset * _VelocityRandomness;
@@ -194,7 +197,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
               
                float3 fPos = basePos + extra * size;//*  _VertBuffer[base].debug.y;//saturate(dT * .1);
 
-                float2 fUV = rotateUV(uv,hash((float)base) * 6.28 + fadeUpAndDown, float2(.5,.5));
+                float2 fUV = rotateUV(uv,hash((float)stableID) * 6.28 + fadeUpAndDown, float2(.5,.5));
                 o.uv = uv;
 
                   int spriteSize = int(_SpriteSize);
