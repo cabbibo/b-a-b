@@ -1,0 +1,260 @@
+#pragma kernel WindArrows
+
+/*
+
+    The box grid from windGrid.compute , woken up by the ping
+
+    every cell of a box round the bird looks up when the ring gets to it . If that was just now it works out
+    the wind there and adds itself to _Arrows , so only the arrows that are showing get drawn
+
+    wind = painted wind + wind zones + wind tunnels + the lift off the ground
+    ( all in painted wind units : 1 = a push of 10 )
+
+*/
+
+struct Arrow
+{
+    float3 pos;
+    float3 dir;
+    float  strength; // 0 - 1
+    float  size;     // pops in , shrinks out
+    float  alpha;
+    float  flash;    // 1 as the ring hits it
+};
+
+AppendStructuredBuffer<Arrow> _Arrows;
+
+
+// THE RING
+
+float3 _PingPos;  // where you were when you pinged
+float3 _PingVel;  // how fast you were going ( it travels along with you )
+float  _PingTime; // how long ago that was
+
+float _RingSpeed;
+float _Range;
+float _Life;
+float _Swing;
+float _Drift;
+float _MinWind;
+
+int   _CellsXZ;
+int   _CellsY;
+float _CellSize;
+
+
+// WHERE THE WIND IS
+
+Texture2D<float4> _HeightMap;
+SamplerState      sampler_HeightMap;
+Texture2D<float4> _WindMap;
+SamplerState      sampler_WindMap;
+
+float3 _MapSize;
+float3 _MapOffset;
+int    _OnIsland;
+
+float _Painted;
+float _GroundLift;
+float _FurthestHeight;
+
+
+// same layout as WindZone.GPUData
+struct WindZoneData
+{
+    float4x4 worldToShape; // into a unit box / sphere
+    float4   wind;         // xyz wind , w : 0 box , 1 sphere
+};
+
+StructuredBuffer<WindZoneData> _Zones;
+int                            _ZoneCount;
+
+
+struct TunnelPoint
+{
+    float3 pos;
+    float3 dir;
+    float  width;
+    float  spacing; // to the next one
+};
+
+StructuredBuffer<TunnelPoint> _TunnelPoints;
+StructuredBuffer<float4>      _TunnelForces; // x forward , y inward , z outer range : from outside edge to centre
+int                           _TunnelCount;
+int                           _TunnelPointCount;
+int                           _TunnelForceCount;
+
+
+float2 getUV( float3 pos )
+{
+    return ( pos.xz - _MapOffset.xz ) / _MapSize.xz; // ( same as God.UVInMap )
+}
+
+float groundHeight( float2 xz )
+{
+    float2 uv = getUV( float3( xz.x , 0 , xz.y ) );
+    return _HeightMap.SampleLevel( sampler_HeightMap , uv , 0 ).x * _MapSize.y * 2 + _MapOffset.y;
+}
+
+float3 groundNormal( float2 xz )
+{
+    float e = 6;
+    return normalize( float3(
+        groundHeight( xz - float2( e , 0 ) ) - groundHeight( xz + float2( e , 0 ) ) ,
+        2 * e ,
+        groundHeight( xz - float2( 0 , e ) ) - groundHeight( xz + float2( 0 , e ) )
+    ) );
+}
+
+
+// WrenPhysics.GroundUpdraft : pushes away from the closest ground , harder next to steep ground .
+// the bird finds that with 100 raycasts , here we slide along the height map to it ( so no rocks or buildings )
+float3 groundLift( float3 pos )
+{
+    float3 g = float3( pos.x , groundHeight( pos.xz ) , pos.z );
+    float3 n = float3( 0 , 1 , 0 );
+
+    if ( pos.y <= g.y ) { return 0; }
+
+    for ( int i = 0; i < 3; i++ )
+    {
+        n             = groundNormal( g.xz );
+        float3 toPos  = pos - g;
+        float3 along  = toPos - n * dot( toPos , n );
+        g.xz         += along.xz * .7;
+        g.y           = groundHeight( g.xz );
+    }
+
+    float3 away = pos - g;
+    float  dist = max( length( away ) , .001 );
+
+    float v = saturate( dist / max( _FurthestHeight , .001 ) );
+    v       = 1 - v * v * ( 3 - 2 * v );
+
+    return ( away / dist ) * _GroundLift * v * ( 3 - 2 * n.y ) / 3;
+}
+
+
+float3 windZones( float3 pos )
+{
+    float3 w = 0;
+    for ( int i = 0; i < _ZoneCount; i++ )
+    {
+        float3 p      = mul( _Zones[ i ].worldToShape , float4( pos , 1 ) ).xyz;
+        bool   inside = _Zones[ i ].wind.w > .5 ? length( p ) < .5 : all( abs( p ) < .5 );
+        if ( inside ) { w += _Zones[ i ].wind.xyz; }
+    }
+    return w;
+}
+
+
+// WindTunnel.CalculateForces
+float3 windTunnels( float3 pos )
+{
+    float3 w = 0;
+
+    for ( int t = 0; t < _TunnelCount; t++ )
+    {
+        int   closest = -1;
+        float dist    = 1e9;
+
+        for ( int i = 0; i < _TunnelPointCount; i++ )
+        {
+            float d = distance( _TunnelPoints[ t * _TunnelPointCount + i ].pos , pos );
+            if ( d < dist ) { dist = d; closest = i; }
+        }
+
+        if ( closest < 0 ) { continue; }
+
+        TunnelPoint p     = _TunnelPoints[ t * _TunnelPointCount + closest ];
+        float3      off   = p.pos - pos;
+        float       along = dot( off , p.dir );
+        float3      in_   = off - p.dir * along;
+
+        if ( abs( along ) > p.spacing ) { continue; } // ( past either end )
+
+        float d       = length( in_ );
+        float outer   = _TunnelForces[ t * _TunnelForceCount ].z;
+        float inside  = 1 - saturate( d / p.width );
+        float outside = saturate( ( d - p.width ) / ( p.width * outer ) );
+
+        if ( outside >= 1 ) { continue; }
+
+        float  f     = ( ( inside - outside ) * .5 + .5 ) * ( _TunnelForceCount - 1 );
+        int    f0    = clamp( int( f ) , 0 , _TunnelForceCount - 2 );
+        float4 force = lerp( _TunnelForces[ t * _TunnelForceCount + f0 ] , _TunnelForces[ t * _TunnelForceCount + f0 + 1 ] , f - f0 );
+
+        w += p.dir * force.x + ( in_ / max( d , .001 ) ) * force.y;
+    }
+
+    return w;
+}
+
+
+float3 getWind( float3 pos )
+{
+    float3 w = windZones( pos ) + windTunnels( pos );
+
+    if ( _OnIsland == 1 )
+    {
+        float2 uv = getUV( pos );
+        if ( uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1 )
+        {
+            w += _WindMap.SampleLevel( sampler_WindMap , uv , 0 ).xyz * _Painted;
+            w += groundLift( pos );
+        }
+    }
+
+    return w;
+}
+
+
+#define NR_THREADS 64
+
+[numthreads( NR_THREADS , 1 , 1 )]
+void WindArrows( uint3 id : SV_DispatchThreadID )
+{
+
+    int pID = int( id.x );
+    if ( pID >= _CellsXZ * _CellsXZ * _CellsY ) { return; }
+
+    // the box follows the ring , but its cells stay put in the world
+    int3   cell   = int3( pID % _CellsXZ , ( pID / _CellsXZ ) % _CellsY , pID / ( _CellsXZ * _CellsY ) );
+    float3 centre = _PingPos + _PingVel * _PingTime;
+    float3 pos    = ( floor( centre / _CellSize ) + float3( cell - int3( _CellsXZ / 2 , _CellsY / 2 , _CellsXZ / 2 ) ) + .5 ) * _CellSize;
+
+
+    // when does the ring get here :  | pos - pingPos - vel * t | = speed * t
+    float3 r       = pos - _PingPos;
+    float  a       = _RingSpeed * _RingSpeed - dot( _PingVel , _PingVel );
+    float  b       = dot( r , _PingVel );
+    float  arrives = ( -b + sqrt( b * b + a * dot( r , r ) ) ) / a;
+    float  age     = _PingTime - arrives;
+    float  travelled = arrives * _RingSpeed / _Range;
+
+    if ( age < 0 || age > _Life || travelled > 1 ) { return; }
+    if ( _OnIsland == 1 && pos.y < groundHeight( pos.xz ) + 3 ) { return; }
+
+
+    float3 wind = getWind( pos );
+    float  m    = length( wind );
+    if ( m < _MinWind ) { return; }
+
+    float3 dir = wind / m;
+
+    // turns up facing the way the ring is going , then the wind swings it round
+    float3 outward = normalize( pos - ( _PingPos + _PingVel * arrives ) + float3( 0 , .001 , 0 ) );
+    float  swing   = 1 - pow( 1 - saturate( age / _Swing ) , 3 );
+    float  pop     = saturate( age / .2 ) - 1;
+    float  leaving = smoothstep( _Life , _Life * .55 , age );
+
+    Arrow o;
+    o.strength = m / ( m + .7 ); // ( painted wind goes from .1 to way over 10 , so squash it )
+    o.dir      = normalize( lerp( outward , dir , swing ) + cross( outward , dir ) * .0001 );
+    o.pos      = pos + dir * _Drift * o.strength * age;
+    o.size     = ( 1 + 2.6 * pop * pop * pop + 1.6 * pop * pop ) * lerp( .35 , 1 , leaving );
+    o.alpha    = smoothstep( _MinWind , _MinWind * 3 , m ) * ( 1 - smoothstep( .72 , 1 , travelled ) ) * leaving;
+    o.flash    = exp( -age * 14 );
+
+    if ( o.alpha > .003 ) { _Arrows.Append( o ); }
+}

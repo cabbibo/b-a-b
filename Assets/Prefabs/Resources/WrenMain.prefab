@@ -13243,6 +13243,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4034569367408608108}
   - component: {fileID: 3913189785022593543}
+  - component: {fileID: 7302645918273640517}
   m_Layer: 0
   m_Name: WrenInterfaceUtils
   m_TagString: Untagged
@@ -13290,12 +13291,41 @@ MonoBehaviour:
   - {fileID: 4948385763640187042}
   - {fileID: 9078206199568913541}
   interfacePointer: {fileID: 3704838263570038075}
+  windPing: {fileID: 7302645918273640517}
   wrenCompass: {fileID: 6941728428549406741}
   staminaBar: {fileID: 4366565820208897575}
   crystalsSpentPerPing: 10
   warningText: {fileID: 2529878351890496884}
   showStaminaRing: 1
   showForces: 1
+--- !u!114 &7302645918273640517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4286198350365656441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34b101dd3977dcb28dae0d79ac7e6d67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ringSpeed: 190
+  range: 300
+  showRing: 1
+  cellSize: 30
+  layers: 3
+  life: 1.15
+  swing: 0.32
+  drift: 9
+  nearSize: 7
+  farSize: 21
+  minWind: 0.04
+  darkEdge: 0.62
+  paintedWind: 1
+  windZones: 1
+  windTunnels: 1
+  groundLift: 1
 --- !u!1 &4290941773635643082
 GameObject:
   m_ObjectHideFlags: 0
