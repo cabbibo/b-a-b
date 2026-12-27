@@ -79,7 +79,7 @@ public class BirdTestCamera : MonoBehaviour
         if ( birds.Land != null ) p.y = Mathf.Max( p.y , birds.Land.Surface( p.x , p.z ) + 1f );
         you.position = p;
 
-        BirdPose pose = new BirdPose();
+        BirdBodyPose pose = new BirdBodyPose();
         pose.position = p;
         pose.velocity = way * now;
         pose.facing   = way;

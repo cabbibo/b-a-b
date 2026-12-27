@@ -66,6 +66,9 @@ public class BirdMind
     public float    effort;
     public BirdMove move = BirdMove.Flap;
 
+    // true while the body flies the landing itself ( LivingBird does that for birds that know how )
+    public bool    flownIn;
+
     // what's ahead, if anything solid is ( the scene fills this in )
     public float   ahead = 999f;
     public Vector3 aheadNormal = new Vector3( 0f , 1f , 0f );
@@ -145,7 +148,7 @@ public class BirdMind
     // The loudest want, for settling who gets the branch.
     public float Need() => Mathf.Max( hunger , tired );
 
-    void Go( Act a ) { act = a; clock = 0f; }
+    void Go( Act a ) { act = a; clock = 0f; flownIn = false; }
 
     public void Leave()
     {
@@ -696,17 +699,8 @@ public class BirdMind
         if ( place == null ) { Go( Act.Fly ); return; }
         Vector3 d = spot - pos;
         float   l = d.magnitude;
-        if ( l < .3f + kind.wingspan * .08f || clock > 12f ) {
-            pos = spot;
-            vel = new Vector3( 0f , 0f , 0f );
-            hopping = false;
-            hopIn   = dice.Range( .4f , 2f );
-            stayFor = dice.Range( 3f , 9f ) + kind.weight * 14f;
-            facing  = Unit( Flat( facing ) , new Vector3( 0f , 0f , 1f ) );
-            Go( Act.Sit );
-            if ( spent && distance < 30f ) ledYouHome = true;
-            return;
-        }
+        if ( l < .3f + kind.wingspan * .08f || clock > 12f ) { Touchdown(); return; }
+        if ( flownIn ) return;
 
         // Birds come in below a branch and swoop up onto it, so the climb does the braking.
         // Onto the ground they come down in a long slope.
@@ -721,6 +715,20 @@ public class BirdMind
         move    = flare ? BirdMove.Land : BirdMove.Glide;
         effort += ( ( flare ? .95f : .1f ) - effort ) * ( 1f - Mathf.Exp( -dt * 8f ) );
         Face( flare ? Flat( vel ) : vel , dt , 7f );
+    }
+
+    // Feet down.
+    public void Touchdown()
+    {
+        pos = spot;
+        vel = new Vector3( 0f , 0f , 0f );
+        flownIn = false;
+        hopping = false;
+        hopIn   = dice.Range( .4f , 2f );
+        stayFor = dice.Range( 3f , 9f ) + kind.weight * 14f;
+        facing  = Unit( Flat( facing ) , new Vector3( 0f , 0f , 1f ) );
+        Go( Act.Sit );
+        if ( spent && distance < 30f ) ledYouHome = true;
     }
 
     void DoSit( float dt )

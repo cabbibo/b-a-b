@@ -15,10 +15,39 @@ public class LivingBird : MonoBehaviour
     [System.NonSerialized] public float grown;      // 0 just arrived .. 1
     [System.NonSerialized] public bool  toldHome;
 
-    // Tell the body what the mind is doing. Everything between the two is in here.
-    public void Show()
+    BirdLanding landing;                            // the swoop up onto a branch , for bodies that have it
+
+    float Scale() => mind.kind.wingspan / Mathf.Max( .01f , bird.body.wingspan );
+
+    // Live for a moment , then show it.
+    public void Step( float dt )
     {
-        BirdPose p = new BirdPose();
+        mind.Step( dt );
+
+        // Onto a branch or a ledge with air under it the body flies its own landing. Take fright halfway and
+        // the mind has it back at once.
+        if ( bird.body != null && bird.body.landing.full && mind.act == Act.Land && mind.place != null && mind.place.radius <= 0f ) {
+            if ( !mind.flownIn && mind.spot.y - mind.land.Surface( mind.spot.x , mind.spot.z ) > mind.kind.wingspan ) {
+                if ( landing == null ) landing = new BirdLanding();
+                landing.Begin( bird.body , mind.pos , mind.vel , mind.spot , Scale() );
+                mind.flownIn = true;
+            }
+        }
+        if ( mind.flownIn ) {
+            BirdBodyPose p = landing.Step( dt , mind.spot );
+            mind.pos    = landing.Touched ? mind.spot : landing.Position;
+            mind.vel    = p.velocity;
+            mind.facing = p.facing.normalized;
+            mind.effort = p.effort;
+            if ( landing.Touched ) mind.Touchdown();
+            Draw( p );
+        } else Show();
+    }
+
+    // Tell the body what the mind is doing.
+    void Show()
+    {
+        BirdBodyPose p = new BirdBodyPose();
         p.position = mind.pos;
         p.velocity = mind.vel;
         p.facing   = mind.facing;
@@ -35,15 +64,20 @@ public class LivingBird : MonoBehaviour
             default:               p.motion = BirdMotion.Flapping; break;
         }
 
-        transform.position = mind.pos;
-        if ( bird.body == null ) return;
+        if ( bird.body == null ) { transform.position = mind.pos; return; }
 
         // on the water it floats instead of standing on top
         if ( p.motion == BirdMotion.Perched && mind.place != null && mind.place.offer == Offer.Water )
             p.position.y -= ( bird.body.StandHeight / Mathf.Max( .01f , bird.body.wingspan ) - .03f ) * mind.kind.wingspan;
 
+        Draw( p );
+    }
+
+    void Draw( BirdBodyPose p )
+    {
+        transform.position = mind.pos;
         body.species = bird.body;
-        body.scale   = mind.kind.wingspan / Mathf.Max( .01f , bird.body.wingspan ) * Mathf.SmoothStep( 0f , 1f , grown );
+        body.scale   = Scale() * Mathf.SmoothStep( 0f , 1f , grown );
         body.SetPose( p );
     }
 

@@ -246,9 +246,8 @@ public class Birdscape : MonoBehaviour
             float every = Mathf.Lerp( 0f , 1f / 12f , ( ( b.mind.pos - eye ).magnitude - near ) / Mathf.Max( 1f , far - near ) );
             if ( b.waited < every ) continue;
             b.mind.ahead -= b.mind.vel.magnitude * b.waited;
-            b.mind.Step( Mathf.Min( b.waited , .1f ) );
+            b.Step( Mathf.Min( b.waited , .1f ) );
             b.waited = 0f;
-            b.Show();
             Meet( b );
         }
 
