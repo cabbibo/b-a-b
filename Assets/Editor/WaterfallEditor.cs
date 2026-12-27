@@ -259,6 +259,7 @@ public class WaterfallEditor : Editor
         fall.waterfallBottomEmitter = GetOrAddEmitter( fall , fall.waterfallBottomEmitter , "EmitFromPointsBottom" , "WaterfallEmitBottom.mat" , 1000 );
 
         RecordEmitters( fall , undoName );
+        fall.ApplyMistSettings(); // a new emitter gets the fall's mist settings
         fall.RefillEmitters();
         SetDirty( fall );
     }

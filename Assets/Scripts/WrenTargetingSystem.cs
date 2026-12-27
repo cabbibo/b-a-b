@@ -72,6 +72,12 @@ public class WrenTargetingSystem : MonoBehaviour
     [Tooltip( "The view comes free this close to it , or it'd whip round as you go past ( meters ). It's still targeted" )]
     public float freeViewWithin = 15;
 
+    [Tooltip( "How loosely the camera follows it round. 0 : stays right on it ( snappy ) , 1 : drifts round to it , lagging behind as you turn" )]
+    [Range( 0 , 1 )] public float cameraLooseness = 0;
+
+    [Tooltip( "How far behind the bird the camera sits while it's on it , next to the usual distance. 1 = the usual , 2 = twice as far back" )]
+    [Range( .3f , 4 )] public float distanceToBird = 1;
+
     [Tooltip( "Friends see a mark on what you've targeted" )]
     public bool   showFriends     = true;
     public string guidePrefabName = "TargetMark";
@@ -484,6 +490,10 @@ public class WrenTargetingSystem : MonoBehaviour
             }
             holdingCamera = false;
         }
+
+        // ours only while we hold it : places and tutorials that look at things keep the usual
+        c.targetingLooseness = holdingCamera ? cameraLooseness : -1;
+        c.targetingDistance  = holdingCamera ? distanceToBird : -1;
     }
 
     // the old mark , only for the others : we've got our own drawn over the screen

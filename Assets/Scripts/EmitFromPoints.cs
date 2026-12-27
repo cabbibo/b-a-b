@@ -108,7 +108,7 @@ public class EmitFromPoints : MonoBehaviour
             maxSpeed = Mathf.Max(maxSpeed, vels[i].magnitude);
         }
 
-        float size = material.GetFloat("_Size");
+        float size = material.GetFloat("_Size") * Mathf.Max(1, maxSizeScale); // the biggest they get, further away
         float velocity = material.GetFloat("_VelocityMultiplier");
         float reach;
 
@@ -141,6 +141,17 @@ public class EmitFromPoints : MonoBehaviour
 
     [Tooltip( "How gradually copies grow in as you get closer : the part of maxCountMulitplier that is mid fade at once" )]
     [Range( 0 , 1 )] public float fadeWidth = .25f;
+
+    [Header( "Bigger further away" )]
+    [Tooltip( "As copies drop out further away , the rest get bigger to cover for them. 1 : they cover the same area as " +
+              "all of them up close ( each one sqrt( all / showing ) times bigger ). 0 : no growing , the old look" )]
+    [Range( 0 , 1 )] public float coverWhenFewer = 1;
+
+    [Tooltip( "The most they grow , however few are left ( the last few copies before it's all gone would be huge )" )]
+    [Range( 1 , 10 )] public float maxSizeScale = 3;
+
+    [Tooltip( "Read only : how much bigger they're drawn right now" )]
+    public float sizeScale = 1;
 
 
     // Update is called once per frame
@@ -175,6 +186,11 @@ public class EmitFromPoints : MonoBehaviour
 
         countMultiplier = Mathf.Min(allCopies, Mathf.CeilToInt(visibleCopies));
 
+        // the area they cover goes with how many ( copies ) times size squared , so to keep it :
+        // size times sqrt( all / showing ). The ones fading in count for part , so visibleCopies , not the whole count
+        float showing = Mathf.Clamp(visibleCopies, 1, allCopies);
+        sizeScale = allCopies > 0 ? Mathf.Min(maxSizeScale, Mathf.Pow(allCopies / showing, .5f * coverWhenFewer)) : 1;
+
         if (buffer != null && count > 0 && countMultiplier > 0)
         {
             if (mpb == null)
@@ -189,6 +205,7 @@ public class EmitFromPoints : MonoBehaviour
             mpb.SetInt("_MaxCountMultiplier", maxCountMulitplier);
             mpb.SetFloat("_VisibleCopies", visibleCopies);
             mpb.SetFloat("_FadeCopies", fadeCopies);
+            mpb.SetFloat("_SizeScale", sizeScale);
             //   print("Drawing " + points.Length + " points");
 
 #if UNITY_EDITOR

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
@@ -18,6 +18,21 @@ public class WrenCameraWork : MonoBehaviour
 
     public Transform objectTargeted;
     public Vector3   objectTargetedPosition;
+
+    // set by targeting ( WrenTargetingSystem ) while it holds the camera , below 0 = the usual
+    [System.NonSerialized] public float targetingLooseness = -1; // 0 snaps onto it , 1 drifts round to it
+    [System.NonSerialized] public float targetingDistance  = -1; // times the usual distance behind the bird
+
+    // how far toward what we're looking at , this frame
+    float LookAtTargetLerp( float usual )
+    {
+        if ( targetingLooseness < 0 ) return usual;
+        // seconds-ish to get most of the way there : 0 = at once , 1 = about a second and a half
+        float rate = Mathf.Lerp( 60 , 1.5f , Mathf.Sqrt( Mathf.Clamp01( targetingLooseness ) ) );
+        return 1 - Mathf.Exp( -rate * Time.deltaTime );
+    }
+
+    float TargetingDistance => targetingDistance < 0 ? 1 : targetingDistance;
 
 
     public float slowFOV;
@@ -227,15 +242,15 @@ public class WrenCameraWork : MonoBehaviour
 
 
                 lookTarget = objectTargeted.TransformPoint( objectTargetedPosition );
-                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , lookAtTargetLookSpeedGround );
+                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , LookAtTargetLerp( lookAtTargetLookSpeedGround ) );
                 var p = transform.position;
                 var dir = fLookTarget - p;
 
 
                 float fBackAmount = backAmount + backAmountShardMultiplier * wren.shards.numExtraShards;
-                camTarget.transform.position = p - dir.normalized * wren._ScaleMultiplier * fBackAmount -
+                camTarget.transform.position = p - ( dir.normalized * wren._ScaleMultiplier * fBackAmount +
                                                dir.normalized * wren.physics.vel.magnitude * forwardLookVal *
-                                               wren._ScaleMultiplier; // +  upVal * upAmount;
+                                               wren._ScaleMultiplier ) * TargetingDistance; // +  upVal * upAmount;
                 camTarget.LookAt( fLookTarget , upVal );
 
             }
@@ -292,13 +307,13 @@ public class WrenCameraWork : MonoBehaviour
             } else {
 
                 lookTarget = objectTargeted.TransformPoint( objectTargetedPosition );
-                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , lookAtTargetLookSpeedAir );
+                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , LookAtTargetLerp( lookAtTargetLookSpeedAir ) );
                 var p = transform.position;
                 var dir = fLookTarget - p;
                 float fBackAmount = backAmount + backAmountShardMultiplier * wren.shards.numExtraShards;
-                camTarget.transform.position = p - dir.normalized * wren._ScaleMultiplier * fBackAmount -
+                camTarget.transform.position = p - ( dir.normalized * wren._ScaleMultiplier * fBackAmount +
                                                dir.normalized * wren.physics.vel.magnitude * forwardLookVal *
-                                               wren._ScaleMultiplier; // +  upVal * upAmount;
+                                               wren._ScaleMultiplier ) * TargetingDistance; // +  upVal * upAmount;
                 camTarget.LookAt( fLookTarget , upVal );
 
             }

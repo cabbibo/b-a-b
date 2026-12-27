@@ -57,6 +57,75 @@ public class Waterfall : MonoBehaviour
     public EmitFromPoints waterfallTopEmitter;
     public EmitFromPoints waterfallBottomEmitter;
 
+
+    // the mist emitters' settings , here so they're all tuned on the waterfall. Put onto the emitters
+    // whenever they change ( and when the fall turns on ) , so set them here , not on the emitters
+    [System.Serializable]
+    public class MistSettings
+    {
+        [Tooltip( "Further than this : none of it" )]
+        public float distanceToZero = 600;
+        [Tooltip( "Closer than this : all of it" )]
+        public float distanceToMax = 200;
+        [Tooltip( "How many copies of each point up close" )]
+        public int maxCount = 10;
+        [Tooltip( "How gradually copies grow in as you get closer : the part of maxCount that is mid fade at once" )]
+        [Range( 0 , 1 )] public float fadeWidth = .25f;
+        [Tooltip( "As copies drop out further away , the rest get bigger to cover for them. 1 : the same area as up close , 0 : no growing" )]
+        [Range( 0 , 1 )] public float coverWhenFewer = 1;
+        [Tooltip( "The most they grow , however few are left" )]
+        [Range( 1 , 10 )] public float maxSizeScale = 3;
+
+        public void TakeFrom( EmitFromPoints e )
+        {
+            distanceToZero = e.distanceToZero;
+            distanceToMax  = e.distanceToMax;
+            maxCount       = e.maxCountMulitplier;
+            fadeWidth      = e.fadeWidth;
+            coverWhenFewer = e.coverWhenFewer;
+            maxSizeScale   = e.maxSizeScale;
+        }
+
+        public void ApplyTo( EmitFromPoints e )
+        {
+            e.distanceToZero     = distanceToZero;
+            e.distanceToMax      = distanceToMax;
+            e.maxCountMulitplier = maxCount;
+            e.fadeWidth          = fadeWidth;
+            e.coverWhenFewer     = coverWhenFewer;
+            e.maxSizeScale       = maxSizeScale;
+        }
+    }
+
+    [Header( "Mist" )]
+    public MistSettings bounceMist = new MistSettings { maxCount = 10 };
+    public MistSettings topMist    = new MistSettings { maxCount = 100 };
+    public MistSettings bottomMist = new MistSettings { maxCount = 1000 };
+
+    // false until the settings above were first taken from the emitters ( falls made before they were here )
+    [SerializeField, HideInInspector] bool mistSettingsTaken;
+
+    public void ApplyMistSettings()
+    {
+        if ( !mistSettingsTaken ) {
+            // first time : keep what each emitter already had
+            if ( bouncePointEmitter != null ) bounceMist.TakeFrom( bouncePointEmitter );
+            if ( waterfallTopEmitter != null ) topMist.TakeFrom( waterfallTopEmitter );
+            if ( waterfallBottomEmitter != null ) bottomMist.TakeFrom( waterfallBottomEmitter );
+            mistSettingsTaken = bouncePointEmitter != null || waterfallTopEmitter != null || waterfallBottomEmitter != null;
+            return;
+        }
+
+        if ( bouncePointEmitter != null ) bounceMist.ApplyTo( bouncePointEmitter );
+        if ( waterfallTopEmitter != null ) topMist.ApplyTo( waterfallTopEmitter );
+        if ( waterfallBottomEmitter != null ) bottomMist.ApplyTo( waterfallBottomEmitter );
+    }
+
+    void OnValidate()
+    {
+        ApplyMistSettings();
+    }
+
     public bool debug = false;
 
 
@@ -91,6 +160,7 @@ public class Waterfall : MonoBehaviour
 
     public void OnEnable()
     {
+        ApplyMistSettings();
         //RegenerateMesh();
 
        

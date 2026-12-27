@@ -3,6 +3,7 @@ Shader "Unlit/WaterfallBouncePointRenderer"
     Properties
     {
       _Size("Size", Range(0.01, 10)) = 1
+      [HideInInspector] _SizeScale("Size Scale ( set by EmitFromPoints )", Float) = 1
       _MainTex("Texture", 2D) = "white" {}
       _ColorMultiplier("Color Multiplier", Range(0, 3)) = 1
       _SpriteSize("Sprite Size", Range(1, 10)) = 1
@@ -35,6 +36,7 @@ Shader "Unlit/WaterfallBouncePointRenderer"
         int _Count;
         int _CountMultiplier;
       float _Size;
+      float _SizeScale; // EmitFromPoints : bigger as there are fewer of them, further away
       float _SpriteSize;
 
       int _MaxCountMultiplier;
@@ -133,7 +135,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 float4 p = _Points[fullBase];
                 float3 v = _Vels[fullBase];
 
-                float size =  _Size  * p.w * fadeUpAndDown * lastCountFadeMultiplier;
+                float size =  _Size  * p.w * fadeUpAndDown * lastCountFadeMultiplier * _SizeScale;
                 float offset = hash((float)stableID);
 
 
