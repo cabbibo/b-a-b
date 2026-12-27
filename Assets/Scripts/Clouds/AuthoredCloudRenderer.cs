@@ -10,8 +10,8 @@ using WrenUtils;
 
     It's only there while there's an AuthoredCloud switched on. With none , no camera has anything added to it.
 
-    The heaven clouds ( Clouds.shader ) stop at these ones , through _AuthoredCloudsOn / _AuthoredCloudDist , so the ones behind
-    don't get drawn over them.
+    The heaven clouds ( Clouds.shader ) go in after , and get told where these are ( _AuthoredCloudsOn , _AuthoredCloudDist ,
+    _AuthoredCloudTex ) , so the ones behind don't get drawn over them.
 
 */
 public static class AuthoredCloudRenderer
@@ -46,6 +46,7 @@ public static class AuthoredCloudRenderer
     static readonly int SceneDepthId = Shader.PropertyToID( "_ACBufferDepth" );
     static readonly int OnId         = Shader.PropertyToID( "_AuthoredCloudsOn" );
     static readonly int DistId       = Shader.PropertyToID( "_AuthoredCloudDist" );
+    static readonly int TexId        = Shader.PropertyToID( "_AuthoredCloudTex" );
 
 
     // toward the sun , found the way CloudsEffect does
@@ -208,6 +209,7 @@ public static class AuthoredCloudRenderer
 
         // for the heaven clouds , till this camera's done
         cmd.SetGlobalTexture( DistId , view.dist );
+        cmd.SetGlobalTexture( TexId , view.color );
         cmd.SetGlobalFloat( OnId , 1 );
         view.done.SetGlobalFloat( OnId , 0 );
     }

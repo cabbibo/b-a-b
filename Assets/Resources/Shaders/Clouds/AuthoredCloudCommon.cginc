@@ -123,7 +123,7 @@ float2 ACBox( float3 ro , float3 rd )
 
 /*
  * rgb = light scattered toward the camera , a = what's left of what's behind it ( the same as the heaven clouds' )
- * dist = where it goes solid , 1e9 if it doesn't
+ * dist = how far off it is , 1e9 if there's none on this ray
  */
 float4 ACTrace( float3 ro , float3 rd , float sceneDist , float jitter , out float dist )
 {
@@ -135,6 +135,7 @@ float4 ACTrace( float3 ro , float3 rd , float sceneDist , float jitter , out flo
 
     float  T         = 1;
     float3 scattered = 0;
+    float2 sum       = 0; // distance * how much of it you see there , and how much
 
     // steps grow with distance , but always enough of them to get out the far side
     int   steps    = (int)_ACSteps;
@@ -180,9 +181,9 @@ float4 ACTrace( float3 ro , float3 rd , float sceneDist , float jitter , out flo
             float3 light = ACLight( p , rd , dens , crease , t );
 
             scattered += T * light * ( 1 - trans );
+            sum       += float2( t , 1 ) * T * ( 1 - trans );
             T *= trans;
 
-            if ( dist > 1e8 && T < .25 ) dist = t;
             if ( T < .01 ) {
                 T = 0;
                 break;
@@ -195,6 +196,7 @@ float4 ACTrace( float3 ro , float3 rd , float sceneDist , float jitter , out flo
         t += seg;
     }
 
+    if ( sum.y > .002 ) dist = sum.x / sum.y;
     return float4( scattered , T );
 }
 
