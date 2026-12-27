@@ -60,6 +60,32 @@ public class Waterfall : MonoBehaviour
     public bool debug = false;
 
 
+    [System.Serializable]
+    public class BakedLOD
+    {
+        [Tooltip( "Used until the fall is this much of the screen's height" )]
+        [Range( 0 , 1 )] public float screenHeight;
+        [Tooltip( "How far ( in meters ) a strand can be from the real one. Higher : fewer triangles" )]
+        public float maxError;
+        [Tooltip( "Only keep every nth strand, that much wider" )]
+        [Min( 1 )] public int everyNthStrand;
+    }
+
+    [Header( "LODs ( Bake LODs button )" )]
+    [Tooltip( "The full mesh is used until the fall is this much of the screen's height" )]
+    [Range( 0 , 1 )] public float fullMeshScreenHeight = .4f;
+
+    // the last one's screenHeight is where the whole fall gets culled
+    public BakedLOD[] lods = new BakedLOD[]
+    {
+        new BakedLOD { screenHeight = .15f , maxError = 1 , everyNthStrand = 1 },
+        new BakedLOD { screenHeight = .01f , maxError = 4 , everyNthStrand = 2 },
+    };
+
+    // made by the bake
+    public MeshRenderer[] lodRenderers;
+
+
     //public MeshCollider meshCollider;
 
 

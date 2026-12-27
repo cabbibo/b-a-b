@@ -18,6 +18,8 @@ using UnityEngine;
     Add / Refill Mist gives it any mist emitters it's missing and puts its saved points back on them,
     without touching the mesh.
 
+    Bake LODs is in WaterfallLODBaker. Once baked they get rebaked whenever the fall regenerates.
+
 */
 [CustomEditor( typeof(Waterfall) )]
 public class WaterfallEditor : Editor
@@ -85,6 +87,24 @@ public class WaterfallEditor : Editor
 
         if ( GUILayout.Button( "Add / Refill Mist" ) ) {
             AddMist( fall );
+        }
+
+        bool baked = WaterfallLODBaker.IsBaked( fall );
+
+        using (new EditorGUILayout.HorizontalScope()) {
+            if ( GUILayout.Button( baked ? "Rebake LODs" : "Bake LODs" ) ) {
+                WaterfallLODBaker.Bake( fall );
+            }
+
+            using (new EditorGUI.DisabledScope( !baked )) {
+                if ( GUILayout.Button( "Remove LODs" ) ) {
+                    WaterfallLODBaker.Remove( fall );
+                }
+            }
+        }
+
+        if ( baked ) {
+            EditorGUILayout.LabelField( WaterfallLODBaker.Describe( fall ) , EditorStyles.miniLabel );
         }
 
         EditorGUILayout.Space();
@@ -223,6 +243,10 @@ public class WaterfallEditor : Editor
 
         Undo.RegisterCreatedObjectUndo( filter.sharedMesh , undoName );
         SetDirty( fall );
+
+        if ( WaterfallLODBaker.IsBaked( fall ) ) {
+            WaterfallLODBaker.Bake( fall );
+        }
     }
 
     public static void AddMist( Waterfall fall )

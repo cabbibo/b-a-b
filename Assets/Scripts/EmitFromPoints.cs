@@ -62,6 +62,8 @@ public class EmitFromPoints : MonoBehaviour
         bufferVels = new ComputeBuffer(count, sizeof(float) * 3);
         bufferVels.SetData(vels);
 
+        bounds = GetBounds();
+
     }
 
     public void OnEnable()
@@ -84,6 +86,47 @@ public class EmitFromPoints : MonoBehaviour
         }
     }
 
+
+
+    // Everywhere the particles can get to, so the mist can be culled when it's off screen
+    // ( has to cover the furthest the vert shaders can move one from its point )
+    Bounds bounds;
+
+    Bounds GetBounds()
+    {
+        if (material == null)
+        {
+            return new Bounds(Vector3.zero, Vector3.one * 100000);
+        }
+
+        Bounds b = new Bounds(points[0], Vector3.zero);
+        float maxSpeed = 0;
+
+        for (int i = 0; i < points.Length; i++)
+        {
+            b.Encapsulate(points[i]);
+            maxSpeed = Mathf.Max(maxSpeed, vels[i].magnitude);
+        }
+
+        float size = material.GetFloat("_Size");
+        float velocity = material.GetFloat("_VelocityMultiplier");
+        float reach;
+
+        if (material.HasProperty("_VelocityRandomness"))
+        {
+            // WaterfallEmitPointRenderer
+            float speed = ((Vector3)material.GetVector("_BaseVelocity")).magnitude + maxSpeed * velocity;
+            reach = size * 7 + 35 + 3 * (speed + 1.75f * (material.GetFloat("_VelocityRandomness") + 3));
+        }
+        else
+        {
+            // WaterfallBouncePointRenderer, these are sized by speed
+            reach = size * maxSpeed * 4 + 5 + 3 * velocity * (maxSpeed + 5.25f);
+        }
+
+        b.Expand(reach * 2);
+        return b;
+    }
 
 
     public MaterialPropertyBlock mpb;
@@ -148,9 +191,17 @@ public class EmitFromPoints : MonoBehaviour
             mpb.SetFloat("_FadeCopies", fadeCopies);
             //   print("Drawing " + points.Length + " points");
 
+#if UNITY_EDITOR
+            // the material might be getting tweaked
+            if (!Application.isPlaying)
+            {
+                bounds = GetBounds();
+            }
+#endif
+
             Graphics.DrawProcedural(
                 material,
-                new Bounds(Vector3.zero, Vector3.one * 100000),
+                bounds,
                 MeshTopology.Triangles,
                 count * 3 * 2 * countMultiplier,
                 1,
