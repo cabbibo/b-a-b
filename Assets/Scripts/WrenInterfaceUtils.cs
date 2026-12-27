@@ -34,6 +34,7 @@ public class WrenInterfaceUtils : MonoBehaviour
     public InterfaceRing[] interfaceRings;
 
     public InterfacePointer interfacePointer;
+    public WindPing windPing;
 
     public WrenCompass wrenCompass;
     public StaminaBar staminaBar;
@@ -84,6 +85,7 @@ public class WrenInterfaceUtils : MonoBehaviour
         // the pointer list already only holds the activity's things when in / doing one
         interfacePointer.UpdateAllPointers();
         PingAll();
+        if (windPing != null) windPing.Ping(); // shows the wind as the ring goes out
     }
 
 
