@@ -141,18 +141,18 @@ float4 aimPointer( float2 p , float2 pointer , float4 picked , float3 color , fl
 
 float4 aimMark( float2 p , float3 color , float grown , float picked , float clock , float px )
 {
-    float s = overshoot( grown ) * ( 1. + .45 * picked );
+    float s = overshoot( grown ) * ( 1. + .3 * picked );
     if ( s < .02 ) return float4( 0. , 0. , 0. , 0. );
 
-    float2 size = float2( .0095 , .0145 ) * s;
+    float2 size = float2( .0135 , .0205 ) * s;
     float  d = sdDiamond( p , size );
-    float  hollow = max( d , -( d + lerp( .0032 , .02 , picked ) ) );
+    float  hollow = max( d , -( d + lerp( .0042 , .03 , picked ) ) );
     float4 c = cutout( hollow , color , grown , px );
 
     if ( picked > .01 ) {
         float2 q = abs( p );
         q = turn( q , -TAU / 8. );                                       // x straight out along the diagonal
-        float out2 = lerp( .05 , .021 , overshoot( picked ) );
+        float out2 = lerp( .055 , .026 , overshoot( picked ) );
         float e = sdLeaf( float2( q.y , q.x - out2 ) , .017 , .0032 );
         c = over( c , cutout( e , color , picked * grown , px ) );
     }
