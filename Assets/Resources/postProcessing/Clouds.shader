@@ -35,9 +35,6 @@ Shader "PostProcessing/Clouds"
     float3   _CloudCamPos;
     float3   _CloudCamForward;
 
-    float     _AuthoredCloudsOn;   // ( 0 unless there's an AuthoredCloud in view )
-    sampler2D _AuthoredCloudDist;
-
     #include "Assets/Resources/postProcessing/CloudsCommon.cginc"
 
 
@@ -114,9 +111,6 @@ Shader "PostProcessing/Clouds"
         // where the scene is
         float rawDepth  = SAMPLE_DEPTH_TEXTURE( _CameraDepthTexture , v.texcoord );
         float sceneDist = Linear01Depth( rawDepth ) > .999 ? 1e9 : LinearEyeDepth( rawDepth ) / max( dot( rd , _CloudCamForward ) , 1e-4 );
-
-        // an authored cloud ( AuthoredCloudRenderer ) is something in the way too
-        if ( _AuthoredCloudsOn > .5 ) sceneDist = min( sceneDist , tex2Dlod( _AuthoredCloudDist , float4( v.texcoord , 0 , 0 ) ).r );
 
         // the slab the layers are in
         float bottom = _CloudBottom;
