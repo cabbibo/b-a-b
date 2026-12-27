@@ -5,10 +5,10 @@ using UnityEngine;
 //
 //   var body = gameObject.AddComponent<BirdBody>();
 //   body.species = raven;
-//   body.SetPose( new BirdPose { position = p , velocity = v , facing = v , effort = .5f , motion = BirdMotion.Flapping } );
+//   body.SetPose( new BirdBodyPose { position = p , velocity = v , facing = v , effort = .5f , motion = BirdMotion.Flapping } );
 //
 // It never moves this GameObject and draws nothing until it has been given a pose.
-public class BirdBody : MonoBehaviour
+public partial class BirdBody : MonoBehaviour
 {
     public BirdSpeciesSO species;
     [Tooltip( "On top of the species' own wingspan. For young birds , or fading one in." )]
@@ -21,9 +21,9 @@ public class BirdBody : MonoBehaviour
     public Vector3    DrawnPosition { get; private set; }
     public Quaternion DrawnRotation { get; private set; }
 
-    public BirdPose Pose { get { return _pose; } }
+    public BirdBodyPose Pose { get { return _pose; } }
 
-    private BirdPose _pose;
+    private BirdBodyPose _pose;
     private bool     _has;
     private float    _sinceSet;
 
@@ -35,10 +35,10 @@ public class BirdBody : MonoBehaviour
 
     // what the renderer reads
     internal Matrix4x4 matrix;
-    internal Vector4 beat , body , stand , more;
+    internal Vector4 beat , body , stand , more , land;
     internal bool Ready { get { return _has && species != null; } }
 
-    public void SetPose( BirdPose pose )
+    public void SetPose( BirdBodyPose pose )
     {
         if ( pose.facing.sqrMagnitude < 1e-6f ) pose.facing = pose.velocity.sqrMagnitude > 1e-6f ? pose.velocity : _facing;
         _pose     = pose;
@@ -80,6 +80,7 @@ public class BirdBody : MonoBehaviour
         bool perched = m == BirdMotion.Perched , landing = m == BirdMotion.Landing , hovering = m == BirdMotion.Hovering;
         bool flapping = !perched && m != BirdMotion.Gliding;
         _clock    += dt;
+        if ( StepLanding( dt ) ) { _sinceSet += dt; return; }       // the full landing looks after itself: BirdBodyLanding.cs
 
         // ── wingbeat ──
         float freq = s.flapsPerSecond * ( effort < .5f ? Mathf.Lerp( .72f , 1f , effort * 2 ) : Mathf.Lerp( 1f , 1.6f , effort * 2 - 1 ) );
@@ -162,14 +163,15 @@ public class BirdBody : MonoBehaviour
         Look( s , rot , dt );
 
         float flare  = landing ? 25 : 0;
-        float legAng = Mathf.Lerp( 80 , nose - flare , Smooth( _legs ) );
+        float legAng = Mathf.Lerp( 80 , nose - flare - _reachLeg , Smooth( _legs ) );
         float open   = s.standing.openWings <= 0 ? 0 : s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
 
         matrix = Matrix4x4.TRS( DrawnPosition , rot , Vector3.one * size );
         beat   = new Vector4( _phase , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave , -.2f , .2f ) );
-        stand  = new Vector4( _look * Mathf.Deg2Rad , nose * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
-        more   = new Vector4( open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , 0 );
+        stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
+        more   = new Vector4( _raise > 0 ? -_raise : open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
+        land   = new Vector4( _ahead , _tail , _stretch , _foot );
     }
 
     // Birds don't pan. They snap to a new angle and hold it.

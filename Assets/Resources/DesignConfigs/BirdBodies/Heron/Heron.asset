@@ -18,74 +18,76 @@ MonoBehaviour:
   paint: {fileID: 2800000, guid: 9db35441da22326ba5b60e4d96093242, type: 3}
   material: {fileID: 2100000, guid: 64c88243053c082793c39952d1fadba7, type: 2}
   blurMaterial: {fileID: 2100000, guid: 16d6f732ae48ed52ea568a462d2f0c69, type: 2}
-  wingspan: 1.9
-  cruiseSpeed: 7
-  flapsPerSecond: 1.6
-  flapsInARow: {x: 6, y: 12}
-  glideSeconds: {x: 1, y: 2.2}
+  wingspan: 1.85
+  cruiseSpeed: 8
+  flapsPerSecond: 1.9
+  flapsInARow: {x: 8, y: 16}
+  glideSeconds: {x: 0.8, y: 1.8}
   hoverPitch: 30
   landPitch: 42
-  heaviness: 0.5
+  heaviness: 0.42
   wing:
-    bones: {x: 0.21, y: 0.25, z: 0.15}
-    open: {x: 20, y: -14, z: 10}
+    bones: {x: 0.22, y: 0.25, z: 0.15}
+    open: {x: 18, y: -14, z: 6}
     shut: {x: 72, y: -52, z: 96}
-    shoulder: {x: 0.055, y: 0.03, z: 0}
-    cup: 0.35
-    glide: {x: -2, y: -9}
+    shoulder: {x: 0.055, y: 0.03, z: 0.02}
+    cup: 0.6
+    glide: {x: 2, y: -5}
     flutter: 0
   flap:
-    top: 38
-    bottom: -36
-    downShare: 0.56
+    top: 40
+    bottom: -34
+    downShare: 0.58
     tipLag: 0.12
     backLag: 0.05
     tuck: 0.32
-    droop: 28
+    droop: 26
     flex: 20
     twistDown: 14
-    twistUp: 16
+    twistUp: 15
     restTwist: 3
-    sweep: 0.08
+    sweep: 0.09
     tilt: 0
-    lift: 0.1
+    lift: 0.09
     holdAtTop: 0
   tail:
-    root: {x: 0, y: -0.3}
+    root: {x: 0, y: -0.27}
     pitch: 0
     spread: 1
   standing:
-    hip: {x: 0.035, y: -0.055, z: -0.12}
+    hip: {x: 0.035, y: -0.055, z: -0.1}
     legLength: 0.5
-    upright: 22
+    legsInFlight: 1
+    upright: 34
     foldWings: 1
-    wingAngle: 7
-    wingWrap: 80
-    wingClose: 0.25
+    wingAngle: 5
+    wingWrap: 82
+    wingClose: 0.18
     openWings: 0
-    neck: {x: 0, y: 0.2, z: 0.69}
-    neckUp: 66
-    headTurn: 40
+    neck: {x: -0.002, y: 0.2, z: 0.6}
+    neckUp: 52
+    neckDrawnIn: 1
+    headTurn: 50
     restless: 4
   surfaces:
   - shimmer: 0
     shimmerHue: 0
-    gloss: 0.15
-    lightThrough: 0.35
+    gloss: 0
+    lightThrough: 0.55
     lit: 1
     undersideTint: 1
-    rim: 0.5
+    rim: 0.4
     glow: 0
   - shimmer: 0
     shimmerHue: 0
-    gloss: 0.12
+    gloss: 0
     lightThrough: 0.35
     lit: 1
     undersideTint: 1
-    rim: 0.6
+    rim: 0.45
     glow: 0
-  underside: {r: 0.56078, g: 0.60392, b: 0.65882, a: 1}
-  undersideAmount: 0.35
+  underside: {r: 1, g: 1, b: 1, a: 1}
+  undersideAmount: 0
   blurCopies: 0
   blurStep: 0.04
   blurAlpha: 0.34

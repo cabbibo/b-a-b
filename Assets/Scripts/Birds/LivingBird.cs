@@ -18,7 +18,7 @@ public class LivingBird : MonoBehaviour
     // Tell the body what the mind is doing. Everything between the two is in here.
     public void Show()
     {
-        BirdPose p = new BirdPose();
+        BirdBodyPose p = new BirdBodyPose();
         p.position = mind.pos;
         p.velocity = mind.vel;
         p.facing   = mind.facing;

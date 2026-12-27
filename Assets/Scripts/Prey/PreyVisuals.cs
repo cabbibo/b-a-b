@@ -225,7 +225,7 @@ public class PreyVisuals : MonoBehaviour
 
         // the controller grows and shrinks the bird through its transform as it spawns and leaves
         _body.scale = config.scale.maxScale > 0f ? transform.localScale.x / config.scale.maxScale : 1f;
-        _body.SetPose( new BirdPose {
+        _body.SetPose( new BirdBodyPose {
             position = pos ,
             velocity = _speed ,
             facing   = _controller.velocity.sqrMagnitude > 1e-8f ? _controller.velocity : transform.forward ,
