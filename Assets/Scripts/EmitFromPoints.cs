@@ -28,7 +28,12 @@ public class EmitFromPoints : MonoBehaviour
 
         points = pl;
         vels = vl;
-        SetupBuffer();
+
+        // if we're off, OnEnable does it
+        if (isActiveAndEnabled)
+        {
+            SetupBuffer();
+        }
 
 
     }
@@ -37,11 +42,18 @@ public class EmitFromPoints : MonoBehaviour
     public void SetupBuffer()
     {
 
-        count = points.Length;
+        count = points != null ? points.Length : 0;
         if (buffer != null)
         {
             buffer.Release();
             bufferVels.Release();
+            buffer = null;
+            bufferVels = null;
+        }
+
+        if (count == 0)
+        {
+            return;
         }
 
         buffer = new ComputeBuffer(count, sizeof(float) * 4);
@@ -49,6 +61,8 @@ public class EmitFromPoints : MonoBehaviour
 
         bufferVels = new ComputeBuffer(count, sizeof(float) * 3);
         bufferVels.SetData(vels);
+
+        bounds = GetBounds();
 
     }
 
@@ -67,9 +81,52 @@ public class EmitFromPoints : MonoBehaviour
         {
             buffer.Release();
             bufferVels.Release();
+            buffer = null;
+            bufferVels = null;
         }
     }
 
+
+
+    // Everywhere the particles can get to, so the mist can be culled when it's off screen
+    // ( has to cover the furthest the vert shaders can move one from its point )
+    Bounds bounds;
+
+    Bounds GetBounds()
+    {
+        if (material == null)
+        {
+            return new Bounds(Vector3.zero, Vector3.one * 100000);
+        }
+
+        Bounds b = new Bounds(points[0], Vector3.zero);
+        float maxSpeed = 0;
+
+        for (int i = 0; i < points.Length; i++)
+        {
+            b.Encapsulate(points[i]);
+            maxSpeed = Mathf.Max(maxSpeed, vels[i].magnitude);
+        }
+
+        float size = material.GetFloat("_Size");
+        float velocity = material.GetFloat("_VelocityMultiplier");
+        float reach;
+
+        if (material.HasProperty("_VelocityRandomness"))
+        {
+            // WaterfallEmitPointRenderer
+            float speed = ((Vector3)material.GetVector("_BaseVelocity")).magnitude + maxSpeed * velocity;
+            reach = size * 7 + 35 + 3 * (speed + 1.75f * (material.GetFloat("_VelocityRandomness") + 3));
+        }
+        else
+        {
+            // WaterfallBouncePointRenderer, these are sized by speed
+            reach = size * maxSpeed * 4 + 5 + 3 * velocity * (maxSpeed + 5.25f);
+        }
+
+        b.Expand(reach * 2);
+        return b;
+    }
 
 
     public MaterialPropertyBlock mpb;
@@ -82,7 +139,8 @@ public class EmitFromPoints : MonoBehaviour
     public float dist;
     public float distance;
 
-    public float lastCountFade;
+    [Tooltip( "How gradually copies grow in as you get closer : the part of maxCountMulitplier that is mid fade at once" )]
+    [Range( 0 , 1 )] public float fadeWidth = .25f;
 
 
     // Update is called once per frame
@@ -90,19 +148,34 @@ public class EmitFromPoints : MonoBehaviour
     {
 
 
-        distance = Vector3.Distance(Camera.main.transform.position, transform.position);
+        distance = Camera.main != null ? Vector3.Distance(Camera.main.transform.position, transform.position) : Mathf.Infinity;
+
+#if UNITY_EDITOR
+        // while building, get closer with the scene view too ( and islands opened by themselves have no main camera )
+        if (!Application.isPlaying && UnityEditor.SceneView.lastActiveSceneView != null)
+        {
+            distance = Mathf.Min(distance, Vector3.Distance(UnityEditor.SceneView.lastActiveSceneView.camera.transform.position, transform.position));
+        }
+#endif
+
+        if (distance == Mathf.Infinity)
+        {
+            return;
+        }
 
         dist = (distance - distanceToMax) / (distanceToZero - distanceToMax);
 
 
-        lastCountFade = Mathf.Lerp(maxCountMulitplier, 0, Mathf.Clamp01(dist));
-        countMultiplier = Mathf.FloorToInt(lastCountFade);
+        // Copies come in one after another as we get closer, copy 0 first. A whole band of them ( fadeCopies )
+        // is growing in at any time, so nothing pops even when flying in adds lots of them per frame.
+        // ( - 1 cause the last copy never used to show, keeps the count up close the same )
+        int allCopies = maxCountMulitplier > 0 ? Mathf.Max(1, maxCountMulitplier - 1) : 0;
+        float fadeCopies = Mathf.Max(1, maxCountMulitplier * fadeWidth);
+        float visibleCopies = Mathf.Lerp(allCopies - 1 + fadeCopies, 0, Mathf.Clamp01(dist));
 
-        lastCountFade = lastCountFade - (float)countMultiplier;
+        countMultiplier = Mathf.Min(allCopies, Mathf.CeilToInt(visibleCopies));
 
-
-
-        if (count > 0 && countMultiplier > 0)
+        if (buffer != null && count > 0 && countMultiplier > 0)
         {
             if (mpb == null)
             {
@@ -113,12 +186,22 @@ public class EmitFromPoints : MonoBehaviour
             mpb.SetBuffer("_Vels", bufferVels);
             mpb.SetInt("_Count", count);
             mpb.SetInt("_CountMultiplier", countMultiplier);
-            mpb.SetFloat("_LastCountFade", lastCountFade);
+            mpb.SetInt("_MaxCountMultiplier", maxCountMulitplier);
+            mpb.SetFloat("_VisibleCopies", visibleCopies);
+            mpb.SetFloat("_FadeCopies", fadeCopies);
             //   print("Drawing " + points.Length + " points");
+
+#if UNITY_EDITOR
+            // the material might be getting tweaked
+            if (!Application.isPlaying)
+            {
+                bounds = GetBounds();
+            }
+#endif
 
             Graphics.DrawProcedural(
                 material,
-                new Bounds(Vector3.zero, Vector3.one * 100000),
+                bounds,
                 MeshTopology.Triangles,
                 count * 3 * 2 * countMultiplier,
                 1,
