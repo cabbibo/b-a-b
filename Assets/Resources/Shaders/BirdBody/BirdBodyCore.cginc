@@ -1,0 +1,253 @@
+#ifndef BIRD_BODY_CORE
+#define BIRD_BODY_CORE
+
+// How every flock bird bends. There are no bones: each corner of the mesh knows what it is
+// ( a feather, a piece of wing , a piece of body , a tail feather , a leg ) and where it belongs,
+// and this file works out where that is for one moment of one bird's wingbeat.
+//
+// Lengths are in half wingspans, so every bird is about 1 wide on each side whatever its real size.
+// A wing is a flat drawing ( x = out along the span , y = back along the chord ) that gets bent.
+// This file uses nothing from Unity, so it can be read and tested on its own.
+
+// ─── one species ( set on the material by BirdSpeciesSO.Apply ) ───
+float4 _WingL;      // upper arm , forearm , hand , how far the shoulder sits from the spine
+float4 _WingOpen;   // angles of those three when spread , shoulder height
+float4 _WingShut;   // ... when folded , shoulder forward
+float4 _Beat0;      // top angle , bottom angle , share of the beat spent going down , tip lag
+float4 _Beat1;      // chord lag , hand droop on the way up , tip flex on the way down , tuck on the way up
+float4 _Beat2;      // twist down , twist up , sweep , resting twist
+float4 _Beat3;      // glide angle , glide tip angle , stroke plane tilt , flutter
+float4 _TailA;      // z , y , pitch , spread
+float4 _SitWing;    // angle at the shoulder , how much further it wraps by the tip , how the tips close , camber
+float4 _Neck;       // height , where the neck starts , where the head starts , how high the neck lifts when standing
+float4 _Leg;        // hip x , y , z , size when tucked away in flight
+float4 _MatA[8];    // shimmer , shimmer hue , gloss , light through
+float4 _MatB[8];    // how lit , underside tint , rim , glow
+float4 _Under;      // underside colour , amount
+
+struct BirdCorner
+{
+    float4 a;       // kind , side , v ( along ) , u ( across )
+    float4 b;       // depends on kind
+    float4 c;       // depends on kind
+    float4 d;       // uv , material , random
+    float4 tint;
+};
+
+struct BirdMoment
+{
+    float phase , amp , fold , turn;        // wingbeat , how hard , wings shut , turning
+    float spread , seed , sit , heave;      // tail , random , perched , the body's rise on the stroke
+    float look , pitch , legAngle , legDown;
+    float open , level , time;              // butterflies opening their wings while perched , head held level
+};
+
+static const float BIRD_PI = 3.14159265;
+
+// The wingbeat. x: where the shoulder is, 1 at the top and -1 at the bottom.
+// y: how hard the downstroke is pushing. z: how far into the upstroke's tuck.
+// Down and up take different times and have different shapes. That is most of what makes it a bird.
+float3 BirdStroke( float ph )
+{
+    ph = frac( ph );
+    float df = _Beat0.z;
+    if ( ph < df ) {
+        float k = ph / df;
+        float l = sin( BIRD_PI * pow( k , .85 ) );
+        return float3( cos( BIRD_PI * k ) , l * l , 0 );
+    }
+    float k2 = ( ph - df ) / ( 1 - df );
+    float w  = sin( BIRD_PI * pow( k2 , .72 ) );
+    return float3( -cos( BIRD_PI * k2 ) , 0 , w * w );
+}
+
+// how far above flat the wing points at q, 0 at the shoulder and 1 at the tip
+float BirdBend( float q , float lag , BirdMoment m )
+{
+    float3 s    = BirdStroke( m.phase - _Beat0.w * max( q , 0 ) - lag );
+    float glide = _Beat3.x + _Beat3.y * q * abs( q );
+    float beat  = lerp( _Beat0.y , _Beat0.x , .5 + .5 * s.x );
+    float fly   = lerp( glide , beat , m.amp )
+                + m.amp * ( _Beat1.z * s.y * q * q - _Beat1.y * s.z * smoothstep( .25 , 1. , q ) );
+    float sit   = -( _SitWing.x + _SitWing.y * smoothstep( -.02 , .24 , q ) );
+    sit         = lerp( sit , glide , m.open );
+    return lerp( fly , sit , m.sit );
+}
+
+float2 BirdTurn2( float2 p , float a ) { float c = cos( a ) , s = sin( a ); return float2( p.x * c - p.y * s , p.x * s + p.y * c ); }
+float3 BirdRotX( float3 p , float a )  { p.yz = BirdTurn2( p.yz , a ); return p; }
+
+void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , out float3 N , out float3 T , out float3 C )
+{
+    float  lag = _Beat1.x * ab.y , q = ab.x;
+    float3 s   = BirdStroke( m.phase - _Beat0.w * max( q , 0 ) - lag );
+    ab.y += _Beat2.z * s.x * max( q , 0 ) * m.amp;
+
+    float2 p = 0;
+    float dq = ab.x / 5.;
+    for ( int i = 0; i < 5; i++ ) {
+        float an = BirdBend( ( i + .5 ) * dq , lag , m );
+        p += dq * float2( cos( an ) , sin( an ) );
+    }
+    float an = BirdBend( q , lag , m );
+    T = float3( cos( an ) , sin( an ) , 0 );
+    float3 up = float3( -sin( an ) , cos( an ) , 0 );
+
+    float tq = clamp( q , 0. , 1.3 );
+    float tw = ( _Beat2.w + m.amp * ( -_Beat2.x * s.y + _Beat2.y * s.z ) * ( .25 + .75 * tq ) - m.turn * side * .22 * tq ) * ( 1 - m.sit );
+    // folded wings follow the body as it narrows, and the tips meet over the rump
+    float shut = m.sit * ( 1 - m.open ) * saturate( m.fold );
+    float3 back = normalize( float3( -.20 * shut , 0 , -1 ) - T * _SitWing.z * shut );
+    C = back * cos( tw ) - up * sin( tw );
+    N = up * cos( tw ) + back * sin( tw );
+
+    h -= _SitWing.w * ab.y * ab.y * ( 1 - m.sit );
+    N  = normalize( N + C * 2. * _SitWing.w * ab.y * ( 1 - m.sit ) );
+    P  = float3( p , 0 ) + C * ab.y + N * h;
+
+    float tilt = _Beat3.z * ( 1 - m.sit );
+    P = BirdRotX( P , tilt ); N = BirdRotX( N , tilt ); T = BirdRotX( T , tilt ); C = BirdRotX( C , tilt );
+    P += float3( _WingL.w * ( 1 - .45 * shut ) , _WingOpen.w + .02 * shut , _WingShut.w );
+    // feathers that reach the spine lie along it instead of crossing over , left just above right
+    if ( P.x < .012 ) P = lerp( P , float3( .012 + ( P.x - .012 ) * .10 , P.y + .004 * side , P.z ) , shut );
+}
+
+// However the body tips , standing , landing or hovering , the head stays level and looks about ,
+// so the neck bends in front of the shoulders.
+void BirdNeck( inout float3 P , inout float3 N , BirdMoment m )
+{
+    float z0 = _Neck.y , z1 = _Neck.z;
+    if ( P.z <= z0 || max( m.sit , m.level ) <= 0 ) return;
+    float len = z1 - z0 , k = saturate( ( P.z - z0 ) / len );
+
+    float2 c = float2( z0 , _Neck.x );
+    float  a = 0 , yaw = 0;
+    for ( int i = 0; i < 6; i++ ) {
+        float x = k * ( i + .5 ) / 6.;
+        a = -m.level * m.pitch * smoothstep( 0. , 1. , x ) + m.sit * _Neck.w * smoothstep( 0. , .3 , x ) * ( 1 - smoothstep( .66 , 1. , x ) );
+        c += k * len / 6. * float2( cos( a ) , sin( a ) );
+    }
+    a   = -m.level * m.pitch * smoothstep( 0. , 1. , k ) + m.sit * _Neck.w * smoothstep( 0. , .3 , k ) * ( 1 - smoothstep( .66 , 1. , k ) );
+    yaw = m.look * m.sit * smoothstep( .45 , 1. , k );
+
+    float3 o = float3( P.x , P.y - _Neck.x , max( 0. , P.z - z1 ) );
+    o.xz = BirdTurn2( o.xz , -yaw ); N.xz = BirdTurn2( N.xz , -yaw );
+    o    = BirdRotX( o , -a );       N    = BirdRotX( N , -a );
+    P    = o + float3( 0 , c.y , c.x );
+}
+
+void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out float3 T )
+{
+    int    kind = (int)( i.a.x + .5 );
+    float  side = i.a.y , v = i.a.z , u = i.a.w;
+    float3 st   = BirdStroke( m.phase );
+    float3 C;
+    P = 0; N = float3( 0 , 1 , 0 ); T = float3( 0 , 0 , -1 );
+
+    if ( kind <= 1 || kind == 5 ) {
+        // the upstroke tucks the wing in, and the inside wing tucks a little in a turn
+        float  fold = saturate( m.fold + _Beat1.w * m.amp * st.z + max( 0. , m.turn * side ) * .16 );
+        float  push = lerp( 1. , .35 + 1.1 * st.y - .7 * st.z , m.amp );
+        float2 ab;
+        float  h;
+        BirdMoment w = m;
+
+        if ( kind == 1 ) {                  // a drawing on the wing: out , back , height , which pair of wings
+            ab = i.b.xy; h = i.b.z; w.phase -= i.b.w;
+            float f = fold * _WingShut.x , c = cos( f ) , s = sin( f );
+            ab  = float2( ab.x * c - ab.y * s * .35 , ab.y * lerp( 1. , .7 , fold ) + ab.x * s );
+            h  += i.c.z * push + i.c.w * sin( m.time * 2.3 + i.d.w * 40. + m.seed * 9. ) * ( .6 + .8 * m.amp );
+            ab += i.c.w * .5 * float2( sin( m.time * 1.7 + i.d.w * 77. ) , cos( m.time * 1.3 + i.d.w * 51. ) );
+        } else {
+            float3 th = lerp( _WingOpen.xyz , _WingShut.xyz , fold );
+            float  s  = i.b.x;
+            float2 r  = _WingL.x * float2( cos( th.x ) , sin( th.x ) ) * clamp( s , -1. , 1. )
+                      + _WingL.y * float2( cos( th.y ) , sin( th.y ) ) * clamp( s - 1. , 0. , 1. )
+                      + _WingL.z * float2( cos( th.z ) , sin( th.z ) ) * clamp( s - 2. , 0. , 1.2 );
+            if ( kind == 5 ) {              // the arm itself
+                ab = r + float2( 0 , i.b.z * cos( i.b.y ) );
+                h  = i.b.w * sin( i.b.y );
+            } else {                        // a feather: where it is rooted , angle open , angle shut , length
+                float  an = lerp( i.b.y , i.b.z , fold ) , si = i.c.y , a2 = an + si * v;
+                float2 c  = r + i.b.w * ( v * float2( cos( an ) , sin( an ) ) + .5 * si * v * v * float2( -sin( an ) , cos( an ) ) );
+                ab = c + u * i.c.x * float2( -sin( a2 ) , cos( a2 ) );
+                h  = i.c.w - u * i.c.x * .10 + i.c.z * v * v * i.b.w * push * ( 1 - m.sit );
+                h += _Beat3.w * sin( m.time * 9. + i.d.w * 50. + v * 5. ) * v * v * i.b.w * ( 1 - m.sit );
+            }
+        }
+        BirdWing( ab , h , w , side , P , N , T , C );
+        if ( kind == 5 ) N = normalize( N * sin( i.b.y ) + C * cos( i.b.y ) * 1.2 );
+        if ( kind == 0 ) {
+            float  an = lerp( i.b.y , i.b.z , fold ) + i.c.y * v;
+            float3 al = T * cos( an ) + C * sin( an ) , ac = -T * sin( an ) + C * cos( an );
+            N = normalize( N + ac * u * .38 - al * 2. * i.c.z * v * push * ( 1 - m.sit ) );
+            T = al;
+        }
+        P.x *= side; N.x *= side; T.x *= side;
+    }
+    else if ( kind == 4 ) {                 // tail feather: angle , angle shut , length , sideways root
+        float  sp = m.spread * _TailA.w , an = lerp( i.b.y , i.b.x , sp ) , si = i.c.y , a2 = an + si * v;
+        float2 q  = float2( i.b.w , 0 ) + i.b.z * ( v * float2( sin( an ) , cos( an ) ) + .5 * si * v * v * float2( cos( an ) , -sin( an ) ) );
+        q += u * i.c.x * float2( cos( a2 ) , -sin( a2 ) );
+        float h  = i.c.w - u * i.c.x * .08 + i.c.z * v * v * i.b.z;
+        float pt = _TailA.z + m.amp * ( st.z - st.y ) * .12 * v - m.heave * .3;
+        P = BirdRotX( float3( q.x , h - q.x * q.x * .25 / max( i.b.z , .1 ) , -q.y ) , pt );
+        N = BirdRotX( normalize( float3( q.x * .8 + u * .35 * cos( a2 ) , 1 , 0 ) ) , pt );
+        T = BirdRotX( float3( sin( a2 ) , 0 , -cos( a2 ) ) , pt );
+        float r = -m.turn * .45;            // the tail leans into the turn
+        P.xy = BirdTurn2( P.xy , -r ); N.xy = BirdTurn2( N.xy , -r );
+        P.x += m.turn * P.z * P.z * .10;
+        P   += float3( 0 , _TailA.y , _TailA.x );
+    }
+    else if ( kind == 7 ) {                 // a leg, drawn hanging straight down from the hip
+        float s = lerp( _Leg.w , 1. , m.legDown );
+        P = BirdRotX( i.b.xyz * s , m.legAngle ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
+        N = BirdRotX( i.c.xyz , m.legAngle );
+    }
+    else {                                  // body
+        P = i.b.xyz; N = i.c.xyz;
+        float w = i.b.w * ( 1 - m.sit );
+        P.y -= m.heave * w * .75;           // the head stays put while the body rides the stroke
+        P.xy = BirdTurn2( P.xy , m.turn * .35 * w ); N.xy = BirdTurn2( N.xy , m.turn * .35 * w );
+        P.x += m.turn * w * w * .10 * P.z;
+        float bk = max( 0. , -P.z );
+        P.y += m.amp * ( st.y - st.z ) * .03 * bk;
+        P.x += m.turn * bk * bk * .12;
+        BirdNeck( P , N , m );
+    }
+}
+
+// ─── colour ───
+
+float3 BirdFilm( float x ) { return .5 + .5 * cos( 6.28318 * ( x + float3( 0. , .33 , .67 ) ) ); }
+
+// paint: the feather colour, linear. sunCol already has shadow in it. sky: light from all round.
+float3 BirdShade( float3 paint , float3 N , float3 T , float3 V , float v , int mat , float3 sunDir , float3 sunCol , float3 sky , out float3 shine )
+{
+    float4 a = _MatA[mat] , b = _MatB[mat];
+    bool back = dot( N , V ) < 0;
+    if ( back ) N = -N;
+    float lm = dot( paint , float3( .3 , .6 , .1 ) );
+    if ( back ) paint = lerp( paint , _Under.rgb * ( _Under.a > .95 ? 1. : .35 + 1.3 * sqrt( lm ) ) , _Under.a * b.y );
+
+    float nl = dot( N , sunDir ) , nv = max( dot( N , V ) , 0. );
+    float wrap = max( 0. , ( nl + .35 ) / 1.35 );
+    float3 lit = paint * ( sky + sunCol * wrap );
+    // sun coming through the feathers from behind
+    float thru = pow( max( dot( -V , sunDir ) , 0. ) , 3. ) * .9 + max( -nl , 0. ) * .75;
+    lit += a.w * thru * paint * ( paint * .9 + float3( .80 , .62 , .46 ) ) * 1.5 * sunCol;
+
+    float3 H = normalize( sunDir + V );
+    float nh = max( dot( N , H ) , 0. );
+    shine = 0;
+    if ( a.x > 0 ) {                        // starling and hummingbird colour: the hue slides with the angle
+        float th = length( cross( normalize( T ) , H ) ) , lobe = .30 * nv + .95 * pow( nh , 5. ) + .35 * pow( th , 14. );
+        float3 fc = BirdFilm( a.y - ( 1. - nv ) * .28 - v * .04 );
+        shine += fc * fc * a.x * lobe * ( .015 + lm * 1.7 ) * ( .25 + .75 * sunCol );
+    }
+    shine += a.z * ( pow( nh , 46. ) * .9 + pow( nh , 8. ) * .10 ) * lerp( 1. , paint * 3. , .25 ) * sunCol;
+    lit   += b.z * pow( 1. - nv , 3. ) * sky * .5;
+    return lerp( paint , lit , b.x ) + paint * b.w;
+}
+
+#endif
