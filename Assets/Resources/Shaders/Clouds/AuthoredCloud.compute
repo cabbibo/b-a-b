@@ -1,0 +1,254 @@
+/*
+ * The voxels of one authored cloud ( AuthoredCloud.cs ) :
+ *
+ *   Bake    : the blobs + the heaven clouds' shape noise -> _Rest , how the cloud is when nothing touches it .
+ *             Only when something about it changes
+ *   Push    : the bird shoves the air . Every voxel remembers how far what's in it has been moved and how fast it's
+ *             going , and eases back home ( PushableCloud.compute's push , damping and return , but on the grid : so it
+ *             costs the same however many blobs there are , and it all merges like a metaball by itself )
+ *   Density : _Rest , looked up from where each voxel's cloud came from , and thinned / thickened by how much it was
+ *             spread out / squashed . That's what opens the hole and piles up its rim
+ *   Light   : the normal , and how much cloud is between here and the sun . A few slices a frame while it's moving
+ *
+ * Push , Density and Light only run while it's being pushed or settling , then it sleeps .
+ * All in the cloud's own space
+ */
+#pragma kernel Bake
+#pragma kernel Push
+#pragma kernel Density
+#pragma kernel Light
+#pragma kernel Clear
+
+int3   _Res;
+float3 _Min;
+float3 _Size;
+float  _Voxel;
+
+SamplerState sampler_linear_clamp;
+SamplerState sampler_linear_repeat;
+
+
+// ---- Bake
+
+struct Blob
+{
+    float4 row0; // the cloud's space -> the blob's ( a unit sphere )
+    float4 row1;
+    float4 row2;
+    float4 info; // x : how much it adds ( - takes away )
+};
+
+StructuredBuffer<Blob> _Blobs;
+int                    _BlobCount;
+
+Texture3D<float4> _ShapeTex; // the heaven clouds' own shape noise
+float             _ShapeSize;
+float3            _ShapeOffset;
+float             _Fullness;
+float             _Billow;
+
+RWTexture3D<float> _RestOut;
+
+float3 VoxelPos( int3 id )
+{
+    return _Min + ( id + .5 ) * _Voxel;
+}
+
+[numthreads( 4 , 4 , 4 )]
+void Bake( uint3 id : SV_DispatchThreadID )
+{
+    if ( any( (int3)id >= _Res ) ) return;
+
+    float3 p = VoxelPos( id );
+
+    // the metaballs : they add up , so close ones melt together
+    float f = 0;
+    for ( int i = 0; i < _BlobCount; i++ ) {
+        Blob   b  = _Blobs[ i ];
+        float4 p4 = float4( p , 1 );
+        float3 q  = float3( dot( b.row0 , p4 ) , dot( b.row1 , p4 ) , dot( b.row2 , p4 ) );
+        float  w  = saturate( 1 - dot( q , q ) );
+        f += w * w * b.info.x;
+    }
+
+    // the heaven clouds' shape noise puffs it up : its worley ( the billows ) , and its perlin worley ( bigger lumps ) .
+    // Only where there's a blob , so no stray bits . 0 is the cloud's edge
+    float4 s     = _ShapeTex.SampleLevel( sampler_linear_repeat , ( p + _ShapeOffset ) / _ShapeSize , 0 );
+    float  puffs = ( s.g * .5 + s.b * .3 + s.a * .2 - .52 ) * 2 + ( s.r - .75 );
+    float  base  = 1 - exp( -max( f , 0 ) * _Fullness ) - .4 + puffs * _Billow * saturate( f * 4 );
+
+    // never cloud right at the box's sides , or it'd be cut flat
+    float3 e = min( (int3)id , _Res - 1 - (int3)id );
+    if ( min( e.x , min( e.y , e.z ) ) < 1 ) base = -.5;
+
+    _RestOut[ id ] = clamp( base , -.5 , 1 );
+}
+
+
+// ---- Push
+
+struct Air
+{
+    float3 off; // how far it's been moved , metres
+    float3 vel;
+};
+
+RWStructuredBuffer<Air> _Air;
+
+float  _DT;          // 0 when something else already moved the air on this frame
+float  _BirdDT;
+float3 _BirdFrom;    // where it was last frame , where it is now ( a capsule : going fast doesn't leave gaps )
+float3 _BirdTo;
+float3 _BirdVel;
+float  _BirdOn;
+float  _PushRadius;
+float  _HoleSize;    // how much of that is left empty , 0 - 1
+float  _PushStrength;
+float  _Drag;        // how much the bird pulls along behind it
+float  _Swirl;
+float  _Damping;
+float  _ReturnTime;
+
+uint Index( int3 id )
+{
+    id = clamp( id , 0 , _Res - 1 );
+    return id.x + _Res.x * ( id.y + _Res.y * id.z );
+}
+
+[numthreads( 4 , 4 , 4 )]
+void Push( uint3 id : SV_DispatchThreadID )
+{
+    if ( any( (int3)id >= _Res ) ) return;
+
+    uint i = Index( id );
+    Air  a = _Air[ i ];
+
+    // all exp , so it's the same at any frame rate
+    a.off += a.vel * ( 1 - exp( -_Damping * _DT ) ) / max( _Damping , 1e-3 );
+    a.vel *= exp( -_Damping * _DT );
+    a.off *= exp( -_DT / _ReturnTime );
+
+    if ( _BirdOn > 0 ) {
+        float3 p    = VoxelPos( id );
+        float3 path = _BirdTo - _BirdFrom;
+        float  h    = saturate( dot( p - _BirdFrom , path ) / max( dot( path , path ) , 1e-6 ) );
+        float3 out_ = p - ( _BirdFrom + path * h );
+        float  r    = length( out_ );
+
+        if ( r < _PushRadius ) {
+            float3 dir = out_ / max( r , 1e-4 );
+
+            // the air that was in the ball is squeezed into the shell between the hole and the push radius
+            float hole = _PushRadius * _HoleSize;
+            float from = max( 0 , r - hole ) * _PushRadius / max( _PushRadius - hole , 1e-3 );
+            float3 target = dir * ( r - from );
+
+            float fall  = 1 - r / _PushRadius;
+            float speed = length( _BirdVel );
+
+            // never pulls it back in , if it's already been pushed further
+            float along = dot( a.off , dir );
+            float to    = dot( target , dir );
+            if ( to > along ) a.off += dir * ( to - along ) * ( 1 - exp( -_PushStrength * _BirdDT ) );
+
+            // the wake : dragged along with the bird , and rolled over round its path
+            float3 ring = speed > .01 ? cross( _BirdVel / speed , dir ) : 0;
+            a.vel += ( _BirdVel * _Drag + ring * speed * _Swirl - a.vel ) * fall * ( 1 - exp( -8 * _BirdDT ) );
+        }
+    }
+
+    // not off the grid
+    float m   = length( a.off );
+    float cap = _PushRadius * 1.5;
+    if ( m > cap ) a.off *= cap / m;
+
+    _Air[ i ] = a;
+}
+
+
+// ---- Density
+
+Texture3D<float>                _Rest;
+RWTexture3D<float>              _DensityOut;
+float                           _Pushed; // 0 : nothing's moved , just copy _Rest
+float                           _Rim;
+
+[numthreads( 4 , 4 , 4 )]
+void Density( uint3 id : SV_DispatchThreadID )
+{
+    if ( any( (int3)id >= _Res ) ) return;
+
+    if ( _Pushed < .5 ) {
+        _DensityOut[ id ] = _Rest[ id ];
+        return;
+    }
+
+    int3   c   = id;
+    float3 off = _Air[ Index( c ) ].off;
+
+    // spread out ( > 0 ) or squashed ( < 0 )
+    float div = ( _Air[ Index( c + int3( 1 , 0 , 0 ) ) ].off.x - _Air[ Index( c - int3( 1 , 0 , 0 ) ) ].off.x
+                + _Air[ Index( c + int3( 0 , 1 , 0 ) ) ].off.y - _Air[ Index( c - int3( 0 , 1 , 0 ) ) ].off.y
+                + _Air[ Index( c + int3( 0 , 0 , 1 ) ) ].off.z - _Air[ Index( c - int3( 0 , 0 , 1 ) ) ].off.z ) / ( 2 * _Voxel );
+
+    float base = _Rest.SampleLevel( sampler_linear_clamp , ( VoxelPos( c ) - off - _Min ) / _Size , 0 );
+
+    if ( div > 0 ) base -= saturate( div );
+    else base += base > 0 ? min( -div , 1 ) * _Rim * .5 : 0;
+
+    _DensityOut[ id ] = clamp( base , -.5 , 1.5 );
+}
+
+
+// ---- Light
+
+Texture3D<float>    _DensityIn;
+RWTexture3D<float4> _LightOut;
+float3              _SunDir;
+float               _LightStep;
+float               _DensityPerMetre;
+float               _Solidity;
+int                 _SliceOffset; // every _SliceStride'th slice from here
+int                 _SliceStride;
+
+float D( float3 uvw )
+{
+    return _DensityIn.SampleLevel( sampler_linear_clamp , uvw , 0 );
+}
+
+[numthreads( 8 , 8 , 1 )]
+void Light( uint3 gid : SV_DispatchThreadID )
+{
+    int3 id = int3( gid.xy , gid.z * _SliceStride + _SliceOffset );
+    if ( any( id >= _Res ) ) return;
+
+    float3 p   = VoxelPos( id );
+    float3 uvw = ( p - _Min ) / _Size;
+    float3 e   = 1.5 * _Voxel / _Size;
+
+    float3 nor = -float3( D( uvw + float3( e.x , 0 , 0 ) ) - D( uvw - float3( e.x , 0 , 0 ) ) ,
+                          D( uvw + float3( 0 , e.y , 0 ) ) - D( uvw - float3( 0 , e.y , 0 ) ) ,
+                          D( uvw + float3( 0 , 0 , e.z ) ) - D( uvw - float3( 0 , 0 , e.z ) ) );
+
+    // the heaven clouds' 6 looks toward the sun and the one far off
+    float  od = 0;
+    float3 st = _SunDir * _LightStep / _Size;
+    for ( int i = 0; i < 6; i++ ) od += saturate( D( uvw + st * ( i + .5 ) ) * _Solidity ) * _LightStep;
+    od += saturate( D( uvw + st * 10 ) * _Solidity ) * _LightStep * 3;
+
+    _LightOut[ id ] = float4( nor , od * _DensityPerMetre );
+}
+
+
+[numthreads( 64 , 1 , 1 )]
+void Clear( uint3 id : SV_DispatchThreadID )
+{
+    uint n , stride;
+    _Air.GetDimensions( n , stride );
+    if ( id.x >= n ) return;
+
+    Air a;
+    a.off = 0;
+    a.vel = 0;
+    _Air[ id.x ] = a;
+}
