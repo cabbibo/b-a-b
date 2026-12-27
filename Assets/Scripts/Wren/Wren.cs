@@ -55,6 +55,14 @@ public class Wren : MonoBehaviour
     public WrenDisintegrationManager disintegration;
     public WrenMagnetize             magnetize;
 
+    // targeting , wake , flip , slow time ( WrenCanDo > Experimental ). Not every bird prefab has it
+    [System.NonSerialized] public WrenExperiments experiments;
+
+    // how fast it's really flying ( slow time only slows the rigidbody )
+    public Vector3 FlightVelocity => experiments != null && experiments.slowTime != null && experiments.slowTime.Slowed
+        ? experiments.slowTime.RealVelocity
+        : physics.rb.velocity;
+
 
     public Caller     caller;
     public Reseter    reseter;
@@ -128,6 +136,7 @@ public class Wren : MonoBehaviour
         canMove = false;
         inEther = true;
 
+        experiments = GetComponent<WrenExperiments>();
 
         // Makes our beacon ( aka nest ) link to us
         if ( beacon ) {
@@ -330,6 +339,11 @@ public class Wren : MonoBehaviour
 
             input.SetInput();
 
+            if ( experiments != null ) {
+                experiments.ReadButtons( canMove && !frozenForMenu && state.inInterface == false && !( doInterface && !inEther ) &&
+                                         !God.instance.inCutScene );
+            }
+
             // state.inInterface = God.menu.menuOn;
 
             // ALWAYS PING
@@ -440,7 +454,7 @@ public class Wren : MonoBehaviour
                 }
 
                 // D-Right belongs to the CaptureRig (stills) while it is listening
-                if ( input.o_dRight < .5 && input.dRight > .5 && state.inInterface == false &&
+                if ( DPad( WrenExperiments.Button.DRight , input.o_dRight < .5 && input.dRight > .5 ) && state.inInterface == false &&
                      God.wrenCanDo.magnetize && !CaptureRig.ClaimsDRight ) {
                     DoMagnetize();
                     Used( WrenCanDo.Ability.Magnetize );
@@ -451,19 +465,20 @@ public class Wren : MonoBehaviour
                 // is up, it has its own D-pad uses
                 bool dPadFree = state.inInterface == false && !( doInterface && !inEther );
 
-                if ( dPadFree && input.o_dUp < .5 && input.dUp > .5 && God.wrenCanDo.call && !CaptureRig.ClaimsDUp ) {
+                if ( dPadFree && DPad( WrenExperiments.Button.DUp , input.o_dUp < .5 && input.dUp > .5 ) && God.wrenCanDo.call && !CaptureRig.ClaimsDUp ) {
                     caller.Call();
                     Used( WrenCanDo.Ability.Call );
                 }
 
                 // drops the beacon (nest) right where the bird is
-                if ( dPadFree && input.o_dDown < .5 && input.dDown > .5 && God.wrenCanDo.placeBeacon ) {
+                if ( dPadFree && DPad( WrenExperiments.Button.DDown , input.o_dDown < .5 && input.dDown > .5 ) && God.wrenCanDo.placeBeacon ) {
                     beacon.PlaceBeacon( transform.position );
                     Used( WrenCanDo.Ability.PlaceBeacon );
                 }
 
                 // each tap jumps further back along the path you flew
-                if ( dPadFree && input.o_dLeft < .5 && input.dLeft > .5 && God.wrenCanDo.rewind ) {
+                if ( dPadFree && DPad( WrenExperiments.Button.DLeft , input.o_dLeft < .5 && input.dLeft > .5 ) && God.wrenCanDo.rewind ) {
+                    if ( experiments != null ) experiments.StopMoving();
                     revereser.Rewind();
                     Used( WrenCanDo.Ability.Rewind );
                 }
@@ -597,7 +612,15 @@ public class Wren : MonoBehaviour
         using var _perf = s_perfFixedUpdate.Auto();
 
         if ( state.isLocal && canMove ) {
-            physics.UpdatePhysics();
+            if ( experiments == null ) {
+                physics.UpdatePhysics();
+            } else {
+                if ( experiments.BeforePhysics() ) {
+                    physics.UpdatePhysics();
+                }
+
+                experiments.AfterPhysics();
+            }
         }
 
         if ( !inEther ) {
@@ -950,6 +973,9 @@ public class Wren : MonoBehaviour
 
     }
 
+    // is this D-pad direction's ability being used ( an experiment on the same one can have it wait , or take it )
+    bool DPad( WrenExperiments.Button b , bool pressed ) => experiments != null ? experiments.AbilityPressed( b , pressed ) : pressed;
+
     // a slide's up ( no hovering in or out of it )
     bool InSlide => God.cameraManager != null && God.cameraManager.slideManager != null && God.cameraManager.slideManager.inSlide;
 
@@ -957,6 +983,10 @@ public class Wren : MonoBehaviour
     {
         if ( InSlide ) {
             return;
+        }
+
+        if ( experiments != null ) {
+            experiments.StopMoving(); // ( hover remembers your speed , give it the real one )
         }
 
         God.audio.Play( God.sounds.takeoffClip );
