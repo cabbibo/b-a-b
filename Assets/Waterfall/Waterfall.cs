@@ -11,7 +11,6 @@ public class Waterfall : MonoBehaviour
 {
 
     public bool individualStrands = false; // if true, each strand will be a separate object
-    public float displayScale = 1.25f;
     public AudioClip enterWaterfallClip;
     public AudioClip exitWaterfallClip;
 
@@ -82,7 +81,7 @@ public class Waterfall : MonoBehaviour
     }
 
     public void RegeneratePoints(){
-        if (bouncePoints != null)
+        if (bouncePointEmitter && bouncePoints != null)
         {
             bouncePointEmitter.SetPoints(bouncePoints.ToArray(), bounceVels.ToArray());
         }
@@ -181,6 +180,10 @@ public class Waterfall : MonoBehaviour
     public void RegenerateMesh()
     {
 
+        if (waterfallTopPoints == null || waterfallTopPoints.Count == 0)
+        {
+            return;
+        }
 
         countWidth = waterfallTopPoints.Count;
 
@@ -196,13 +199,16 @@ public class Waterfall : MonoBehaviour
 
         }
 
+        // evened out in a copy, otherwise verticalOffset gets added again every time we regenerate
+        List<Vector3> topPoints = new List<Vector3>(waterfallTopPoints);
+
         if (evenTop)
         {
 
-            for (int i = 0; i < waterfallTopPoints.Count; i++)
+            for (int i = 0; i < topPoints.Count; i++)
             {
 
-                waterfallTopPoints[i] = new Vector3(waterfallTopPoints[i].x, maxTopPoint.y + verticalOffset, waterfallTopPoints[i].z);
+                topPoints[i] = new Vector3(topPoints[i].x, maxTopPoint.y + verticalOffset, topPoints[i].z);
             }
         }
 
@@ -211,7 +217,7 @@ public class Waterfall : MonoBehaviour
         //if (individualStrands)
         //{
             ResetPoints();
-            GetPaths(waterfallTopPoints);
+            GetPaths(topPoints);
             mesh = GenerateIndividualStrandsMesh();
             RegeneratePoints();
 
@@ -228,7 +234,8 @@ public class Waterfall : MonoBehaviour
 
         MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
 
-        meshFilter.mesh = mesh;
+        mesh.name = name;
+        meshFilter.sharedMesh = mesh;
         UnityEngine.MeshCollider meshCollider = GetComponent<UnityEngine.MeshCollider>();
         meshCollider.sharedMesh = mesh;
     }
@@ -551,10 +558,6 @@ public class Waterfall : MonoBehaviour
             for (int j = 0; j < Paths[i].Count - 1; j++)
             {
 
-                print(2 * totalPointsPlus + j * 2 + 0);
-                print(6 * totalPoints + j * 6 + 0);
-                print(totalTriCount);
-                print(totalPointCount);
                 triangles[6 * totalPoints + j * 6 + 0] = 2 * totalPointsPlus + j * 2 + 0;
                 triangles[6 * totalPoints + j * 6 + 1] = 2 * totalPointsPlus + j * 2 + 1;
                 triangles[6 * totalPoints + j * 6 + 2] = 2 * totalPointsPlus + j * 2 + 3;
@@ -590,14 +593,6 @@ public class Waterfall : MonoBehaviour
 
     }
 
-    public void Rengenerate()
-    {
-
-        recreating = false;
-        RegenerateMesh();
-    }
-
-
     public float maxDistance = 100;
 
     public Vector3 velocity = new Vector3(0, 0, 0);
@@ -619,30 +614,46 @@ public class Waterfall : MonoBehaviour
     void GetPaths(List<Vector3> topPoints)
     {
 
-        waterLevel = transform.position.y;
         Paths = new List<List<Vector3>>();
         bouncePoints = new List<Vector4>();
         bounceVels = new List<Vector3>();
 
         for (int i = 0; i < topPoints.Count; i++)
         {
+            Paths.Add(TracePath(topPoints[i], true));
+        }
+
+    }
+
+
+    // One strand, from its top point down the terrain to the water level ( our height )
+    // record : also save its bounces etc. for the emitters ( off for just previewing it in the editor )
+    public List<Vector3> TracePath(Vector3 topPoint, bool record)
+    {
+
+            waterLevel = transform.position.y;
+
             List<Vector3> path = new List<Vector3>();
-            path.Add(topPoints[i]);
+            path.Add(topPoint);
             numberBounces = 0;
 
             bool canDo = true;
             float downVel = 0;
 
-            Vector3 towardsCenter = transform.position - topPoints[i];
+            Vector3 towardsCenter = transform.position - topPoint;
             towardsCenter = new Vector3(towardsCenter.x, 0, towardsCenter.z);
 
             velocity = towardsCenter.normalized * towardsCenterVelocity;
             velocity += transform.forward * forwardVelocity;
-            bouncePoints.Add(new Vector4(topPoints[i].x, topPoints[i].y, topPoints[i].z, velocity.magnitude));
-            bounceVels.Add(velocity);
 
-            finalTopPoints.Add(new Vector4(topPoints[i].x, topPoints[i].y, topPoints[i].z, velocity.magnitude));
-            finalTopVels.Add(velocity);
+            if (record)
+            {
+                bouncePoints.Add(new Vector4(topPoint.x, topPoint.y, topPoint.z, velocity.magnitude));
+                bounceVels.Add(velocity);
+
+                finalTopPoints.Add(new Vector4(topPoint.x, topPoint.y, topPoint.z, velocity.magnitude));
+                finalTopVels.Add(velocity);
+            }
 
             while (canDo == true && path.Count < maxPathCount)
             {
@@ -652,8 +663,6 @@ public class Waterfall : MonoBehaviour
                 Vector3 nextPoint = lastPoint + velocity.normalized * stepSize + Vector3.up * upAmount;
                 velocity += Vector3.up * downVelocity;
                 velocity *= dampening;
-
-                print(velocity);
 
                 RaycastHit hit;
 
@@ -673,9 +682,12 @@ public class Waterfall : MonoBehaviour
                         velocity += Vector3.up * downVelocity;
 
                         nextPoint = hit.point + Vector3.up * upAmount;// new Vector3(nextPoint.x, hit.point.y, nextPoint.z);
-                        bouncePoints.Add(new Vector4(hit.point.x, hit.point.y, hit.point.z, velocity.magnitude));
-                        bounceVels.Add(velocity);
 
+                        if (record)
+                        {
+                            bouncePoints.Add(new Vector4(hit.point.x, hit.point.y, hit.point.z, velocity.magnitude));
+                            bounceVels.Add(velocity);
+                        }
 
                         // downVel = -downVel * .01f;
                         numberBounces++;
@@ -706,7 +718,7 @@ public class Waterfall : MonoBehaviour
                     canDo = false;
                 }
 
-                if (canDo == false)
+                if (canDo == false && record)
                 {
                     bouncePoints.Add(new Vector4(nextPoint.x, nextPoint.y, nextPoint.z, velocity.magnitude));
                     bounceVels.Add(velocity);
@@ -720,16 +732,7 @@ public class Waterfall : MonoBehaviour
 
             }
 
-            print(path.Count);
-
-            Paths.Add(path);
-        }
-
-        print(Paths.Count);
-        print(bouncePoints.Count);
-        print(bounceVels.Count);
-        bouncePointEmitter.SetPoints(bouncePoints.ToArray(), bounceVels.ToArray());
-
+            return path;
 
     }
 
@@ -778,17 +781,62 @@ public class Waterfall : MonoBehaviour
         God.audio.Play(exitWaterfallClip);
     }
 
-    public void MouseDown(Ray ray)
+    // Adds a top point next to the ones it's closest to, so the strands stay in order along the edge
+    public void AddTopPoint(Vector3 p)
     {
-        RaycastHit hit;
-        if (Physics.Raycast(ray, out hit))
+        if (waterfallTopPoints.Count < 2)
         {
-            Debug.Log(hit.point);
+            waterfallTopPoints.Add(p);
+            return;
+        }
 
-            if (recreating)
+        int last = waterfallTopPoints.Count - 1;
+
+        // on either end, or whichever gap it's the smallest detour for
+        int best = 0;
+        float bestDist = Vector3.Distance(p, waterfallTopPoints[0]);
+
+        for (int i = 0; i < last; i++)
+        {
+            Vector3 a = waterfallTopPoints[i];
+            Vector3 b = waterfallTopPoints[i + 1];
+            float detour = Vector3.Distance(a, p) + Vector3.Distance(p, b) - Vector3.Distance(a, b);
+
+            if (detour < bestDist)
             {
-                waterfallTopPoints.Add(hit.point);
+                bestDist = detour;
+                best = i + 1;
             }
+        }
+
+        if (Vector3.Distance(p, waterfallTopPoints[last]) < bestDist)
+        {
+            best = last + 1;
+        }
+
+        waterfallTopPoints.Insert(best, p);
+    }
+
+
+    // Puts our saved points back on the emitters without tracing the terrain again
+    public void RefillEmitters()
+    {
+        int strands = waterfallTopPoints.Count;
+
+        // older falls saved their top and bottom points once per regenerate, the last ones are the real ones
+        KeepLast(finalTopPoints, strands);
+        KeepLast(finalTopVels, strands);
+        KeepLast(finalBottomPoints, strands);
+        KeepLast(finalBottomVels, strands);
+
+        RegeneratePoints();
+    }
+
+    void KeepLast<T>(List<T> list, int amount)
+    {
+        if (list.Count > amount)
+        {
+            list.RemoveRange(0, list.Count - amount);
         }
     }
 

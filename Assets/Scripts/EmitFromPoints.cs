@@ -28,7 +28,12 @@ public class EmitFromPoints : MonoBehaviour
 
         points = pl;
         vels = vl;
-        SetupBuffer();
+
+        // if we're off, OnEnable does it
+        if (isActiveAndEnabled)
+        {
+            SetupBuffer();
+        }
 
 
     }
@@ -37,11 +42,18 @@ public class EmitFromPoints : MonoBehaviour
     public void SetupBuffer()
     {
 
-        count = points.Length;
+        count = points != null ? points.Length : 0;
         if (buffer != null)
         {
             buffer.Release();
             bufferVels.Release();
+            buffer = null;
+            bufferVels = null;
+        }
+
+        if (count == 0)
+        {
+            return;
         }
 
         buffer = new ComputeBuffer(count, sizeof(float) * 4);
@@ -67,6 +79,8 @@ public class EmitFromPoints : MonoBehaviour
         {
             buffer.Release();
             bufferVels.Release();
+            buffer = null;
+            bufferVels = null;
         }
     }
 
@@ -91,7 +105,20 @@ public class EmitFromPoints : MonoBehaviour
     {
 
 
-        distance = Vector3.Distance(Camera.main.transform.position, transform.position);
+        distance = Camera.main != null ? Vector3.Distance(Camera.main.transform.position, transform.position) : Mathf.Infinity;
+
+#if UNITY_EDITOR
+        // while building, get closer with the scene view too ( and islands opened by themselves have no main camera )
+        if (!Application.isPlaying && UnityEditor.SceneView.lastActiveSceneView != null)
+        {
+            distance = Mathf.Min(distance, Vector3.Distance(UnityEditor.SceneView.lastActiveSceneView.camera.transform.position, transform.position));
+        }
+#endif
+
+        if (distance == Mathf.Infinity)
+        {
+            return;
+        }
 
         dist = (distance - distanceToMax) / (distanceToZero - distanceToMax);
 
@@ -105,7 +132,7 @@ public class EmitFromPoints : MonoBehaviour
 
         countMultiplier = Mathf.Min(allCopies, Mathf.CeilToInt(visibleCopies));
 
-        if (count > 0 && countMultiplier > 0)
+        if (buffer != null && count > 0 && countMultiplier > 0)
         {
             if (mpb == null)
             {
