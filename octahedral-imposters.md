@@ -1,4 +1,4 @@
-# Octahedral imposters
+# Octahedral imposters , and LODs for the Valley building
 
 **This hasn't run in Unity yet.** The shaders compile against Unity's own includes, the baker compiles against the 2021 editor
 ( except the two material variant calls, which are newer ), and the pictures I checked were drawn outside Unity with the same shader code.
@@ -40,7 +40,42 @@ Texture memory ( worked out, BC7 with mips ) : oak 6 MB, flower 2.7 MB, once per
 
 Difference from a smooth render of the real oak, 100 pixels tall ( lower is closer ) : LOD0 27, imposter 37, LOD1 42, LOD2 93.
 
-All the plants in view from one Valley spot ( worked out from the scene, imposters under 12% of the screen ) : 402,000 triangles becomes 84,000. The whole frame was about 15.8 million in the Dec 14 capture, so plants aren't the big cost there. `building_02.001` is 287,000 triangles, placed 11 times, with no LOD.
+All the plants in view from one Valley spot ( worked out from the scene, imposters under 12% of the screen ) : 402,000 triangles becomes 84,000. The whole frame was about 15.8 million in the Dec 14 capture, so plants aren't the big cost there. The buildings are, see below.
+
+## The building ( building3 , mesh building_02.001 )
+
+`Tools > Octahedral Imposter > Try the building` : today's on the left, the LOD version on the right, five distances.
+To test it in a scene, select some building3s and use `Swap selected building3s for the LOD version`. It switches the old ones off, it doesn't delete them, and Undo works. No scene was changed on this branch.
+
+`Assets/Models/WesWrenAssets/City/LODs/building3 LODs.prefab`. Distances are for a 160 m building, the middle size in Valley.
+
+| step | triangles | from |
+|---|---|---|
+| LOD0 | 286,989 , casts shadows with LOD1 | 0 |
+| LOD1 | 59,987 | 150 m |
+| LOD2 | 19,999 | 350 m |
+| Imposter | 6 | 920 m |
+
+How the steps are made : the mesh is 27,036 separate strokes, and most are tiny rust dabs lying on a longer stroke. Each stroke is scored by how much of the picture changes without it, from 48 directions, and the cheapest go first. Dropping the first half of the triangles changes 0.3% of the picture. Then the bars that are left become flat ribbons ( two sided in LOD1 ), and the concrete is simplified inside each stroke.
+
+The imposter is only good small. Bars melt together and you can't look through the floors properly once it's more than about 15% of the screen tall, and flying inside one shows nothing useful.
+
+A whole block as one imposter isn't worth it : 22 buildings are already only 132 triangles, and one picture per block would have to be unique per block and would only hold up from about 3 km.
+
+Triangles in view, worked out from the scene, camera only ( building1 and 2 aren't made, I assumed they shrink the same ) :
+
+| from | buildings | plants |
+|---|---|---|
+| The Dec 14 capture spot | 4.09 M to 0.38 M | 0.41 M to 0.09 M |
+| Between the towers | 4.35 M to 0.64 M | 0.52 M to 0.19 M |
+| An activity 470 m away | 5.30 M to 0.14 M | 0.22 M to 0.01 M |
+| 400 random views round the city, average | 1.78 M to 0.25 M | 0.16 M to 0.04 M |
+
+Shadows and depth draw these again, so the saving per frame is larger. The same three buildings stand on four other islands too.
+
+Memory goes up : about 4 MB for the two meshes and 11 MB for the imposter, on top of the 40 MB mesh.
+
+LOD0's own shadows leak a little light in places, because LOD1 is slightly thinner. To undo that, turn Cast Shadows on for LOD0 and delete `LOD0 shadow`.
 
 ## Weak spots
 

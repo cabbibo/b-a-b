@@ -594,27 +594,7 @@ public class OctaImposterBaker : EditorWindow
             return;
         }
 
-        UnityEditor.SceneManagement.EditorSceneManager.NewScene( UnityEditor.SceneManagement.NewSceneSetup.EmptyScene , UnityEditor.SceneManagement.NewSceneMode.Single );
-        RenderSettings.ambientMode = AmbientMode.Trilight;
-
-        var sun = new GameObject( "Sun" ).AddComponent<Light>();
-        sun.type    = LightType.Directional;
-        sun.shadows = LightShadows.Soft;
-        sun.color   = new Color( .998f , .84f , .84f );
-        sun.transform.rotation = Quaternion.Euler( 42 , 35 , 0 );
-
-        var cam = new GameObject( "Camera" ).AddComponent<Camera>();
-        cam.tag           = "MainCamera";
-        cam.farClipPlane  = 10000;
-        cam.clearFlags    = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color( .55f , .68f , .75f );
-        cam.transform.position = new Vector3( 0 , 14 , -45 );
-
-        var ground = GameObject.CreatePrimitive( PrimitiveType.Plane );
-        ground.transform.localScale = Vector3.one * 500;
-
-        // the wren fades out what's between it and the camera , so keep it out of the way
-        Shader.SetGlobalVector( "_WrenPos" , new Vector4( 0 , 14 , -50 , 0 ) );
+        var cam = NewLook( new Vector3( 0 , 14 , -45 ) );
 
         // in pairs , going away : the real one ( always its best LOD ) on the left , the imposter ( always ) on the right
         var pairs = new GameObject( "Pairs : mesh left , imposter right" ).transform;
@@ -643,6 +623,95 @@ public class OctaImposterBaker : EditorWindow
         if ( SceneView.lastActiveSceneView != null ) {
             SceneView.lastActiveSceneView.AlignViewToObject( cam.transform );
         }
+    }
+
+    static Camera NewLook( Vector3 from )
+    {
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene( UnityEditor.SceneManagement.NewSceneSetup.EmptyScene , UnityEditor.SceneManagement.NewSceneMode.Single );
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+
+        var sun = new GameObject( "Sun" ).AddComponent<Light>();
+        sun.type    = LightType.Directional;
+        sun.shadows = LightShadows.Soft;
+        sun.color   = new Color( .998f , .84f , .84f );
+        sun.transform.rotation = Quaternion.Euler( 42 , 35 , 0 );
+
+        var cam = new GameObject( "Camera" ).AddComponent<Camera>();
+        cam.tag           = "MainCamera";
+        cam.farClipPlane  = 10000;
+        cam.clearFlags    = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color( .55f , .68f , .75f );
+        cam.transform.position = from;
+
+        var ground = GameObject.CreatePrimitive( PrimitiveType.Plane );
+        ground.transform.localScale = Vector3.one * 500;
+
+        // the wren fades out what's between it and the camera , so keep it out of the way
+        Shader.SetGlobalVector( "_WrenPos" , from + Vector3.back * 5 );
+        return cam;
+    }
+
+    const string Building     = "Assets/Models/WesWrenAssets/City/building3.fbx";
+    const string BuildingLODs = "Assets/Models/WesWrenAssets/City/LODs/building3 LODs.prefab";
+
+    // today's building on the left, the one with LODs on the right, going away. The right ones switch by themselves
+    [MenuItem( "Tools/Octahedral Imposter/Try the building" )]
+    static void TryBuilding()
+    {
+        if ( !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) {
+            return;
+        }
+
+        var full = AssetDatabase.LoadAssetAtPath<GameObject>( Building );
+        var lods = AssetDatabase.LoadAssetAtPath<GameObject>( BuildingLODs );
+        var main = lods.transform.Find( "LOD0" ).GetComponent<MeshRenderer>().sharedMaterial;
+        var cam  = NewLook( new Vector3( 0 , 90 , -160 ) );
+
+        // about the middle one of Valley's eleven : same size, and standing up
+        foreach (float z in new[] { 0f , 260f , 600f , 1200f , 2400f }) {
+            float x = 90 + z * .16f;
+            for ( int side = -1; side <= 1; side += 2 ) {
+                var t = Instantiate( side < 0 ? full : lods ).transform;
+                t.name       = side < 0 ? "today" : "with LODs";
+                t.localScale = Vector3.one * 195.8f;
+                t.rotation   = Quaternion.Euler( 90 , 0 , 0 );
+                var r = t.GetComponentInChildren<MeshRenderer>();
+                if ( side < 0 ) {
+                    r.sharedMaterial = main;
+                }
+                t.position += new Vector3( x * side , 0 , z ) - new Vector3( r.bounds.center.x , r.bounds.min.y , r.bounds.center.z );
+            }
+        }
+
+        if ( SceneView.lastActiveSceneView != null ) {
+            SceneView.lastActiveSceneView.AlignViewToObject( cam.transform );
+        }
+    }
+
+    // select building3s in a scene : each gets the LOD version in the same place , and is only switched off , not deleted. Undo brings it back
+    [MenuItem( "Tools/Octahedral Imposter/Swap selected building3s for the LOD version" )]
+    static void SwapBuildings()
+    {
+        var lods = AssetDatabase.LoadAssetAtPath<GameObject>( BuildingLODs );
+        var mesh = lods.transform.Find( "LOD0" ).GetComponent<MeshFilter>().sharedMesh;
+        int n = 0;
+        foreach (var go in Selection.gameObjects) {
+            var mf = go.GetComponent<MeshFilter>();
+            if ( mf == null || mf.sharedMesh != mesh || go.GetComponentInParent<LODGroup>() != null ) {
+                continue;
+            }
+            var t = ( (GameObject)PrefabUtility.InstantiatePrefab( lods , go.scene ) ).transform;
+            Undo.RegisterCreatedObjectUndo( t.gameObject , "Swap buildings" );
+            t.SetParent( go.transform.parent , false );
+            t.localPosition = go.transform.localPosition;
+            t.localRotation = go.transform.localRotation;
+            t.localScale    = go.transform.localScale;
+            t.name          = go.name + " LODs";
+            Undo.RecordObject( go , "Swap buildings" );
+            go.SetActive( false );
+            n++;
+        }
+        Debug.Log( $"[Imposter] Swapped {n} building3s" );
     }
 
     // the copy that's already in the project ( the oak + pink flower came baked ) , or a new one
