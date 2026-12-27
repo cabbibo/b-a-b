@@ -3,13 +3,40 @@
 **This hasn't run in Unity yet.** The shaders compile against Unity's own includes, the baker compiles against the 2021 editor
 ( except the two material variant calls, which are newer ), and the pictures I checked were drawn outside Unity with the same shader code.
 
+## Valley
+
+`ValleyIsland` arrives changed on this branch. Nothing was deleted and nothing moved.
+
+**Ruins.** `Buildings (GPU)` draws all 22 with `QuillGPURenderer`. The old meshes are still there under `Buildings`, hidden. Untick **Use GPU** on it to flip back and compare.
+The strokes ( `City/Strokes` , 87,500 ) came out of the meshes that were already in the repo : every loose piece is one stroke, so each got its middle line, width, flat side and color back. Cut ends are flat now, some were rounder.
+The 22 copies share their vertices ( **Share Mesh** , new ), about 200 MB of GPU memory in all instead of about 600. **Shadow Reach** ( also new ) keeps shadows from strokes just out of view. The Temple's renderers have both off, as before.
+
+**Trees.** All 1,524 oaks, birches, shrubs and cypresses use the prefabs in `Extra/Tree/Imposters` : an imposter until it's close, then straight to the full mesh with a pop. The object `Imposter Swap` has one number, **Hold Imposter** : 2 = hold twice as close. At 1 an ordinary oak or birch turns at about 80 m, a cypress 60, a shrub 35, on every quality level. It works while playing. In edit mode the scene view's own LOD bias still counts.
+Back to the old ones : `Tools > Octahedral Imposter > Trees in this scene : back to mesh LODs`.
+
+Triangles for the camera, worked out from the scene on Ultra ( shadows come on top ) :
+
+| looking from | trees before | after | ruins before | after |
+|---|---|---|---|---|
+| the Dec 14 capture spot | 1.50M | 0.01M | 4.1M | 1.2M |
+| between the towers | 1.77M | 0.03M | 4.1M | 1.2M |
+| low in the oaks | 1.28M | 0.29M | 1.6M | 1.1M |
+
+The mesh LODs further down would be lighter for the ruins, about 0.4M from the Dec 14 spot with their distances held the same on Ultra. Strokes give smooth LODs instead, stroke by stroke.
+
+Only 2 of the 22 ruins have a collider ( both building1 ). That's how the scene was, so I left it.
+
+`ValleyIsland.unity` is in plain git here, not LFS : uploading to LFS is blocked where I work. The `.gitattributes` beside it does that. Delete it and re-add the scene to put it back.
+
+**Look at these first** : the ruins show up at all, their shadows when they're half out of view, a tree popping as you pass it, and the oaks and shrubs in shade.
+
 ## Try it
 
-1. Check out `octahedral-imposters`, open the project ( 2022.3.62f3 ).
+1. Open the project ( 2022.3.62f3 ).
 2. `Tools > Octahedral Imposter > Try it ( oak + pink flower )`. Opens a new scene : mesh on the left, imposter on the right, going away. To the right of that is a grove that switches by itself.
 3. `Tools > Octahedral Imposter > Baker` for any other plant : pick the prefab, Bake, then "Make a copy that uses it". "Put it in this prefab" changes every one that's placed.
 
-The oak and the pink flower are already baked : `Extra/Tree/Imposters` and `Extra/Flowers/Imposters`. The real prefabs still use their meshes.
+The oak, birch, shrub, cypress and pink flower are already baked : `Extra/Tree/Imposters` and `Extra/Flowers/Imposters`. The original prefabs still use their meshes.
 
 ## How it keeps the shader
 
@@ -36,11 +63,9 @@ Triangles ( counted ). The imposter is always 6.
 | cypress_01 | 1,034 | 394 | 148 | 30 |
 | flowerPink_01 | 344 | 90 | | |
 
-Texture memory ( worked out, BC7 with mips ) : oak 6 MB, flower 2.7 MB, once per kind of plant. The oak's LOD0 mesh is about 1.2 MB ( estimated ), so this costs memory to save triangles.
+Texture memory ( worked out, BC7 with mips ) : oak, birch and shrub 11 MB each, cypress 6 MB, flower 2.7 MB, once per kind of plant. The oak's LOD0 mesh is about 1.2 MB ( estimated ), so this costs memory to save triangles.
 
 Difference from a smooth render of the real oak, 100 pixels tall ( lower is closer ) : LOD0 27, imposter 37, LOD1 42, LOD2 93.
-
-All the plants in view from one Valley spot ( worked out from the scene, imposters under 12% of the screen ) : 402,000 triangles becomes 84,000. The whole frame was about 15.8 million in the Dec 14 capture, so plants aren't the big cost there. The buildings are, see below.
 
 ## The flower field
 
@@ -53,20 +78,20 @@ Close ones are the mesh, far ones ( 45 m ) the imposter. With distance each one 
 - Thin out : drawn = 1 / size ^ 2 , about a quarter at 1 km. The ones that go shrink into the ground first, so nothing pops.
 - Color bleed : the baker already does it, for color, normal and depth.
 
-Today Valley has 157 pink flowers. They go to LOD1 at about 7 m, which has lost most of its stem, and vanish at about 96 m ( 37 to 144 by size ).
+Today Valley has 157 pink flowers. On Ultra they go to LOD1 at about 27 m, which has lost most of its stem, and vanish at about 380 m ( 150 to 580 by size ). On Medium it's a quarter of that.
 
-Counted in the browser version, same shader, 30,000 flowers, one view : today 62 flowers and 5,600 triangles, every flower as a mesh 7,502 and 675,000, this 3,681 and 89,000. The far quads cover under 0.2 of the screen.
+Counted in the browser version, same shader, 30,000 flowers, one view : today on Ultra 1,480 flowers and 134,000 triangles, every flower as a mesh 7,440 and 670,000, this 3,610 and 89,000. The far quads cover under 0.2 of the screen.
 
 Frame to frame at 35 and 80 m/s it changes about as much as drawing every flower does, with no spikes. Not looked at in motion in Unity.
 
-It's worth it for big fields. For 157 flowers it saves nothing, it only makes them visible from the air.
+It's worth it for big fields. For 157 flowers it saves nothing.
 
 ## The building ( building3 , mesh building_02.001 )
 
 `Tools > Octahedral Imposter > Try the building` : today's on the left, the LOD version on the right, five distances.
-To test it in a scene, select some building3s and use `Swap selected building3s for the LOD version`. It switches the old ones off, it doesn't delete them, and Undo works. No scene was changed on this branch.
+To test it in a scene, select some building3s and use `Swap selected building3s for the LOD version`. It switches the old ones off, it doesn't delete them, and Undo works.
 
-`Assets/Models/WesWrenAssets/City/LODs/building3 LODs.prefab`. Distances are for a 160 m building, the middle size in Valley.
+`Assets/Models/WesWrenAssets/City/LODs/building3 LODs.prefab`. Distances are for a 160 m building, the middle size in Valley, at LOD bias 1 ( Medium ). On Ultra it's 4, so four times as far.
 
 | step | triangles | from |
 |---|---|---|
@@ -81,7 +106,7 @@ The imposter is only good small. Bars melt together and you can't look through t
 
 A whole block as one imposter isn't worth it : 22 buildings are already only 132 triangles, and one picture per block would have to be unique per block and would only hold up from about 3 km.
 
-Triangles in view, worked out from the scene, camera only ( building1 and 2 aren't made, I assumed they shrink the same ) :
+Triangles in view, worked out from the scene, camera only ( building1 and 2 aren't made, I assumed they shrink the same , LOD bias 1 ) :
 
 | from | buildings | plants |
 |---|---|---|
@@ -98,7 +123,7 @@ LOD0's own shadows leak a little light in places, because LOD1 is slightly thinn
 
 ## Weak spots
 
-- Close up it breaks : thin twigs drop out, and there's speckle where leaves overlap gaps. Keep the switch at 12% of the screen or lower.
+- Close up it breaks : thin twigs drop out, and there's speckle where leaves overlap gaps. Valley's switch at 35% of the screen height, the cypress at 75%.
 - Seen from more than 17 degrees underneath it smears. Bake with Lowest view at -1 for things you fly under a lot.
 - Strong wind chews up thin trunks. ( `_WindAmount` is 0 on the material now. )
 - MSAA doesn't smooth its edges.

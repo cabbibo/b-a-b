@@ -119830,6 +119830,7 @@ Transform:
   - {fileID: 932307492}
   - {fileID: 2018945362}
   - {fileID: 257605549}
+  - {fileID: 261386123}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &955998748
@@ -317240,6 +317241,1730 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   holdImposter: 1
+--- !u!1 &167774833
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 261386123}
+  - component: {fileID: 133908802}
+  m_Layer: 0
+  m_Name: Buildings (GPU)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &261386123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167774833}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 196134785}
+  - {fileID: 169718211}
+  - {fileID: 173243462}
+  - {fileID: 247954710}
+  - {fileID: 332391265}
+  - {fileID: 215819400}
+  - {fileID: 119097015}
+  - {fileID: 317412657}
+  - {fileID: 214012616}
+  - {fileID: 107786532}
+  - {fileID: 350348085}
+  - {fileID: 115149661}
+  - {fileID: 324876711}
+  - {fileID: 152224005}
+  - {fileID: 139471520}
+  - {fileID: 194128806}
+  - {fileID: 349584230}
+  - {fileID: 108696362}
+  - {fileID: 339490104}
+  - {fileID: 247071577}
+  - {fileID: 145749940}
+  - {fileID: 285099400}
+  m_Father: {fileID: 951093563}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &133908802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167774833}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3f1076be954df843b506a38241b9ee2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  original: {fileID: 2006936847}
+  useGPU: 1
+  gpuCollision: 0
+  collisionVersion: 
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+--- !u!1 &310924755
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 196134785}
+  - component: {fileID: 101876846}
+  m_Layer: 0
+  m_Name: building2 (4)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &196134785
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 310924755}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.05254967, y: 0.7112724, z: -0.6980671, w: -0.06350101}
+  m_LocalPosition: {x: 1837.7, y: 85.5, z: 2451.5}
+  m_LocalScale: {x: 125.49496, y: 125.494995, z: 125.495}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -631.39, y: -135.623, z: 34.962}
+--- !u!114 &101876846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 310924755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &169217692
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 169718211}
+  - component: {fileID: 253346427}
+  m_Layer: 0
+  m_Name: building2 (6)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &169718211
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 169217692}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.4249943, y: 0.5012508, z: -0.6959929, w: 0.28934658}
+  m_LocalPosition: {x: 1854.2, y: 93, z: 2433.9}
+  m_LocalScale: {x: 93.326866, y: 93.32686, z: 93.32684}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -649.322, y: -65.682, z: 175.963}
+--- !u!114 &253346427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 169217692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &291820506
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 173243462}
+  - component: {fileID: 285793150}
+  m_Layer: 0
+  m_Name: building2 (7)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &173243462
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291820506}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.13368548, y: 0.7076889, z: 0.5529272, w: -0.41901806}
+  m_LocalPosition: {x: 1613.2, y: 156.8, z: 2899.4}
+  m_LocalScale: {x: 93.32683, y: 93.32686, z: 93.32684}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -423.461, y: 265.2, z: -37.85}
+--- !u!114 &285793150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291820506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &200155554
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 247954710}
+  - component: {fileID: 363743294}
+  m_Layer: 0
+  m_Name: building2 (8)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &247954710
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200155554}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.20749103, y: 0.5956234, z: 0.67214954, w: -0.38780844}
+  m_LocalPosition: {x: 1642.8, y: 207.1, z: 2588}
+  m_LocalScale: {x: 136.21986, y: 136.21988, z: 136.21986}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -434.077, y: 318.149, z: -87.843}
+--- !u!114 &363743294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200155554}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &233196173
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 332391265}
+  - component: {fileID: 137179117}
+  m_Layer: 0
+  m_Name: building2 (9)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &332391265
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233196173}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.51878834, y: 0.6449739, z: 0.3790017, w: -0.41379353}
+  m_LocalPosition: {x: 1933, y: 207.5, z: 2705.1}
+  m_LocalScale: {x: 136.21986, y: 136.21988, z: 136.21986}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -426.669, y: 200.784, z: 63.868}
+--- !u!114 &137179117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233196173}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &117479349
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 215819400}
+  - component: {fileID: 202276667}
+  m_Layer: 0
+  m_Name: building2 (5)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &215819400
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117479349}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.028943047, y: -0.59815174, z: 0.8008577, w: -0.0019528313}
+  m_LocalPosition: {x: 1564, y: 81.1, z: 2821.4}
+  m_LocalScale: {x: 110.33749, y: 110.33755, z: 124.90207}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -646.628, y: -368.849, z: 173.681}
+--- !u!114 &202276667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117479349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  bake: {fileID: -1393247107068622129, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &281170943
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 119097015}
+  - component: {fileID: 203659072}
+  m_Layer: 0
+  m_Name: building1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &119097015
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 281170943}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.4772906, y: 0.517214, z: 0.40894726, w: -0.58090067}
+  m_LocalPosition: {x: 896.5, y: 122.6, z: 3257.6}
+  m_LocalScale: {x: 170.69994, y: 170.69998, z: 170.7}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -102.165, y: 92.548, z: -174.934}
+--- !u!114 &203659072
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 281170943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 12c610623c932a787967631161395dee, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 12c610623c932a787967631161395dee, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &225093197
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 317412657}
+  - component: {fileID: 221874614}
+  m_Layer: 0
+  m_Name: building1 (3)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &317412657
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225093197}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.31355482, y: 0.6300794, z: 0.5551179, w: -0.44331428}
+  m_LocalPosition: {x: 840.4, y: 137.3, z: 3239.3}
+  m_LocalScale: {x: 221.99538, y: 221.99536, z: 221.99535}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -102.165, y: 92.548, z: -207.423}
+--- !u!114 &221874614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225093197}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 12c610623c932a787967631161395dee, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 12c610623c932a787967631161395dee, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &286921574
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 214012616}
+  - component: {fileID: 195344623}
+  m_Layer: 0
+  m_Name: building1 (4)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &214012616
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286921574}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.48334932, y: 0.31199116, z: -0.41574755, w: 0.7044068}
+  m_LocalPosition: {x: 944.5, y: 68.4, z: 3128}
+  m_LocalScale: {x: 221.99535, y: 221.99535, z: 221.99538}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -250.113, y: -173.648, z: -236.639}
+--- !u!114 &195344623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286921574}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 12c610623c932a787967631161395dee, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 12c610623c932a787967631161395dee, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &325333620
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 107786532}
+  - component: {fileID: 107457358}
+  m_Layer: 0
+  m_Name: building3 (3)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &107786532
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325333620}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.3948495, y: 0.44129154, z: -0.5494098, w: -0.5894952}
+  m_LocalPosition: {x: 678.6, y: 85.5, z: 3371.7}
+  m_LocalScale: {x: 156.26898, y: 156.26898, z: 156.26897}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 108.117004, y: 523.86597, z: 254.235}
+--- !u!114 &107457358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325333620}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &176204159
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 350348085}
+  - component: {fileID: 189681149}
+  m_Layer: 0
+  m_Name: building3 (6)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &350348085
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 176204159}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.5480854, y: -0.42751154, z: 0.45979837, w: -0.55264986}
+  m_LocalPosition: {x: 1300.7, y: 95.5, z: 3465.6}
+  m_LocalScale: {x: 156.26895, y: 156.26898, z: 156.26897}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 92.642, y: 496.919, z: 419.174}
+--- !u!114 &189681149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 176204159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &364773002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 115149661}
+  - component: {fileID: 121153318}
+  m_Layer: 0
+  m_Name: building3 (10)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &115149661
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364773002}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.40512562, y: 0.6794913, z: -0.54651266, w: -0.27475217}
+  m_LocalPosition: {x: 1313.4, y: 93.1, z: 3405.5}
+  m_LocalScale: {x: 91.37047, y: 91.37045, z: 91.370445}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 105.134, y: 344.577, z: 466.556}
+--- !u!114 &121153318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364773002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &337066038
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 324876711}
+  - component: {fileID: 212709066}
+  m_Layer: 0
+  m_Name: building3 (11)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &324876711
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 337066038}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.5486127, y: -0.61438775, z: 0.4886681, w: -0.2876723}
+  m_LocalPosition: {x: 1216.4, y: 75, z: 3385.6}
+  m_LocalScale: {x: 123.679054, y: 123.67906, z: 123.67903}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 66.363, y: 207.108, z: 461.443}
+--- !u!114 &212709066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 337066038}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &144097562
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 152224005}
+  - component: {fileID: 199827842}
+  m_Layer: 0
+  m_Name: building3 (12)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &152224005
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 144097562}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.6211464, y: 0.5066057, z: -0.37519613, w: -0.4655703}
+  m_LocalPosition: {x: 1958.7, y: 100, z: 2786}
+  m_LocalScale: {x: 195.821, y: 195.82109, z: 195.82108}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 73.441, y: 541.129, z: 619.244}
+--- !u!114 &199827842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 144097562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &205272269
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 139471520}
+  - component: {fileID: 353520011}
+  m_Layer: 0
+  m_Name: building3 (13)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &139471520
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205272269}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.037927862, y: 0.12071258, z: -0.19953571, w: -0.97168696}
+  m_LocalPosition: {x: 1436, y: 101.6, z: 3173.7}
+  m_LocalScale: {x: 195.82104, y: 195.82103, z: 195.82108}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: -1.463, y: 345.534, z: 383.394}
+--- !u!114 &353520011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205272269}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &126990849
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 194128806}
+  - component: {fileID: 128925439}
+  m_Layer: 0
+  m_Name: building3 (7)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &194128806
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 126990849}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.28039837, y: -0.5646106, z: 0.54148006, w: -0.55622923}
+  m_LocalPosition: {x: 724.8, y: 91.8, z: 3435.8}
+  m_LocalScale: {x: 133.70758, y: 133.70758, z: 133.70757}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 112.574005, y: 237.69, z: -228.103}
+--- !u!114 &128925439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 126990849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &179169160
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 349584230}
+  - component: {fileID: 101845123}
+  m_Layer: 0
+  m_Name: building3 (8)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &349584230
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 179169160}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.66837573, y: -0.27340811, z: 0.16375348, w: -0.6720913}
+  m_LocalPosition: {x: 433.2, y: 95.2, z: 3503}
+  m_LocalScale: {x: 175.65202, y: 175.65202, z: 175.65207}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 81.101, y: 466.122, z: 69.997}
+--- !u!114 &101845123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 179169160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &172542745
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 108696362}
+  - component: {fileID: 205504471}
+  m_Layer: 0
+  m_Name: building3 (9)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &108696362
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172542745}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.5182687, y: 0.33808374, z: -0.25481665, w: -0.74307835}
+  m_LocalPosition: {x: 484, y: 97, z: 3562}
+  m_LocalScale: {x: 251.56177, y: 251.56174, z: 251.56178}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 70.48, y: 314.5, z: 4.852}
+--- !u!114 &205504471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172542745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &356494553
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 339490104}
+  - component: {fileID: 249886620}
+  m_Layer: 0
+  m_Name: building3 (4)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &339490104
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 356494553}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7305637, y: -0.10762758, z: -0.06543476, w: -0.67112696}
+  m_LocalPosition: {x: 797.9, y: 88.9, z: 3372.4}
+  m_LocalScale: {x: 141.94862, y: 145.20995, z: 215.98343}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 104.869, y: 290.67902, z: -72.76999}
+--- !u!114 &249886620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 356494553}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &233330255
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 247071577}
+  - component: {fileID: 200830670}
+  m_Layer: 0
+  m_Name: building3 (5)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &247071577
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233330255}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.11554, y: 0.50753903, z: -0.82568187, w: -0.21749526}
+  m_LocalPosition: {x: 544.7, y: 75.1, z: 3420.1}
+  m_LocalScale: {x: 251.56175, y: 251.56172, z: 251.56175}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 62.672, y: 356.256, z: 148.206}
+--- !u!114 &200830670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233330255}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 78422e9b6640284936c343b31ec36546, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &340578002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 145749940}
+  - component: {fileID: 200544253}
+  m_Layer: 0
+  m_Name: building1 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &145749940
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 340578002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.046573933, y: 0.5731368, z: -0.7598405, w: 0.30329445}
+  m_LocalPosition: {x: 1770.9, y: 91.5, z: 2508.1}
+  m_LocalScale: {x: 318.52103, y: 318.52106, z: 318.52106}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 64.058, y: 39.266, z: -111.32}
+--- !u!114 &200544253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 340578002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 12c610623c932a787967631161395dee, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 12c610623c932a787967631161395dee, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
+--- !u!1 &231656108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 285099400}
+  - component: {fileID: 306501732}
+  m_Layer: 0
+  m_Name: building1 (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &285099400
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 231656108}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.16375844, y: 0.5512151, z: -0.68096834, w: 0.45346138}
+  m_LocalPosition: {x: 1944.2, y: 95.2, z: 2640.1}
+  m_LocalScale: {x: 318.52103, y: 318.52106, z: 318.52106}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 261386123}
+  m_LocalEulerAnglesHint: {x: 64.058, y: 39.266, z: -87.52}
+--- !u!114 &306501732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 231656108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23c93325ae3e5ce438a3dbaa51dc7ab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  quill: {fileID: 843656824176794517, guid: 12c610623c932a787967631161395dee, type: 3}
+  bake: {fileID: -1393247107068622129, guid: 12c610623c932a787967631161395dee, type: 3}
+  material: {fileID: 2100000, guid: ed087fcb6809d065bb3918a041957057, type: 2}
+  shadows: 1
+  receiveShadows: 1
+  shadowReach: 300
+  shareMesh: 1
+  maxErrorPercent: 0.15
+  cullPercent: 0.2
+  fadeBand: 3.97
+  lodFadeBand: 0.5
+  maxSegmentPoints: 32
+  lodCount: 6
+  lod0Error: 0.0002
+  nearRadialSegments: 4
+  farRadialSegments: 3
+  radius: 1
+  ellipseFlatten: 0.35
+  collision: 0
+  collisionMode: 2
+  collisionDecimateError: 0.1
+  collisionVoxelSize: 0.5
+  collisionLod: 0
+  collisionSimplify: 1
+  collisionSimplifyMax: 0.5
+  collisionSides: 4
+  collisionMinSize: 0.25
+  collisionThickness: 1
+  collisionWholeStrokes: 1
+  collisionMaterial: {fileID: 0}
+  collisionOverride: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
