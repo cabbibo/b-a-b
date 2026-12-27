@@ -49,7 +49,7 @@ public class BirdBodyPreview : MonoBehaviour
                     float up = species[i].StandHeight * b.scale;
                     if ( m != BirdMotion.Perched ) at.y += up + Mathf.Sin( Mathf.Clamp01( t / .26f ) * Mathf.PI ) * width * .35f;
                 }
-                b.SetPose( new BirdPose {
+                b.SetPose( new BirdBodyPose {
                     position = transform.TransformPoint( at ) ,
                     velocity = Vector3.zero ,
                     facing   = transform.forward ,

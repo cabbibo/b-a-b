@@ -57,6 +57,7 @@ MonoBehaviour:
   standing:
     hip: {x: 0.045, y: -0.06, z: -0.09}
     legLength: 0.2
+    legsInFlight: 0.35
     upright: 44
     foldWings: 1
     wingAngle: 4
@@ -65,6 +66,7 @@ MonoBehaviour:
     openWings: 0
     neck: {x: 0.02, y: 0.18, z: 0.32}
     neckUp: 0
+    neckDrawnIn: 0
     headTurn: 70
     restless: 0.8
   surfaces:

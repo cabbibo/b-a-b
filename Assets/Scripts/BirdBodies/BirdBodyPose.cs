@@ -11,7 +11,7 @@ public enum BirdMotion
     Perched,    // standing, wings shut. pose.position is then the point the FEET are on
 }
 
-public struct BirdPose
+public struct BirdBodyPose
 {
     public Vector3    position;     // world. the middle of the body, except when Perched ( the feet )
     public Vector3    velocity;     // world units per second
@@ -19,6 +19,7 @@ public struct BirdPose
     public float      effort;       // 0 to 1. .5 = an ordinary cruising beat , 1 = climbing or fleeing hard
     public BirdMotion motion;
     public float      bank;         // degrees. positive = right wing down
+    public float      landIn;       // Landing only: seconds until the feet touch. BirdLanding fills this in; 0 = not known
 }
 
 // For brains that only know "flying": breaks steady flight into a few flaps and a glide, the way this
