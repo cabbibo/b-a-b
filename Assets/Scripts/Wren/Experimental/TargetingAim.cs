@@ -49,6 +49,7 @@ public class TargetingAim
 
     [System.NonSerialized] public Vector2 pointer; // on screen
     [System.NonSerialized] public bool    outside; // out of the circle
+    [System.NonSerialized] public bool    everOut; // it's left the circle at some point since it opened
     [System.NonSerialized] public int     pick;    // id of what you'd get if you let go now
 
     Vector2 stickAtOpen;
@@ -62,7 +63,7 @@ public class TargetingAim
         stickAtOpen = stick;
         lastPush = stick.magnitude;
         ready = false;
-        outside = false;
+        outside = everOut = false;
         pick = 0;
         pointer = Vector2.zero;
         sinceOutside = 1000;
@@ -86,6 +87,7 @@ public class TargetingAim
 
             pointer = PointerAt( stick , aspect );
             outside = push > circleStick;
+            everOut |= outside;
 
             if ( outside && !fallingBack ) {
                 pick = Closest( spots );

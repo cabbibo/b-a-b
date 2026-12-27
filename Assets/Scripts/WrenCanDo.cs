@@ -38,7 +38,7 @@ public class WrenCanDo : MonoBehaviour
     // Things we're trying out , all off unless you switch them on. Not saved , not reset , and no tutorial teaches them , so
     // they're never part of anyone's progress. See WrenExperiments for the buttons
     [Header( "Experimental" )]
-    [Tooltip( "Hold D-Up , aim with the right stick , let go to lock on" )]
+    [Tooltip( "Hold D-Up , aim with the right stick , let go to lock on. Tap D-Up to let go of it" )]
     public bool targeting;
 
     [Tooltip( "Press D-Right a beat longer to start drawing a tunnel of air behind you , again to stop. Anyone can fly back through it" )]

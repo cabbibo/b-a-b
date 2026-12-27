@@ -11,7 +11,10 @@ using WrenUtils;
 
     From the sketch : hold the button and a circle comes up with everything you could target around it. Aim with the stick on
     the other side. Push out of the circle and the closest thing to the pointer lights up , let go of the button and you've got
-    it. Let go inside the circle and you get nothing , and it lets go of what you had.
+    it. Let go inside the circle and nothing changes.
+
+    It stays targeted , however far you go or wherever you look , until you tap the button. Hold and aim at something else to
+    swap. The only other way it goes is if the thing itself does.
 
     Anything that wants to know what's targeted :
 
@@ -33,8 +36,14 @@ public class WrenTargetingSystem : MonoBehaviour
     [Tooltip( "Turn on if up on the stick should move the pointer down" )]
     public bool flipUpDown;
 
-    [Tooltip( "Nothing further than this can be targeted ( meters , 0 = however far )" )]
+    [Tooltip( "Nothing closer than this can be picked ( meters ). What you've already got stays , however close" )]
+    public float nearest = 15;
+
+    [Tooltip( "Nothing further than this can be picked ( meters , 0 = however far )" )]
     public float furthest = 0;
+
+    [Tooltip( "Held it a touch too long for a tap , but never aimed : still lets go , up to this long after the circle comes up ( seconds )" )]
+    public float slowTap = .15f;
 
     public enum WhileAiming { Glide , KeepTurning }
 
@@ -60,8 +69,8 @@ public class WrenTargetingSystem : MonoBehaviour
     [Tooltip( "Keep it in the middle of the view. WhileItsAhead lets go of the camera when you turn away from it , or you'd be flying blind" )]
     public CameraHold cameraHold = CameraHold.WhileItsAhead;
 
-    [Tooltip( "Lets go once you're this close ( meters )" )]
-    public float arrived = 15;
+    [Tooltip( "The view comes free this close to it , or it'd whip round as you go past ( meters ). It's still targeted" )]
+    public float freeViewWithin = 15;
 
     [Tooltip( "Friends see a mark on what you've targeted" )]
     public bool   showFriends     = true;
@@ -115,6 +124,12 @@ public class WrenTargetingSystem : MonoBehaviour
     int     lastPick;
     float   open;         // 0 closed , 1 open , eased
     float   lockAge;
+    float   opened;       // when the circle came up
+
+    // what the last tap let go of , in case that tap was the first of a double one
+    Transform tappedOff;
+    Vector3   tappedOffset;
+    Color     tappedColor;
     float   taken;        // how much of the aiming stick we've got , 0 to 1
     float   closedAt = -1000;
     Vector2 stickAtOpen;  // what that wing was doing
@@ -135,6 +150,7 @@ public class WrenTargetingSystem : MonoBehaviour
         buttonLetGo = false;
         aimWithRight = buttonOnTheLeft;
         lastPick = 0;
+        opened = Time.unscaledTime;
         drawnPointer = Vector2.zero;
         stickAtOpen = aimWithRight ? new Vector2( wren.input.rightX , wren.input.rightY ) : new Vector2( wren.input.leftX , wren.input.leftY );
         aim.Open( Stick );
@@ -143,6 +159,33 @@ public class WrenTargetingSystem : MonoBehaviour
     public void LetGo()
     {
         buttonLetGo = true;
+    }
+
+    // a tap : lets go of what you've got. False = there was nothing , so the tap's free to be something else ( a call )
+    public bool Tap()
+    {
+        tappedOff = null;
+        if ( current == null ) return false;
+
+        tappedOff = current;
+        tappedOffset = currentOffset;
+        tappedColor = currentColor;
+
+        Release();
+        LetGoSound();
+        return true;
+    }
+
+    // it was a double tap ( slow time ) , so it never meant to let go
+    public void TakeBack()
+    {
+        if ( tappedOff != null && current == null ) Lock( tappedOff , tappedOffset , tappedColor , false );
+        tappedOff = null;
+    }
+
+    void LetGoSound()
+    {
+        God.audio.Play( hoverClip != null ? hoverClip : God.sounds.menuSelectClip , .8f , .4f );
     }
 
     void Close()
@@ -267,8 +310,9 @@ public class WrenTargetingSystem : MonoBehaviour
         if ( result == TargetingAim.Result.LockOn ) {
             var m = marks.Find( x => x.thing != null && x.thing.GetInstanceID() == aim.pick );
             if ( m != null ) Lock( m.thing , m.offset , m.color );
-        } else if ( result == TargetingAim.Result.LetGo ) {
+        } else if ( current != null && !aim.everOut && Time.unscaledTime - opened < slowTap ) {
             Release();
+            LetGoSound();
         }
     }
 
@@ -308,7 +352,7 @@ public class WrenTargetingSystem : MonoBehaviour
         if ( thing == null || !thing.gameObject.activeInHierarchy ) return;
 
         float distance = Vector3.Distance( thing.TransformPoint( offset ) , wren.transform.position );
-        if ( distance < arrived || ( furthest > 0 && distance > furthest ) ) return;
+        if ( distance < nearest || ( furthest > 0 && distance > furthest ) ) return;
 
         var m = marks.Find( x => x.thing == thing );
         if ( m == null ) {
@@ -361,7 +405,7 @@ public class WrenTargetingSystem : MonoBehaviour
 
     // ------------------------------------------------------------------ having one
 
-    public void Lock( Transform thing , Vector3 offset , Color color )
+    public void Lock( Transform thing , Vector3 offset , Color color , bool sound = true )
     {
         if ( thing == current ) return;
 
@@ -372,7 +416,7 @@ public class WrenTargetingSystem : MonoBehaviour
         currentColor = color;
         lockAge = 0;
 
-        God.audio.Play( lockClip != null ? lockClip : God.sounds.interfacePingClip , 1.2f , .7f );
+        if ( sound ) God.audio.Play( lockClip != null ? lockClip : God.sounds.interfacePingClip , 1.2f , .7f );
         ShowFriends();
         OnLock?.Invoke( current );
     }
@@ -397,9 +441,8 @@ public class WrenTargetingSystem : MonoBehaviour
 
         lockAge += Time.unscaledDeltaTime;
 
-        // gone , switched off , or we made it
-        if ( current == null || !current.gameObject.activeInHierarchy ||
-             Vector3.Distance( CurrentPosition , wren.transform.position ) < arrived ) {
+        // the thing itself is gone ( or switched off ). Nothing else lets go of it but you
+        if ( current == null || !current.gameObject.activeInHierarchy ) {
             Release();
             return;
         }
@@ -411,6 +454,11 @@ public class WrenTargetingSystem : MonoBehaviour
             float angle = Vector3.Angle( wren.transform.forward , CurrentPosition - wren.transform.position );
             hold = angle < ( holdingCamera ? 100 : 70 );
         }
+
+        // going past it : free the view , and don't grab it back till there's some room again
+        float distance = Vector3.Distance( CurrentPosition , wren.transform.position );
+        if ( distance < freeViewWithin * ( holdingCamera ? 1 : 1.6f ) ) hold = false;
+
         if ( aiming ) hold = holdingCamera; // ( don't swing the view while they're picking )
 
         HoldCamera( hold , current );

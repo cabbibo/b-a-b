@@ -15,7 +15,8 @@ using WrenUtils;
     the other stick , let go to lock on ). The rest you just press : your thumb goes back and they carry on by themselves.
     Out of the box they only use call's and magnetize's buttons :
 
-        D-Up      hold       : targeting             double tap          : slow time        tap : still call
+        D-Up      hold       : targeting             double tap          : slow time
+                  tap        : let go of what you've targeted , or call if there's nothing
         D-Right   tap        : flip                  press a beat longer : start / stop a wake
                   ( magnetize is what D-Right does , it comes back when flip's off )
 
@@ -81,6 +82,8 @@ public class WrenExperiments : MonoBehaviour
         public float sinceTap = 1000;
     }
 
+    bool tapUsed; // this frame's tap of targeting's button let go of something , so it isn't also a call
+
     readonly State[] states = new State[System.Enum.GetValues( typeof( Button ) ).Length];
 
 
@@ -108,6 +111,8 @@ public class WrenExperiments : MonoBehaviour
     // local bird only , from Wren.Update , before it looks at its own buttons. allowed = you could use an ability right now
     public void ReadButtons( bool allowed )
     {
+        tapUsed = false;
+
         for ( int i = 1; i < states.Length; i++ ) {
             if ( allowed ) Read( states[i] , Down( (Button)i ) );
             else Ignore( states[i] , Down( (Button)i ) );
@@ -123,11 +128,18 @@ public class WrenExperiments : MonoBehaviour
             var s = states[(int)targetingButton];
             if ( s.beatPassed && !( s.second && DoubleTapOn( targetingButton ) ) ) targeting.Open( OnTheLeft( targetingButton ) );
             if ( s.released ) targeting.LetGo();
+            if ( Tapped( targetingButton ) ) tapUsed = targeting.Tap();
         }
 
         if ( FlipOn && inAir && Fired( flipButton ) ) flip.Flip();
         if ( WakeOn && inAir && Fired( wakeButton ) ) wake.Toggle();
-        if ( SlowTimeOn && inAir && Fired( slowTimeButton ) ) slowTime.Toggle();
+
+        if ( SlowTimeOn && inAir && Fired( slowTimeButton ) ) {
+            slowTime.Toggle();
+
+            // the first tap of the two let go of what you had , get it back
+            if ( TargetingOn && slowTimeButton.press == Press.DoubleTap && slowTimeButton.button == targetingButton ) targeting.TakeBack();
+        }
     }
 
 
@@ -201,7 +213,7 @@ public class WrenExperiments : MonoBehaviour
     // An experiment on its tap takes the button , the ability's back when that's off again.
     public bool AbilityPressed( Button b , bool pressed )
     {
-        if ( On( b , Press.Tap ) ) return false;
+        if ( On( b , Press.Tap ) || ( tapUsed && b == targetingButton ) ) return false;
         return LongPressOn( b ) || DoubleTapOn( b ) ? Tapped( b ) : pressed;
     }
 
