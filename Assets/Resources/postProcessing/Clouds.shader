@@ -35,6 +35,12 @@ Shader "PostProcessing/Clouds"
     float3   _CloudCamPos;
     float3   _CloudCamForward;
 
+    // the authored clouds ( AuthoredCloudRenderer ) are in the scene already , so these have to go round them : how far off
+    // they are , and what they look like . On is 0 unless there's one in view , and then none of this does anything
+    float     _AuthoredCloudsOn;
+    sampler2D _AuthoredCloudDist;
+    sampler2D _AuthoredCloudTex;
+
     #include "Assets/Resources/postProcessing/CloudsCommon.cginc"
 
 
@@ -134,6 +140,19 @@ Shader "PostProcessing/Clouds"
         float slabExit = tMax;
         tMax = min( tMax , min( sceneDist , _CloudMaxDistance ) );
 
+        float  authoredDist = 1e9;
+        float4 authored     = float4( 0 , 0 , 0 , 1 );
+        if ( _AuthoredCloudsOn > .5 ) {
+            authoredDist = tex2Dlod( _AuthoredCloudDist , float4( v.texcoord , 0 , 0 ) ).r;
+            authored     = tex2Dlod( _AuthoredCloudTex , float4( v.texcoord , 0 , 0 ) );
+            if ( authored.a < .01 ) {
+                tMax      = min( tMax , authoredDist ); // can't see past it
+                sceneDist = min( sceneDist , authoredDist );
+            }
+        }
+        float  frontT         = -1; // what they were at when they got to it
+        float3 frontScattered = 0;
+
         float  cosTheta  = dot( rd , _CloudSunDir );
         float  T         = 1;
         float3 scattered = 0;
@@ -153,6 +172,11 @@ Shader "PostProcessing/Clouds"
 
         for ( int i = 0; i < steps; i++ ) {
             if ( t >= tMax ) break;
+
+            if ( frontT < 0 && t >= authoredDist ) {
+                frontT         = T;
+                frontScattered = scattered;
+            }
 
             // never so long a thin layer ( the fog ) gets only a sample or two through its thickness
             float  y      = ro.y + rd.y * t;
@@ -225,6 +249,11 @@ Shader "PostProcessing/Clouds"
             t += seg;
         }
 
+        if ( frontT < 0 ) {
+            frontT         = T;
+            frontScattered = scattered;
+        }
+
         /*
          * the distant clouds : the same clouds , out past Max Distance to Distant Distance , in the sky only. A skybox
          * of them : a few even samples of the base shape , and one sample toward the sun for the light. They fade in
@@ -261,6 +290,12 @@ Shader "PostProcessing/Clouds"
                     if ( T < .01 ) break;
                 }
             }
+        }
+
+        // the ones past an authored cloud are seen through it , and it isn't dimmed by them ( the scene * T will , so put that back )
+        if ( authoredDist < 1e8 ) {
+            float backT = T / max( frontT , 1e-4 );
+            scattered = frontScattered + ( scattered - frontScattered ) * authored.a + frontT * authored.rgb * ( 1 - backT );
         }
 
         return Out( float4( scattered , T ) , distWeight > 1e-4 ? distSum / distWeight : 1e5 );
