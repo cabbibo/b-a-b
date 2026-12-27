@@ -21,7 +21,7 @@ Shader "Birds/BirdBody"
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdBeat )     // phase , amp , fold , turn
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdBody )     // tail spread , random , perched , heave
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStand )    // head turn , pitch , leg angle , legs down
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdMore )     // wings open while perched , opacity , head level , coverts lifted
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdMore )     // wings open while perched ( below 0: wings raised , landing ) , opacity , head level , coverts lifted
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdLand )     // wings forward , tail down , leg stretch , foot angle
     UNITY_INSTANCING_BUFFER_END( Birds )
 
@@ -44,7 +44,7 @@ Shader "Birds/BirdBody"
         m.phase  = x.x; m.amp   = x.y; m.fold     = x.z; m.turn    = x.w;
         m.spread = y.x; m.seed  = y.y; m.sit      = y.z; m.heave   = y.w;
         m.look   = z.x; m.pitch = z.y; m.legAngle = z.z; m.legDown = z.w;
-        m.open   = w.x; m.level = w.z; m.lift     = w.w; m.time = _Time.y;
+        m.open   = max( 0 , w.x ); m.raise = max( 0 , -w.x ); m.level = w.z; m.lift     = w.w; m.time = _Time.y;
         m.ahead  = l.x; m.tail  = l.y; m.stretch  = l.z; m.foot    = l.w;
         return m;
     }

@@ -92,10 +92,11 @@ public class BirdSpeciesSO : ScriptableObject
         [Tooltip( "How far before the perch the lowest point is." )]                        public float dipAt = 3.6f;
         [Tooltip( "Seconds of braking before the feet touch. Big birds take longer." )]     public float brakeSeconds = .95f;
         [Tooltip( "How fast it still moves as the feet touch , world units per second." )]  public float touchSpeed = 1.3f;
-        [Tooltip( "How far the body rears up at the hardest braking." )]                    public float rear = 72;
+        [Tooltip( "How far the body rears up at the hardest braking." )]                    public float rear = 84;
         [Tooltip( "How much deeper the braking beats are than ordinary ones." )]            public float brakeBeat = 1.2f;
-        [Tooltip( "How far the open wings reach forward against the air." )]                public float wingsForward = 20;
-        [Tooltip( "How far the fanned tail swings down." )]                                 public float tailDown = 26;
+        [Tooltip( "How far the open wings reach forward against the air." )]                public float wingsForward = 24;
+        [Tooltip( "How far they are held up as the feet touch , instead of straight back." )] public float wingsRaised = 34;
+        [Tooltip( "How far the fanned tail swings down." )]                                 public float tailDown = 24;
         [Tooltip( "How far out the legs reach , 90 = straight ahead." )]                    public float legReach = 76;
         [Tooltip( "How much longer the legs get when they stretch out." )]                  public float legStretch = .6f;
         [Tooltip( "How hard it tips forward over its feet as it lands." )]                  public float tip = 1;

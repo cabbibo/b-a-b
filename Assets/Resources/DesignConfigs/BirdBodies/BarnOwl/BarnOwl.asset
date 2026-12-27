@@ -75,10 +75,11 @@ MonoBehaviour:
     dipAt: 3.6
     brakeSeconds: 0.95
     touchSpeed: 1.3
-    rear: 72
+    rear: 84
     brakeBeat: 1.2
-    wingsForward: 20
-    tailDown: 26
+    wingsForward: 24
+    wingsRaised: 34
+    tailDown: 24
     legReach: 76
     legStretch: 0.6
     tip: 1

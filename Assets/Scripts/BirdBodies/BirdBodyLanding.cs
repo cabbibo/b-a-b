@@ -14,18 +14,19 @@ public partial class BirdBody
     public bool  Settling  { get { return _since >= 0; } }
 
     private float _since = -1;                      // seconds since the feet touched. -1 = not settling
-    private float _ahead , _tail , _stretch , _foot , _lift , _gaze;
+    private float _ahead , _tail , _stretch , _foot , _lift , _gaze , _raise;
     private Vector2 _hip , _hipVel;                 // where the hips are from the feet: forward , up. half wingspans
     private float _tipAngle , _tipVel , _reachLeg;
 
     // ── seconds left , at an ordinary pace ──                     touch                                                        cruise
     private static readonly float[] T     = {                        0 ,  .08f ,  .16f ,  .25f ,  .36f ,  .48f ,  .64f ,  .84f , 1.05f , 1.4f };
     private static readonly float[] REAR  = { BirdSpeciesSO.TOUCH_REAR ,  .96f ,   1f  ,  .95f ,  .80f ,  .64f ,  .47f ,  .26f ,  .08f ,   0  };
-    private static readonly float[] FAN   = {                     1.5f , 1.6f  , 1.65f , 1.6f  , 1.4f  , 1.1f  ,  .8f  ,  .55f ,  .4f  , .35f };
+    private static readonly float[] FAN   = {                     2.2f , 2.3f  , 2.35f , 2.2f  , 1.8f  , 1.3f  ,  .8f  ,  .55f ,  .4f  , .35f };
     private static readonly float[] TAIL  = {                      .75f ,  .9f ,   1f  ,   1f  ,  .8f  ,  .5f  ,  .15f , -.22f , -.2f  ,   0  };
     private static readonly float[] WINGS = {                      .55f ,  .7f ,  .95f ,   1f  ,  .85f ,  .65f ,  .5f  ,  .2f  ,   0   ,   0  };
     private static readonly float[] LEGS  = { BirdSpeciesSO.TOUCH_LEG / 76f , .97f , 1f , .72f ,  .28f ,  .04f ,   0   ,   0   ,   0   ,   0  };
     private static readonly float[] LIFT  = {                      .55f ,  .8f ,   1f  ,  .8f  ,  .45f ,  .25f ,  .1f  ,   0   ,   0   ,   0  };
+    private static readonly float[] RAISE = {                       1f  ,  .9f ,  .4f  ,   0   ,  .10f ,  .25f ,   0   ,   0   ,   0   ,   0  };
     private const float GLIDE = 1.5f , BEAT1 = .88f , BEAT2 = .44f;       // where the glide , the first braking beat and the last one start
 
     // a smooth line through the numbers above
@@ -47,20 +48,20 @@ public partial class BirdBody
         BirdSpeciesSO.Landing l = species.landing;
         bool coming = l.full && _pose.motion == BirdMotion.Landing && _pose.landIn > 0;
         if ( _pose.motion == BirdMotion.Perched && _wasLanding ) { _wasLanding = false; Touch(); }
-        if ( coming ) { _wasLanding = true; _since = -1; Approach( dt ); return true; }
+        if ( coming ) { if ( !_wasLanding ) _fixed = 0; _wasLanding = true; _since = -1; Approach( dt ); return true; }
         _wasLanding = false;
         if ( _since >= 0 && _pose.motion == BirdMotion.Perched ) {
             Settle( dt );
-            if ( _since > l.settleSeconds + .5f ) _since = -1;
+            if ( _since > l.settleSeconds * 1.36f ) _since = -1;
             return true;
         }
         _since = -1;
         PerchLoad = _pose.motion == BirdMotion.Perched ? 1 : 0;
-        if ( _ahead == 0 && _tail == 0 && _stretch == 0 && _foot == 0 && _lift == 0 && _gaze == 0 && _reachLeg == 0 ) return false;
+        if ( _ahead == 0 && _tail == 0 && _stretch == 0 && _foot == 0 && _lift == 0 && _gaze == 0 && _reachLeg == 0 && _raise == 0 ) return false;
         // called off half way: let go of all of it
         _ahead = Mathf.MoveTowards( _ahead , 0 , dt * 2 ); _tail = Mathf.MoveTowards( _tail , 0 , dt * 2 ); _lift = Mathf.MoveTowards( _lift , 0 , dt * 4 );
         _stretch = Mathf.MoveTowards( _stretch , 0 , dt * .6f ); _foot = Mathf.MoveTowards( _foot , 0 , dt * 5 ); _gaze = Mathf.MoveTowards( _gaze , 0 , dt * 150 );
-        _reachLeg = Mathf.MoveTowards( _reachLeg , 0 , dt * 260 );
+        _reachLeg = Mathf.MoveTowards( _reachLeg , 0 , dt * 260 ); _raise = Mathf.MoveTowards( _raise , 0 , dt * 3 );
         return false;
     }
     private bool _wasLanding;
@@ -101,6 +102,7 @@ public partial class BirdBody
         _tail    = Ease( _tail    , Read( TAIL , t ) * l.tailDown * Mathf.Deg2Rad , 18 , dt );
         _ahead   = Ease( _ahead   , Read( WINGS , t ) * Mathf.Tan( l.wingsForward * Mathf.Deg2Rad ) , 18 , dt );
         _lift    = Ease( _lift    , Read( LIFT , t ) , 18 , dt );
+        _raise   = Ease( _raise   , Read( RAISE , t ) * l.wingsRaised * Mathf.Deg2Rad , 22 , dt );
         float legs = Mathf.Clamp01( Read( LEGS , t ) );
         _legs    = Mathf.Clamp01( legs * 1.6f );
         _reachLeg = legs * l.legReach;
@@ -127,7 +129,10 @@ public partial class BirdBody
         float size = s.wingspan * .5f * scale;
         Face( _pose.facing , dt , 10 );
         // eyes on the perch the whole way in
-        _gaze = Ease( _gaze , Mathf.Lerp( 0 , 34 , Mathf.SmoothStep( 0 , 1 , 1 - ( t - .1f ) / .9f ) ) , 8 , dt );
+        Vector3 eyes = DrawnPosition + DrawnRotation * new Vector3( 0 , .03f , s.standing.neck.y ) * size + Vector3.up * .1f * size , to = _pose.perch - eyes;
+        float down = Mathf.Atan2( -to.y , Mathf.Max( .12f * size , new Vector2( to.x , to.z ).magnitude ) ) * Mathf.Rad2Deg;
+        _gaze  = Ease( _gaze , Mathf.Clamp( down , -14 , 44 ) , 14 , dt );
+        _fixed = Mathf.MoveTowards( _fixed , 1 , dt * 2.5f );
         _slip *= Mathf.Exp( -dt * 9 );
         _touchVel = _pose.velocity / size;
         Place( _pose.position + _pose.velocity * Mathf.Min( _sinceSet , .1f ) + _slip , ride , 0 );
@@ -145,7 +150,8 @@ public partial class BirdBody
         _hipVel   = new Vector2( ahead * .85f , Mathf.Clamp( _touchVel.y , -3 , .5f ) - ahead * .45f );
         _tipAngle = _pitch - species.standing.upright;
         _tipVel   = -ahead * 205 * species.landing.tip;
-        _lookTimer = species.landing.settleSeconds;
+        _touchGaze = Mathf.Max( _gaze , 25 );
+        _lookTimer = species.landing.settleSeconds * .62f;
         _lookTo = 0;
     }
 
@@ -169,23 +175,35 @@ public partial class BirdBody
         PerchLoad = Mathf.Clamp( load , 0 , 5 );
         _pitch = s.standing.upright + _tipAngle;
 
-        // ── wings: stay up , one small beat for balance , then fold ──
-        float beat = Mathf.Clamp01( ( f - .05f ) / .55f );
+        // ── wings: still high as it touches , finish that beat small , once more for balance , then fold ──
         _phase   = Mathf.Floor( _phase + .25f );
-        _balance = .25f * Mathf.Sin( Mathf.PI * Mathf.SmoothStep( 0 , 1 , beat ) );        // half way down and up again
-        _amp   = Mathf.Lerp( l.brakeBeat , .62f , Mathf.SmoothStep( 0 , 1 , f / .3f ) ) * ( 1 - Mathf.SmoothStep( 0 , 1 , ( f - .75f ) / .5f ) );
-        _fold  = Mathf.Max( .38f * Mathf.SmoothStep( 0 , 1 , f / .16f ) , Mathf.SmoothStep( 0 , 1 , ( f - .42f ) / .66f ) );
-        _sit   = Mathf.Clamp01( ( f - .74f ) / .8f );
+        _balance = .38f * Hump( f , .06f , .42f ) + .27f * Hump( f , .37f , .66f );
+        _amp   = Mathf.Lerp( l.brakeBeat , .70f , Mathf.SmoothStep( 0 , 1 , f / .30f ) ) * ( 1 - Mathf.SmoothStep( 0 , 1 , ( f - .55f ) / .5f ) );
+        _fold  = Mathf.Max( .10f + .26f * Mathf.SmoothStep( 0 , 1 , f / .16f ) + .10f * Hump( f , .26f , .60f ) - .10f * ( 1 - Mathf.SmoothStep( 0 , 1 , f / .05f ) ) ,
+                            Mathf.SmoothStep( 0 , 1 , ( f - .36f ) / .68f ) );
+        _sit   = Mathf.Clamp01( ( f - .58f ) / .72f );
         _ahead = Mathf.Tan( l.wingsForward * Mathf.Deg2Rad ) * .55f * ( 1 - Mathf.SmoothStep( 0 , 1 , f / .5f ) );
+        _raise = l.wingsRaised * Mathf.Deg2Rad * ( 1 - Mathf.SmoothStep( 0 , 1 , f / .24f ) );
         _lift  = Mathf.Lerp( .55f , 1 , Mathf.SmoothStep( 0 , 1 , f / .08f ) ) * ( 1 - Mathf.SmoothStep( 0 , 1 , ( f - .16f ) / .4f ) );
 
-        // ── the tail works as a counterweight and shuts last ──
-        _spread = Mathf.Lerp( 1.5f , .05f , Mathf.SmoothStep( 0 , 1 , ( f - .35f ) / 1.15f ) );
-        _tail   = l.tailDown * Mathf.Deg2Rad * ( .75f * ( 1 - Mathf.SmoothStep( 0 , 1 , f / .9f ) ) );
+        // ── it sways to keep its balance; the last thing it does is shuffle the wings into place ──
+        float side   = _seed < .5f ? -1 : 1 , sway = side * 7 * Mathf.Sin( f * 9.5f ) * Mathf.Exp( -f * 2.6f );
+        float shake  = Hump( f , 1.42f , 1.98f ) , shiver = shake * Mathf.Sin( ( f - 1.42f ) * 38 );
+        _sit  -= .10f * shake + .035f * shiver;
+        _fold -= .10f * shake + .04f * shiver;
+        _pitch += -5 * Hump( f , 1.36f , 1.9f );
+        _bank  = Mathf.Lerp( _bank , sway + side * 3.2f * shiver , 1 - Mathf.Exp( -dt * 25 ) );
+        _turn  = Mathf.Lerp( _turn , -sway / 28 , 1 - Mathf.Exp( -dt * 18 ) );
 
-        _legs = 1; _bank = Ease( _bank , 0 , 8 , dt ); _turn = Ease( _turn , 0 , 8 , dt );
+        // ── the tail works as a counterweight , shuts last , and flicks as it shuffles ──
+        _spread = Mathf.Lerp( 2.2f , .05f , Mathf.SmoothStep( 0 , 1 , ( f - .40f ) / 1.0f ) ) + .45f * shake;
+        _tail   = l.tailDown * Mathf.Deg2Rad * ( .75f * ( 1 - Mathf.SmoothStep( 0 , 1 , f / .9f ) ) + .35f * Hump( f , .10f , .55f ) - .3f * Hump( f , 1.45f , 1.85f ) );
+
+        _legs = 1;
         _heave = _heaveVel = 0;
-        _gaze = 34 * ( 1 - Mathf.SmoothStep( 0 , 1 , ( f - .35f ) / .6f ) );
+        // eyes stay on its feet until it has its balance , then the head comes up and it looks about
+        _gaze  = Mathf.Lerp( _touchGaze , -6 * Hump( f , .55f , 1.5f ) , Mathf.SmoothStep( 0 , 1 , ( f - .30f ) / .42f ) );
+        _fixed = 1;
 
         // the leg runs from the hip to the foot , wherever the hip is
         _reachLeg = Mathf.Atan2( -_hip.x , _hip.y ) * Mathf.Rad2Deg;
@@ -202,7 +220,8 @@ public partial class BirdBody
         Place( at + _slip , 0 , Smooth( _sit ) );
         Look( s , DrawnRotation , dt );
     }
-    private float _balance;
+    private float _balance , _touchGaze , _fixed;
+    private static float Hump( float x , float a , float b ) { return x <= a || x >= b ? 0 : .5f - .5f * Mathf.Cos( 2 * Mathf.PI * ( x - a ) / ( b - a ) ); }
 
     private void Face( Vector3 to , float dt , float rate )
     {
@@ -221,8 +240,8 @@ public partial class BirdBody
         matrix = Matrix4x4.TRS( DrawnPosition , DrawnRotation , Vector3.one * size );
         beat   = new Vector4( _phase + _balance , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave * .3f , -.06f , .06f ) );
-        stand  = new Vector4( _look * D , ( _pitch + _gaze ) * D , Mathf.Lerp( 80 , _pitch - _reachLeg , Smooth( _legs ) ) * D , Smooth( _legs ) );
-        more   = new Vector4( 0 , 1 , Smooth( Mathf.Clamp01( _pitch / 32f ) ) , _lift );
+        stand  = new Vector4( _look * D , ( _pitch + _gaze ) * _fixed * D , Mathf.Lerp( 80 , _pitch - _reachLeg , Smooth( _legs ) ) * D , Smooth( _legs ) );
+        more   = new Vector4( -_raise , 1 , 1 , _lift );
         land   = new Vector4( _ahead , _tail , _stretch , _foot );
     }
 }

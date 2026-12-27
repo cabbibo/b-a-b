@@ -43,6 +43,7 @@ struct BirdMoment
     float look , pitch , legAngle , legDown;
     float open , level , time;              // butterflies opening their wings while perched , head held level
     float ahead , tail , stretch , foot;    // landing: wings reaching forward , tail swung down , legs stretched , foot turned
+    float raise;                            // the whole stroke turned towards the head , so a reared-up bird can hold its wings high
     float lift;                             // small feathers on top of the wing lifting , and the thumb with them
 };
 
@@ -109,7 +110,7 @@ void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , 
     N  = normalize( N + C * 2. * _SitWing.w * ab.y * ( 1 - m.sit ) );
     P  = float3( p , 0 ) + C * ab.y + N * h;
 
-    float tilt = _Beat3.z * ( 1 - m.sit );
+    float tilt = ( _Beat3.z + m.raise ) * ( 1 - m.sit );
     P = BirdRotX( P , tilt ); N = BirdRotX( N , tilt ); T = BirdRotX( T , tilt ); C = BirdRotX( C , tilt );
     P += float3( _WingL.w * ( 1 - .45 * shut ) , _WingOpen.w + .02 * shut , _WingShut.w );
     // feathers that reach the spine lie along it instead of crossing over , left just above right
