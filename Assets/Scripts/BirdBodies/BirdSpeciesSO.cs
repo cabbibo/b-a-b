@@ -66,6 +66,8 @@ public class BirdSpeciesSO : ScriptableObject
     {
         [Tooltip( "Where the leg joins the body: out , up , forward." )]    public Vector3 hip = new Vector3( .045f , -.055f , -.1f );
         [Tooltip( "Hip to foot. Matches the legs in the shape file." )]     public float legLength = .2f;
+        [Range( 0 , 1 )]
+        [Tooltip( "How much of the leg shows in flight. 1 = trails out behind like a heron's." )] public float legsInFlight = .35f;
         [Tooltip( "How upright it stands. 0 = level like a goose , 70 = an owl." )] public float upright = 40;
         [Tooltip( "Wings shut against the body. Off for butterflies , which hold them up." )] public bool foldWings = true;
         [Tooltip( "Angle of the shut wing at the shoulder. -86 = straight up over the back." )] public float wingAngle = 6;
@@ -75,6 +77,8 @@ public class BirdSpeciesSO : ScriptableObject
         [Tooltip( "How far a butterfly slowly opens its wings while it sits." )] public float openWings = 0;
         [Tooltip( "Neck: height , where it starts , where the head starts ( forward )." )] public Vector3 neck = new Vector3( .02f , .16f , .3f );
         [Tooltip( "How far the neck lifts when standing. Geese." )]          public float neckUp = 0;
+        [Range( 0 , 1 )]
+        [Tooltip( "How far the neck is pulled in while flying. Herons." )]   public float neckDrawnIn = 0;
         [Tooltip( "How far it turns its head to look about." )]              public float headTurn = 70;
         [Tooltip( "Rough seconds between looks." )]                          public float restless = 1.6f;
     }
@@ -163,7 +167,8 @@ public class BirdSpeciesSO : ScriptableObject
         m.SetVector( "_TailA"    , new Vector4( tail.root.y , tail.root.x , tail.pitch * D , tail.spread ) );
         m.SetVector( "_SitWing"  , new Vector4( standing.wingAngle * D , standing.wingWrap * D , standing.wingClose , wing.cup ) );
         m.SetVector( "_Neck"     , new Vector4( standing.neck.x , standing.neck.y , Mathf.Max( standing.neck.z , standing.neck.y + .01f ) , standing.neckUp * D ) );
-        m.SetVector( "_Leg"      , new Vector4( standing.hip.x , standing.hip.y , standing.hip.z , .35f ) );
+        m.SetVector( "_Leg"      , new Vector4( standing.hip.x , standing.hip.y , standing.hip.z , standing.legsInFlight ) );
+        m.SetVector( "_Flying"   , new Vector4( standing.neckDrawnIn , 0 , 0 , 0 ) );
         Color u = underside.linear;
         m.SetVector( "_Under"    , new Vector4( u.r , u.g , u.b , undersideAmount ) );
 

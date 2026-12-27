@@ -180,6 +180,7 @@ MonoBehaviour:
   standing:
     hip: ${v(t.hip)}
     legLength: ${n(g.legs.len)}
+    legsInFlight: ${n(t.trail??.35)}
     upright: ${n(t.pitch)}
     foldWings: ${t.fold?1:0}
     wingAngle: ${n(t.wings)}
@@ -188,6 +189,7 @@ MonoBehaviour:
     openWings: ${n(t.open??0)}
     neck: ${v(t.neck)}
     neckUp: ${n(t.raise??0)}
+    neckDrawnIn: ${n(t.drawn??0)}
     headTurn: ${n(t.turn??70)}
     restless: ${n(t.restless??1.6)}
   surfaces:

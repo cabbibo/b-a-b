@@ -5,7 +5,7 @@ using UnityEngine;
 //
 //   var body = gameObject.AddComponent<BirdBody>();
 //   body.species = raven;
-//   body.SetPose( new BirdPose { position = p , velocity = v , facing = v , effort = .5f , motion = BirdMotion.Flapping } );
+//   body.SetPose( new BirdBodyPose { position = p , velocity = v , facing = v , effort = .5f , motion = BirdMotion.Flapping } );
 //
 // It never moves this GameObject and draws nothing until it has been given a pose.
 public class BirdBody : MonoBehaviour
@@ -21,9 +21,9 @@ public class BirdBody : MonoBehaviour
     public Vector3    DrawnPosition { get; private set; }
     public Quaternion DrawnRotation { get; private set; }
 
-    public BirdPose Pose { get { return _pose; } }
+    public BirdBodyPose Pose { get { return _pose; } }
 
-    private BirdPose _pose;
+    private BirdBodyPose _pose;
     private bool     _has;
     private float    _sinceSet;
 
@@ -38,7 +38,7 @@ public class BirdBody : MonoBehaviour
     internal Vector4 beat , body , stand , more;
     internal bool Ready { get { return _has && species != null; } }
 
-    public void SetPose( BirdPose pose )
+    public void SetPose( BirdBodyPose pose )
     {
         if ( pose.facing.sqrMagnitude < 1e-6f ) pose.facing = pose.velocity.sqrMagnitude > 1e-6f ? pose.velocity : _facing;
         _pose     = pose;

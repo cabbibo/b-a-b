@@ -21,6 +21,7 @@ float4 _TailA;      // z , y , pitch , spread
 float4 _SitWing;    // angle at the shoulder , how much further it wraps by the tip , how the tips close , camber
 float4 _Neck;       // height , where the neck starts , where the head starts , how high the neck lifts when standing
 float4 _Leg;        // hip x , y , z , size when tucked away in flight
+float4 _Flying;     // how far the neck is drawn in while flying ( herons ) , unused
 float4 _MatA[8];    // shimmer , shimmer hue , gloss , light through
 float4 _MatB[8];    // how lit , underside tint , rim , glow
 float4 _Under;      // underside colour , amount
@@ -213,7 +214,11 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         float bk = max( 0. , -P.z );
         P.y += m.amp * ( st.y - st.z ) * .03 * bk;
         P.x += m.turn * bk * bk * .12;
+        // a heron flies with its neck pulled back between its shoulders
+        float draw = _Flying.x * ( 1 - m.sit ) , nl = max( .001 , _Neck.z - _Neck.y ) , nk = saturate( ( P.z - _Neck.y ) / nl );
+        P.y += draw * nl * ( .10 * sin( nk * BIRD_PI ) - .16 * sin( nk * BIRD_PI * 2 ) ) + ( P.y - _Neck.x ) * draw * .9 * sin( nk * BIRD_PI );
         BirdNeck( P , N , m );
+        if ( draw > 0 ) P.z -= draw * nl * smoothstep( 0. , 1. , nk ) * .62;
     }
 }
 

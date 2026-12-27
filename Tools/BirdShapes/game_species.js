@@ -28,4 +28,25 @@ const GAME=[
   stand:{hip:[.055,-.075,-.06],pitch:10,wings:6,wrap:80,toe:0.25,fold:1,raise:72,neck:[.02,.24,.60]},legs:{len:.20,r:.012,toe:.085,col:'#d9707a',thigh:.040,web:1}},
  {id:'Condor',from:pick('Condor'),title:'Condor',wingspan:3.0,flaps:1.0,speed:8,hover:34,
   stand:{hip:[.05,-.06,-.10],pitch:42,wings:6,wrap:86,toe:0.22,fold:1,raise:14,restless:3,neck:[.0,.14,.31]},legs:{len:.19,r:.012,toe:.070,col:'#8d8788',thigh:.050}},
+ {id:'Swallow',from:{...pick('Barn swallow'),name:'Swallow',rope:null,under:['#a89f98',.35],mats:[{irid:.35,hue:.36,gloss:.4,thru:.25},{irid:.28,hue:.36,gloss:.4}],
+   build(B){wings(B,{p:{n:9,ang:[84,54,26],len:[.24,.42,.60],w:[.04,.038,.026],si:.10,tip:.45,curl:[.03,.06,.12]},s:{n:9,len:[.21,.22],w:.04},cov:[[.55,2],[.34,3],[.2,4]],lining:null});
+     // the page hangs the long streamers from a rope; here they are simply the outer tail feathers
+     B.tail({n:12,ang:[5,27],len:x=>.17+.12*x+.40*Math.pow(x,7),w:x=>lerp(.027,.021,x*x),cell:cell(6),prof:vane(.5,.7)});
+     torso(B,{zf:.38,hr:.068,hy:.028,nz:.2,nr:.066,ny:.02,bz:.05,br:.088,hz:-.14,hw:.055,zt:-.33,mat:1,eye:{r:.013},beak:{len:.04,h:.020,w:.032,c:['#1a1617']}})}},
+  title:'Swallow',wingspan:.52,flaps:4.6,speed:11,hover:34,
+  stand:{hip:[.025,-.045,-.08],pitch:34,wings:6,wrap:82,toe:.22,fold:1,restless:.7,neck:[.015,.14,.24]},legs:{len:.085,r:.006,toe:.035,col:'#2a2022',thigh:.022,thighCol:'#ecd2b4'}},
+ // not on the page: a grey heron, made from the same parts
+ {id:'Heron',from:{id:61,name:'Heron',wing:{L:[.22,.25,.15],open:[18,-14,6],x:.055,y:.03,z:.02},
+   flap:{up:40,down:-34,df:.58,lag:.12,droop:26,flex:20,tuck:.32,tw:14,twu:15,sweep:.09,dih:2,dih2:-5,camber:.6},move:{pat:'flapglide',beats:[8,16],glide:[.8,1.8],bob:.09,heavy:.42},
+   tail:{z:-.27},mats:[{thru:.55,rim:.4},{rim:.45}],
+   paint(P){P.feather(0,{c:[[0,'#3a3f4b'],[1,'#1f222b']],shaft:.32,edge:['#5b6473',.08,.4]});P.feather(1,{c:[[0,'#5a6474'],[.5,'#3d4452'],[1,'#2a2e39']],edge:['#8b97a8',.10,.5]});for(const i of[2,3])P.feather(i,{c:[[0,'#7c8898'],[1,'#97a3b1']],edge:['#c9d1d9',.12,.6]});P.feather(4,{c:[[0,'#95a1af'],[1,'#b2bcc7']],edge:['#dfe4e8',.12,.6]});P.feather(5,{c:[[0,'#8e98a5'],[1,'#a5aeb9']]});P.feather(6,{c:[[0,'#808c9b'],[1,'#99a5b2']],edge:['#c4ccd5',.1,.5]});P.feather(7,{c:[[0,'#d8dde1'],[1,'#fbfbf8']],jit:.08});
+     P.plumage({z0:.74,z1:-.36,rows:50,cols:26,jit:.08,c:(z,t,r)=>{if(z>.60){if(t<.40&&z<.72)return z>.655&&t<.22?hex('#f3f1ea'):hex('#1a1c25');return hex('#f6f4ee')}if(z>.20){if(t>.80&&r()<.55)return hex('#23262f');return mixc('#f1efe8','#b9c0c6',ss(.34,.16,z)*(1-t))}if(t>.62)return r()<.16?hex('#2a2d37'):hex('#eceae4');return mixc('#8693a2','#a3aeba',r())}})},
+   build(B){wings(B,{p:{n:10,ang:[82,48,8],len:[.32,.45,.40],w:[.054,.048,.032],curl:[.05,.13,.20],tip:.72},s:{n:15,len:[.35,.36],w:.052},cov:[[.55,2],[.38,3],[.24,4]]});
+     B.tail({n:10,ang:18,len:.19,w:.040,cell:cell(6),prof:vane(.8,.7)});
+     torso(B,{zf:.72,hr:.043,hy:.03,neck:longneck({nr:.027,nz1:.56,y1:.022,nz2:.42,y2:.010,nz3:.29,y3:-.004}),nz:.23,nr:.062,ny:-.010,bz:.03,br:.106,by:-.02,hz:-.16,hw:.072,zt:-.34,mat:1,head:[.3,.64],eye:{r:.0085,ring:'#f0c93a',rs:1.45},beak:{len:.185,h:.024,w:.018,pow:.85,c:['#e2a63a','#b9802a']}});
+     // the long black crest, and loose plumes on the breast
+     for(const s of[1,-1])B.dab([s*.012,.066,.665],[s*.030,.040,.50],.0075,[s*.3,1,0],{col:'#14161e',mat:1,hw:1,bow:.012,prof:vane(.2,.9)});
+     const n=[0,14,34][B.q];for(let i=0;i<n;i++){const k=i/n,a=(i%5-2)*.26,N=nrm([Math.sin(a),-Math.cos(a),.2]);B.dab([N[0]*.045,-.008+N[1]*.050,.27-k*.12],[N[0]*.085,-.022+N[1]*.105,.17-k*.14],.0085,N,{cell:cell(7),mat:1,prof:vane(.2,.8)})}}},
+  title:'Grey heron',wingspan:1.85,flaps:1.9,speed:8,hover:30,
+  stand:{hip:[.035,-.055,-.10],pitch:34,wings:5,wrap:82,toe:.18,fold:1,raise:52,drawn:1,trail:1,restless:4,turn:50,neck:[-.002,.20,.60]},legs:{len:.50,r:.0095,toe:.095,col:'#8a7a4c',thigh:.034,thighCol:'#aab3bd'}},
 ];

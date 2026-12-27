@@ -11,7 +11,7 @@ public enum BirdMotion
     Perched,    // standing, wings shut. pose.position is then the point the FEET are on
 }
 
-public struct BirdPose
+public struct BirdBodyPose
 {
     public Vector3    position;     // world. the middle of the body, except when Perched ( the feet )
     public Vector3    velocity;     // world units per second

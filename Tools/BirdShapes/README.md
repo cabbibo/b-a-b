@@ -20,5 +20,5 @@ Duplicate any preset, empty `Shape`, and put a mesh in `My Mesh`: wings spread a
 
 - See them all: put `BirdBodyPreview` on an empty object and press Play.
 - In a flock now: give a PreyManager one of the `...Look` presets in `DesignConfigs/PreyVisuals`.
-- From your own code: `BirdBody.SetPose( ... )`, see `Assets/Scripts/BirdBodies/BirdPose.cs`.
+- From your own code: `BirdBody.SetPose( ... )`, see `Assets/Scripts/BirdBodies/BirdBodyPose.cs`.
 - The bending is all in `Assets/Resources/Shaders/BirdBody/BirdBodyCore.cginc`.
