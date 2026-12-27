@@ -5,6 +5,13 @@ const pick=n=>BIRDS.find(b=>b.name==n);
 const ravenPaint=P=>{const f=(a,b)=>({c:[[0,a],[.55,b],[1,'#08080c']],shaft:.32,jit:.22,edge:['#3a4468',.10,.35]});
   P.feather(0,f('#23232c','#121219'));P.feather(1,f('#262a3a','#14151f'));for(const i of[2,3,4])P.feather(i,{c:[[0,'#1a1c2a'],[1,'#2a2f48']],jit:.22,edge:['#56618f',.12,.45]});P.feather(5,{c:[[0,'#2a2a30'],[1,'#1c1c22']]});P.feather(6,f('#23242f','#13131b'));
   P.plumage({z0:.44,z1:-.36,rows:44,cols:30,jit:.2,rim:.16,size:z=>z>.2?.8:1,c:(z,t,r)=>mixc('#1b1d2b','#0e0e15',t*.8+r()*.2)})};
+// Small feathers wrapped round the arm bones, so the front edge of the wing reads as feathers close up.
+// rad: thickness of the arm from shoulder to tip. top and under: which painted feathers.
+const sleeve=(B,{rad,top=4,under=5,flat=.62,mat=0,n=26})=>{ if(!B.q)return;const m=B.q>1?n:Math.round(n*.55);
+  for(const side of[1,-1])for(const[a0,a1,c,rows]of[[Math.PI*1.12,.10,top,2],[-Math.PI*.96,-.02,under,2]])for(let r=rows-1;r>=0;r--)for(let i=0;i<m;i++){
+    const s=(i+(r%2)*.5)/m*2.8+.0,R=spline(rad,clamp(s/2.85)),w=2.8/m*.85,V=B.q>1?[0,.3,.6,.85,1]:[0,.5,1],seed=B.r(),A=lerp(a0,a1,r*.36),Z=lerp(a0,a1,r*.36+.64);let p;
+    for(const v of V){const a=lerp(A,Z,v),k=1.06+.16*v+.05*r+.03*(i%2),h=w*vane(.6,.8)(v),e=[-1,1].map(u=>B.vert(5,side,v,u,[s+u*h+v*w*.9,a,R*k,R*flat*k],[0,0,0,0],uvIn(cell(c),.5+u*.45,.01+.98*v),mat,seed));if(p)B.quad(p[0],p[1],e[0],e[1]);p=e}}};
+const owl=pick('Barn owl');
 const GAME=[
  {id:'Cathedral',from:pick('Cathedral'),title:'Cathedral butterfly',wingspan:.34,flaps:2.4,speed:1.6,hover:12,land:18,
   stand:{hip:[.02,-.03,.02],pitch:8,wings:-86,wrap:0,toe:0,fold:0,open:.55,level:0,turn:0,neck:[0,.12,.14]},legs:{len:.10,r:.0035,toe:.02,col:'#2b1a12',mat:1,hind:0}},
@@ -14,7 +21,7 @@ const GAME=[
   stand:{hip:[.045,-.06,-.09],pitch:44,wings:4,wrap:82,toe:.26,fold:1,restless:.8,neck:[.02,.18,.32]},legs:{len:.20,r:.0095,toe:.075,col:'#a5623f',thigh:.040}},
  {id:'Kestrel',from:pick('Windhover'),title:'Kestrel',wingspan:.95,flaps:3.4,speed:7,glides:1,glide:[1,2.5],hover:26,
   stand:{hip:[.035,-.045,-.09],pitch:58,wings:8,wrap:86,toe:0.24,fold:1,neck:[.02,.15,.25]},legs:{len:.15,r:.0085,toe:.055,col:'#e0b030',thigh:.034,thighCol:'#d59a63'}},
- {id:'BarnOwl',from:pick('Barn owl'),title:'Barn owl',wingspan:1.15,flaps:1.9,speed:5,hover:36,
+ {id:'BarnOwl',from:{...owl,build(B){const arm=B.arm;B.arm=function(r,o){arm.call(this,r,{...o,cell:SOLID,col:'#f1ddb8'});sleeve(this,{rad:r})};owl.build(B)}},title:'Barn owl',wingspan:1.15,flaps:1.9,speed:5,hover:36,
   stand:{hip:[.045,-.05,-.13],pitch:70,wings:6,wrap:84,toe:0.20,fold:1,turn:150,restless:3,neck:[.02,.07,.17]},legs:{len:.15,r:.011,toe:.055,col:'#f0dfc2',thigh:.050,thighCol:'#fbf1de'}},
  {id:'Raven',from:{...pick('Grey raven'),name:'Raven',tex:512,under:['#1c1d2a',.3],
    mats:[{irid:.55,hue:.42,gloss:.5,thru:.10,rim:.6},{irid:.7,hue:.44,gloss:.5,rim:.5}],paint:ravenPaint,

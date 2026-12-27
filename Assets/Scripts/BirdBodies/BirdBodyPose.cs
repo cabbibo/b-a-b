@@ -19,6 +19,7 @@ public struct BirdBodyPose
     public float      effort;       // 0 to 1. .5 = an ordinary cruising beat , 1 = climbing or fleeing hard
     public BirdMotion motion;
     public float      bank;         // degrees. positive = right wing down
+    public float      landIn;       // Landing only: seconds until the feet touch. BirdLanding fills this in; 0 = not known
 }
 
 // For brains that only know "flying": breaks steady flight into a few flaps and a glide, the way this
