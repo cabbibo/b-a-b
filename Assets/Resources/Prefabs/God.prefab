@@ -49126,6 +49126,10 @@ GameObject:
   - component: {fileID: 4140259896917799255}
   - component: {fileID: 5097429182105847841}
   - component: {fileID: 7171868735841342387}
+  - component: {fileID: 6103958274419035271}
+  - component: {fileID: 6103958274419035272}
+  - component: {fileID: 6103958274419035273}
+  - component: {fileID: 6103958274419035274}
   m_Layer: 0
   m_Name: OceanInfoManager
   m_TagString: Untagged
@@ -49169,6 +49173,7 @@ MonoBehaviour:
   oDistanceToSurface: 0
   oceanHeightSampleCutoff: 1000
   closeToSurface: 0
+  surf: {fileID: 6103958274419035271}
   lineRenderer: {fileID: 7171868735841342387}
   leftWingHeight: 0
   rightWingHeight: 0
@@ -49189,6 +49194,54 @@ MonoBehaviour:
   OnExitWaterEvent:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6103958274419035271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6842416428511980862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ada90410a8e14bd397bbabb00941a75f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6103958274419035272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6842416428511980862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd96446f3c84d378c3d53dfc2d49e96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6103958274419035273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6842416428511980862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a340e900a9e84f19bc7201d1b1ac249c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6103958274419035274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6842416428511980862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a77c8472ca8d41b7a4c7f05135eae219, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!120 &7171868735841342387
 LineRenderer:
   serializedVersion: 2

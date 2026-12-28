@@ -25,6 +25,8 @@ public class OceanInfoManager : MonoBehaviour
 
     public bool closeToSurface;
 
+    public OceanSurf surf; // the forces
+
     public LineRenderer lineRenderer;
 
     public float leftWingHeight;
@@ -173,7 +175,7 @@ public class OceanInfoManager : MonoBehaviour
                 }
 
 
-                sampleHeightHelperR.Init(God.wren.physics.leftWing.position, 1);
+                sampleHeightHelperR.Init(God.wren.physics.rightWing.position, 1);
                 sampleHeightHelperR.Sample(out rightWingDisplacement, out rightWingNormal, out rightWingVel);
 
                 rightWingHeight = rightWingDisplacement;
