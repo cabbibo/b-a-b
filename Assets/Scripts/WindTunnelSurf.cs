@@ -65,10 +65,13 @@ public partial class WindTunnel
     public float popTopSpeed = 135;
 
     [Tooltip( "After a pop , how hard you lean back towards the tunnel" )]
-    public float comeBack = 8;
+    public float comeBack = 10;
 
     [Tooltip( "How long that lasts ( seconds )" )]
     public float comeBackTime = 2.5f;
+
+    [Tooltip( "And how far from the edge it reaches ( meters ). Past half of it , it fades out" )]
+    public float comeBackReach = 60;
 
 
     [Header( "Surf : what crossing the edge feels like" )]
@@ -216,10 +219,11 @@ public partial class WindTunnel
         }
 
         // just popped out : still with it a little
-        float near = 1 - Mathf.Clamp01( here.outside / Mathf.Clamp( here.radius , 10 , 40 ) );
+        float near = 1 - Smooth( .5f , 1 , here.outside / Mathf.Max( 1 , comeBackReach ) );
         float lean = riding || here.pastEnd || downIt < 0
             ? 0
-            : near * Smooth( .3f , .8f , sinceOut ) * ( 1 - Smooth( comeBackTime * .7f , comeBackTime , sinceOut ) );
+            : near * Smooth( .2f , .6f , sinceOut ) * ( 1 - Smooth( comeBackTime * .7f , comeBackTime , sinceOut ) );
+        lean *= 1 - letGo * Mathf.Clamp01( outSpeed / 15 ); // ( steering away : off you go )
 
 
         Vector3 push = Vector3.zero;
