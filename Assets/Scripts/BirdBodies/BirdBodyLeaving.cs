@@ -95,7 +95,8 @@ public partial class BirdBody
         if ( new Vector2( f.x , f.z ).sqrMagnitude > 1e-4f ) _facing = Vector3.Slerp( _facing , f.normalized , 1 - Mathf.Exp( -dt * ( up ? 7 : 5 * c * light ) ) ).normalized;
         float keep = Mathf.Clamp01( air * 5 ) * ( 1 - .8f * _legs );
         _nod = _heave == 0 ? 0 : Mathf.Clamp( _heaveVel * keep * 3 , -6 , 6 );
-        if ( _on != null ) _along = ( _on.Moved( _stance ) - _leftMoved ) * ( runs ? 0 : 1 );
+        LieOn( _on , _on == null ? 0 : ( _on.water ? 1 : runs ? .8f : 0 ) * ( 1 - Mathf.Clamp01( air * 3 ) ) , dt );
+        if ( _on != null ) _along = ( _on.Moved( _stance ) - _leftMoved ) * ( runs || _on.water ? 0 : 1 );         // over water it is in the path already
         else _along *= Mathf.Exp( -dt * 5 );
         Place( _pose.position + _pose.velocity * Mathf.Min( _sinceSet , .1f ) + _along , _heave * keep );
 

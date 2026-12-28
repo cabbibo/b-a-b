@@ -41,6 +41,9 @@ public class BirdPerch
     // How far that place has moved from rest by now.
     public virtual Vector3 Moved( Vector3 rest ) { return at - _home; }
 
+    // Which way is up for something this big lying on it here: the slope of the ground , or of the wave passing under it.
+    public virtual Vector3 Lies( Vector3 here , float size ) { return Vector3.up; }
+
     // How many world units are left from here to the end , going this way.
     public virtual float Left( Vector3 from , Vector3 way ) { return 99; }
 

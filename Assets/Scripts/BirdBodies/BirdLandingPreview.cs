@@ -14,7 +14,7 @@ public class BirdLandingPreview : MonoBehaviour
     [Tooltip( "Seconds between one and the next." )]                                 public float sitSeconds = 3;
     [Tooltip( "How far below and above the perch it starts , in half wingspans." )]  public Vector2 height = new Vector2( -1.5f , 2.5f );
     [Tooltip( "Open ground instead of a branch: herons , geese and condors step or hop to a stop." )] public bool ground = false;
-    [Tooltip( "The sea: they ski in on their feet and run along it to get off." )] public bool water = false;
+    [Tooltip( "The sea , with its waves if there is an ocean here: they ski in on their feet and run along it to get off." )] public bool water = false;
     [Tooltip( "Side = thrown over at the last moment , Miss = grabs at the branch and scrabbles , Round = pulls out and comes round again." )] public BirdTrouble whatHappens = BirdTrouble.Whatever;
     [Tooltip( "Try another way off than its own." )]                                 public bool  otherTakeOff = false;
     public BirdTakeOffKind takeOff = BirdTakeOffKind.Leap;
@@ -25,6 +25,7 @@ public class BirdLandingPreview : MonoBehaviour
     private readonly List<One> _birds = new List<One>();
     private One _now;
     private BirdPerch _perch;
+    private LivingBirds.CrestSea _sea;          // the game's own waves , if there is an ocean
     private float _wait = .5f , _half , _yaw , _yawTo;
     private Vector3 _look; private bool _looking;
     private Mesh _mesh; private Vector3[] _rest , _shown; private Vector3[] _bone;
@@ -36,7 +37,8 @@ public class BirdLandingPreview : MonoBehaviour
         if ( species == null ) { enabled = false; return; }
         _half = species.wingspan * .5f;
         if ( water ) ground = true;
-        if ( ground ) _perch = new BirdPerch( transform.position ) { water = water }; else Grow();
+        if ( water ) { _sea = LivingBirds.CrestSea.Shared; _perch = new BirdSea( transform.position , transform.position.y , ( x , z ) => _sea.real ? _sea.Height( x , z ) : transform.position.y ); }
+        else if ( ground ) _perch = new BirdPerch( transform.position ); else Grow();
         for ( int i = 0; i < others; i++ ) {
             Vector3 at = Somewhere();
             if ( _perch.Space( at , _half , null ) < 1 ) continue;
@@ -100,6 +102,10 @@ public class BirdLandingPreview : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if ( dt <= 0 ) return;
+        if ( _sea != null ) {
+            _sea.AskOnce( transform.position , transform.position.y , dt );
+            if ( _sea.real ) ( (BirdSea)_perch ).level = _sea.wide.level;
+        }
         _perch.Step( dt );
 
         bool slow = false;

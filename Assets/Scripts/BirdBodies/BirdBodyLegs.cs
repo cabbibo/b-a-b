@@ -97,7 +97,7 @@ public partial class BirdBody
     }
     private Vector3 _pull;
 
-    private Quaternion Tilted() { return Quaternion.LookRotation( _facing , Vector3.up ) * Quaternion.AngleAxis( -_bank , Vector3.forward ) * Quaternion.AngleAxis( -_pitch - _nod , Vector3.right ); }
+    private Quaternion Tilted() { return Quaternion.LookRotation( _facing , Vector3.up ) * Quaternion.AngleAxis( -_bank - _sideDown , Vector3.forward ) * Quaternion.AngleAxis( -_pitch - _nod - _noseUp , Vector3.right ); }
 
     // legs for a bird that just stands or flies , with nothing worked out foot by foot
     private void SimpleLegs( bool perched , float nose , float flare , float dt )
