@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faee9727eb897493d6f67138c788e7fa, type: 3}
+  m_Name: BarnOwl
+  m_EditorClassIdentifier: 
+  shape: {fileID: 4900000, guid: 2c09aad60a4c26530178851ec276db88, type: 3}
+  myMesh: {fileID: 0}
+  bodyHalfWidth: 0.1
+  paint: {fileID: 2800000, guid: 9e2c8f5ab9d60fbea53ce7965eb56fb2, type: 3}
+  material: {fileID: 2100000, guid: 64c88243053c082793c39952d1fadba7, type: 2}
+  blurMaterial: {fileID: 2100000, guid: 16d6f732ae48ed52ea568a462d2f0c69, type: 2}
+  wingspan: 1.15
+  cruiseSpeed: 5
+  flapsPerSecond: 1.9
+  flapsInARow: {x: 3, y: 7}
+  glideSeconds: {x: 0.5, y: 1.4}
+  hoverPitch: 36
+  landPitch: 42
+  heaviness: 0.3
+  wing:
+    bones: {x: 0.2, y: 0.24, z: 0.16}
+    open: {x: 20, y: -12, z: 8}
+    shut: {x: 72, y: -52, z: 96}
+    shoulder: {x: 0.075, y: 0.035, z: 0.04}
+    cup: 0.35
+    glide: {x: 10, y: 6}
+    flutter: 0
+  flap:
+    top: 58
+    bottom: -40
+    downShare: 0.5
+    tipLag: 0.1
+    backLag: 0.05
+    tuck: 0.38
+    droop: 30
+    flex: 22
+    twistDown: 18
+    twistUp: 18
+    restTwist: 3
+    sweep: 0.12
+    tilt: 0
+    lift: 0.15
+    holdAtTop: 0
+  tail:
+    root: {x: 0, y: -0.24}
+    pitch: 0
+    spread: 1
+  standing:
+    hip: {x: 0.045, y: -0.05, z: -0.13}
+    legLength: 0.15
+    legsInFlight: 0.35
+    upright: 70
+    foldWings: 1
+    wingAngle: 6
+    wingWrap: 84
+    wingClose: 0.2
+    openWings: 0
+    neck: {x: 0.02, y: 0.07, z: 0.17}
+    neckUp: 0
+    neckDrawnIn: 0
+    headTurn: 150
+    restless: 3
+  landing:
+    full: 1
+    dip: 0.8
+    dipAt: 3.6
+    brakeSeconds: 0.95
+    touchSpeed: 1.3
+    rear: 84
+    brakeBeat: 1.2
+    wingsForward: 24
+    wingsRaised: 34
+    tailDown: 24
+    legReach: 76
+    legStretch: 0.6
+    tip: 1
+    settleSeconds: 1.5
+  surfaces:
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 1
+    lit: 1
+    undersideTint: 1
+    rim: 0.4
+    glow: 0
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.35
+    lit: 1
+    undersideTint: 1
+    rim: 0.5
+    glow: 0
+  underside: {r: 0.98431, g: 0.95294, b: 0.90196, a: 1}
+  undersideAmount: 0.55
+  blurCopies: 0
+  blurStep: 0.04
+  blurAlpha: 0.34

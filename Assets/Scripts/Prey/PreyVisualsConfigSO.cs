@@ -15,6 +15,7 @@ public enum PreyVisualType
     QuadBasedProcedural,    // two quads (one per wing); tip points are fed to the shader to align them
     WingedMesh,             // an assigned mesh, deformed in a shader to flap using its bounding box
     TrailMesh,              // (not implemented yet)
+    Species,                // a whole feathered bird that flaps, folds and stands (see Scripts/BirdBodies)
 }
 
 [System.Serializable]
@@ -89,6 +90,12 @@ public class PreyVisualsConfigSO : ScriptableObject
     public PreyFlapSettings    flap    = new PreyFlapSettings();
     public PreyTurningSettings turning = new PreyTurningSettings();
     public PreyWingSettings    wing    = new PreyWingSettings();
+
+    // ── Species ──────────────────────────────────────────────────────────────
+    [Header( "Species" )]
+    [Tooltip( "The bird to draw when Render Mode is Species. Flap, wing and bounce settings above are then " +
+              "ignored; they live on the species." )]
+    public BirdSpeciesSO species;
 
     // ── Line Renderer Procedural ──────────────────────────────────────────────
     [Header( "Line Renderer Procedural" )]

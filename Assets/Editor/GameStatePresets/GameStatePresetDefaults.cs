@@ -147,6 +147,15 @@ public static class GameStatePresetDefaults
                 p.scene = GameStatePreset.GameScene.BirdPrefabWorkspace;
             } );
 
+        Make( "42 New Birds Test" , 42 ,
+            "The living birds on their island , with every ability unlocked." ,
+            p =>
+            {
+                PostWalking( p );
+                p.abilities.SetAll( true );
+                p.scene = GameStatePreset.GameScene.NewBirdsTest;
+            } );
+
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
     }

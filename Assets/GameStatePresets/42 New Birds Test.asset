@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ccbe0c9d0a22d943829f2b79f114575, type: 3}
+  m_Name: 42 New Birds Test
+  m_EditorClassIdentifier: 
+  sortOrder: 42
+  description: The living birds on their island, with every ability unlocked.
+  scene: 11
+  currentBiomeID: -1
+  currentQuestID: -1
+  spawnMode: 0
+  spawnObjectName: 
+  customPosition: {x: 0, y: 0, z: 0}
+  gameStarted: 1
+  tutorialFinished: 1
+  tutorialIslandFinished: 1
+  islandDiscovered: 0
+  gameFinished: 0
+  islandsCompleted: 00000000000000
+  crystalsCollectedPerIsland: 00000000000000000000000000000000000000000000000000000000
+  tmpCrystalsCollectedPerIsland: 00000000000000000000000000000000000000000000000000000000
+  newIslandDiscovered: -1
+  newIslandCompleted: -1
+  shards: 0
+  totalTimeInGame: 0
+  abilities:
+    takeOff: 1
+    hover: 1
+    boost: 1
+    ping: 1
+    disintegrate: 1
+    call: 1
+    magnetize: 1
+    placeBeacon: 1
+    rewind: 1
+    carry: 1
+    hasLearnedFlight: 1
+    hasLearnedTakeOff: 1
+    hasLearnedHover: 1
+    hasLearnedBoost: 1
+    hasLearnedPing: 1
+    hasLearnedDisintegrate: 1
+    hasLearnedCall: 1
+    hasLearnedMagnetize: 1
+    hasLearnedPlaceBeacon: 1
+    hasLearnedRewind: 1
+    hasLearnedCarry: 1
+    hasLearnedWalk: 1
+  keepBirdColors: 1
+  extraPrefs: []

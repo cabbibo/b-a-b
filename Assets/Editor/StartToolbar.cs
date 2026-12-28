@@ -131,7 +131,7 @@ public static class StartToolbar
             foreach (GameStatePreset.GameScene gs in Enum.GetValues( typeof( GameStatePreset.GameScene ) )) {
                 string n = gs.ToString();
 
-                if ( n == s.name || n.EndsWith( "_" + s.name ) ) {
+                if ( n == s.name || n.EndsWith( "_" + s.name ) || string.Equals( n , s.name.Replace( " " , "" ) , StringComparison.OrdinalIgnoreCase ) ) {
                     return (int)gs;
                 }
             }

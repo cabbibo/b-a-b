@@ -31,6 +31,7 @@ public class GameStatePreset : ScriptableObject
         CityRuins_ValleyIsland  = 8,
         ActivityPrefabWorkspace = 9,
         BirdPrefabWorkspace     = 10,
+        NewBirdsTest            = 11,   // "new birds test" , added by SceneController.OnEnable
     }
 
     public enum SpawnMode

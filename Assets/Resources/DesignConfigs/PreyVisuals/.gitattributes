@@ -1,0 +1,2 @@
+# Small presets, kept in plain git instead of LFS
+*Look.asset -filter -merge text

@@ -31,6 +31,14 @@ public class PreyVisuals : MonoBehaviour
     private MaterialPropertyBlock _meshMpb;
     private float               _meshSpanX = 1f;   // +X bounding-box extent of the assigned mesh
 
+    // ── Species ───────────────────────────────────────────────────────────────
+    private BirdBody   _body;
+    private BirdRhythm _rhythm;
+    private Vector3    _lastPos;
+    private Vector3    _speed;
+    private float      _lean;
+    private float      _lastTime = -1f;
+
     // Shared shader property ids
     private static readonly int _RootPosId = Shader.PropertyToID( "_RootPos" );
     private static readonly int _TipPosId  = Shader.PropertyToID( "_TipPos" );
@@ -58,6 +66,7 @@ public class PreyVisuals : MonoBehaviour
             case PreyVisualType.QuadBasedProcedural:    BuildWings( quad: true  ); break;
             case PreyVisualType.WingedMesh:             BuildWingedMesh();         break;
             case PreyVisualType.TrailMesh:              /* not implemented yet */  break;
+            case PreyVisualType.Species:                BuildSpecies();            break;
         }
     }
 
@@ -137,6 +146,7 @@ public class PreyVisuals : MonoBehaviour
             case PreyVisualType.QuadBasedProcedural:    TickWings( quad: true  ); break;
             case PreyVisualType.WingedMesh:             TickWingedMesh();         break;
             case PreyVisualType.TrailMesh:              break;
+            case PreyVisualType.Species:                TickSpecies();             break;
         }
     }
 
@@ -172,6 +182,57 @@ public class PreyVisuals : MonoBehaviour
                 wing.line.SetPosition( 1, wing.tip );
             }
         }
+    }
+
+    private void BuildSpecies()
+    {
+        if ( config.species == null ) return;
+        _body = gameObject.GetComponent<BirdBody>();
+        if ( _body == null ) _body = gameObject.AddComponent<BirdBody>();
+        _body.species = config.species;
+        _lastTime = -1f;
+    }
+
+    // Tells the body what the brain is doing. The body handles the flap, the lift and the legs.
+    private void TickSpecies()
+    {
+        if ( _body == null ) return;
+
+        // measured, so it is right whether the brain moves per frame or per second
+        float   now = Time.time , dt = now - _lastTime;
+        Vector3 pos = _controller.position;
+        if ( _lastTime < 0f || dt > 1f ) _speed = Vector3.zero;
+        else if ( dt > 0f ) {
+            Vector3 was = _speed;
+            _speed = Vector3.Lerp( _speed , (pos - _lastPos) / dt , .5f );
+            // lean by how hard it is turning, the way a real bird has to
+            Vector3 right = Vector3.Cross( Vector3.up , _speed ).normalized;
+            float   lean  = Mathf.Atan2( Vector3.Dot( _speed - was , right ) / dt , 9.8f ) * Mathf.Rad2Deg;
+            _lean = Mathf.Lerp( _lean , Mathf.Clamp( lean , -65f , 65f ) , 1f - Mathf.Exp( -dt * 6f ) );
+        }
+        if ( _lastTime < 0f || dt > 0f ) { _lastPos = pos; _lastTime = now; }
+
+        float effort = Mathf.Clamp01( .45f + _controller.climbRate );
+        BirdMotion motion;
+        switch ( _controller.state ) {
+            case PreyState.Perched:
+            case PreyState.Settled:   motion = BirdMotion.Perched;  break;
+            case PreyState.Landing:   motion = BirdMotion.Landing;  effort = .8f; break;
+            case PreyState.TakingOff:
+            case PreyState.Disturbed: motion = BirdMotion.Flapping; effort = 1f;  break;
+            default:                  motion = _rhythm.Next( config.species , effort , Mathf.Max( 0f , dt ) ); break;
+        }
+
+        // the controller grows and shrinks the bird through its transform as it spawns and leaves
+        _body.scale = config.scale.maxScale > 0f ? transform.localScale.x / config.scale.maxScale : 1f;
+        _body.SetPose( new BirdBodyPose {
+            position = pos ,
+            velocity = _speed ,
+            facing   = _controller.velocity.sqrMagnitude > 1e-8f ? _controller.velocity : transform.forward ,
+            effort   = effort ,
+            motion   = motion ,
+            bank     = _lean ,
+        } );
     }
 
     private void TickWingedMesh()

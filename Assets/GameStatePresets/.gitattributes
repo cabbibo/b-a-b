@@ -1,0 +1,2 @@
+# Kept in plain git so it arrives with the branch
+"42 New Birds Test.asset" -filter -diff -merge text

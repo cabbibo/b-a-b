@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Heron
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 9ce9a866cc8d87b54394499644fe714c, type: 2}
+  kind:
+    name: Heron
+    wingspan: 4.4
+    speed: 9
+    weight: 0.8
+    flight: 3
+    hungryAfter: 60
+    tiredAfter: 90
+    lonelyAfter: 400
+    boredAfter: 400
+    eats: 4
+    restsOn: 1
+    company: 0
+    awake: 1
+    nerve: 46
+    nosy: 0
+    breath: 10
+    pace: 0.75
+    dodge: 0
+    catchRadius: 2.8
+  crystals: 100
+  crystalsForFollowingHome: 200
+  crystalType: 0.5
+  fullness: 0

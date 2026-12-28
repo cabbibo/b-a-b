@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Goose
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 7b53db6e89923256d3e726e1b7584d15, type: 2}
+  kind:
+    name: Goose
+    wingspan: 3.6
+    speed: 14
+    weight: 0.65
+    flight: 3
+    hungryAfter: 100
+    tiredAfter: 90
+    lonelyAfter: 20
+    boredAfter: 200
+    eats: 6
+    restsOn: 4
+    company: 3
+    awake: 1
+    nerve: 26
+    nosy: 0
+    breath: 9
+    pace: 0.9
+    dodge: 0
+    catchRadius: 2.6
+  crystals: 60
+  crystalsForFollowingHome: 150
+  crystalType: 0.5
+  fullness: 0

@@ -1,0 +1,4 @@
+# Small files, kept in plain git instead of LFS so they arrive with the branch
+*.png -filter -diff -merge binary
+*.bytes binary
+*.asset -filter -merge text
