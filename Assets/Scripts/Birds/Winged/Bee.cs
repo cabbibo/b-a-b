@@ -70,7 +70,9 @@ public class BeeSwarm
     public Vector3 go = new Vector3( 0f , 0f , 1f );       // which way it's heading
     public Vector3 drift;
     public List<Vector3> boughs = new List<Vector3>();     // where it can hang
-    public int     to;
+    public List<AirWay>  ways   = new List<AirWay>();      // the way to each , where there are walls. Can be empty
+    public int     to;                                     // the branch it's going to
+    public int     at;                                     // the one it last hung from
     public bool    settling;
     public float   hangFor;
     public float   open;                                   // how blown apart it is, by you
@@ -79,6 +81,8 @@ public class BeeSwarm
     public float   wide  = 3.1f;
     public float   tall  = 1.8f;
     float t;
+    float best;                                            // how near it has got , and how long since it got nearer
+    float stuck;
 
     public BeeSwarm( Wilds w , uint seed ) { wild = w; dice = new Dice( seed ); }
 
@@ -98,7 +102,7 @@ public class BeeSwarm
         }
     }
 
-    public Vector3 Bough() => boughs[to];
+    public Vector3 Bough() => boughs[at];
 
     public void Step( float dt )
     {
@@ -120,26 +124,38 @@ public class BeeSwarm
             if ( hangFor < 0f ) {
                 settling = false;
                 t  = 0f;
+                best = 1e9f;
                 to = ( to + 1 + (int)( dice.Next() * ( boughs.Count - 1f ) ) ) % boughs.Count;
             }
             return;
         }
         // first it just goes up and boils, then it moves off, slowly at first
-        Vector3 goal = Bough() + new Vector3( 0f , t < 4f ? 2.5f : -.6f , 0f );
+        Vector3 goal = t < 4f ? Bough() + new Vector3( 0f , 1.2f , 0f ) : boughs[to] + new Vector3( 0f , -.6f , 0f );
         Vector3 way  = goal - middle;
         float   l    = way.magnitude;
+        // round the walls , not at them
+        float   left = l;
+        bool    knows = false;
+        if ( t >= 4f && to < ways.Count && l > 3f ) {
+            Vector3 p = ways[to].Next( middle , 9f );
+            if ( ( p - middle ).sqrMagnitude > .5f ) { way = p - middle; left = ways[to].Left( middle ); knows = true; }
+        }
+        // no nearer for a while: somewhere else will do
+        if ( left < best - .5f ) { best = left; stuck = 0f; }
+        else if ( t > 5f ) stuck += dt;
+        if ( stuck > 12f ) { stuck = 0f; best = 1e9f; to = ( to + 1 ) % boughs.Count; }
         Vector3 flat = Vec.Unit( Vec.Flat( way ) , go );
         go = Vec.Unit( go + ( flat - go ) * Vec.Ease( 1.2f , dt ) , flat );
         float   v    = Mathf.Min( 3.6f , Mathf.Max( 0f , t - 3f ) * .7f ) * Mathf.Clamp01( l / 6f );
         Vector3 d1   = Vec.Unit( way , go );
         // over things, not through them
         float   ahead = wild.Clear( middle , d1 , 1.6f , 8f );
-        if ( ahead < 7f && l > 5f ) d1 = Vec.Unit( d1 * .35f + wild.Away( middle ) * .8f + Vec.up * .8f , Vec.up );
+        if ( !knows && ahead < 7f && l > 5f ) d1 = Vec.Unit( d1 * .35f + wild.Away( middle ) * .8f + Vec.up * .8f , Vec.up );
         drift  += ( d1 * v - drift ) * Vec.Ease( 1.4f , dt );
         middle += drift * dt;
         float   low = Mathf.Max( wild.groundAt( middle.x , middle.z ) , wild.Sea( middle.x , middle.z ) ) + 2.4f;
         if ( middle.y < low ) middle.y = low;
-        if ( l < 2.4f && t > 5f ) { settling = true; hangFor = dice.Range( 14f , 24f ); }
+        if ( l < 2.4f && t > 5f ) { settling = true; at = to; hangFor = dice.Range( 14f , 24f ); }
     }
 }
 
@@ -418,7 +434,7 @@ public class Bee : Winged
                 turnIn  = dice.Range( .5f , 1.6f );
             }
             to = wantDir * ( speed * ( .55f + .35f * luck ) ) + swarm.drift;
-            if ( e > 1.6f ) to += c * ( -1.5f );
+            if ( e > 1.6f ) to += c * ( -1.5f * Mathf.Min( 1f , 5f / c.magnitude ) );
             to.y += Mathf.Sin( wild.time * 6f + luck * 70f ) * .7f;
             if ( knows && !swarm.settling && la < swarm.long1 * -.2f && dice.Next() < dt * 1.4f ) Go( BeeAct.Streak );
         }

@@ -242,6 +242,8 @@ public class WingedHome : MonoBehaviour
         return any && hit.normal.y > .7f;
     }
 
+    static readonly AirSpace nowhere = new AirSpace( new Vector3( 0f , -99999f , 0f ) , Vector3.one * 2f , 1f );
+
     void Swarm( uint s )
     {
         swarm = new BeeSwarm( wild , s );
@@ -250,6 +252,13 @@ public class WingedHome : MonoBehaviour
             swarm.boughs.Add( transform.position );
             foreach ( BirdOffers o in FindObjectsOfType<BirdOffers>() )
                 if ( o.offer == Offer.Branch && ( o.transform.position - transform.position ).magnitude < roam ) swarm.boughs.Add( o.transform.position - Vec.up * .2f );
+        }
+        foreach ( Vector3 b in swarm.boughs ) {
+            AirSpace a = null;
+            foreach ( ClosedSpace c in ClosedSpace.all ) if ( new Bounds( c.transform.position , c.size ).Contains( b ) ) a = c.Air ?? c.Feel();
+            AirWay way = new AirWay( a ?? nowhere , 1.2f , 2 );
+            if ( a != null ) { way.To( b - Vec.up * 1.6f ); way.Flood(); }
+            swarm.ways.Add( way );
         }
         swarm.Settle( howMany , s + 1u );
     }
