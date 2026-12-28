@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Bearded vulture
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 14f0edd267f762f94b584806ea505749, type: 2}
+  kind:
+    name: Bearded vulture
+    wingspan: 6
+    speed: 14
+    weight: 1
+    flight: 4
+    hungryAfter: 200
+    tiredAfter: 400
+    lonelyAfter: 500
+    boredAfter: 60
+    eats: 32
+    restsOn: 8
+    company: 0
+    awake: 1
+    cruise: 0
+    jerk: 0
+    bounce: 0
+    glide: 0
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 0.4
+    dance: 0
+    fan: 0
+    nerve: 12
+    nosy: 0.7
+    breath: 12
+    pace: 0.85
+    dodge: 0.1
+    catchRadius: 3.2
+  crystals: 250
+  crystalsForFollowingHome: 500
+  crystalType: 0.5
+  fullness: 0

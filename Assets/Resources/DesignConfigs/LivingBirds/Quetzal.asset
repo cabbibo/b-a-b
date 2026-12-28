@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Quetzal
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: a76ad6285643da914d2e05861726f0c6, type: 2}
+  kind:
+    name: Quetzal
+    wingspan: 1.6
+    speed: 9
+    weight: 0.24
+    flight: 2
+    hungryAfter: 60
+    tiredAfter: 26
+    lonelyAfter: 300
+    boredAfter: 200
+    eats: 256
+    restsOn: 1
+    company: 0
+    awake: 1
+    cruise: 9
+    jerk: 0
+    bounce: 0.3
+    glide: 0
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 1
+    dance: 0
+    fan: 0
+    nerve: 12
+    nosy: 0
+    breath: 7
+    pace: 0.8
+    dodge: 0.2
+    catchRadius: 2
+  crystals: 200
+  crystalsForFollowingHome: 400
+  crystalType: 0.5
+  fullness: 0

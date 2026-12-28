@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Dove
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: fab6b88cfd1cc1cc27c5637c7ad1b7bb, type: 2}
+  kind:
+    name: Dove
+    wingspan: 1.6
+    speed: 15
+    weight: 0.26
+    flight: 2
+    hungryAfter: 30
+    tiredAfter: 45
+    lonelyAfter: 12
+    boredAfter: 200
+    eats: 2
+    restsOn: 1
+    company: 2
+    awake: 1
+    cruise: 13
+    jerk: 0
+    bounce: 0
+    glide: 0.15
+    hovers: 0
+    walks: 0.35
+    burst: 0.9
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 12
+    nosy: 0
+    breath: 7
+    pace: 1
+    dodge: 0.3
+    catchRadius: 2
+  crystals: 60
+  crystalsForFollowingHome: 120
+  crystalType: 0.5
+  fullness: 0

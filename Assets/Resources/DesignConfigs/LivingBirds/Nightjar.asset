@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Nightjar
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 878543fbc76ec054b1f13f2494af5a72, type: 2}
+  kind:
+    name: Nightjar
+    wingspan: 1.7
+    speed: 9
+    weight: 0.18
+    flight: 2
+    hungryAfter: 20
+    tiredAfter: 60
+    lonelyAfter: 300
+    boredAfter: 60
+    eats: 8
+    restsOn: 2
+    company: 0
+    awake: 2
+    cruise: 5
+    jerk: 0.28
+    bounce: 0
+    glide: 0.2
+    hovers: 0
+    walks: 0
+    burst: 0.7
+    still: 1
+    dance: 0
+    fan: 0
+    nerve: 3.5
+    nosy: 0.4
+    breath: 7
+    pace: 0.8
+    dodge: 0.6
+    catchRadius: 2
+  crystals: 160
+  crystalsForFollowingHome: 320
+  crystalType: 0.5
+  fullness: 0

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Luna moth
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 3540d4e7a8ea99e956d69fa680416f85, type: 2}
+  kind:
+    name: Luna moth
+    wingspan: 1.4
+    speed: 5
+    weight: 0.02
+    flight: 0
+    hungryAfter: 99
+    tiredAfter: 40
+    lonelyAfter: 12
+    boredAfter: 10
+    eats: 0
+    restsOn: 1
+    company: 1
+    awake: 2
+    cruise: 5
+    jerk: 0.4
+    bounce: 0
+    glide: 0
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 3
+    nosy: 0.9
+    breath: 14
+    pace: 0.4
+    dodge: 0.3
+    catchRadius: 2
+  crystals: 90
+  crystalsForFollowingHome: 180
+  crystalType: 0.5
+  fullness: 0
