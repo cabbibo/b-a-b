@@ -1468,6 +1468,14 @@ public class WrenPhysics : MonoBehaviour
 
         var o = God.oceanInfo;
 
+        // surfing , and popping out of the water faster ( untick On there to get the old forces below )
+        if ( o.surf != null && o.surf.on ) {
+            oceanForce = o.surf.Forces( this , o );
+            oceanForcePosition = rb.worldCenterOfMass;
+            waveLiftForceL = waveLiftForceR = Vector3.zero;
+            return;
+        }
+
 
         if ( o.distanceToSurface < oceanVelocityForceMaxHeight && o.distanceToSurface > 0 ) {
             float n = o.distanceToSurface / oceanVelocityForceMaxHeight;
