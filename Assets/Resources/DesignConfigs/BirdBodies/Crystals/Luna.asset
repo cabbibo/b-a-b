@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba7f07a139438021d30cddc6bba0738, type: 3}
+  m_Name: Luna
+  m_EditorClassIdentifier: 
+  gem: {fileID: 2100000, guid: 12a4cba46312bd249b842b6ff85ecad4, type: 2}
+  sheen: {r: 0, g: 0, b: 0, a: 1}
+  glint: 1
+  glass: 0
+  sitLower: 0.086
+  ownShoulder: 0
+  shoulderOut: 0
+  shoulderUp: 0
+  shutAngle: 0
+  shutWrap: 0
+  shutClose: 0
+  light:
+  - shape: 5
+    part: 2
+    colour: {r: 0.78607, g: 0.97364, b: 0.78692, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.01, w: 0}
+    to: {x: 0.94, y: -0.5, z: 0, w: 0}
+    width: 0.18962
+    thick: 0.02
+  - shape: 5
+    part: 2
+    colour: {r: 0.70067, g: 0.94188, b: 0.74583, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.006, w: 0}
+    to: {x: 0.78, y: -0.18, z: 0, w: 0}
+    width: 0.18962
+    thick: 0.02
+  - shape: 5
+    part: 2
+    colour: {r: 0.52679, g: 0.88822, b: 0.67357, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.012, w: 0.05}
+    to: {x: 0.47433, y: 0.49483, z: 0, w: 0}
+    width: 0.2356
+    thick: 0.02
+  - shape: 4
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.13, w: 0}
+    to: {x: 0, y: 0, z: -0.18, w: 0}
+    width: 0.06
+    thick: 0.06
+  heavy:
+  - shape: 5
+    part: 2
+    colour: {r: 0.81634, g: 0.98569, b: 0.80225, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.01, w: 0}
+    to: {x: 0.988, y: -0.596, z: 0, w: 0}
+    width: 0.087296
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.77071, g: 0.96768, b: 0.7793, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.006, w: 0}
+    to: {x: 0.924, y: -0.468, z: 0, w: 0}
+    width: 0.087296
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.72124, g: 0.94922, b: 0.75542, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.002, w: 0}
+    to: {x: 0.86, y: -0.34, z: 0, w: 0}
+    width: 0.087296
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.66691, g: 0.93027, b: 0.73052, a: 1}
+    from: {x: 0.02, y: -0.02, z: -0.002, w: 0}
+    to: {x: 0.796, y: -0.212, z: 0, w: 0}
+    width: 0.087296
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.60615, g: 0.9108, b: 0.70447, a: 1}
+    from: {x: 0.02, y: -0.02, z: -0.006, w: 0}
+    to: {x: 0.732, y: -0.084, z: 0, w: 0}
+    width: 0.087296
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.68794, g: 0.93744, b: 0.73999, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.012, w: 0.05}
+    to: {x: 0.56118, y: -0.10177, z: 0, w: 0}
+    width: 0.1406
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.63366, g: 0.91939, b: 0.71602, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.016, w: 0.05}
+    to: {x: 0.6003, y: 0.28669, z: 0, w: 0}
+    width: 0.1406
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.57261, g: 0.90086, b: 0.69096, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.02, w: 0.05}
+    to: {x: 0.42298, y: 0.61492, z: 0, w: 0}
+    width: 0.1406
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 0.50186, g: 0.88181, b: 0.66465, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.024, w: 0.05}
+    to: {x: 0.12617, y: 0.66548, z: 0, w: 0}
+    width: 0.1406
+    thick: 0.012
+  - shape: 2
+    part: 2
+    colour: {r: 0.74119, g: 0.93015, b: 0.80882, a: 1}
+    from: {x: 0.7904, y: -0.4768, z: 0.026, w: 0}
+    to: {x: 0.9386, y: -0.5662, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 0.76501, g: 0.93946, b: 0.81959, a: 1}
+    from: {x: 0.7392, y: -0.3744, z: 0.026, w: 0}
+    to: {x: 0.8778, y: -0.4446, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 0.7879, g: 0.94864, b: 0.83017, a: 1}
+    from: {x: 0.688, y: -0.272, z: 0.026, w: 0}
+    to: {x: 0.817, y: -0.323, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 0.80995, g: 0.9577, b: 0.84059, a: 1}
+    from: {x: 0.6368, y: -0.1696, z: 0.026, w: 0}
+    to: {x: 0.7562, y: -0.2014, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 0.83124, g: 0.96666, b: 0.85083, a: 1}
+    from: {x: 0.5856, y: -0.0672, z: 0.026, w: 0}
+    to: {x: 0.6954, y: -0.0798, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 0.87076, g: 1, b: 0.84456, a: 1}
+    from: {x: 0.03, y: -0.1, z: 0.03, w: 0}
+    to: {x: 0.36, y: -0.24, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 2
+    part: 2
+    colour: {r: 0.87076, g: 1, b: 0.84456, a: 1}
+    from: {x: 0.03, y: -0.04, z: 0.03, w: 0}
+    to: {x: 0.31, y: -0.07, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 2
+    part: 2
+    colour: {r: 0.87076, g: 1, b: 0.84456, a: 1}
+    from: {x: 0.03, y: 0.02, z: 0.03, w: 0}
+    to: {x: 0.26, y: 0.1, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 0
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.13, w: 0}
+    to: {x: 0, y: 0, z: -0.18, w: 0}
+    width: 0.06
+    thick: 0.06
+  - shape: 1
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: 0.03, z: 0, w: 0}
+    to: {x: 0, y: -0.05, z: -0.02, w: 0}
+    width: 0.0143
+    thick: 0.0143
+  - shape: 1
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: -0.047, z: -0.019, w: 0}
+    to: {x: 0, y: -0.1, z: 0, w: 0}
+    width: 0.011
+    thick: 0.011
+  - shape: 2
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: -0.094, z: -0.007, w: 0}
+    to: {x: 0, y: -0.094, z: 0.022, w: 0}
+    width: 0.01
+    thick: 0.007
+  trails:
+  - at: {x: 0.1, y: 0, z: -0.4}
+    length: 1
+    width: 0.05
+    colour: {r: 0.74118, g: 0.96078, b: 0.72157, a: 1}
+    end: {r: 1, g: 0.75294, b: 0.84706, a: 1}
+  - at: {x: -0.1, y: 0, z: -0.4}
+    length: 1
+    width: 0.05
+    colour: {r: 0.74118, g: 0.96078, b: 0.72157, a: 1}
+    end: {r: 1, g: 0.75294, b: 0.84706, a: 1}

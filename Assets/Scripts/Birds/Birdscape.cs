@@ -54,6 +54,8 @@ public class Birdscape : MonoBehaviour
     [Header( "Seeing" )]
     [Tooltip( "Says what the bird in the middle of your view wants." )]
     public bool showWants = true;
+    [Tooltip( "Everybody made of whole crystals: light has at most ten in a wing , heavy has every feather. Far ones are always light. C switches it while you test." )]
+    public CrystalLook crystals = CrystalLook.Off;
 
     [Header( "When it happens" )]
     public UnityEvent<LivingBird> onCatch      = new UnityEvent<LivingBird>();
@@ -280,8 +282,11 @@ public class Birdscape : MonoBehaviour
         Destroy( b.gameObject );
     }
 
+    CrystalLook shown = CrystalLook.Off;
+
     private void Update()
     {
+        if ( crystals != shown ) BirdCrystals.look = shown = crystals;          // only when you change it , so other code can too
         float dt = Mathf.Min( Time.deltaTime , .1f );
         if ( Land == null || dt <= 0f ) return;
 

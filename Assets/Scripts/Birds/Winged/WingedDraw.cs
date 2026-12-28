@@ -18,8 +18,10 @@ public class WingedDraw
     }
 
     const int MOST = 400;
-    readonly Batch[]    batches   = new Batch[10];
-    readonly Material[] materials = new Material[5];
+    readonly Batch[]    batches   = new Batch[20];         // two of each kind , then light and heavy crystals of each
+    readonly Material[] materials = new Material[10];
+    readonly WingedCrystalsSO[] crystals = new WingedCrystalsSO[5];
+    readonly int[] madeOf = { -1 , -1 , -1 , -1 , -1 };
     readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
     static readonly string[] KIND = { "WINGED_BAT" , "WINGED_SWALLOW" , "WINGED_FISH" , "WINGED_MANTA" , "WINGED_BEE" };
     static readonly int BEAT = Shader.PropertyToID( "_WingBeat" ) , BODY = Shader.PropertyToID( "_WingBody" );
@@ -59,8 +61,10 @@ public class WingedDraw
         float seen = w.span * w.size / Mathf.Max( .3f , far );
         if ( seen < .0022f ) return;
         int   i = (int)k * 2 + ( seen < ( k == WingedKind.Bee ? .035f : .05f ) ? 1 : 0 );
+        if ( BirdCrystals.look != CrystalLook.Off && Crystals( (int)k ) ) i = 10 + (int)k * 2 + ( BirdCrystals.look == CrystalLook.Heavy && ( i & 1 ) == 0 ? 0 : 1 );
         Batch b = batches[i];
         if ( b == null ) { b = batches[i] = new Batch(); b.mesh = MeshOf( k , ( i & 1 ) == 1 ); }
+        if ( b.mesh == null ) return;
         if ( b.count >= MOST ) return;
         int   o = b.count++;
         float s = w.span * w.size;
@@ -85,6 +89,29 @@ public class WingedDraw
             if ( b.limb != null ) for ( int j = 0; j < 4; j++ ) block.SetVectorArray( LIMB[j] , b.limb[j] );
             Graphics.DrawMeshInstanced( b.mesh , 0 , MaterialOf( i / 2 ) , b.at , b.count , block , ( i & 1 ) == 1 ? ShadowCastingMode.Off : ShadowCastingMode.On , true , layer );
         }
+    }
+
+    // the same animal made of whole crystals , if somebody has written down how. False: painted , then
+    bool Crystals( int k )
+    {
+        if ( madeOf[k] == -2 ) return false;
+        if ( madeOf[k] == -1 ) crystals[k] = Resources.Load<WingedCrystalsSO>( "DesignConfigs/BirdBodies/Crystals/Winged/" + (WingedKind)k );
+        WingedCrystalsSO c = crystals[k];
+        Shader s = Resources.Load<Shader>( "Shaders/Winged/WingedCrystal" );
+        if ( c == null || s == null || BirdCrystals.Shapes == null ) { madeOf[k] = -2; return false; }
+        if ( madeOf[k] == c.version ) return true;
+        madeOf[k] = c.version;
+        for ( int i = 0; i < 2; i++ ) {
+            Batch b = batches[10 + k * 2 + i] ?? ( batches[10 + k * 2 + i] = new Batch() );
+            if ( b.mesh != null ) Object.Destroy( b.mesh );
+            b.mesh = c.Make( i == 0 , BirdCrystals.Shapes );
+        }
+        Material m = materials[5 + k] ?? ( materials[5 + k] = new Material( s ) { enableInstancing = true } );
+        m.EnableKeyword( KIND[k] );
+        m.SetFloat( "_Solid" , c.solid );
+        m.SetVectorArray( "_Gem" , BirdCrystals.Read( c.gem , 1f ) );
+        m.SetVectorArray( "_Quill" , BirdCrystals.Read( BirdCrystals.Shapes.feather , 1f ) );
+        return true;
     }
 
     Material MaterialOf( int k )

@@ -1,0 +1,1488 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 607d6f5e9d64aa57b48f8b0d716926a4, type: 3}
+  m_Name: Fish
+  m_EditorClassIdentifier: 
+  gem: {fileID: 2100000, guid: b510a7151947e884a9a0221cd86679c8, type: 2}
+  solid: 0.8
+  light:
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.84474, g: 0.97129, b: 0.99728, a: 1}
+    from:
+      on: {x: 0.02, y: 0.083333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35703, y: -0.016667}
+    to:
+      on: {x: 1, y: 0.083333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35703, y: -0.016667}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.16667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37455, y: 0.086667}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.84474, g: 0.97129, b: 0.99728, a: 1}
+    from:
+      on: {x: 0.02, y: 0.083333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35703, y: -0.016667}
+    to:
+      on: {x: 1, y: 0.083333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35703, y: -0.016667}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.16667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37455, y: 0.086667}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.25}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37997, y: 0.19}
+    to:
+      on: {x: 1, y: 0.25}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37997, y: 0.19}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.33333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37576, y: 0.29333}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.25}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37997, y: 0.19}
+    to:
+      on: {x: 1, y: 0.25}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37997, y: 0.19}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.33333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37576, y: 0.29333}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.8762, g: 0.91822, b: 0.9287, a: 1}
+    from:
+      on: {x: 0.02, y: 0.41667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36386, y: 0.39667}
+    to:
+      on: {x: 1, y: 0.41667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36386, y: 0.39667}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.8762, g: 0.91822, b: 0.9287, a: 1}
+    from:
+      on: {x: 0.02, y: 0.41667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36386, y: 0.39667}
+    to:
+      on: {x: 1, y: 0.41667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36386, y: 0.39667}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.89329, g: 0.88643, b: 0.88691, a: 1}
+    from:
+      on: {x: 0.02, y: 0.58333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32309, y: 0.60333}
+    to:
+      on: {x: 1, y: 0.58333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32309, y: 0.60333}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.66667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.29669, y: 0.70667}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.89329, g: 0.88643, b: 0.88691, a: 1}
+    from:
+      on: {x: 0.02, y: 0.58333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32309, y: 0.60333}
+    to:
+      on: {x: 1, y: 0.58333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32309, y: 0.60333}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.66667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.29669, y: 0.70667}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.94433, g: 0.77519, b: 0.73476, a: 1}
+    from:
+      on: {x: 0.02, y: 0.75}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26757, y: 0.81}
+    to:
+      on: {x: 1, y: 0.75}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26757, y: 0.81}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.83333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.23643, y: 0.91333}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.94433, g: 0.77519, b: 0.73476, a: 1}
+    from:
+      on: {x: 0.02, y: 0.75}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26757, y: 0.81}
+    to:
+      on: {x: 1, y: 0.75}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26757, y: 0.81}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.83333}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.23643, y: 0.91333}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.97777, g: 0.68349, b: 0.59825, a: 1}
+    from:
+      on: {x: 0.02, y: 0.91667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2038, y: 1.0167}
+    to:
+      on: {x: 1, y: 0.91667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2038, y: 1.0167}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.17, y: 1.12}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.97777, g: 0.68349, b: 0.59825, a: 1}
+    from:
+      on: {x: 0.02, y: 0.91667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2038, y: 1.0167}
+    to:
+      on: {x: 1, y: 0.91667}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2038, y: 1.0167}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.17, y: 1.12}
+    width: 1.03
+    thick: 0.007
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.95656, g: 0.74385, b: 0.6896, a: 1}
+    from:
+      on: {x: 0.02, y: 0.25}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16436, y: 0.3525}
+    to:
+      on: {x: 1, y: 0.25}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16436, y: 0.3525}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.95656, g: 0.74385, b: 0.6896, a: 1}
+    from:
+      on: {x: 0.02, y: 0.25}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16436, y: 0.3525}
+    to:
+      on: {x: 1, y: 0.25}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16436, y: 0.3525}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.9858, g: 0.65825, b: 0.55773, a: 1}
+    from:
+      on: {x: 0.02, y: 0.75}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.13193, y: 0.8175}
+    to:
+      on: {x: 1, y: 0.75}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.13193, y: 0.8175}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1, y: 1.05}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.9858, g: 0.65825, b: 0.55773, a: 1}
+    from:
+      on: {x: 0.02, y: 0.75}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.13193, y: 0.8175}
+    to:
+      on: {x: 1, y: 0.75}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.13193, y: 0.8175}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1, y: 1.05}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 4
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0, z: 0.355}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0, z: -0.385}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.052
+    thick: 0.068
+    gem: 1
+  - shape: 4
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.026, z: 0.3}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.022, z: -0.3}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.04
+    thick: 0.046
+    gem: 0
+  - shape: 3
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.92008, g: 0.98862, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: -0.036, z: 0.26}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: -0.03, z: -0.26}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.034
+    thick: 0.034
+    gem: 0
+  - shape: 1
+    part: 3
+    side: 1
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.345}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: 0.115, z: -0.52025}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.006
+    thick: 0.024
+    gem: 0
+  - shape: 1
+    part: 3
+    side: -1
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.345}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: -0.19, z: -0.6095}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.006
+    thick: 0.024
+    gem: 0
+  - shape: 1
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.05, z: -0.13}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.085, z: -0.27}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.005
+    thick: 0.016
+    gem: 0
+  - shape: 2
+    part: 0
+    side: 1
+    bit: 0
+    colour: {r: 0.029237, g: 0.065907, b: 0.15574, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0.036, y: 0.02, z: 0.285}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.036, y: 0.02, z: 0.252}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.008
+    thick: 0.014
+    gem: 0
+  - shape: 2
+    part: 0
+    side: -1
+    bit: 0
+    colour: {r: 0.029237, g: 0.065907, b: 0.15574, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: -0.036, y: 0.02, z: 0.285}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: -0.036, y: 0.02, z: 0.252}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.008
+    thick: 0.014
+    gem: 0
+  heavy:
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.84369, g: 0.97297, b: 0.99942, a: 1}
+    from:
+      on: {x: 0.02, y: 0.038462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34132, y: -0.072308}
+    to:
+      on: {x: 1, y: 0.038462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34132, y: -0.072308}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.076923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35508, y: -0.024615}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.84369, g: 0.97297, b: 0.99942, a: 1}
+    from:
+      on: {x: 0.02, y: 0.038462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34132, y: -0.072308}
+    to:
+      on: {x: 1, y: 0.038462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34132, y: -0.072308}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.076923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35508, y: -0.024615}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.11538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36539, y: 0.023077}
+    to:
+      on: {x: 1, y: 0.11538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36539, y: 0.023077}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.15385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37271, y: 0.070769}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.11538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36539, y: 0.023077}
+    to:
+      on: {x: 1, y: 0.11538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36539, y: 0.023077}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.15385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37271, y: 0.070769}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.85053, g: 0.96201, b: 0.98538, a: 1}
+    from:
+      on: {x: 0.02, y: 0.19231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37737, y: 0.11846}
+    to:
+      on: {x: 1, y: 0.19231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37737, y: 0.11846}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.23077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37965, y: 0.16615}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.85053, g: 0.96201, b: 0.98538, a: 1}
+    from:
+      on: {x: 0.02, y: 0.19231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37737, y: 0.11846}
+    to:
+      on: {x: 1, y: 0.19231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37737, y: 0.11846}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.23077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37965, y: 0.16615}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.26923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37978, y: 0.21385}
+    to:
+      on: {x: 1, y: 0.26923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37978, y: 0.21385}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.30769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37796, y: 0.26154}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0.02, y: 0.26923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37978, y: 0.21385}
+    to:
+      on: {x: 1, y: 0.26923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37978, y: 0.21385}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.30769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37796, y: 0.26154}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.86621, g: 0.93578, b: 0.95155, a: 1}
+    from:
+      on: {x: 0.02, y: 0.34615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37439, y: 0.30923}
+    to:
+      on: {x: 1, y: 0.34615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37439, y: 0.30923}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.38462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36924, y: 0.35692}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.86621, g: 0.93578, b: 0.95155, a: 1}
+    from:
+      on: {x: 0.02, y: 0.34615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37439, y: 0.30923}
+    to:
+      on: {x: 1, y: 0.34615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.37439, y: 0.30923}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.38462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36924, y: 0.35692}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.86367, g: 0.94014, b: 0.95719, a: 1}
+    from:
+      on: {x: 0.02, y: 0.42308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36267, y: 0.40462}
+    to:
+      on: {x: 1, y: 0.42308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36267, y: 0.40462}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.46154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35483, y: 0.45231}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.86367, g: 0.94014, b: 0.95719, a: 1}
+    from:
+      on: {x: 0.02, y: 0.42308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36267, y: 0.40462}
+    to:
+      on: {x: 1, y: 0.42308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.36267, y: 0.40462}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.46154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.35483, y: 0.45231}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.89013, g: 0.89248, b: 0.89491, a: 1}
+    from:
+      on: {x: 0.02, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.53846}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.33586, y: 0.54769}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.89013, g: 0.89248, b: 0.89491, a: 1}
+    from:
+      on: {x: 0.02, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.34585, y: 0.5}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.53846}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.33586, y: 0.54769}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.89195, g: 0.889, b: 0.89031, a: 1}
+    from:
+      on: {x: 0.02, y: 0.57692}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32498, y: 0.59538}
+    to:
+      on: {x: 1, y: 0.57692}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32498, y: 0.59538}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.61538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.31331, y: 0.64308}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.89195, g: 0.889, b: 0.89031, a: 1}
+    from:
+      on: {x: 0.02, y: 0.57692}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32498, y: 0.59538}
+    to:
+      on: {x: 1, y: 0.57692}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.32498, y: 0.59538}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.61538}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.31331, y: 0.64308}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.92143, g: 0.82854, b: 0.80906, a: 1}
+    from:
+      on: {x: 0.02, y: 0.65385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.30095, y: 0.69077}
+    to:
+      on: {x: 1, y: 0.65385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.30095, y: 0.69077}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.69231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.28798, y: 0.73846}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.92143, g: 0.82854, b: 0.80906, a: 1}
+    from:
+      on: {x: 0.02, y: 0.65385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.30095, y: 0.69077}
+    to:
+      on: {x: 1, y: 0.65385}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.30095, y: 0.69077}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.69231}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.28798, y: 0.73846}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.92724, g: 0.81561, b: 0.79132, a: 1}
+    from:
+      on: {x: 0.02, y: 0.73077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.27449, y: 0.78615}
+    to:
+      on: {x: 1, y: 0.73077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.27449, y: 0.78615}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.76923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26054, y: 0.83385}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.92724, g: 0.81561, b: 0.79132, a: 1}
+    from:
+      on: {x: 0.02, y: 0.73077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.27449, y: 0.78615}
+    to:
+      on: {x: 1, y: 0.73077}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.27449, y: 0.78615}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.76923}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.26054, y: 0.83385}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.95918, g: 0.73683, b: 0.6793, a: 1}
+    from:
+      on: {x: 0.02, y: 0.80769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.24619, y: 0.88154}
+    to:
+      on: {x: 1, y: 0.80769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.24619, y: 0.88154}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.84615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.23149, y: 0.92923}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.95918, g: 0.73683, b: 0.6793, a: 1}
+    from:
+      on: {x: 0.02, y: 0.80769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.24619, y: 0.88154}
+    to:
+      on: {x: 1, y: 0.80769}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.24619, y: 0.88154}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.84615}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.23149, y: 0.92923}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 0.96851, g: 0.71088, b: 0.64053, a: 1}
+    from:
+      on: {x: 0.02, y: 0.88462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2165, y: 0.97692}
+    to:
+      on: {x: 1, y: 0.88462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2165, y: 0.97692}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.92308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.20123, y: 1.0246}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 0.96851, g: 0.71088, b: 0.64053, a: 1}
+    from:
+      on: {x: 0.02, y: 0.88462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2165, y: 0.97692}
+    to:
+      on: {x: 1, y: 0.88462}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.2165, y: 0.97692}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.92308}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.20123, y: 1.0246}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: 1
+    bit: 0
+    colour: {r: 1, g: 0.60948, b: 0.47366, a: 1}
+    from:
+      on: {x: 0.02, y: 0.96154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.18573, y: 1.0723}
+    to:
+      on: {x: 1, y: 0.96154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.18573, y: 1.0723}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.17, y: 1.12}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 1
+    side: -1
+    bit: 0
+    colour: {r: 1, g: 0.60948, b: 0.47366, a: 1}
+    from:
+      on: {x: 0.02, y: 0.96154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.18573, y: 1.0723}
+    to:
+      on: {x: 1, y: 0.96154}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.18573, y: 1.0723}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.04, y: 0.018, z: 0.16}
+      fan: {x: 0.17, y: 1.12}
+    width: 1.03
+    thick: 0.004
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.94755, g: 0.76715, b: 0.7233, a: 1}
+    from:
+      on: {x: 0.02, y: 0.1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15354, y: 0.213}
+    to:
+      on: {x: 1, y: 0.1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15354, y: 0.213}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.2}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1624, y: 0.306}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.94755, g: 0.76715, b: 0.7233, a: 1}
+    from:
+      on: {x: 0.02, y: 0.1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15354, y: 0.213}
+    to:
+      on: {x: 1, y: 0.1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15354, y: 0.213}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.2}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1624, y: 0.306}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.95953, g: 0.73587, b: 0.67788, a: 1}
+    from:
+      on: {x: 0.02, y: 0.3}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16495, y: 0.399}
+    to:
+      on: {x: 1, y: 0.3}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16495, y: 0.399}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.4}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16268, y: 0.492}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.95953, g: 0.73587, b: 0.67788, a: 1}
+    from:
+      on: {x: 0.02, y: 0.3}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16495, y: 0.399}
+    to:
+      on: {x: 1, y: 0.3}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16495, y: 0.399}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.4}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.16268, y: 0.492}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.97132, g: 0.70274, b: 0.62813, a: 1}
+    from:
+      on: {x: 0.02, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.6}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.14818, y: 0.678}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.97132, g: 0.70274, b: 0.62813, a: 1}
+    from:
+      on: {x: 0.02, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.15677, y: 0.585}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.6}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.14818, y: 0.678}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.98293, g: 0.66746, b: 0.5727, a: 1}
+    from:
+      on: {x: 0.02, y: 0.7}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1377, y: 0.771}
+    to:
+      on: {x: 1, y: 0.7}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1377, y: 0.771}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.8}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.12591, y: 0.864}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.98293, g: 0.66746, b: 0.5727, a: 1}
+    from:
+      on: {x: 0.02, y: 0.7}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1377, y: 0.771}
+    to:
+      on: {x: 1, y: 0.7}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1377, y: 0.771}
+    fills: 1
+    edge:
+      on: {x: 1, y: 0.8}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.12591, y: 0.864}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: 1
+    bit: 0
+    colour: {r: 0.99435, g: 0.62957, b: 0.5094, a: 1}
+    from:
+      on: {x: 0.02, y: 0.9}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.11325, y: 0.957}
+    to:
+      on: {x: 1, y: 0.9}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.11325, y: 0.957}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1, y: 1.05}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 5
+    part: 2
+    side: -1
+    bit: 0
+    colour: {r: 0.99435, g: 0.62957, b: 0.5094, a: 1}
+    from:
+      on: {x: 0.02, y: 0.9}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.11325, y: 0.957}
+    to:
+      on: {x: 1, y: 0.9}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.11325, y: 0.957}
+    fills: 1
+    edge:
+      on: {x: 1, y: 1}
+      at: {x: 0.022, y: -0.045, z: -0.12}
+      fan: {x: 0.1, y: 1.05}
+    width: 1.03
+    thick: 0.005
+    gem: 0
+  - shape: 0
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0, z: 0.355}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0, z: -0.385}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.052
+    thick: 0.068
+    gem: 1
+  - shape: 4
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.026, z: 0.3}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.022, z: -0.3}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.04
+    thick: 0.046
+    gem: 0
+  - shape: 3
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.92008, g: 0.98862, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: -0.036, z: 0.26}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: -0.03, z: -0.26}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.034
+    thick: 0.034
+    gem: 0
+  - shape: 1
+    part: 3
+    side: 1
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.345}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: 0.115, z: -0.52025}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.006
+    thick: 0.024
+    gem: 0
+  - shape: 1
+    part: 3
+    side: 1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.355}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: 0.0713, z: -0.4889}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.005
+    thick: 0.018
+    gem: 0
+  - shape: 1
+    part: 3
+    side: -1
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.345}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: -0.19, z: -0.6095}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.006
+    thick: 0.024
+    gem: 0
+  - shape: 1
+    part: 3
+    side: -1
+    bit: 0
+    colour: {r: 0.8434, g: 0.97342, b: 1, a: 1}
+    from:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: -0.355}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0}
+      at: {x: 0, y: -0.1178, z: -0.5582}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.005
+    thick: 0.018
+    gem: 0
+  - shape: 1
+    part: 0
+    side: 0
+    bit: 0
+    colour: {r: 0.21648, g: 0.47366, b: 0.85109, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.05, z: -0.13}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 0, y: 0.5}
+      at: {x: 0, y: 0.085, z: -0.27}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.005
+    thick: 0.016
+    gem: 0
+  - shape: 2
+    part: 0
+    side: 1
+    bit: 0
+    colour: {r: 0.029237, g: 0.065907, b: 0.15574, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: 0.036, y: 0.02, z: 0.285}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: 0.036, y: 0.02, z: 0.252}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.008
+    thick: 0.014
+    gem: 0
+  - shape: 2
+    part: 0
+    side: -1
+    bit: 0
+    colour: {r: 0.029237, g: 0.065907, b: 0.15574, a: 1}
+    from:
+      on: {x: 0, y: 0.5}
+      at: {x: -0.036, y: 0.02, z: 0.285}
+      fan: {x: 0, y: 0}
+    to:
+      on: {x: 1, y: 0.5}
+      at: {x: -0.036, y: 0.02, z: 0.252}
+      fan: {x: 0, y: 0}
+    fills: 0
+    edge:
+      on: {x: 0, y: 0}
+      at: {x: 0, y: 0, z: 0}
+      fan: {x: 0, y: 0}
+    width: 0.008
+    thick: 0.014
+    gem: 0

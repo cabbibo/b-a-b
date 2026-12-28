@@ -1,0 +1,551 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba7f07a139438021d30cddc6bba0738, type: 3}
+  m_Name: Macaw
+  m_EditorClassIdentifier: 
+  gem: {fileID: 2100000, guid: 18b57cb404477614f9f0b9bbdf732dd8, type: 2}
+  sheen: {r: 0, g: 0, b: 0, a: 1}
+  glint: 1
+  glass: 0
+  sitLower: 0.086
+  ownShoulder: 0
+  shoulderOut: 0
+  shoulderUp: 0
+  shutAngle: 0
+  shutWrap: 0
+  shutClose: 0
+  light:
+  - shape: 1
+    part: 0
+    colour: {r: 0.047298, g: 0.24211, b: 0.88181, a: 1}
+    from: {x: 3, y: 17, z: 90, w: 0.4784}
+    to: {x: 0, y: 0.1, z: 0, w: 0}
+    width: 0.073899
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.45782, g: 0.38159, b: 0.81009, a: 1}
+    from: {x: 2.706, y: 37.2, z: 93.72, w: 0.46143}
+    to: {x: 0, y: 0.08344, z: -0.0022, w: 0}
+    width: 0.13749
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.65387, g: 0.49275, b: 0.71118, a: 1}
+    from: {x: 2.3532, y: 62.379, z: 100.05, w: 0.39867}
+    to: {x: 0, y: 0.059356, z: -0.0044, w: 0}
+    width: 0.18253
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.86982, g: 0.62728, b: 0.48957, a: 1}
+    from: {x: 1.71, y: 87.872, z: 105.31, w: 0.30884}
+    to: {x: 0, y: 0.05, z: -0.006, w: 0}
+    width: 0.23248
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.93465, g: 0.66907, b: 0.36135, a: 1}
+    from: {x: 1.159, y: 93.253, z: 108.68, w: 0.29953}
+    to: {x: 0, y: 0.05, z: -0.0082, w: 0}
+    width: 0.23876
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.99402, g: 0.70773, b: 0.1013, a: 1}
+    from: {x: 0.608, y: 99.625, z: 111.82, w: 0.29166}
+    to: {x: 0, y: 0.05, z: -0.0104, w: 0}
+    width: 0.17593
+    thick: 0.0135
+  - shape: 3
+    part: 0
+    colour: {r: 0.99163, g: 0.72444, b: 0.28123, a: 1}
+    from: {x: 0.92, y: -9, z: -42, w: 0.2376}
+    to: {x: 0, y: 0, z: 0.01, w: 0}
+    width: 0.036
+    thick: 0.012
+  - shape: 3
+    part: 1
+    colour: {r: 0.76841, g: 0.56305, b: 0.61667, a: 1}
+    from: {x: -0.018, y: -7.2, z: -1.5, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0072, w: 0}
+    width: 0.1292
+    thick: 0.013
+  - shape: 3
+    part: 1
+    colour: {r: 0.76841, g: 0.56305, b: 0.61667, a: 1}
+    from: {x: 0.018, y: 7.2, z: 1.5, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0072, w: 0}
+    width: 0.1292
+    thick: 0.013
+  - shape: 4
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.34, w: 0}
+    to: {x: 0, y: 0, z: -0.3, w: 0}
+    width: 0.11
+    thick: 0.11
+  - shape: 2
+    part: 3
+    colour: {r: 1, g: 0.17324, b: 0.029237, a: 1}
+    from: {x: 0, y: 0.0578, z: 0.1964, w: 1}
+    to: {x: 0, y: 0.0578, z: 0.4124, w: 0}
+    width: 0.0867
+    thick: 0.0867
+  heavy:
+  - shape: 3
+    part: 0
+    colour: {r: 0.84404, g: 0.61081, b: 0.52773, a: 1}
+    from: {x: 2.02, y: 80, z: 106, w: 0.30397}
+    to: {x: 0, y: 0.04, z: 0, w: 0}
+    width: 0.044
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.75448, g: 0.55435, b: 0.6303, a: 1}
+    from: {x: 2.1289, y: 75.775, z: 104.57, w: 0.32683}
+    to: {x: 0, y: 0.04465, z: -0.0016, w: 0}
+    width: 0.043657
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.75939, g: 0.55741, b: 0.62557, a: 1}
+    from: {x: 2.2378, y: 69.805, z: 102.51, w: 0.34039}
+    to: {x: 0, y: 0.051276, z: -0.0032, w: 0}
+    width: 0.043256
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.65428, g: 0.49299, b: 0.7109, a: 1}
+    from: {x: 2.3467, y: 62.815, z: 100.19, w: 0.38832}
+    to: {x: 0, y: 0.058889, z: -0.0048, w: 0}
+    width: 0.042566
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.66018, g: 0.49654, b: 0.70686, a: 1}
+    from: {x: 2.4556, y: 55.528, z: 97.962, w: 0.4173}
+    to: {x: 0, y: 0.066502, z: -0.0064, w: 0}
+    width: 0.041354
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.52883, g: 0.42009, b: 0.78109, a: 1}
+    from: {x: 2.5644, y: 48.299, z: 96.096, w: 0.42409}
+    to: {x: 0, y: 0.073498, z: -0.008, w: 0}
+    width: 0.039302
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.53656, g: 0.42442, b: 0.77752, a: 1}
+    from: {x: 2.6733, y: 39.852, z: 94.259, w: 0.43925}
+    to: {x: 0, y: 0.081111, z: -0.0096, w: 0}
+    width: 0.036047
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.34545, g: 0.32669, b: 0.84387, a: 1}
+    from: {x: 2.7822, y: 31.108, z: 92.521, w: 0.44037}
+    to: {x: 0, y: 0.088724, z: -0.0112, w: 0}
+    width: 0.032271
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.35838, g: 0.33254, b: 0.84065, a: 1}
+    from: {x: 2.8911, y: 23.385, z: 91.047, w: 0.4678}
+    to: {x: 0, y: 0.09535, z: -0.0128, w: 0}
+    width: 0.028785
+    thick: 0.008
+  - shape: 1
+    part: 0
+    colour: {r: 0.047298, g: 0.24211, b: 0.88181, a: 1}
+    from: {x: 3, y: 18, z: 90, w: 0.45523}
+    to: {x: 0, y: 0.1, z: -0.0144, w: 0}
+    width: 0.0264
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 1, g: 0.71164, b: 0, a: 1}
+    from: {x: 0.55, y: 100, z: 112, w: 0.28032}
+    to: {x: 0, y: 0.05, z: 0.012, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.96258, g: 0.68721, b: 0.27765, a: 1}
+    from: {x: 0.71111, y: 98.722, z: 111.38, w: 0.27508}
+    to: {x: 0, y: 0.05, z: 0.0104, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.98377, g: 0.70103, b: 0.18128, a: 1}
+    from: {x: 0.87222, y: 96.883, z: 110.5, w: 0.28658}
+    to: {x: 0, y: 0.05, z: 0.0088, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.93119, g: 0.66683, b: 0.36997, a: 1}
+    from: {x: 1.0333, y: 94.815, z: 109.48, w: 0.28526}
+    to: {x: 0, y: 0.05, z: 0.0072, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.95331, g: 0.68118, b: 0.30885, a: 1}
+    from: {x: 1.1944, y: 92.845, z: 108.47, w: 0.28815}
+    to: {x: 0, y: 0.05, z: 0.0056, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.89834, g: 0.64561, b: 0.44033, a: 1}
+    from: {x: 1.3556, y: 91.213, z: 107.53, w: 0.29822}
+    to: {x: 0, y: 0.05, z: 0.004, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.9215, g: 0.66056, b: 0.39272, a: 1}
+    from: {x: 1.5167, y: 89.63, z: 106.52, w: 0.28718}
+    to: {x: 0, y: 0.05, z: 0.0024, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.86382, g: 0.62345, b: 0.49891, a: 1}
+    from: {x: 1.6778, y: 88.145, z: 105.5, w: 0.29958}
+    to: {x: 0, y: 0.05, z: 0.0008, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.88817, g: 0.63906, b: 0.4589, a: 1}
+    from: {x: 1.8389, y: 86.892, z: 104.62, w: 0.30679}
+    to: {x: 0, y: 0.05, z: -0.0008, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.82739, g: 0.60022, b: 0.54989, a: 1}
+    from: {x: 2, y: 86, z: 104, w: 0.30188}
+    to: {x: 0, y: 0.05, z: -0.0024, w: 0}
+    width: 0.0561
+    thick: 0.008
+  - shape: 3
+    part: 0
+    colour: {r: 0.94831, g: 0.69717, b: 0.40404, a: 1}
+    from: {x: 0.2, y: 98.6, z: 110, w: 0.168}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.94085, g: 0.71854, b: 0.50382, a: 1}
+    from: {x: 0.53125, y: 96.281, z: 108.75, w: 0.168}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.92333, g: 0.68157, b: 0.45533, a: 1}
+    from: {x: 0.8625, y: 93.963, z: 107.5, w: 0.17001}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.91749, g: 0.70467, b: 0.54102, a: 1}
+    from: {x: 1.1937, y: 91.644, z: 106.25, w: 0.17316}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.89742, g: 0.66548, b: 0.50027, a: 1}
+    from: {x: 1.525, y: 89.325, z: 105, w: 0.17652}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.89331, g: 0.69044, b: 0.57521, a: 1}
+    from: {x: 1.8562, y: 87.006, z: 103.75, w: 0.17924}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.056
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.87048, g: 0.64888, b: 0.54061, a: 1}
+    from: {x: 2.1875, y: 69.5, z: 102.5, w: 0.16492}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.0448
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.86824, g: 0.67581, b: 0.60699, a: 1}
+    from: {x: 2.5188, y: 50.95, z: 101.25, w: 0.20733}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.0448
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.84239, g: 0.63171, b: 0.57745, a: 1}
+    from: {x: 2.85, y: 32.4, z: 100, w: 0.22303}
+    to: {x: 0, y: 0, z: 0.0235, w: 0}
+    width: 0.0448
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.9789, g: 0.7164, b: 0.32405, a: 1}
+    from: {x: 0.25, y: 98.25, z: 110, w: 0.112}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.96794, g: 0.73476, b: 0.45397, a: 1}
+    from: {x: 0.58571, y: 95.9, z: 108.57, w: 0.11211}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.95149, g: 0.69916, b: 0.39677, a: 1}
+    from: {x: 0.92143, y: 93.55, z: 107.14, w: 0.11368}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.94219, g: 0.71934, b: 0.50154, a: 1}
+    from: {x: 1.2571, y: 91.2, z: 105.71, w: 0.11588}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.923, g: 0.68136, b: 0.45595, a: 1}
+    from: {x: 1.5929, y: 88.85, z: 104.29, w: 0.11811}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.91548, g: 0.70348, b: 0.54401, a: 1}
+    from: {x: 1.9286, y: 86.5, z: 102.86, w: 0.11977}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.05
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.89329, g: 0.66293, b: 0.50682, a: 1}
+    from: {x: 2.2643, y: 65.2, z: 101.43, w: 0.11719}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.04
+    thick: 0.0055
+  - shape: 3
+    part: 0
+    colour: {r: 0.88769, g: 0.68715, b: 0.58263, a: 1}
+    from: {x: 2.6, y: 46.4, z: 100, w: 0.14196}
+    to: {x: 0, y: 0, z: 0.0345, w: 0}
+    width: 0.04
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 1, g: 0.72973, b: 0.2478, a: 1}
+    from: {x: 0.35, y: 97.55, z: 110, w: 0.07}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.046
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 0.98285, g: 0.74374, b: 0.4224, a: 1}
+    from: {x: 0.7, y: 95.1, z: 108, w: 0.070333}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.046
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 0.96246, g: 0.70605, b: 0.37008, a: 1}
+    from: {x: 1.05, y: 92.65, z: 106, w: 0.071549}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.046
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 0.9473, g: 0.72239, b: 0.49269, a: 1}
+    from: {x: 1.4, y: 90.2, z: 104, w: 0.073036}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.046
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 0.92286, g: 0.68128, b: 0.4562, a: 1}
+    from: {x: 1.75, y: 87.75, z: 102, w: 0.074372}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.046
+    thick: 0.0055
+  - shape: 2
+    part: 0
+    colour: {r: 0.90989, g: 0.70018, b: 0.55219, a: 1}
+    from: {x: 2.1, y: 74.4, z: 100, w: 0.064293}
+    to: {x: 0, y: 0, z: 0.0455, w: 0}
+    width: 0.0368
+    thick: 0.0055
+  - shape: 1
+    part: 0
+    colour: {r: 0.73657, g: 0.54323, b: 0.64681, a: 1}
+    from: {x: 2.02, y: -4, z: 70, w: 0.17}
+    to: {x: 0, y: 0, z: 0.049, w: 0}
+    width: 0.022
+    thick: 0.006
+  - shape: 3
+    part: 0
+    colour: {r: 1, g: 0.72257, b: 0.18975, a: 1}
+    from: {x: 0, y: 26, z: 76, w: 0.228}
+    to: {x: 0, y: 0, z: 0.03, w: 0}
+    width: 0.04
+    thick: 0.012
+  - shape: 3
+    part: 0
+    colour: {r: 0.97845, g: 0.70877, b: 0.28593, a: 1}
+    from: {x: 1, y: -10, z: -50, w: 0.264}
+    to: {x: 0, y: 0, z: 0.03, w: 0}
+    width: 0.034
+    thick: 0.012
+  - shape: 3
+    part: 1
+    colour: {r: 0.62815, g: 0.4774, b: 0.72789, a: 1}
+    from: {x: -0.03, y: -12, z: -2.5, w: 0.34}
+    to: {x: 0, y: 0, z: -0.012, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.73188, g: 0.54032, b: 0.65097, a: 1}
+    from: {x: -0.021429, y: -8.5714, z: -1.7857, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0085714, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.8193, g: 0.59509, b: 0.56006, a: 1}
+    from: {x: -0.012857, y: -5.1429, z: -1.0714, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0051429, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.89593, g: 0.64406, b: 0.44484, a: 1}
+    from: {x: -0.0042857, y: -1.7143, z: -0.35714, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0017143, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.89593, g: 0.64406, b: 0.44484, a: 1}
+    from: {x: 0.0042857, y: 1.7143, z: 0.35714, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0017143, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.8193, g: 0.59509, b: 0.56006, a: 1}
+    from: {x: 0.012857, y: 5.1429, z: 1.0714, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0051429, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.73188, g: 0.54032, b: 0.65097, a: 1}
+    from: {x: 0.021429, y: 8.5714, z: 1.7857, w: 0.34}
+    to: {x: 0, y: 0, z: -0.0085714, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 3
+    part: 1
+    colour: {r: 0.62815, g: 0.4774, b: 0.72789, a: 1}
+    from: {x: 0.03, y: 12, z: 2.5, w: 0.34}
+    to: {x: 0, y: 0, z: -0.012, w: 0}
+    width: 0.03128
+    thick: 0.007
+  - shape: 2
+    part: 1
+    colour: {r: 0.95858, g: 0.7147, b: 0.42248, a: 1}
+    from: {x: -0.02, y: -8.4, z: -2, w: 0.1428}
+    to: {x: 0, y: 0, z: 0.018, w: 0}
+    width: 0.04
+    thick: 0.008
+  - shape: 2
+    part: 1
+    colour: {r: 0.95858, g: 0.7147, b: 0.42248, a: 1}
+    from: {x: -0.0066667, y: -2.8, z: -0.66667, w: 0.1428}
+    to: {x: 0, y: 0, z: 0.018, w: 0}
+    width: 0.04
+    thick: 0.008
+  - shape: 2
+    part: 1
+    colour: {r: 0.95858, g: 0.7147, b: 0.42248, a: 1}
+    from: {x: 0.0066667, y: 2.8, z: 0.66667, w: 0.1428}
+    to: {x: 0, y: 0, z: 0.018, w: 0}
+    width: 0.04
+    thick: 0.008
+  - shape: 2
+    part: 1
+    colour: {r: 0.95858, g: 0.7147, b: 0.42248, a: 1}
+    from: {x: 0.02, y: 8.4, z: 2, w: 0.1428}
+    to: {x: 0, y: 0, z: 0.018, w: 0}
+    width: 0.04
+    thick: 0.008
+  - shape: 0
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.34, w: 0}
+    to: {x: 0, y: 0, z: -0.3, w: 0}
+    width: 0.11
+    thick: 0.11
+  - shape: 4
+    part: 3
+    colour: {r: 1, g: 0.17324, b: 0.029237, a: 1}
+    from: {x: 0, y: 0.0578, z: 0.1964, w: 1}
+    to: {x: 0, y: 0.0578, z: 0.4124, w: 0}
+    width: 0.0867
+    thick: 0.0867
+  - shape: 1
+    part: 5
+    colour: {r: 0.22076, g: 0.19926, b: 0.19062, a: 1}
+    from: {x: 0, y: 0.03, z: 0, w: 0}
+    to: {x: 0, y: -0.05, z: -0.02, w: 0}
+    width: 0.0143
+    thick: 0.0143
+  - shape: 1
+    part: 5
+    colour: {r: 0.22076, g: 0.19926, b: 0.19062, a: 1}
+    from: {x: 0, y: -0.047, z: -0.019, w: 0}
+    to: {x: 0, y: -0.1, z: 0, w: 0}
+    width: 0.011
+    thick: 0.011
+  - shape: 2
+    part: 5
+    colour: {r: 0.22076, g: 0.19926, b: 0.19062, a: 1}
+    from: {x: 0, y: -0.094, z: -0.02275, w: 0}
+    to: {x: 0, y: -0.094, z: 0.0715, w: 0}
+    width: 0.0325
+    thick: 0.007
+  trails:
+  - at: {x: 0, y: 0, z: -0.3}
+    length: 2.4
+    width: 0.075
+    colour: {r: 1, g: 0.12549, b: 0.062745, a: 1}
+    end: {r: 0.10196, g: 0.31373, b: 1, a: 1}

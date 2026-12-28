@@ -119,6 +119,7 @@ public class BirdBodyRenderer : MonoBehaviour
             float seen = cam == null ? 1 : size / ( Mathf.Max( .01f , Vector3.Distance( eye , b.DrawnPosition ) ) * lens ) * detail;
             if ( seen < farSize ) continue;
             if ( dt > 0 ) { b.Follow( dt , b.drawnAt < Time.frameCount - 1 ); b.drawnAt = Time.frameCount; }
+            if ( BirdCrystals.look != CrystalLook.Off && BirdCrystals.Take( b , seen , dt ) ) continue;       // the same bird , made of crystals
             int top = k.shape.levels.Length - 1;
             int level = Mathf.Min( top , seen > nearSize ? 0 : seen > midSize ? 1 : 2 );
 
@@ -135,6 +136,8 @@ public class BirdBodyRenderer : MonoBehaviour
                 Put( k , k.wings , level , b , beat , more , 2 );
             }
         }
+
+        if ( BirdCrystals.look != CrystalLook.Off ) BirdCrystals.SendAll();
 
         foreach ( Kind k in _kinds.Values ) {
             if ( k.shape == null ) continue;

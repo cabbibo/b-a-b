@@ -1,0 +1,208 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fba7f07a139438021d30cddc6bba0738, type: 3}
+  m_Name: Skipper
+  m_EditorClassIdentifier: 
+  gem: {fileID: 2100000, guid: c6df7f6b7cf73a84b937d3e0555885c4, type: 2}
+  sheen: {r: 0, g: 0, b: 0, a: 1}
+  glint: 1
+  glass: 0
+  sitLower: 0.086
+  ownShoulder: 0
+  shoulderOut: 0
+  shoulderUp: 0
+  shutAngle: 0
+  shutWrap: 0
+  shutClose: 0
+  light:
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.55211, b: 0.10529, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.01, w: 0}
+    to: {x: 0.835, y: -0.37, z: 0, w: 0}
+    width: 0.16464
+    thick: 0.02
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.66893, b: 0.1552, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.006, w: 0}
+    to: {x: 0.665, y: -0.11, z: 0, w: 0}
+    width: 0.16464
+    thick: 0.02
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.81352, b: 0.21108, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.012, w: 0.05}
+    to: {x: 0.39782, y: 0.32052, z: 0, w: 0}
+    width: 0.2232
+    thick: 0.02
+  - shape: 4
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.16, w: 0}
+    to: {x: 0, y: 0, z: -0.2, w: 0}
+    width: 0.055
+    thick: 0.055
+  heavy:
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.49663, b: 0.078231, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.01, w: 0}
+    to: {x: 0.886, y: -0.448, z: 0, w: 0}
+    width: 0.075797
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.57678, b: 0.11643, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.006, w: 0}
+    to: {x: 0.818, y: -0.344, z: 0, w: 0}
+    width: 0.075797
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.64475, b: 0.14536, a: 1}
+    from: {x: 0.02, y: -0.02, z: 0.002, w: 0}
+    to: {x: 0.75, y: -0.24, z: 0, w: 0}
+    width: 0.075797
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.70454, b: 0.16937, a: 1}
+    from: {x: 0.02, y: -0.02, z: -0.002, w: 0}
+    to: {x: 0.682, y: -0.136, z: 0, w: 0}
+    width: 0.075797
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.75838, b: 0.19024, a: 1}
+    from: {x: 0.02, y: -0.02, z: -0.006, w: 0}
+    to: {x: 0.614, y: -0.032, z: 0, w: 0}
+    width: 0.075797
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.68291, b: 0.1608, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.012, w: 0.05}
+    to: {x: 0.47067, y: -0.052354, z: 0, w: 0}
+    width: 0.1332
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.73546, b: 0.18143, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.016, w: 0.05}
+    to: {x: 0.50347, y: 0.19043, z: 0, w: 0}
+    width: 0.1332
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.78351, b: 0.1998, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.02, w: 0.05}
+    to: {x: 0.35476, y: 0.39557, z: 0, w: 0}
+    width: 0.1332
+    thick: 0.012
+  - shape: 5
+    part: 2
+    colour: {r: 1, g: 0.828, b: 0.21648, a: 1}
+    from: {x: 0.02, y: 0.03, z: -0.024, w: 0.05}
+    to: {x: 0.10582, y: 0.42717, z: 0, w: 0}
+    width: 0.1332
+    thick: 0.012
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.88303, b: 0.64498, a: 1}
+    from: {x: 0.7088, y: -0.3584, z: 0.026, w: 0}
+    to: {x: 0.8417, y: -0.4256, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.8622, b: 0.64277, a: 1}
+    from: {x: 0.6544, y: -0.2752, z: 0.026, w: 0}
+    to: {x: 0.7771, y: -0.3268, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.84068, b: 0.64055, a: 1}
+    from: {x: 0.6, y: -0.192, z: 0.026, w: 0}
+    to: {x: 0.7125, y: -0.228, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.81842, b: 0.63832, a: 1}
+    from: {x: 0.5456, y: -0.1088, z: 0.026, w: 0}
+    to: {x: 0.6479, y: -0.1292, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.79533, b: 0.63608, a: 1}
+    from: {x: 0.4912, y: -0.0256, z: 0.026, w: 0}
+    to: {x: 0.5833, y: -0.0304, z: 0, w: 0}
+    width: 0.03
+    thick: 0.008
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.5347, b: 0.38409, a: 1}
+    from: {x: 0.03, y: -0.1, z: 0.03, w: 0}
+    to: {x: 0.36, y: -0.24, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.5347, b: 0.38409, a: 1}
+    from: {x: 0.03, y: -0.04, z: 0.03, w: 0}
+    to: {x: 0.31, y: -0.07, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 2
+    part: 2
+    colour: {r: 1, g: 0.5347, b: 0.38409, a: 1}
+    from: {x: 0.03, y: 0.02, z: 0.03, w: 0}
+    to: {x: 0.26, y: 0.1, z: 0, w: 0}
+    width: 0.055
+    thick: 0.01
+  - shape: 0
+    part: 4
+    colour: {r: 1, g: 1, b: 1, a: 1}
+    from: {x: 0, y: 0, z: 0.16, w: 0}
+    to: {x: 0, y: 0, z: -0.2, w: 0}
+    width: 0.055
+    thick: 0.055
+  - shape: 1
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: 0.03, z: 0, w: 0}
+    to: {x: 0, y: -0.05, z: -0.02, w: 0}
+    width: 0.0143
+    thick: 0.0143
+  - shape: 1
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: -0.047, z: -0.019, w: 0}
+    to: {x: 0, y: -0.1, z: 0, w: 0}
+    width: 0.011
+    thick: 0.011
+  - shape: 2
+    part: 5
+    colour: {r: 0.15135, g: 0.075112, b: 0.037886, a: 1}
+    from: {x: 0, y: -0.094, z: -0.007, w: 0}
+    to: {x: 0, y: -0.094, z: 0.022, w: 0}
+    width: 0.01
+    thick: 0.007
+  trails:
+  - at: {x: 0, y: 0, z: -0.18}
+    length: 2.2
+    width: 0.05
+    colour: {r: 1, g: 0.60392, b: 0.12549, a: 1}
+    end: {r: 1, g: 0.22745, b: 0.062745, a: 1}
