@@ -1,18 +1,18 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class SnowManager : MonoBehaviour
+public class SnowManager : FallingWeather
 {
-    // Start is called before the first frame update
-    void Start()
-    {
+    public SnowManager() => Defaults();
 
+    void Defaults()
+    {
+        strokes = 8000;
+        boxes   = new Vector3( 15 , 44 , 120 );
+        smear   = .03f;
+        pale    = new Color( .98f , .98f , 1 );
+        dark    = new Color( .494f , .557f , .784f );
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-
-    }
+    protected override int     Kind => 1;
+    protected override Vector3 Velocity( Vector3 wind , float speed ) => new Vector3( wind.x * .5f , -speed , wind.z * .5f );
 }
