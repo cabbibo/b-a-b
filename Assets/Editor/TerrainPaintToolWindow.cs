@@ -75,11 +75,27 @@ public class TerrainPaintToolWindow : EditorWindow
         previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "foodMap",
     };
 
+    // which bird each brush paints is chosen on the island's Painted Birds ( see BrushNames )
+    static readonly MapDef BirdMap1 = new MapDef
+    {
+        fileName = "BirdPainter1", kernel = "PaintFood",
+        brushes = new[] { "Birds 1", "Birds 2", "Birds 3", "Birds 4" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdMap1",
+    };
+
+    static readonly MapDef BirdMap2 = new MapDef
+    {
+        fileName = "BirdPainter2", kernel = "PaintFood",
+        brushes = new[] { "Birds 5", "Birds 6", "Birds 7", "Birds 8" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdMap2",
+    };
+
     static readonly PainterDef[] Painters =
     {
         new PainterDef { label = "Wind", maps = new[] { WindMap } },
         new PainterDef { label = "Biome", maps = new[] { BiomeMap1, BiomeMap2 } },
         new PainterDef { label = "Food", maps = new[] { FoodMap } },
+        new PainterDef { label = "Birds", maps = new[] { BirdMap1, BirdMap2 } },
     };
 
     const string ComputePath = "Assets/Resources/Shaders/Compute/PaintTerrainTool.compute";
@@ -168,6 +184,17 @@ public class TerrainPaintToolWindow : EditorWindow
     public static void Open()
     {
         GetWindow<TerrainPaintToolWindow>("Terrain Painter").Show();
+    }
+
+    // straight to one bird's brush
+    public static void OpenBirds(int birdBrush)
+    {
+        var w = GetWindow<TerrainPaintToolWindow>("Terrain Painter");
+        w.MaybeSave();
+        w.painterIndex = System.Array.FindIndex(Painters, p => p.label == "Birds");
+        w.brush = Mathf.Clamp(birdBrush, 0, 7);
+        w.painting = true;
+        w.Show();
     }
 
 
@@ -385,6 +412,11 @@ public class TerrainPaintToolWindow : EditorWindow
         foreach (var l in layers)
         {
             brushNames.AddRange(l.def.brushes);
+        }
+
+        if (layers[0].def == BirdMap1)
+        {
+            LivingBirds.PaintedBirdsEditor.BrushNames(brushNames); // "Birds 1" becomes "Starling" and so on
         }
 
         brush = EditorGUILayout.Popup("Brush", brush, brushNames.ToArray());
@@ -966,6 +998,15 @@ public class TerrainPaintToolWindow : EditorWindow
         DestroyImmediate(tex);
 
         AssetDatabase.ImportAsset(exr);
+
+        // the game reads the paint on the CPU , and a new map's import settings don't allow that yet
+        if (def.islandDataField.StartsWith("birdMap") && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
+        {
+            importer.isReadable = true;
+            importer.sRGBTexture = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+        }
 
         // brand new map : hook it up to the island
         var field = typeof(IslandData).GetField(def.islandDataField);

@@ -40,6 +40,10 @@ public class IslandData : MonoBehaviour
 
     public Texture2D foodMap;
 
+    // where birds live ( Bird Island > Terrain Painter > Birds ) , read by PaintedBirds
+    public Texture2D birdMap1;
+    public Texture2D birdMap2;
+
 
     public Vector3 size;
     public Vector3 offset;
