@@ -1,0 +1,23 @@
+// Puts the birds of the far flocks in their places. One group = one bunch of up to 64 birds of one flock.
+// Nothing is ever read back: the CPU can work out the same places by itself ( CrowdMath.cs ).
+#pragma kernel Place
+
+#include "CrowdMath.cginc"
+
+StructuredBuffer<CrowdFrame>  _Frames;
+StructuredBuffer<uint4>       _Bunches;     // which flock , first bird , how many birds , how much bigger to draw them ( float bits )
+RWStructuredBuffer<CrowdBird> _Placed;
+
+[numthreads( 64 , 1 , 1 )]
+void Place( uint3 group : SV_GroupID , uint i : SV_GroupIndex )
+{
+    uint4 b = _Bunches[group.x];
+    CrowdBird o;
+    if ( i < b.z ) {
+        o = CrowdMember( _Frames[b.x] , (int)( b.y + i ) );
+        o.size *= asfloat( b.w );
+    } else {
+        o.pos = 0; o.size = 0; o.facing = float3( 0 , 0 , 1 ); o.phase = 0; o.amp = 0; o.sit = 0; o.bank = 0; o.seed = 0;
+    }
+    _Placed[group.x * 64u + i] = o;
+}

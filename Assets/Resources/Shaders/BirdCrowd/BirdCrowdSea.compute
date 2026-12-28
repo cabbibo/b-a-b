@@ -1,0 +1,68 @@
+// Lifts birds that sit on the sea , or fly low over it , with Crest's waves. The far and the near ones both go through
+// here , so a flock doesn't jump when it goes from one to the other. The waves are already on the graphics card:
+// this reads them the way Crest's own QueryDisplacements does.
+#pragma kernel Ride
+
+struct CrowdBird
+{
+    float3 pos;    float size;
+    float3 facing; float phase;
+    float  amp , sit , bank , seed;
+};
+RWStructuredBuffer<CrowdBird> _Placed;
+
+StructuredBuffer<float> _CrowdLand;
+float4 _CrowdLandAt;
+int    _CrowdLandN;
+float  _CrowdSea;           // height of the calm sea
+int    _CrowdFrom , _CrowdCount;
+
+// Crest's , by its own names
+struct CascadeParams
+{
+    float2 _posSnapped;
+    float  _scale , _textureRes , _oneOverTextureRes , _texelWidth , _weight , _maxWavelength;
+};
+StructuredBuffer<CascadeParams> _CrestCascadeData;
+Texture2DArray<float4> _LD_TexArray_AnimatedWaves;
+SamplerState LODData_linear_clamp_sampler;
+float3 _CrowdSeaMiddle;     // Crest's _OceanCenterPosWorld
+float  _CrowdSeaSlices;     // and _SliceCount
+
+float3 Slice( float2 p , uint s )
+{
+    CascadeParams c = _CrestCascadeData[s];
+    float2 uv = ( p - c._posSnapped ) / ( c._texelWidth * c._textureRes ) + .5;
+    return _LD_TexArray_AnimatedWaves.SampleLevel( LODData_linear_clamp_sampler , float3( uv , s ) , 0 ).xyz * c._weight;
+}
+
+float3 Waves( float2 p )
+{
+    float2 off = abs( p - _CrowdSeaMiddle.xz );
+    float  s   = clamp( log2( max( max( off.x , off.y ) / _CrestCascadeData[0]._scale , 1. ) ) , 0. , max( 0. , _CrowdSeaSlices - 2. ) );
+    uint   a   = (uint)s;
+    float  k   = saturate( ( s - a - .15 ) / .7 );
+    return lerp( Slice( p , a ) , Slice( p , a + 1u ) , k );
+}
+
+// the calm height here , land or sea
+float Under( float2 p )
+{
+    int2 i = (int2)clamp( ( p - _CrowdLandAt.xy ) / _CrowdLandAt.zw + .5 , 0. , _CrowdLandN - 1. );
+    return _CrowdLand[i.y * _CrowdLandN + i.x];
+}
+
+[numthreads( 64 , 1 , 1 )]
+void Ride( uint3 id : SV_DispatchThreadID )
+{
+    if ( id.x >= (uint)_CrowdCount ) return;
+    CrowdBird b = _Placed[_CrowdFrom + id.x];
+    float up = b.pos.y - _CrowdSea;
+    if ( b.size <= 0. || up > 12. || Under( b.pos.xz ) > _CrowdSea + .05 ) return;
+    // waves move sideways too: find the water that ends up under this bird
+    float2 p = b.pos.xz;
+    for ( int i = 0; i < 3; i++ ) p -= p + Waves( p ).xz - b.pos.xz;
+    float k = saturate( ( 12. - up ) / 10. );
+    b.pos.y += Waves( p ).y * k * k * ( 3. - 2. * k );
+    _Placed[_CrowdFrom + id.x] = b;
+}
