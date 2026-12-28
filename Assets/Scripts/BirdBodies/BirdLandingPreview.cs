@@ -10,6 +10,7 @@ public class BirdLandingPreview : MonoBehaviour
     [Tooltip( "How far above the perch it starts , least and most." )]  public Vector2 height   = new Vector2( -1 , 3 );
     [Tooltip( "How far round it may come from , either side of this object's back." )] [Range( 0 , 180 )] public float around = 40;
     public float sitSeconds = 3;
+    [Tooltip( "This is open ground , not a branch: herons , geese and condors step or hop to a stop." )] public bool ground = false;
     [Tooltip( "Lets the perch dip under the bird." )]                   public float give = .04f;
 
     private readonly BirdLanding _landing = new BirdLanding();
@@ -28,7 +29,7 @@ public class BirdLandingPreview : MonoBehaviour
     {
         Vector3 out_ = Quaternion.AngleAxis( Random.Range( -around , around ) , Vector3.up ) * -transform.forward;
         Vector3 from = transform.position + out_ * Random.Range( distance.x , distance.y ) + Vector3.up * Random.Range( height.x , height.y );
-        _landing.Begin( species , from , -out_ * species.cruiseSpeed , transform.position , _body.scale );
+        _landing.Begin( species , from , -out_ * species.cruiseSpeed , transform.position , _body.scale , ground );
         _sat = 0;
     }
 
@@ -41,7 +42,7 @@ public class BirdLandingPreview : MonoBehaviour
             _dip    += _dipVel * dt * .25f;
         }
         if ( _landing.Touched && ( _sat += dt ) > sitSeconds ) ComeIn();
-        _body.SetPose( _landing.Step( dt , transform.position + Vector3.up * _dip ) );
+        _body.SetPose( _landing.Step( dt , transform.position + Vector3.up * ( ground ? 0 : _dip ) ) );
     }
 
     private void OnDrawGizmos() { Gizmos.DrawWireSphere( transform.position , .03f ); }

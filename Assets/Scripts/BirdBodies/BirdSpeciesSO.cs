@@ -83,24 +83,37 @@ public class BirdSpeciesSO : ScriptableObject
         [Tooltip( "Rough seconds between looks." )]                          public float restless = 1.6f;
     }
 
-    // The full landing: swoop up from below , brake , reach , touch , tip forward , fold. Needs BirdLanding to fly the path.
+    // The full landing. Pick a kind , then tune it. The first block matters most. BirdLanding flies the path.
     [System.Serializable]
     public class Landing
     {
         [Tooltip( "Off = the simple landing." )]                                            public bool  full = false;
-        [Tooltip( "How far under the perch it swoops before rising to it." )]               public float dip = .8f;
-        [Tooltip( "How far before the perch the lowest point is." )]                        public float dipAt = 3.6f;
+        [Tooltip( "How this bird comes down." )]                                            public BirdLandingKind kind = BirdLandingKind.Swoop;
         [Tooltip( "Seconds of braking before the feet touch. Big birds take longer." )]     public float brakeSeconds = .95f;
+        [Tooltip( "How far under the perch it swoops before rising to it. Negative = comes in from that far above." )] public float dip = .8f;
         [Tooltip( "How fast it still moves as the feet touch , world units per second." )]  public float touchSpeed = 1.3f;
+        [Tooltip( "Seconds from touching down to wings shut." )]                            public float settleSeconds = 1.5f;
+        [Tooltip( "Steps ( or hops ) it takes to run off its speed , on open ground only." )] [Range( 0 , 8 )] public int steps = 0;
+
+        [Header( "Finer" )]
+        [Tooltip( "How far before the perch the lowest point is ( or where it levels out )." )] public float dipAt = 3.6f;
+        [Tooltip( "Stops this far above the perch and comes down the rest on the spot." )]  public float hang = 0;
+        [Tooltip( "Seconds that takes." )]                                                  public float hangSeconds = .6f;
+        [Tooltip( "How far it wanders from side to side on the way in." )]                  public float wander = 0;
+        [Tooltip( "Length of a step." )]                                                    public float stride = .28f;
         [Tooltip( "How far the body rears up at the hardest braking." )]                    public float rear = 84;
         [Tooltip( "How much deeper the braking beats are than ordinary ones." )]            public float brakeBeat = 1.2f;
         [Tooltip( "How far the open wings reach forward against the air." )]                public float wingsForward = 24;
         [Tooltip( "How far they are held up as the feet touch , instead of straight back." )] public float wingsRaised = 34;
-        [Tooltip( "How far the fanned tail swings down." )]                                 public float tailDown = 24;
+        [Tooltip( "How wide the tail opens. Long thin tails look torn when it is high." )]  public float tailFan = 1;
+        [Tooltip( "How far the fanned tail is held back , towards level , while the body rears up." )]                                 public float tailBack = 24;
+        [Tooltip( "How far the tail is thrown up as the weight comes onto the legs. Crows." )]      public float tailUp = 0;
+        [Tooltip( "Bobs its tail a few times once it sits. Kestrels , wagtails." )]         public float tailBob = 0;
         [Tooltip( "How far out the legs reach , 90 = straight ahead." )]                    public float legReach = 76;
         [Tooltip( "How much longer the legs get when they stretch out." )]                  public float legStretch = .6f;
         [Tooltip( "How hard it tips forward over its feet as it lands." )]                  public float tip = 1;
-        [Tooltip( "Seconds from touching down to wings shut." )]                            public float settleSeconds = 1.5f;
+
+        public BirdLandingShape Shape { get { return BirdLandingShape.Of( kind ); } }
     }
 
     // Up to eight kinds of surface on one bird ( feathers , body , throat ... ). The shape says which part is which.
@@ -168,12 +181,11 @@ public class BirdSpeciesSO : ScriptableObject
         return Vector3.up * standing.legLength - hip;
     }
 
-    // The same at the moment the feet touch: body reared up , legs out in front. BirdLanding aims for this.
-    public const float TOUCH_REAR = .88f , TOUCH_LEG = 50f;
-    public Vector2 TouchLeg { get { float a = TOUCH_LEG * Mathf.Deg2Rad , l = standing.legLength * ( 1 + landing.legStretch ); return new Vector2( -Mathf.Sin( a ) * l , Mathf.Cos( a ) * l ); } }
+    // The same at the moment the feet touch: body still reared up , legs out in front. BirdLanding aims for this.
+    public Vector2 TouchLeg { get { float a = landing.Shape.legs[0] * landing.legReach * Mathf.Deg2Rad , l = standing.legLength * ( 1 + landing.legStretch ); return new Vector2( -Mathf.Sin( a ) * l , Mathf.Cos( a ) * l ); } }
     public Vector3 TouchOffset()
     {
-        Vector3 hip = Quaternion.AngleAxis( -landing.rear * TOUCH_REAR , Vector3.right ) * new Vector3( 0 , standing.hip.y , standing.hip.z );
+        Vector3 hip = Quaternion.AngleAxis( -landing.rear * landing.Shape.rear[0] , Vector3.right ) * new Vector3( 0 , standing.hip.y , standing.hip.z );
         return new Vector3( 0 , TouchLeg.y , TouchLeg.x ) - hip;
     }
 

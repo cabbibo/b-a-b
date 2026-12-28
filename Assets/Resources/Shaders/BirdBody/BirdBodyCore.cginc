@@ -44,6 +44,8 @@ struct BirdMoment
     float open , level , time;              // butterflies opening their wings while perched , head held level
     float ahead , tail , stretch , foot;    // landing: wings reaching forward , tail swung down , legs stretched , foot turned
     float raise;                            // the whole stroke turned towards the head , so a reared-up bird can hold its wings high
+    float split , step;                     // running it off: one leg ahead of the other , and how far the swinging foot is lifted ( + right , - left )
+    float reach , upright;                  // neck stretched out ( 1 ) and raised ( 2 ) , head turned back upright while the body rolls over
     float lift;                             // small feathers on top of the wing lifting , and the thumb with them
 };
 
@@ -125,17 +127,20 @@ void BirdNeck( inout float3 P , inout float3 N , BirdMoment m )
     if ( P.z <= z0 || max( m.sit , m.level ) <= 0 ) return;
     float len = z1 - z0 , k = saturate( ( P.z - z0 ) / len );
 
+    float  rise = max( m.sit , saturate( m.reach - 1 ) ) * _Neck.w;
     float2 c = float2( z0 , _Neck.x );
     float  a = 0 , yaw = 0;
     for ( int i = 0; i < 6; i++ ) {
         float x = k * ( i + .5 ) / 6.;
-        a = -m.level * m.pitch * smoothstep( 0. , 1. , x ) + m.sit * _Neck.w * smoothstep( 0. , .3 , x ) * ( 1 - smoothstep( .66 , 1. , x ) );
+        a = -m.level * m.pitch * smoothstep( 0. , 1. , x ) + rise * smoothstep( 0. , .3 , x ) * ( 1 - smoothstep( .66 , 1. , x ) );
         c += k * len / 6. * float2( cos( a ) , sin( a ) );
     }
-    a   = -m.level * m.pitch * smoothstep( 0. , 1. , k ) + m.sit * _Neck.w * smoothstep( 0. , .3 , k ) * ( 1 - smoothstep( .66 , 1. , k ) );
+    a   = -m.level * m.pitch * smoothstep( 0. , 1. , k ) + rise * smoothstep( 0. , .3 , k ) * ( 1 - smoothstep( .66 , 1. , k ) );
     yaw = m.look * m.sit * smoothstep( .45 , 1. , k );
 
     float3 o = float3( P.x , P.y - _Neck.x , max( 0. , P.z - z1 ) );
+    float roll = m.upright * smoothstep( 0. , .8 , k );
+    o.xy = BirdTurn2( o.xy , roll ); N.xy = BirdTurn2( N.xy , roll );
     o.xz = BirdTurn2( o.xz , -yaw ); N.xz = BirdTurn2( N.xz , -yaw );
     o    = BirdRotX( o , -a );       N    = BirdRotX( N , -a );
     P    = o + float3( 0 , c.y , c.x );
@@ -215,9 +220,10 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         float foot = smoothstep( .80 , .92 , -p.y / _Leg2.x );
         float3 o = float3( 0 , -_Leg2.x * .9 , 0 );
         p = lerp( p , BirdRotX( p - o , m.foot ) + o , foot ); n = lerp( n , BirdRotX( n , m.foot ) , foot );
-        p.y -= m.stretch * saturate( -p.y / ( _Leg2.x * .8 ) );
-        P = BirdRotX( p * s , m.legAngle ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
-        N = BirdRotX( n , m.legAngle );
+        p.y -= ( m.stretch - max( 0. , m.step * side ) ) * saturate( -p.y / ( _Leg2.x * .8 ) );
+        float swing = m.legAngle + m.split * side;
+        P = BirdRotX( p * s , swing ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
+        N = BirdRotX( n , swing );
     }
     else {                                  // body
         P = i.b.xyz; N = i.c.xyz;
@@ -229,7 +235,7 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         P.y += m.amp * ( st.y - st.z ) * .03 * bk;
         P.x += m.turn * bk * bk * .12;
         // a heron flies with its neck pulled back between its shoulders
-        float draw = _Flying.x * ( 1 - m.sit ) , nl = max( .001 , _Neck.z - _Neck.y ) , nk = saturate( ( P.z - _Neck.y ) / nl );
+        float draw = _Flying.x * ( 1 - m.sit ) * ( 1 - saturate( m.reach ) ) , nl = max( .001 , _Neck.z - _Neck.y ) , nk = saturate( ( P.z - _Neck.y ) / nl );
         P.y += draw * nl * ( .10 * sin( nk * BIRD_PI ) - .16 * sin( nk * BIRD_PI * 2 ) ) + ( P.y - _Neck.x ) * draw * .9 * sin( nk * BIRD_PI );
         BirdNeck( P , N , m );
         if ( draw > 0 ) P.z -= draw * nl * smoothstep( 0. , 1. , nk ) * .62;
