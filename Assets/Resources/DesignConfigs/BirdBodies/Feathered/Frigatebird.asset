@@ -1,0 +1,192 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c49b6f6c7c23ec66b934a4a42d17a9cb, type: 3}
+  m_Name: Frigatebird
+  m_EditorClassIdentifier: 
+  shoulderWidth: 0.72
+  hipToTail: 0.95
+  hipToSpine: 1.15
+  spineToShoulder: 1.15
+  shoulderToNeck: 1.25
+  neckToHead: 1.2
+  arm: {x: -0.05, y: 2.7, z: 4.3, w: 3.1}
+  primaries: 27
+  coverts: 32
+  lesser: {x: 12, y: 15}
+  primarySize: {x: 7.4, y: 4.2}
+  covertSize: {x: 3.4, y: 1}
+  lesserSize: {x: 1.6, y: 1.3}
+  outline: {x: 0.42, y: 0.5, z: 0.78, w: 1.28}
+  covertOutline: {x: 0.8, y: 0.8, z: 0.8, w: 0.7}
+  breadth: 0.62
+  body: {x: 20, y: 22}
+  bodySize: {x: 1.7, y: 2.9}
+  bodyLength: 1.25
+  bodyLift: 0.1
+  head: {x: 0.86, y: 0.86, z: 0.95}
+  neck: 0.8
+  chest: 0.92
+  belly: 0.8
+  rump: 0.66
+  tail: 12
+  tailSize: {x: 7.4, y: 0.3}
+  tailEdge: 2.1
+  tailCurve: 1.6
+  tailFan: 1
+  tailShut: 5
+  tailOpen: 27
+  crest: 0
+  crestLength: 6.4
+  crestWidth: 0.9
+  crestShut: {x: 140, y: 163}
+  crestOpen: {x: 38, y: 172}
+  widths: {x: 1.25, y: 1.35, z: 1.4, w: 1.45}
+  tailWidth: 1
+  loose: 0.35
+  uneven: {x: 0.25, y: 0.1, z: 0.06}
+  ink: 0.62
+  neckUp: 18
+  hunch: 10
+  shut: {x: 1.15, y: -0.05, z: 1.06}
+  beak: {x: 1.5, y: 0.62, z: 0.6}
+  beakBend: 0.02
+  beakAt: {x: 0, y: -0.03, z: 0.074}
+  eyeAt: {x: 0.0545, y: 0.006, z: 0.052}
+  eyeSize: 0.62
+  legThick: 0.13
+  toes: 0.62
+  beakColour: {r: 0.6627, g: 0.6431, b: 0.6588, a: 1}
+  eyeColour: {r: 0.0706, g: 0.0471, b: 0.0627, a: 1}
+  legColour: {r: 0.4314, g: 0.3176, b: 0.2824, a: 1}
+  drawing: {fileID: 2800000, guid: 583c7add5732adc4986acdb3f9a09ca4, type: 3}
+  brightness: 1
+  primaryCoat:
+    colour: {r: 0.0588, g: 0.0627, b: 0.0863, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0588, g: 0.0627, b: 0.0863, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.42
+  secondaryCoat:
+    colour: {r: 0.0588, g: 0.0627, b: 0.0863, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0588, g: 0.0627, b: 0.0863, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.42
+  covertCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45
+  shoulderCoat:
+    colour: {r: 0.1137, g: 0.1020, b: 0.1490, a: 1}
+    bars: 1
+    bar: {r: 0.3569, g: 0.2902, b: 0.2667, a: 1}
+    barAt: 0.86
+    barWidth: 0.18
+    barGap: 0.2
+    tip: {r: 0.1137, g: 0.1020, b: 0.1490, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.3
+    shimmerHue: 0.42
+  headCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45
+  backCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45
+  breastCoat:
+    colour: {r: 0.8471, g: 0.1255, b: 0.1725, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 1.0000, g: 0.3529, b: 0.2353, a: 1}
+    tipFrom: 0.8
+    shimmer: 0
+    shimmerHue: 0
+  bellyCoat:
+    colour: {r: 0.0863, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0863, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0
+    shimmerHue: 0
+  rumpCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45
+  tailCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45
+  crestCoat:
+    colour: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    bars: 0
+    bar: {r: 1.0000, g: 1.0000, b: 1.0000, a: 1}
+    barAt: 0.7
+    barWidth: 0.1
+    barGap: 0.2
+    tip: {r: 0.0824, g: 0.0784, b: 0.1098, a: 1}
+    tipFrom: 1.5
+    shimmer: 0.35
+    shimmerHue: 0.45

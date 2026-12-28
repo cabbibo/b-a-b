@@ -21,7 +21,7 @@ Shader "Birds/FeatherBird"
         FeatherOut f = _Feathers[which]; Corner c = _Corners[corner];
         float4 p = float4( c.pos , 1 );
         what = f.what;
-        if ( what.x > 6.5 && what.x < 7.5 ) { float u = saturate( ( .008 - p.x ) / .055 ); p.z += f.more.x * u * u; }       // the beak curves down
+        if ( what.x > 6.5 && what.x < 7.5 ) { float u = saturate( ( .008 - p.x ) / .055 ); p.y -= f.more.x * u * u; }       // the beak curves down
         P = float3( dot( f.x , p ) , dot( f.y , p ) , dot( f.z , p ) );
         // some are stretched: the normal goes the other way about
         float3 a = float3( f.x.x , f.y.x , f.z.x ) , b = float3( f.x.y , f.y.y , f.z.y ) , d = float3( f.x.z , f.y.z , f.z.z );

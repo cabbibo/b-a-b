@@ -40,6 +40,7 @@ MonoBehaviour:
   tail: 10
   tailSize: {x: 10.2, y: 0.6}
   tailEdge: 0.97
+  tailCurve: 1
   tailFan: 1
   tailShut: 4
   tailOpen: 34

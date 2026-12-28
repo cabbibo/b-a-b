@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Hornbill
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 7f6288d2d3ab14fe695c7bbac6e276dc, type: 2}
+  kind:
+    name: Hornbill
+    wingspan: 3
+    speed: 10
+    weight: 0.5
+    flight: 3
+    hungryAfter: 11
+    tiredAfter: 40
+    lonelyAfter: 45
+    boredAfter: 90
+    eats: 256
+    restsOn: 1
+    company: 5
+    awake: 1
+    cruise: 16
+    jerk: 0
+    bounce: 0
+    glide: 0.35
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 15
+    nosy: 0.35
+    breath: 10
+    pace: 0.9
+    dodge: 0.6
+    catchRadius: 2.4
+  crystals: 120
+  crystalsForFollowingHome: 240
+  crystalType: 0.5
+  fullness: 0

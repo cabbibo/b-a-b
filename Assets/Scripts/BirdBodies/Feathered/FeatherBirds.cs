@@ -21,7 +21,7 @@ public static class FeatherBirds
     private const int NEAR = 48;
 
     private const string FOLDER = "DesignConfigs/BirdBodies/Feathered/";
-    private const int BIRD = 80 , FAR = 512 , BONES = 27;       // Vector4s for one bird ( FeatherBirds.compute ); far birds in one go; bones of one near bird
+    private const int BIRD = 80 , FAR = 512 , BONES = 27;       // Vector4s for one bird ( FeatherBirds.compute ); far birds in one go , at most; bones of one near bird
     private const float COARSE = 2.2f;                          // how much bigger the far ones' feathers are
 
     private struct Rest { public Vector4 a , b , c; }
@@ -115,7 +115,7 @@ public static class FeatherBirds
         if ( near && Time.frameCount - o.seen > 3 ) o.fresh = true;
         o.seen = Time.frameCount;
         Lot lot = near ? k.near : k.far;
-        if ( lot.n == lot.most ) return false;
+        if ( lot.n == lot.most && ( near || !Grow( lot ) ) ) return false;
 
         BirdPosture p = b.Posture;
         Crest( o , p , dt );
@@ -280,7 +280,7 @@ public static class FeatherBirds
         }
         if ( k != null && k.madeOf != k.look.version ) {
             k.madeOf = k.look.version;
-            Lot near = Make( k.look , 1 , NEAR , true ) , far = Make( k.look , COARSE , FAR , false );
+            Lot near = Make( k.look , 1 , NEAR , true ) , far = Make( k.look , COARSE , k.far != null ? k.far.most : FAR / 16 , false );
             if ( k.near != null ) { near.n = k.near.n; far.n = k.far.n; System.Array.Copy( k.near.now , near.now , Mathf.Min( k.near.now.Length , near.now.Length ) ); System.Array.Copy( k.far.now , far.now , far.now.Length ); k.near.Free(); k.far.Free(); }
             else for ( int i = NEAR - 1; i >= 0; i-- ) k.slots.Push( i );
             k.near = near; k.far = far;
@@ -312,6 +312,18 @@ public static class FeatherBirds
             _mesh[i] = new ComputeBuffer( _corners[i] , 32 ); _mesh[i].SetData( f );
         }
         _place = place; _broken = false;
+        return true;
+    }
+
+    // room for twice as many far ones. They remember nothing , so there is nothing to carry over but this frame's birds
+    private static bool Grow( Lot l )
+    {
+        if ( l.most >= FAR ) return false;
+        l.most *= 2;
+        System.Array.Resize( ref l.now , l.most * BIRD );
+        l.birds.Release(); l.made.Release();
+        l.birds = new ComputeBuffer( l.most * BIRD , 16 );
+        l.made  = new ComputeBuffer( l.feathers * l.most , 80 );
         return true;
     }
 
@@ -358,7 +370,7 @@ public static class FeatherBirds
             int line = i / rows , row = i % rows; float t = row / (float)rows , a = ( line / (float)round + row * .001f ) % 1;
             Put( o , P , i , 4 , t , a , Middle( t , P.bodySize ) * g , P.bodyLength , P.widths.w , row , true );
         }
-        for ( int i = 0; i < P.tail; i++ ) { float t = i / (float)Mathf.Max( 1 , P.tail - 1 ); Put( o , P , i , 5 , t , 0 , Middle( t , P.tailSize ) * Mathf.Lerp( 1 , P.tailEdge , Mathf.Abs( t * 2 - 1 ) ) , 1 , P.tailWidth , 0 , false ); }
+        for ( int i = 0; i < P.tail; i++ ) { float t = i / (float)Mathf.Max( 1 , P.tail - 1 ); Put( o , P , i , 5 , t , 0 , Middle( t , P.tailSize ) * Mathf.Lerp( 1 , P.tailEdge , Mathf.Pow( Mathf.Abs( t * 2 - 1 ) , P.tailCurve ) ) , 1 , P.tailWidth , 0 , false ); }
         for ( int i = 0; i < crest; i++ ) {
             float t = i / 2 / (float)Mathf.Max( 1 , Mathf.CeilToInt( crest * .5f ) - 1 );
             Put( o , P , i , 6 , t , i % 2 == 1 ? 1 : -1 , P.crestLength * ( .62f + .38f * Mathf.Sin( Mathf.PI * Mathf.Min( 1 , t * 1.25f + .08f ) ) ) , 1 , P.crestWidth * ( g > 1 ? 1.8f : 1 ) , 0 , false );

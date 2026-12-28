@@ -75,6 +75,9 @@ public class FeatherBirdSO : ScriptableObject
     public Vector2 tailSize = new Vector2( 10.2f , .6f );
     [Tooltip( "Length of the outside ones. Under 1 = round tail , over 1 = forked." )]
     public float tailEdge = .97f;
+    [Range( .2f , 5 )]
+    [Tooltip( "1 = even. Over 1 = only the outermost ones are different ( two ribbons ). Under 1 = only the middle ones are ( a needle )." )]
+    public float tailCurve = 1;
     public float tailFan = 1 , tailShut = 4 , tailOpen = 34;
 
     [Header( "Crest" )]

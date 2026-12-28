@@ -1521,6 +1521,42 @@ MonoBehaviour:
   - bird: {fileID: 11400000, guid: 3c91818b0ebb17f336ce7f771da6d648, type: 2}
     howMany: 12
     around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 508883b40786e47a01979dfe07236e25, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 2171da9e46e1fa3a5db8a977eb2dd8f2, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: bdbf8e50e691552083a6933f56e129d5, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 62c3f7976a35c0d943c782c2c04453ec, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 20869d3eba06f1d7a6e78a7e2d89c165, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 2246c5a7ebb9cf0f907e6c7f67511033, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 006e6ad7c1c4f32c04030403fe44b495, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: da2a8830e2e51333f35cfdf058239328, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 00f55d8969532cc0bd7dd39502241828, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 0650122814a21871619374f61fd1ac75, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: c638f22fc00c72242078e884edb7c87a, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 591a1d88cc871639b843d291b7b07b14, type: 2}
+    howMany: 4
+    around: {fileID: 0}
   - bird: {fileID: 11400000, guid: 2a2e5eac05d8bdd13fea95987027eee8, type: 2}
     howMany: 14
     around: {fileID: 0}

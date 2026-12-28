@@ -9,20 +9,27 @@ public static class FeatherBirdMenu
     const string LOOKS = "Assets/Resources/DesignConfigs/BirdBodies/Feathered/" , BODIES = "Assets/Resources/DesignConfigs/BirdBodies/" , BIRDS = "Assets/Resources/DesignConfigs/LivingBirds/";
 
     [MenuItem( "Bird Island/Birds/Feathered/Put hoopoes in this scene" )]
-    static void Put()
+    static void Hoopoes() { Put( "Hoopoe" , 12 ); }
+
+    // four of every kind that has a look in the Feathered folder , and a mind of the same name
+    [MenuItem( "Bird Island/Birds/Feathered/Put four of every kind in this scene" )]
+    static void Everybody() { foreach ( string g in AssetDatabase.FindAssets( "t:FeatherBirdSO" , new[] { LOOKS.TrimEnd( '/' ) } ) ) Put( System.IO.Path.GetFileNameWithoutExtension( AssetDatabase.GUIDToAssetPath( g ) ) , 4 ); }
+
+    static void Put( string name , int howMany )
     {
-        LivingBirdSO bird = AssetDatabase.LoadAssetAtPath<LivingBirdSO>( BIRDS + "Hoopoe.asset" );
+        LivingBirdSO bird = AssetDatabase.LoadAssetAtPath<LivingBirdSO>( BIRDS + name + ".asset" );
+        if ( bird == null ) return;
         Birdscape b = Object.FindObjectOfType<Birdscape>();
         if ( b == null ) {
             var go = new GameObject( "Living birds" );
-            Undo.RegisterCreatedObjectUndo( go , "Hoopoes" );
+            Undo.RegisterCreatedObjectUndo( go , "Feathered birds" );
             b = go.AddComponent<Birdscape>();
             Terrain t = Terrain.activeTerrain;
             if ( t != null ) { b.terrain = t; go.transform.position = t.transform.position + Vector3.Scale( t.terrainData.size , new Vector3( .5f , 0f , .5f ) ); b.reach = Mathf.Min( 300f , t.terrainData.size.x * .5f ); }
         }
-        if ( b.birds.Find( l => l.bird == bird ) == null ) { Undo.RecordObject( b , "Hoopoes" ); b.birds.Add( new Birdscape.Living { bird = bird , howMany = 12 } ); EditorUtility.SetDirty( b ); }
+        if ( b.birds.Find( l => l.bird == bird ) == null ) { Undo.RecordObject( b , "Feathered birds" ); b.birds.Add( new Birdscape.Living { bird = bird , howMany = howMany } ); EditorUtility.SetDirty( b ); }
         if ( !Application.isPlaying ) EditorSceneManager.MarkSceneDirty( b.gameObject.scene );
-        Selection.activeObject = AssetDatabase.LoadAssetAtPath<FeatherBirdSO>( LOOKS + "Hoopoe.asset" );
+        Selection.activeObject = AssetDatabase.LoadAssetAtPath<FeatherBirdSO>( LOOKS + name + ".asset" );
     }
 
     [MenuItem( "Bird Island/Birds/Feathered/Burst them all" )]

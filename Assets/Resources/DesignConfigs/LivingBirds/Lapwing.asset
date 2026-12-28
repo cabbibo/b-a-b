@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Lapwing
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 63488b8296ce488deb9f80cfeed12108, type: 2}
+  kind:
+    name: Lapwing
+    wingspan: 1.75
+    speed: 10
+    weight: 0.22
+    flight: 2
+    hungryAfter: 11
+    tiredAfter: 40
+    lonelyAfter: 15
+    boredAfter: 90
+    eats: 2
+    restsOn: 2
+    company: 2
+    awake: 1
+    cruise: 10
+    jerk: 0.15
+    bounce: 0
+    glide: 0
+    hovers: 0
+    walks: 0.7
+    burst: 0.2
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 13
+    nosy: 0.35
+    breath: 6
+    pace: 0.9
+    dodge: 0.6
+    catchRadius: 1.9
+  crystals: 120
+  crystalsForFollowingHome: 240
+  crystalType: 0.5
+  fullness: 0
