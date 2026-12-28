@@ -90,6 +90,9 @@ public static class BirdGardenView
                 Vector3 on = ( to - mid ).normalized;
                 limb.Add( to + new Vector3( on.x , on.y * .3f + .15f , on.z ) );
                 shape.Tube( limb , H * .017f , .02f , bark );
+                var along = new Vector3[limb.Count]; var thick = new float[limb.Count];
+                for ( int j = 0; j < limb.Count; j++ ) { along[j] = limb[j] + t.pos; thick[j] = Mathf.Lerp( H * .017f , .02f , j / ( limb.Count - 1f ) ); }
+                BirdHolds.Branch( along , thick );      // so each foot finds the wood
             }
             if ( !t.bare ) {
                 int   which = Mathf.FloorToInt( Mathf.Repeat( Mathf.Sin( Mathf.Floor( t.pos.x / 70f ) * 127.1f + Mathf.Floor( t.pos.z / 70f ) * 311.7f ) * 43758.5f , 1f ) * leaves.Length );

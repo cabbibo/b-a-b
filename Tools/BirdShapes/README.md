@@ -37,11 +37,29 @@ Every species has its own landing. On its preset, under Landing, pick a **Kind**
 - **Steps**: how many steps or hops it takes to stop, on open ground.
 
 The rest of the block is finer (how far it rears up, how high the wings are held, how the tail moves).
-To watch one, put `BirdLandingPreview` on an empty object, choose a species and press Play. Changes to the preset show on the next landing.
+To watch them, choose **Bird Island > Birds > Watch landings here** and press Play. It grows a crooked branch, sets a few birds
+on it, and somebody comes in or leaves every few seconds, in slow motion where it matters. Changes to the preset show on the next one.
 
-How it works: `BirdLanding` flies the path from wherever the bird is, `BirdBodyLanding.cs` moves the body, both follow the
-time left until the feet touch, and `BirdLandingKind.cs` holds what each kind does when.
-A brain hands over with `landing.Begin( species , position , velocity , perch )` and then passes
-`landing.Step( dt , perch )` to `SetPose` each frame. For open ground add `ground: true`.
-`BirdBody.PerchLoad` says how hard the feet push, for a branch that dips. A bird that leaves a perch crouches and jumps by itself.
+No two are alike, because nothing is played back. The path starts where the bird is and how fast it goes. It turns to land across
+the branch and leans against its own turn. Each foot looks for its own hold on the branch, sometimes slips and grabs again, and the
+weight swings over the feet until it has its balance. It moves over for a bird that is already there, or gives up and flies on.
+What one bird does differently from the next (which foot first, how neat, how bold) is `BirdHabits`.
 
+For your own trees, tell it where the branches are, and the feet will find them:
+
+    BirdHolds.Branch( points from the trunk to the tip , how thick it is at each );      // living birds
+    new BirdBranch( points , thickness ) { give = .1f }                                  // anything else; call Step( dt ) on it if it should bend
+
+How it works: `BirdLanding` flies the path, `BirdPerch` is what it lands on, `BirdBodyLanding.cs` moves the body, stands it on its
+feet and gets it off again, and `BirdLandingKind.cs` holds what each kind does when. A brain does this:
+
+    landing.Habits = body.Habits;
+    landing.Begin( species , position , velocity , perch , spot );       // add scale , and true for open ground
+    body.SetPose( landing.Step( dt ) );                                  // each frame , also while it sits
+    if ( landing.GaveUp ) ...                                            // no room: fly on
+
+To leave, just start flying; the body crouches and jumps by itself. `body.PerchLoad` says how hard the feet push.
+
+**Another look on the same landing:** `body.Posture` says everything a drawing needs and nothing about the mesh: where the body is
+and how it is turned, for each wing where it starts, where its tip is and how far it is shut, how wide the tail is and how it is
+bent, the head, and where each foot is.

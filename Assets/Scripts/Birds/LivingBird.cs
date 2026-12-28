@@ -54,13 +54,15 @@ public class LivingBird : MonoBehaviour
             bool ground = Runway();
             if ( ground || ( mind.place.radius <= 0f && AirBelow() ) ) {
                 if ( landing == null ) landing = new BirdLanding();
-                landing.Begin( bird.body , mind.pos , mind.vel , mind.spot , Scale() , ground );
+                landing.Habits = body.Habits;           // it has its own ways , and keeps them
+                landing.Begin( bird.body , mind.pos , mind.vel , BirdHolds.At( mind.place , mind.spot , ground , mind.land ) , mind.spot , Scale() , ground );
                 mind.flownIn = true;
                 ran = 0f;
             }
         }
         if ( mind.flownIn ) {
-            BirdBodyPose p = landing.Step( dt , mind.spot );
+            BirdBodyPose p = landing.Step( dt );
+            if ( landing.GaveUp ) { mind.Shoo(); Show(); return; }           // somebody is in the way and there is no room beside them
             mind.vel    = p.velocity;
             mind.facing = p.facing.normalized;
             mind.effort = p.effort;
@@ -69,11 +71,14 @@ public class LivingBird : MonoBehaviour
                 mind.pos = p.position;
                 if ( landing.RunSeconds > 0f ) mind.pos.y = Mathf.Max( mind.land.Ground( mind.pos.x , mind.pos.z ) , mind.spot.y - 2f );
                 p.position = mind.pos;
-                if ( ran >= landing.RunSeconds ) mind.Touchdown();
+                if ( ran >= landing.RunSeconds ) { mind.spot = mind.pos; mind.Touchdown(); }     // where it really stands
                 ran += dt;
             }
             Draw( p );
-        } else Show();
+        } else {
+            if ( landing != null && landing.Coming ) landing.Cancel();       // took fright halfway
+            Show();
+        }
     }
 
     // Tell the body what the mind is doing.
