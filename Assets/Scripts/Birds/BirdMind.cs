@@ -1410,7 +1410,7 @@ public class BirdMind
         move    = sailing ? BirdMove.Glide : BirdMove.Ground;
         effort  = sailing ? .1f : Mathf.Clamp01( vel.y * .15f );
         roll    = 0f;
-        bank   -= bank * ( 1f - Mathf.Exp( -dt * 6f ) );
+        bank    = slide.Tip();
         hunger  = 0f;
         tired   = 0f;
         if ( gone ) { fear = 0f; startled = false; }
