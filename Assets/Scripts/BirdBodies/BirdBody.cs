@@ -80,6 +80,7 @@ public partial class BirdBody : MonoBehaviour
         bool perched = m == BirdMotion.Perched , landing = m == BirdMotion.Landing , hovering = m == BirdMotion.Hovering;
         bool flapping = !perched && m != BirdMotion.Gliding;
         _clock    += dt;
+        if ( Depart( dt ) ) return;                                 // so does a take-off that BirdLaunch flies: BirdBodyLeaving.cs
         if ( StepLanding( dt ) ) { _sinceSet += dt; return; }       // the full landing looks after itself: BirdBodyLanding.cs
         StepMood( perched , dt );                                   // eating , preening , walking: BirdBodyMood.cs
 
@@ -176,27 +177,21 @@ public partial class BirdBody : MonoBehaviour
         Look( s , rot , dt );
 
         float flare  = landing ? 25 : 0;
-        float legAng = Mathf.Lerp( 80 , nose - flare - _reachLeg , Smooth( _legs ) );
         float open   = s.standing.openWings <= 0 ? 0 : _opened * s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
         if ( perched && s.standing.foldWings ) open = Mathf.Min( 1 , _mood.stretch * .4f + _mood.dance * .78f );
 
         matrix = Matrix4x4.TRS( DrawnPosition , rot , Vector3.one * size );
         beat   = new Vector4( _phase , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave , -.2f , .2f ) );
-        stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze + HeadDown ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
+        stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze + HeadDown ) * Mathf.Deg2Rad , 0 , 0 );
         more   = new Vector4( _raise > 0 || leaving ? -Mathf.Max( 0 , Raised ) : open , 1 , HeadDown != 0 ? 1 : Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
-        land   = new Vector4( _ahead , _tail + TailUp , _stretch + LegsApart , _foot );
-        step   = new Vector4( _split , _step , _neck , _roll * Mathf.Deg2Rad );
+        land   = new Vector4( _ahead , _tail + TailUp , 0 , 0 );
+        step   = new Vector4( 0 , 0 , _neck , _roll * Mathf.Deg2Rad );
         odd    = new Vector4( _oddFold , _oddBeat , _oddRaise , 0 );
-        feet   = Vector4.zero;
-        if ( !s.landing.full || perched ) return;
         // each leg on its own while it leaves , and until both are away
-        LeavingLegs( dt , nose , flare );
-        Foot r = _feet[0] , q = _feet[1];
-        float longer = Mathf.Max( r.len , q.len ) , fr = r.holds ? nose * Mathf.Deg2Rad - r.ang : _foot , fl = q.holds ? nose * Mathf.Deg2Rad - q.ang : _foot;
-        stand.z = ( r.ang + q.ang ) * .5f; land.z = longer - s.standing.legLength; land.w = ( fr + fl ) * .5f;
-        step.x  = ( r.ang - q.ang ) * .5f; step.y = q.len - r.len;
-        odd.w   = ( fr - fl ) * .5f; feet.x = r.splay; feet.y = q.splay;
+        if ( s.landing.full && leaving ) { LeavingLegs( dt , nose , flare ); _catch = 1; }
+        else SimpleLegs( perched , nose , flare , dt );
+        SendLegs();
     }
 
     // low over the branch as it crouches , nose up as it jumps , then level

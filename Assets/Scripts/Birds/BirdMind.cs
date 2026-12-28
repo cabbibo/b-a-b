@@ -81,6 +81,10 @@ public class BirdMind
 
     // true while the body flies the landing itself ( LivingBird does that for birds that know how )
     public bool    flownIn;
+    // The same on the way out: the body crouches , runs or springs , and says when it is flying ( Airborne ).
+    public bool    flownOut;
+    public Vector3 offTo = new Vector3( 0f , 0f , 1f );     // the way it wants to leave , flat
+    public bool    Startled => startled;
 
     // what's ahead, if anything solid is ( the scene fills this in )
     public float   ahead = 999f;
@@ -191,7 +195,7 @@ public class BirdMind
     // The loudest want, for settling who gets the branch.
     public float Need() => Mathf.Max( hunger , tired );
 
-    void Go( Act a ) { act = a; clock = 0f; flownIn = false; }
+    void Go( Act a ) { act = a; clock = 0f; flownIn = flownOut = false; }
 
     public void Leave()
     {
@@ -247,6 +251,7 @@ public class BirdMind
         FillUp( dt );
         NoticeYou( dt );
 
+        Vector3 before = pos;
         thinkIn -= dt;
         if ( fear > .5f ) TakeFright();
         else if ( thinkIn <= 0f ) { thinkIn = dice.Range( .5f , .9f ); Think(); }
@@ -264,6 +269,8 @@ public class BirdMind
         else if ( act == Act.Plunge )      DoPlunge( dt );
         else if ( act == Act.Stoop )       DoStoop( dt );
         else                               DoFly( dt );
+        // changing its mind takes no time: it flies on meanwhile
+        if ( ( pos - before ).sqrMagnitude < 1e-10f && !Sitting() && !flownIn && !flownOut && act != Act.Hop ) pos += vel * dt;
         Fidget( dt );
     }
 
@@ -869,7 +876,7 @@ public class BirdMind
         if ( place == null ) { Go( Act.Fly ); return; }
         Vector3 d = spot - pos;
         float   l = d.magnitude;
-        if ( flownIn && clock < 12f ) return;           // the body says when its feet touch
+        if ( flownIn && clock < 40f ) return;           // the body says when its feet touch
         if ( l < .3f + kind.wingspan * .08f || clock > 12f ) { Touchdown(); return; }
 
         // Birds come in below a branch and swoop up onto it, so the climb does the braking.
@@ -932,11 +939,13 @@ public class BirdMind
             float s = Hops() ? 2.4f : Mathf.Min( Lerp( 2.4f , .9f , kind.weight ) * ( 1f + kind.walks ) , kind.wingspan * 1.1f );
             if ( running ) s = Mathf.Max( s * 1.8f , 4.5f );
             walking = s;
-            if ( l < s * dt * 1.5f ) { pos = spot; hopping = false; running = false; }
+            bool there = l < s * dt * 1.5f;
+            if ( there ) { pos.x = spot.x; pos.z = spot.z; } else pos += d * ( s * dt / l );
+            float g = place.offer == Offer.Shallows ? Mathf.Max( land.Ground( pos.x , pos.z ) , land.water - kind.wingspan * .2f )
+                                                    : land.Surface( pos.x , pos.z );
+            if ( !Hops() ) g = Mathf.MoveTowards( pos.y , g , s * dt * 1.5f );       // up and down no quicker than it walks
+            if ( there ) { pos.y = spot.y = g; hopping = false; running = false; }
             else {
-                pos += d * ( s * dt / l );
-                float g = place.offer == Offer.Shallows ? Mathf.Max( land.Ground( pos.x , pos.z ) , land.water - kind.wingspan * .2f )
-                                                        : land.Surface( pos.x , pos.z );
                 pos.y = Hops() ? g + Mathf.Abs( Mathf.Sin( clock * 14f ) ) * .12f : g;
                 Face( d , dt , 9f );
             }
@@ -979,6 +988,8 @@ public class BirdMind
         } else if ( place != null ) {
             dir = Unit( Flat( spot - pos ) , dir );
         }
+        offTo = dir;
+        if ( flownOut && clock < 12f ) { move = BirdMove.TakeOff; effort = 1f; return; }      // the body has it
         // Small birds spring up. Heavy ones drop off a branch to get going, or run at it from the ground.
         float up = Lerp( 1.1f , .35f , kind.weight ) * ( 1f + 1.6f * kind.burst );
         bool  high = pos.y - land.Surface( pos.x , pos.z ) > 3f;
@@ -988,8 +999,12 @@ public class BirdMind
         move    = BirdMove.TakeOff;
         effort += ( 1f - effort ) * ( 1f - Mathf.Exp( -dt * 14f ) );
         Face( vel , dt , 9f );
-        if ( clock < takes ) return;
+        if ( clock >= takes ) Airborne();
+    }
 
+    // Up. What next?
+    public void Airborne()
+    {
         beatFor = dice.Range( .8f , 1.8f );
         if      ( want == Want.Safety ) Go( Act.Flee );
         else if ( want == Want.Play ) Go( friend != null ? Act.ChaseFriend : Act.Visit );

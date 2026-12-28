@@ -13,3 +13,16 @@ const swingLegs=(B,o)=>{ if(!B.q&&!o.far)return;
     if(hind)tube([ft,[0,ft[1]+r*.3,-toe*.35],[0,ft[1]-r*1.2,-toe*.68]],[r*.8,r*.6,r*.12],col,mat);
     if(web){const N=[0,1,0];const c=put([0,ft[1],0],N,uvIn(SOLID,.5,.5),col,mat);let p=null;for(let i=0;i<=8;i++){const a=(i/8-.5)*.9,l=toe*(1.05-.14*Math.sin(Math.abs(i/8*2-1)*Math.PI));const e=put([Math.sin(a)*l,ft[1]-r*.3,Math.cos(a)*l],N,uvIn(SOLID,.5,.5),col,mat);if(p!=null)B.into.push(c,p,e);p=e}}
   }B.into=keep};
+
+// The two bones you see , in shares of the standing height ( the more over 1 , the more bent it stands ) , and where the
+// legs go in flight: 0 back under the tail , 1 trailing out behind , 2 folded up against the belly.
+const LEGS={Heron:[.54,.50,1],Crane:[.54,.50,1],Flamingo:[.53,.51,1],SnowGoose:[.70,.50,0],Duck:[.70,.50,0],Pelican:[.70,.52,0],Albatross:[.70,.52,0],Condor:[.72,.48,0],Lammergeier:[.72,.52,0],Peacock:[.62,.55,0],
+  BarnOwl:[.72,.60,0],Raven:[.70,.60,2],Kestrel:[.72,.58,0],Peregrine:[.72,.58,0]};
+for(const n of 'Cathedral Skipper Morpho Glasswing Luna'.split(' '))LEGS[n]=[.62,.58,2];
+for(const n of 'Starling Finch Swallow Ruby Kingfisher Woodpecker Quetzal Macaw Cockatoo Quail Swift Nightjar'.split(' '))LEGS[n]=[.73,.62,2];
+for(const n of ['Dove','Tern'])LEGS[n]=[.73,.62,0];
+const legsOf=g=>LEGS[g.id]||[.66,.60,g.stand.trail==1?1:0];
+
+// How each gets into the air: 0 leaps , 1 springs straight up , 2 drops off , 3 runs , 4 lifts. Then seconds of crouch , speed of the push , how steep , how many steps
+const TAKEOFF={Heron:[0,0.46,2.6,38,7],Crane:[3,0.3,2.2,30,4],Flamingo:[3,0.25,2.2,20,7],SnowGoose:[3,0.3,2.4,20,9],Duck:[1,0.13,3.4,72,7],Pelican:[3,0.35,2.4,20,8],Albatross:[3,0.4,2.4,15,11],Condor:[3,0.42,2.4,20,7],Lammergeier:[3,0.36,2.4,25,5],Peacock:[0,0.3,3.0,48,7],BarnOwl:[0,0.2,2.3,42,7],Raven:[0,0.17,2.5,40,7],Kestrel:[2,0.2,1.6,10,7],Peregrine:[2,0.2,1.6,10,7],Swallow:[2,0.1,1.3,10,7],Swift:[2,0.1,1.3,10,7],Tern:[0,0.13,1.8,35,7],Starling:[1,0.1,2.1,64,7],Finch:[1,0.07,1.7,62,7],Kingfisher:[2,0.1,1.6,10,7],Woodpecker:[2,0.12,1.6,10,7],Quetzal:[2,0.16,1.6,10,7],Dove:[1,0.12,2.5,66,7],Macaw:[0,0.18,2.2,35,7],Cockatoo:[0,0.17,2.2,40,7],Quail:[1,0.07,2.8,68,7],Nightjar:[1,0.1,1.6,55,7],Ruby:[4,0.16,0.6,80,7],Cathedral:[4,0.14,0.6,70,7],Skipper:[4,0.14,0.6,70,7],Morpho:[4,0.14,0.6,70,7],Glasswing:[4,0.14,0.6,70,7],Luna:[4,0.14,0.6,70,7]};
+const takeOff=g=>TAKEOFF[g.id]||[0,.14,2,42,7];

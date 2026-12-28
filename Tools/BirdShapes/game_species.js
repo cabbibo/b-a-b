@@ -34,7 +34,7 @@ const GAME=[
  {id:'SnowGoose',from:pick('Snow geese'),title:'Snow goose',wingspan:1.7,flaps:2.7,speed:11,hover:30,
   stand:{hip:[.055,-.075,-.06],pitch:10,wings:6,wrap:80,toe:0.25,fold:1,raise:72,neck:[.02,.24,.60]},legs:{len:.20,r:.012,toe:.085,col:'#d9707a',thigh:.040,web:1}},
  {id:'Condor',from:pick('Condor'),title:'Condor',wingspan:3.0,flaps:1.0,speed:8,hover:34,
-  stand:{hip:[.05,-.06,-.10],pitch:42,wings:6,wrap:86,toe:0.22,fold:1,raise:14,restless:3,neck:[.0,.14,.31]},legs:{len:.19,r:.012,toe:.070,col:'#8d8788',thigh:.050}},
+  stand:{hip:[.062,-.085,-.07],pitch:33,wings:6,wrap:86,toe:0.20,fold:1,raise:26,restless:3,neck:[.0,.15,.275]},legs:{len:.175,r:.0155,toe:.078,col:'#a89f9a',thigh:.072}},
  {id:'Swallow',from:{...pick('Barn swallow'),name:'Swallow',rope:null,under:['#a89f98',.35],mats:[{irid:.35,hue:.36,gloss:.4,thru:.25},{irid:.28,hue:.36,gloss:.4}],
    build(B){wings(B,{p:{n:9,ang:[84,54,26],len:[.24,.42,.60],w:[.04,.038,.026],si:.10,tip:.45,curl:[.03,.06,.12]},s:{n:9,len:[.21,.22],w:.04},cov:[[.55,2],[.34,3],[.2,4]],lining:null});
      // the page hangs the long streamers from a rope; here they are simply the outer tail feathers

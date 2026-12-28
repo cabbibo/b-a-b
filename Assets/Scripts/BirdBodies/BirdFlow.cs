@@ -39,7 +39,7 @@ public partial class BirdBody
         dt = Mathf.Min( dt , .05f );
         Vector3    to    = matrix.GetColumn( 3 );
         Quaternion q     = Quaternion.LookRotation( matrix.GetColumn( 2 ) , matrix.GetColumn( 1 ) );
-        float      still = Mathf.Clamp01( body.z ) , feet = Mathf.Max( still , Mathf.Clamp01( stand.w ) );
+        float      still = Mathf.Clamp01( body.z ) , feet = Mathf.Max( still , legsOut );
 
         if ( fresh || !w.on || ( to - w.at ).sqrMagnitude > Mathf.Pow( half * 6 + dt * 60 , 2 ) ) {
             w.on = true; w.q = q; w.at = to; w.spin = w.vel = w.lag = w.lagVel = Vector3.zero;

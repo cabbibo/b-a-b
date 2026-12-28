@@ -22,6 +22,7 @@ public struct BirdBodyPose
     public float      landIn;       // Landing only: seconds until the feet touch. BirdLanding fills this in; 0 = not known
     public Vector3    perch;        // Landing only: where the feet are going. It keeps its eyes on this
     public BirdLanding flight;      // the landing itself , for everything else about it
+    public BirdLaunch launch;       // the take-off , while BirdLaunch flies it. Leave it out and the body makes do with a jump
     public float      over;         // Landing only: 0 to 1 , how far it has rolled onto its back to lose height. BirdLanding fills this in
     public BirdBodyMood mood;       // the small things. Leave it out and the bird just stands or flies
 }

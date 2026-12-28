@@ -29,9 +29,6 @@ public partial class BirdBody
         _step  = -.3f * leg * on * Mathf.Cos( c );
     }
 
-    // the leg that's out in front has further to go
-    private float LegsApart { get { return _run < .01f ? 0 : species.standing.legLength * ( 1 / Mathf.Cos( _split ) - 1 ); } }
-
     // body: bows to eat. Long legs have to tip further
     private float Nod
     {
