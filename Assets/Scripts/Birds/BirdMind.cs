@@ -84,7 +84,7 @@ public class BirdMind
     // The same on the way out: the body crouches , runs or springs , and says when it is flying ( Airborne ).
     public bool    flownOut;
     public Vector3 offTo = new Vector3( 0f , 0f , 1f );     // the way it wants to leave , flat
-    public bool    Startled => startled;
+    public bool    Startled() => startled;
 
     // what's ahead, if anything solid is ( the scene fills this in )
     public float   ahead = 999f;

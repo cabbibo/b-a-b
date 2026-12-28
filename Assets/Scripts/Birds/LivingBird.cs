@@ -129,7 +129,7 @@ public class LivingBird : MonoBehaviour
             if ( kind == BirdTakeOffKind.Drop && from.y - Mathf.Max( mind.land.Surface( from.x , from.z ) , mind.land.Surface( there.x , there.z ) ) < 2f + half * 2f ) kind = BirdTakeOffKind.Leap;
             if ( kind == BirdTakeOffKind.Run && body.On.water && mind.land.Ground( there.x , there.z ) > mind.land.water - .1f ) kind = BirdTakeOffKind.Leap;
             if ( kind == BirdTakeOffKind.Run && Mathf.Abs( mind.land.Surface( there.x , there.z ) - from.y ) > half * 2.5f ) kind = BirdTakeOffKind.Leap;
-            launch.Begin( body , mind.offTo , mind.Startled ? 1f : Random.Range( .05f , .5f ) , kind );
+            launch.Begin( body , mind.offTo , mind.Startled() ? 1f : Random.Range( .05f , .5f ) , kind );
             mind.flownOut = true;
         }
         BirdBodyPose p = launch.Step( dt );
