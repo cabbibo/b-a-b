@@ -209,7 +209,7 @@ void Place( uint3 id : SV_DispatchThreadID )
             s.pos = P + ( rel + a * dt ) * e; s.vel = ( ( rv - w * a * dt ) * e + v ) * 10;
             float l = length( s.pos - P ) , home = saturate( 1 - max( l / Z - .03 , 0 ) );
             F = lerp( Turn3( s.vel ) , F , home ); grow = lerp( .3 , 1 , home ); held = 0;
-            if ( l < .03 * Z ) s.held = 1;
+            if ( l < .03 * Z && now - since > .25 ) s.held = 1;       // not on its way out , however short the frame
             s.spot = P; P = s.pos; s.way = F;
         }
         if ( s.held > .5 ) s.spot = P;
