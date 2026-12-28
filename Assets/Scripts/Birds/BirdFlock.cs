@@ -71,6 +71,7 @@ public class BirdFlock
             else if ( night )                                           want = Want.Rest;
             else if ( want == Want.Eat )  { if ( hunger < .15f || place == null || place.food < .15f ) want = Want.Wander; }
             else if ( want == Want.Rest ) { if ( tired < .12f ) want = Want.Wander; }
+            else if ( kind.walks > .5f && clock > 3f )                  want = Want.Eat;      // these belong on the ground
             else if ( clock > 9f && hunger > .6f && hunger >= tired )   want = Want.Eat;
             else if ( clock > 9f && tired > .6f )                       want = Want.Rest;
             if ( want != was || ( want != Want.Wander && place == null ) ) {
@@ -91,6 +92,10 @@ public class BirdFlock
         int e = (int)kind.eats;
         if ( ( e & (int)Food.WadeShallows ) != 0 ) return Offer.Shallows;
         if ( ( e & (int)Food.CatchInsects ) != 0 ) return Offer.Insects;
+        if ( ( e & (int)Food.DiveForFish ) != 0 )  return Offer.Water;
+        if ( ( e & (int)Food.DabbleWater ) != 0 )  return Offer.Water;
+        if ( ( e & (int)Food.PeckGround ) != 0 )   return Offer.Ground;
+        if ( ( e & (int)Food.PickTrees ) != 0 )    return Offer.Branch;
         return Offer.Ground;
     }
 
@@ -100,8 +105,11 @@ public class BirdFlock
         if ( ( r & (int)RestOn.Branch ) != 0 ) return Offer.Branch;
         if ( ( r & (int)RestOn.Water ) != 0 )  return Offer.Water;
         if ( ( r & (int)RestOn.Cliff ) != 0 )  return Offer.Cliff;
+        if ( ( r & (int)RestOn.Shallows ) != 0 ) return Offer.Shallows;
         return Offer.Ground;
     }
+
+    float High() => kind.cruise > 0f ? kind.cruise : 24f;
 
     // The shape in the air. A murmuration chases a point that never stops folding back on itself;
     // geese chase one that hardly turns.
@@ -110,20 +118,22 @@ public class BirdFlock
         Vector3 old = lead;
         if ( withYou ) {
             lead = land.you + land.yourVelocity * .5f;
-        } else if ( kind.company == Company.Line ) {
+        } else if ( kind.company == Company.Line || kind.company == Company.Pair ) {
+            bool  two   = kind.company == Company.Pair;
+            float leash = two ? 80f : 200f;
             t += dt;
-            heading += Mathf.Sin( t * .13f ) * .22f * dt;
+            heading += Mathf.Sin( t * ( two ? .5f : .13f ) ) * ( two ? .7f : .22f ) * dt;
             float bx = home.x - lead.x;
             float bz = home.z - lead.z;
-            if ( bx * bx + bz * bz > 200f * 200f ) {
+            if ( bx * bx + bz * bz > leash * leash ) {
                 float turn = Mathf.DeltaAngle( heading * 57.29578f , Mathf.Atan2( bx , bz ) * 57.29578f );
-                heading += Mathf.Clamp( turn , -1f , 1f ) * .3f * dt;
+                heading += Mathf.Clamp( turn , -1f , 1f ) * ( two ? .8f : .3f ) * dt;
             }
             lead.x += Mathf.Sin( heading ) * kind.speed * dt;
             lead.z += Mathf.Cos( heading ) * kind.speed * dt;
             // wait for them if they've fallen behind
             if ( ( lead - middle ).magnitude > 40f ) lead += ( middle - lead ) * ( 1f - Mathf.Exp( -dt ) );
-            float y = land.Surface( lead.x , lead.z ) + 24f;
+            float y = land.Surface( lead.x , lead.z ) + High();
             lead.y += ( y - lead.y ) * ( 1f - Mathf.Exp( -dt * .8f ) );
         } else {
             float r = 14f + 1.4f * Mathf.Sqrt( birds.Count );
@@ -131,8 +141,9 @@ public class BirdFlock
             Vector3 c = home;
             Vector3 p = new Vector3( c.x + r * ( 1.5f * Mathf.Sin( t ) + .7f * Mathf.Sin( t * 2.3f + 1f ) ) , 0f ,
                                      c.z + r * ( 1.3f * Mathf.Cos( t * 1.2f + .6f ) + .5f * Mathf.Sin( t * 2.7f ) ) );
-            p.y = land.Surface( c.x , c.z ) + 24f + r * ( .6f * Mathf.Sin( t * 1.7f ) + .25f * Mathf.Sin( t * 3.1f + 2f ) );
-            p.y = Mathf.Max( p.y , land.Surface( p.x , p.z ) + 7f );
+            float hi = High();
+            p.y = land.Surface( c.x , c.z ) + hi + Mathf.Min( r , hi * .7f ) * ( .6f * Mathf.Sin( t * 1.7f ) + .25f * Mathf.Sin( t * 3.1f + 2f ) );
+            p.y = Mathf.Max( p.y , land.Surface( p.x , p.z ) + Mathf.Min( 7f , hi * .5f ) );
             lead += ( p - lead ) * ( 1f - Mathf.Exp( -dt * 3f ) );
         }
         if ( dt > 0f ) leadVel = ( lead - old ) / dt;
@@ -141,7 +152,7 @@ public class BirdFlock
     // Where this bird should be heading to stay in the shape.
     public Vector3 Lead( BirdMind b )
     {
-        if ( kind.company == Company.Line && !withYou ) {
+        if ( ( kind.company == Company.Line || kind.company == Company.Pair ) && !withYou ) {
             // half the flock on each arm of the V, each off the wingtip in front
             int     i   = birds.IndexOf( b );
             float   row = Mathf.Floor( ( i + 1f ) / 2f );

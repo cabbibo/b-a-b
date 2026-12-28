@@ -7,13 +7,14 @@ namespace LivingBirds
 // What the land offers, and who is living in it. No scene objects in here: the Birdscape component
 // fills this in from the Unity terrain, and the same file is what runs in the phone version.
 
-public enum Offer { Flower , Branch , Ground , Shallows , RisingAir , Carrion , Insects , Cliff , Water }
+public enum Offer { Flower , Branch , Ground , Shallows , RisingAir , Carrion , Insects , Cliff , Water , Trunk }
 
 // One place that offers one thing.
 public class BirdPlace
 {
     public Offer   offer;
     public Vector3 pos;
+    public Vector3 face;          // which way to sit, if it matters: a trunk does
     public float   radius = 0f;   // 0 = one exact spot, like a branch
     public int     room   = 1;    // how many birds fit
     public float   food   = 1f;   // drops as birds eat
@@ -179,6 +180,31 @@ public class BirdLand
             float hears = same ? 16f : 9f;
             if ( d > hears || ( !same && b.kind.nerve < 6f ) ) continue;
             b.Hear( d / 30f , same ? .8f : .35f );
+        }
+    }
+
+    // Something to chase: in the air, lighter than the hunter, and the more company it has the better.
+    public BirdMind Prey( BirdMind who , float reach )
+    {
+        BirdMind best = null;
+        float    top  = 0f;
+        foreach ( BirdMind b in birds ) {
+            if ( b.kind == who.kind || b.kind.weight >= who.kind.weight || b.kind.flight == FlightStyle.Flutter || b.act != Act.Fly ) continue;
+            float d = ( b.pos - who.pos ).magnitude;
+            if ( d > reach ) continue;
+            float score = ( 1f + ( b.flock != null ? b.flock.birds.Count * .2f : 0f ) ) * ( .5f + who.dice.Next() ) / ( 1f + d / reach );
+            if ( score > top ) { top = score; best = b; }
+        }
+        return best;
+    }
+
+    // A falcon comes through. Everything light nearby gets out of its way.
+    public void Scatter( BirdMind from , float r )
+    {
+        foreach ( BirdMind b in birds ) {
+            if ( b.kind == from.kind || b.kind.weight >= from.kind.weight ) continue;
+            float d = ( b.pos - from.pos ).magnitude;
+            if ( d < r ) b.Hunted( from , d / 60f );
         }
     }
 

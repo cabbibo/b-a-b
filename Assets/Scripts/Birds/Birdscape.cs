@@ -159,6 +159,37 @@ public class Birdscape : MonoBehaviour
         }
     }
 
+    // Bark to hold on to , for woodpeckers: a few places round each trunk , low down , where there's a collider to feel for.
+    void FindTrunks()
+    {
+        if ( !birds.Exists( l => l.bird != null && ( l.bird.kind.eats & Food.ClimbTrunks ) != 0 ) ) return;
+        Physics.SyncTransforms();
+        RaycastHit hit;
+        foreach ( GardenTree t in Garden.trees )
+            foreach ( BirdPlace p in t.climbs )
+                if ( Physics.Raycast( p.pos - p.face * 3f , p.face , out hit , 4f , solid , QueryTriggerInteraction.Ignore ) ) p.pos = hit.point;
+
+        TreeInstance[] real = terrain.terrainData.treeInstances;
+        int every = Mathf.Max( 1 , real.Length / 400 );
+        for ( int i = 0; i < real.Length; i += every ) {
+            Vector3 at = origin + Vector3.Scale( real[i].position , size );
+            if ( Mathf.Abs( at.x - transform.position.x ) > reach || Mathf.Abs( at.z - transform.position.z ) > reach ) continue;
+            for ( int k = 0; k < 3; k++ ) {
+                float   a   = i + k * 2.1f;
+                Vector3 out_ = new Vector3( Mathf.Sin( a ) , 0f , Mathf.Cos( a ) );
+                Vector3 y   = at + Vector3.up * ( 1.8f + .6f * k );
+                if ( !Physics.Raycast( y + out_ * 6f , -out_ , out hit , 6f , solid , QueryTriggerInteraction.Ignore ) ) continue;
+                if ( Mathf.Abs( hit.normal.y ) > .5f || hit.distance < 2f ) continue;        // the hill , or the next tree
+                BirdPlace p = new BirdPlace();
+                p.offer  = Offer.Trunk;
+                p.pos    = hit.point;
+                p.face   = new Vector3( -hit.normal.x , 0f , -hit.normal.z ).normalized;
+                p.refill = 20f;
+                Land.Add( p );
+            }
+        }
+    }
+
     // Painted details with "flower" , "bloom" or "blossom" in their name.
     void ReadFlowers( TerrainData td , float x0 , float z0 , float x1 , float z1 )
     {
@@ -192,6 +223,7 @@ public class Birdscape : MonoBehaviour
         if ( Land == null ) { enabled = false; return; }
         dice = new Dice( (uint)Mathf.Max( 1 , seed ) * 7u + 4u );
         if ( testGarden ) BirdGardenView.Build( Garden , transform , solid );
+        FindTrunks();
         foreach ( Living l in birds ) Release( l , l.howMany );
     }
 
@@ -399,6 +431,7 @@ public class Birdscape : MonoBehaviour
             case Offer.Carrion:   return new Color( .7f , .1f , .1f );
             case Offer.Insects:   return new Color( .3f , .3f , .3f );
             case Offer.Cliff:     return new Color( .8f , .5f , .3f );
+            case Offer.Trunk:     return new Color( .5f , .35f , .2f );
             default:              return new Color( .2f , .4f , 1f );
         }
     }
