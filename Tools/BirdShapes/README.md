@@ -25,8 +25,21 @@ Duplicate any preset, empty `Shape`, and put a mesh in `My Mesh`: wings spread a
 
 ## Landing
 
-The barn owl has a full landing ( `landing.full` on its preset ); every other bird still uses the simple one.
-`BirdLanding` flies the path from wherever the bird is, `BirdBodyLanding.cs` moves the body, and both follow the
-time left until the feet touch. To watch it: put `BirdLandingPreview` on an empty object and press Play.
+Every species has its own landing. On its preset, under Landing, pick a **Kind** and then tune it with the first block of numbers:
+
+- **Kind**: Swoop, Float, Drop In, Flutter, Set Down, Long Legs, Run Out, Whiffle, Stall Drop, Butterfly. Any bird can have any of them.
+- **Brake Seconds**: how long it brakes. The biggest difference between a light bird and a heavy one.
+- **Dip**: how far under the branch it swoops first. Below zero it comes in from above instead.
+- **Touch Speed**: how fast it still is when the feet touch.
+- **Settle Seconds**: from touching to wings shut.
+- **Steps**: how many steps or hops it takes to stop, on open ground.
+
+The rest of the block is finer (how far it rears up, how high the wings are held, how the tail moves).
+To watch one, put `BirdLandingPreview` on an empty object, choose a species and press Play. Changes to the preset show on the next landing.
+
+How it works: `BirdLanding` flies the path from wherever the bird is, `BirdBodyLanding.cs` moves the body, both follow the
+time left until the feet touch, and `BirdLandingKind.cs` holds what each kind does when.
 A brain hands over with `landing.Begin( species , position , velocity , perch )` and then passes
-`landing.Step( dt , perch )` to `SetPose` each frame. `BirdBody.PerchLoad` says how hard the feet push, for a branch that dips.
+`landing.Step( dt , perch )` to `SetPose` each frame. For open ground add `ground: true`.
+`BirdBody.PerchLoad` says how hard the feet push, for a branch that dips. A bird that leaves a perch crouches and jumps by itself.
+

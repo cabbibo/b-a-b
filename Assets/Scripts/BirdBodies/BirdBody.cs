@@ -35,7 +35,7 @@ public partial class BirdBody : MonoBehaviour
 
     // what the renderer reads
     internal Matrix4x4 matrix;
-    internal Vector4 beat , body , stand , more , land;
+    internal Vector4 beat , body , stand , more , land , step;
     internal bool Ready { get { return _has && species != null; } }
 
     public void SetPose( BirdBodyPose pose )
@@ -96,6 +96,16 @@ public partial class BirdBody : MonoBehaviour
         // a glide begins at the top of a beat, never in the middle of one
         if ( !flapping && !perched && _amp > .05f && k < .9f ) ampTo = .8f;
         else if ( !flapping ) rate = 0;
+        if ( perched ) _leaving = -1;
+        else if ( _wasPerched && s.landing.full ) Leave();
+        bool leaving = _leaving >= 0;
+        Vector3 pulled = Vector3.zero;
+        if ( leaving ) {
+            Vector3 to = _pose.position + _pose.velocity * Mathf.Min( _sinceSet , .25f ) , drawn = to;
+            Leaving( dt , ref drawn , ref rate , freq );
+            pulled = drawn - to;
+            ampTo  = 1.3f;
+        }
 
         // ── the body rides the stroke: pushed up on the way down , sinking while the wings reset ──
         // small steps, so a fast beat stays steady at a low frame rate
@@ -109,18 +119,19 @@ public partial class BirdBody : MonoBehaviour
             _heave    += _heaveVel * h;
         }
         if ( _phase > 64 ) _phase -= 64;
-        _amp = Ease( _amp , ampTo , perched ? 14 : freq * ( ampTo > _amp ? 3.2f : 1.5f ) , dt );
+        _amp = Ease( _amp , ampTo , perched || leaving ? 14 : freq * ( ampTo > _amp ? 3.2f : 1.5f ) , dt );
         float keep = ( 1 - Smooth( _sit ) ) * ( 1 - .8f * _legs );        // feet out: steady, so it doesn't sink through the branch
         float heave = _heave * keep;
 
         // ── standing up and taking off ──
-        _sit  = Mathf.MoveTowards( _sit  , perched ? 1 : 0 , dt / ( perched ? .35f : .2f ) );
-        _legs = Mathf.MoveTowards( _legs , perched || landing ? 1 : 0 , dt * ( perched || landing ? 4f : 2.2f ) );
+        _sit  = Mathf.MoveTowards( _sit  , perched ? 1 : 0 , dt / ( perched ? .35f : leaving ? Crouch * .7f : .2f ) );
+        bool standing = perched || landing || ( leaving && _leaving < Crouch * 1.5f );
+        _legs = Mathf.MoveTowards( _legs , standing ? 1 : 0 , dt * ( standing ? 4f : 2.2f ) );
         float sit = Smooth( _sit );
         // shut before they come down , up before they open: otherwise they sweep through the branch
-        _fold = Ease( _fold , perched && s.standing.foldWings ? 1 : 0 , perched ? 16 : 7 , dt );
+        _fold = Ease( _fold , ( perched || ( leaving && _sit > .2f ) ) && s.standing.foldWings ? 1 : 0 , perched ? 16 : leaving ? 22 : 7 , dt );
 
-        float pitchTo = perched ? s.standing.upright : landing ? s.landPitch : hovering ? s.hoverPitch : 0;
+        float pitchTo = perched ? s.standing.upright : landing ? s.landPitch : hovering ? s.hoverPitch : leaving ? 26 * ( 1 - Mathf.Clamp01( ( _leaving - Crouch ) * freq * .7f ) ) : 0;
         _pitch = Ease( _pitch , pitchTo , perched ? 9 : 1f / Mathf.Max( .05f , s.heaviness ) , dt );
 
         float lean = 1 - Mathf.Exp( -dt / Mathf.Max( .03f , s.heaviness ) );
@@ -151,9 +162,9 @@ public partial class BirdBody : MonoBehaviour
             at += level * s.StandOffset( _pitch ) * size;
         }
         // position means the feet once perched, so ease over the change instead of jumping
-        if ( perched != _wasPerched ) { _slip = Vector3.ClampMagnitude( DrawnPosition - at , size * 1.5f ); _wasPerched = perched; if ( !perched ) _phase = .8f; }   // leave on an upstroke
+        if ( perched != _wasPerched ) { _slip = Vector3.ClampMagnitude( DrawnPosition - at , size * 1.5f ); _wasPerched = perched; if ( !perched && !leaving ) _phase = .8f; if ( leaving ) _slip = Vector3.zero; }   // leave on an upstroke
         _slip *= Mathf.Exp( -dt * 9 );
-        at += _slip;
+        at += _slip + pulled;
 
         DrawnPosition = at + Vector3.up * ( heave * size );
         DrawnRotation = rot;
@@ -164,14 +175,15 @@ public partial class BirdBody : MonoBehaviour
 
         float flare  = landing ? 25 : 0;
         float legAng = Mathf.Lerp( 80 , nose - flare - _reachLeg , Smooth( _legs ) );
-        float open   = s.standing.openWings <= 0 ? 0 : s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
+        float open   = s.standing.openWings <= 0 ? 0 : _opened * s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
 
         matrix = Matrix4x4.TRS( DrawnPosition , rot , Vector3.one * size );
         beat   = new Vector4( _phase , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave , -.2f , .2f ) );
         stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
-        more   = new Vector4( _raise > 0 ? -_raise : open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
+        more   = new Vector4( _raise > 0 || leaving ? -Mathf.Max( 0 , Raised ) : open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
         land   = new Vector4( _ahead , _tail , _stretch , _foot );
+        step   = new Vector4( _split , _step , _neck , _roll * Mathf.Deg2Rad );
     }
 
     // Birds don't pan. They snap to a new angle and hold it.

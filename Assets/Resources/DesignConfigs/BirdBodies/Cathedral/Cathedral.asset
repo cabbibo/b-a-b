@@ -69,6 +69,30 @@ MonoBehaviour:
     neckDrawnIn: 0
     headTurn: 0
     restless: 1.6
+  landing:
+    full: 1
+    kind: 9
+    brakeSeconds: 1.3
+    dip: -0.3
+    touchSpeed: 0.15
+    settleSeconds: 1
+    steps: 0
+    dipAt: 3
+    hang: 0.5
+    hangSeconds: 0.7
+    wander: 1
+    stride: 0.28
+    rear: 26
+    brakeBeat: 1
+    wingsForward: 0
+    wingsRaised: 0
+    tailFan: 1
+    tailBack: 0
+    tailUp: 0
+    tailBob: 0
+    legReach: 40
+    legStretch: 0.1
+    tip: 0.3
   surfaces:
   - shimmer: 0
     shimmerHue: 0
