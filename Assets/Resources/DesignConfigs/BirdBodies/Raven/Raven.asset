@@ -58,7 +58,7 @@ MonoBehaviour:
     hip: {x: 0.045, y: -0.055, z: -0.09}
     legLength: 0.2
     legsInFlight: 0.35
-    upright: 32
+    upright: 45
     foldWings: 1
     wingAngle: 8
     wingWrap: 84

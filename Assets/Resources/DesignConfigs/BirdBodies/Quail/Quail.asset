@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faee9727eb897493d6f67138c788e7fa, type: 3}
+  m_Name: Quail
+  m_EditorClassIdentifier: 
+  shape: {fileID: 4900000, guid: a3bd2d5b6bc095bc97539a9e027649dd, type: 3}
+  myMesh: {fileID: 0}
+  bodyHalfWidth: 0.1
+  paint: {fileID: 2800000, guid: d081a6722d70382c9396cd8453ed3103, type: 3}
+  material: {fileID: 2100000, guid: 64c88243053c082793c39952d1fadba7, type: 2}
+  blurMaterial: {fileID: 2100000, guid: 16d6f732ae48ed52ea568a462d2f0c69, type: 2}
+  wingspan: 0.45
+  cruiseSpeed: 9
+  flapsPerSecond: 8
+  flapsInARow: {x: 10, y: 18}
+  glideSeconds: {x: 0.6, y: 1.4}
+  hoverPitch: 30
+  landPitch: 42
+  heaviness: 0.14
+  wing:
+    bones: {x: 0.17, y: 0.17, z: 0.13}
+    open: {x: 22, y: -14, z: 12}
+    shut: {x: 72, y: -52, z: 96}
+    shoulder: {x: 0.1, y: 0.03, z: 0.03}
+    cup: 0.35
+    glide: {x: 8, y: 4}
+    flutter: 0
+  flap:
+    top: 60
+    bottom: -46
+    downShare: 0.5
+    tipLag: 0.09
+    backLag: 0.05
+    tuck: 0.45
+    droop: 20
+    flex: 14
+    twistDown: 15
+    twistUp: 14
+    restTwist: 3
+    sweep: 0.1
+    tilt: 0
+    lift: 0.02
+    holdAtTop: 0
+  tail:
+    root: {x: 0, y: -0.3}
+    pitch: 0
+    spread: 1
+  landing:
+    full: 1
+    kind: 3
+    brakeSeconds: 0.62
+    dip: -0.25
+    touchSpeed: 0.35
+    settleSeconds: 0.9
+    steps: 0
+    dipAt: 3
+    hang: 0.32
+    hangSeconds: 0.26
+    wander: 0
+    stride: 0.28
+    rear: 64
+    brakeBeat: 1.2
+    wingsForward: 22
+    wingsRaised: 20
+    tailFan: 1
+    tailBack: 18
+    tailUp: 10
+    tailBob: 0
+    legReach: 62
+    legStretch: 0.35
+    tip: 0.6
+  standing:
+    hip: {x: 0.06, y: -0.1, z: -0.06}
+    legLength: 0.15
+    legsInFlight: 0.35
+    upright: 14
+    foldWings: 1
+    wingAngle: 6
+    wingWrap: 82
+    wingClose: 0.22
+    openWings: 0
+    neck: {x: 0.05, y: 0.2, z: 0.36}
+    neckUp: 0
+    neckDrawnIn: 0
+    headTurn: 70
+    restless: 0.6
+  surfaces:
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.5
+    lit: 1
+    undersideTint: 1
+    rim: 0.5
+    glow: 0
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.35
+    lit: 1
+    undersideTint: 1
+    rim: 0.4
+    glow: 0
+  underside: {r: 1, g: 1, b: 1, a: 1}
+  undersideAmount: 0
+  blurCopies: 0
+  blurStep: 0.04
+  blurAlpha: 0.34
