@@ -48,12 +48,20 @@ public class BirdLand
     public float   water = -9999f;        // height of the sea or lake
     public bool    youAreHere;
     public Vector3 you;
+    public bool    watched;               // no wren about , but somebody is looking: the phone version
+    public Vector3 eye;
     public Vector3 yourVelocity;
     public Func<float , float , float> groundAt;
 
     public List<BirdMind>  birds  = new List<BirdMind>();
     public List<BirdFlock> flocks = new List<BirdFlock>();
     public List<BirdPlace> places = new List<BirdPlace>();
+    public List<BirdMind>  passers = new List<BirdMind>();   // bats , cliff swallows: they live by their own rules , but a falcon doesn't mind
+
+    // Birds that have done what they were here for , like a penguin that slid all the way to the sea.
+    // Whoever is showing the birds takes them away ( in Unity that's BirdRespawn ) and empties this.
+    public List<BirdMind> finished = new List<BirdMind>();
+    public void Finish( BirdMind b ) { if ( !finished.Contains( b ) ) finished.Add( b ); }
 
     const float CELL = 40f;
     readonly Dictionary<int , List<BirdPlace>> cells = new Dictionary<int , List<BirdPlace>>();
@@ -67,6 +75,17 @@ public class BirdLand
         int k = PlaceKey( p.offer , Mathf.FloorToInt( p.pos.x / CELL ) , Mathf.FloorToInt( p.pos.z / CELL ) );
         if ( !cells.ContainsKey( k ) ) cells[k] = new List<BirdPlace>();
         cells[k].Add( p );
+    }
+
+    // The way down to the sea , shared by everybody who lives round here
+    public List<BirdSlope> slopes = new List<BirdSlope>();
+    public BirdSlope Slope( Vector3 at )
+    {
+        foreach ( BirdSlope s in slopes ) if ( ( s.top - at ).magnitude < 60f ) return s;
+        BirdSlope made = new BirdSlope( this , at , 160f , 4f , 80f );
+        foreach ( BirdSlope s in slopes ) if ( ( s.top - made.top ).magnitude < 30f ) return s;
+        slopes.Add( made );
+        return made;
     }
 
     public float Ground( float x , float z ) => groundAt( x , z );
@@ -188,7 +207,8 @@ public class BirdLand
     {
         BirdMind best = null;
         float    top  = 0f;
-        foreach ( BirdMind b in birds ) {
+        for ( int i = 0; i < birds.Count + passers.Count; i++ ) {
+            BirdMind b = i < birds.Count ? birds[i] : passers[i - birds.Count];
             if ( b.kind == who.kind || b.kind.weight >= who.kind.weight || b.kind.flight == FlightStyle.Flutter || b.act != Act.Fly ) continue;
             float d = ( b.pos - who.pos ).magnitude;
             if ( d > reach ) continue;

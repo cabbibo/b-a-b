@@ -26,6 +26,7 @@ public partial class BirdBody
     private float Lower { get { return species.standing.legBones.y * species.standing.legLength; } }
     private float Reach { get { return species.LegReach; } }
     private const float SHUT = 1.35f;
+    internal float legsOut;             // 0 = put away , 1 = out and about to hold something. Then nothing may lag behind
 
     // how far the ankle closes to bring the foot this near , and the other way round
     private float Bent( float len ) { float a = Upper , b = Lower; len = Mathf.Clamp( len , Reach * .30f , Reach ); return Mathf.Acos( Mathf.Clamp( ( len * len - a * a - b * b ) / ( 2 * a * b ) , -1 , 1 ) ); }
@@ -120,5 +121,6 @@ public partial class BirdBody
         Foot r = _feet[0] , l = _feet[1];
         stand.z = r.ang; stand.w = l.ang; land.z = r.bend; land.w = l.bend; step.x = r.sole; step.y = l.sole;
         odd.w = r.shut; feet = new Vector4( r.splay , l.splay , l.shut , 0 );
+        legsOut = Mathf.Clamp01( 1.3f * ( 1 - Mathf.Min( r.shut , l.shut ) / SHUT ) );
     }
 }

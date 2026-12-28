@@ -14,6 +14,7 @@ public class LivingBird : MonoBehaviour
     [System.NonSerialized] public float waited;     // time since it last thought
     [System.NonSerialized] public float grown;      // 0 just arrived .. 1
     [System.NonSerialized] public bool  toldHome;
+    [System.NonSerialized] public BirdRespawn keeper;       // the place it comes back to , if it has one
 
     BirdLanding landing;                            // each kind's own way down , onto a branch or running it off on the ground
     float ran;                                      // seconds since the feet touched
@@ -47,6 +48,7 @@ public class LivingBird : MonoBehaviour
     public void Step( float dt )
     {
         mind.Step( dt );
+        if ( mind.gone ) grown = 0f;                    // in the sea: it grows again when it's back at the top
 
         // The body flies its own landing: up onto a branch or a ledge with air under it , or down onto the ground ,
         // running off what speed is left. Take fright halfway and the mind has it back at once.
@@ -81,8 +83,17 @@ public class LivingBird : MonoBehaviour
         }
     }
 
+    // It has gone into the sea and nobody is thinking for it any more. False when it's out of sight.
+    public bool GoUnder( float dt )
+    {
+        mind.pos  += new Vector3( mind.vel.x * .3f , -mind.kind.wingspan * 1.6f - .5f , mind.vel.z * .3f ) * dt;
+        if ( ( grown -= dt * 1.1f ) <= 0f ) { gameObject.SetActive( false ); return false; }
+        Show();
+        return true;
+    }
+
     // Tell the body what the mind is doing.
-    void Show()
+    public void Show()
     {
         BirdBodyPose p = new BirdBodyPose();
         p.position = mind.pos;
@@ -125,7 +136,7 @@ public class LivingBird : MonoBehaviour
         m.lean    = mind.lean * ( mind.place != null && mind.place.offer == Offer.Trunk ? .2f : 1f );
         m.dance   = mind.kind.dance > 0f ? mind.show : 0f;
         m.fan     = mind.kind.fan > 0f ? mind.show : 0f;
-        m.tuck    = mind.tucked && mind.kind.flight != FlightStyle.Flutter ? 1f : 0f;
+        m.tuck    = mind.tucked && mind.kind.flight != FlightStyle.Flutter ? 1f : mind.sailing ? .6f : 0f;
         if ( mind.OnFoot() && !mind.Hops() ) m.walk = mind.walking;
         return m;
     }

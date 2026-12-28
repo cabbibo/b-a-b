@@ -8,6 +8,7 @@ namespace LivingBirds
 // is there and this switches itself off.
 //
 // WASD or arrows or the left stick to steer , it always flies forward. Hold Space ( or the bottom face button ) to creep.
+// T ( or the top face button ) makes everybody near you take off.
 public class BirdTestCamera : MonoBehaviour
 {
     public Birdscape birds;
@@ -67,6 +68,7 @@ public class BirdTestCamera : MonoBehaviour
         float dt = Mathf.Min( Time.deltaTime , .1f );
         float x  = Mathf.Clamp( Input.GetAxis( "Horizontal" ) , -1f , 1f );
         float y  = Mathf.Clamp( Input.GetAxis( "Vertical" ) , -1f , 1f );
+        if ( birds.Land != null && ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) ) ) birds.TakeOff( 90f );
         bool  slow = Input.GetKey( KeyCode.Space ) || Input.GetKey( KeyCode.JoystickButton0 );
 
         yaw  += x * dt * 78f;

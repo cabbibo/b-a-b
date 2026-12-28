@@ -28,6 +28,14 @@ Shader "Birds/BirdBody"
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStep )     // how each foot is turned: right , left; neck out ( 1 ) and up ( 2 ) , head turned back upright
     UNITY_INSTANCING_BUFFER_END( Birds )
 
+    // a buffer of its own: the one above is as big as one may be
+    UNITY_INSTANCING_BUFFER_START( BirdsFollow )
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdLag )      // wings behind the body: roll , yaw , up and down
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdTrailA )   // the tail , root to end: sideways and up , six times
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdTrailB )
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdTrailC )
+    UNITY_INSTANCING_BUFFER_END( BirdsFollow )
+
     struct appdata
     {
         float4 vertex : POSITION;       // only the resting shape, for bounds and previews
@@ -52,6 +60,9 @@ Shader "Birds/BirdBody"
         m.reach  = s.z; m.upright = s.w;
         m.odd    = o;
         m.legR   = float4( z.z , l.z , s.x , f.x ); m.legL = float4( z.w , l.w , s.y , f.y ); m.toes = float2( o.w , f.z );
+        float4 ta = UNITY_ACCESS_INSTANCED_PROP( BirdsFollow , _BirdTrailA ) , tb = UNITY_ACCESS_INSTANCED_PROP( BirdsFollow , _BirdTrailB ) , tc = UNITY_ACCESS_INSTANCED_PROP( BirdsFollow , _BirdTrailC );
+        m.lag = UNITY_ACCESS_INSTANCED_PROP( BirdsFollow , _BirdLag ).xyz;
+        m.trail[0] = ta.xy; m.trail[1] = ta.zw; m.trail[2] = tb.xy; m.trail[3] = tb.zw; m.trail[4] = tc.xy; m.trail[5] = tc.zw;
         return m;
     }
 

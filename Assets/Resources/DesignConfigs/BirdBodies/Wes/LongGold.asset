@@ -51,9 +51,13 @@ MonoBehaviour:
     lift: 0.11
     holdAtTop: 0
   tail:
-    root: {x: 0, y: -0.24}
+    root: {x: 0, y: -0.16}
     pitch: 0
     spread: 1
+  follow:
+    tailLength: 1.94728
+    loose: 1
+    give: 1
   landing:
     full: 1
     kind: 8
@@ -78,7 +82,7 @@ MonoBehaviour:
     legReach: 60
     tip: 0.7
   standing:
-    hip: {x: 0.03, y: -0.06649, z: -0.10488}
+    hip: {x: 0.03, y: -0.05323, z: -0.03898}
     legLength: 0.02
     legBones: {x: 0.68, y: 0.6}
     legsInFlight: 2

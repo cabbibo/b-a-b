@@ -23,6 +23,7 @@ float4 _Neck;       // height , where the neck starts , where the head starts , 
 float4 _Leg;        // where the leg comes out of the feathers: x , y , z. How it is carried in flight: 0 = back under the tail , 1 = trailing out behind , 2 = folded up against the belly
 float4 _Leg2;       // from there to the ground when it stands , the upper bone , the lower bone. Bones never get longer or shorter: a leg gets longer by unfolding
 float4 _Flying;     // how far the neck is drawn in while flying ( herons ) , unused
+float4 _Flow;       // on for shapes whose wings and tail follow ( BirdFlow.cs ) , length of the tail
 float4 _MatA[8];    // shimmer , shimmer hue , gloss , light through
 float4 _MatB[8];    // how lit , underside tint , rim , glow
 float4 _Under;      // underside colour , amount
@@ -48,6 +49,8 @@ struct BirdMoment
     float4 odd;                             // right wing against left ( + = right , - = left ): drawn in , beating harder , held higher
     float4 legR , legL;                     // each leg: which way the foot is from the hip ( 0 = straight down , + = behind ) , how far the ankle is bent ( 0 = straight ) , how the foot is turned , out to the side
     float2 toes;                            // toes closed like an umbrella: right , left. 0 = flat and open
+    float3 lag;                             // the wings behind the body: roll , yaw , up and down. only when _Flow is on , as is the trail
+    float2 trail[6];                        // the tail from root to end: which way each piece points , sideways and up
     float lift;                             // small feathers on top of the wing lifting , and the thumb with them
 };
 
@@ -80,6 +83,10 @@ void BirdLegsAtRest( inout BirdMoment m , float sit , float nose )
     m.toes = float2( 1.35 , 1.35 ) * ( 1 - sit );
 }
 
+// How much of the lag has got to q: none at the shoulder , most at the tip. And where a wing starts to be a wing and not the back.
+float BirdLate( float q ) { q = max( q , 0. ); return q * q * ( 1.5 - .5 * min( q , 1. ) ); }
+float BirdRoot( float q ) { return smoothstep( -.12 , .05 , q ); }
+
 // how far above flat the wing points at q, 0 at the shoulder and 1 at the tip
 float BirdBend( float q , float lag , float side , BirdMoment m )
 {
@@ -91,7 +98,9 @@ float BirdBend( float q , float lag , float side , BirdMoment m )
                 + m.odd.z * side;
     float sit   = -( _SitWing.x + _SitWing.y * smoothstep( -.02 , .24 , q ) );
     sit         = lerp( sit , glide , m.open );
-    return lerp( fly , sit , m.sit );
+    if ( _Flow.x > 0 ) fly += ( m.lag.x * side + m.lag.z ) * BirdLate( q );
+    float b = lerp( fly , sit , m.sit );
+    return _Flow.x > 0 ? b * BirdRoot( q ) : b;
 }
 
 // both wings alike
@@ -105,6 +114,9 @@ void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , 
     float  lag = _Beat1.x * ab.y , q = ab.x;
     float3 s   = BirdStroke( m.phase - _Beat0.w * max( q , 0 ) - lag );
     ab.y += _Beat2.z * s.x * max( q , 0 ) * m.amp;
+    bool  flow = _Flow.x > 0;
+    float root = flow ? BirdRoot( q ) : 1.;
+    if ( flow ) ab.y += m.lag.y * side * BirdLate( q ) * ( 1 - m.sit );
 
     float2 p = 0;
     float dq = ab.x / 5.;
@@ -117,9 +129,9 @@ void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , 
     float3 up = float3( -sin( an ) , cos( an ) , 0 );
 
     float tq = clamp( q , 0. , 1.3 );
-    float tw = ( _Beat2.w + m.amp * ( -_Beat2.x * s.y + _Beat2.y * s.z ) * ( .25 + .75 * tq ) - m.turn * side * .22 * tq ) * ( 1 - m.sit );
+    float tw = ( _Beat2.w + m.amp * ( -_Beat2.x * s.y + _Beat2.y * s.z ) * ( .25 + .75 * tq ) - m.turn * side * .22 * tq ) * ( 1 - m.sit ) * root;
     // folded wings follow the body as it narrows, and the tips meet over the rump
-    float shut = m.sit * ( 1 - m.open ) * saturate( m.fold );
+    float shut = m.sit * ( 1 - m.open ) * saturate( m.fold ) * root;
     float3 back = normalize( float3( -.20 * shut , 0 , -1 ) - T * _SitWing.z * shut );
     C = back * cos( tw ) - up * sin( tw );
     N = up * cos( tw ) + back * sin( tw );
@@ -132,7 +144,7 @@ void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , 
     P = BirdRotX( P , tilt ); N = BirdRotX( N , tilt ); T = BirdRotX( T , tilt ); C = BirdRotX( C , tilt );
     P += float3( _WingL.w * ( 1 - .45 * shut ) , _WingOpen.w + .02 * shut , _WingShut.w );
     // feathers that reach the spine lie along it instead of crossing over , left just above right
-    if ( P.x < .012 ) P = lerp( P , float3( .012 + ( P.x - .012 ) * .10 , P.y + .004 * side , P.z ) , shut );
+    if ( P.x < .012 && !flow ) P = lerp( P , float3( .012 + ( P.x - .012 ) * .10 , P.y + .004 * side , P.z ) , shut );
 }
 
 // However the body tips , standing , landing or hovering , the head stays level and looks about ,
@@ -160,6 +172,41 @@ void BirdNeck( inout float3 P , inout float3 N , BirdMoment m )
     o.xz = BirdTurn2( o.xz , -yaw ); N.xz = BirdTurn2( N.xz , -yaw );
     o    = BirdRotX( o , -a );       N    = BirdRotX( N , -a );
     P    = o + float3( 0 , c.y , c.x );
+}
+
+float2 BirdTrailTurn( float u , BirdMoment m )
+{
+    float x = clamp( u * 6. - .5 , -.5 , 5. );      // each piece points its own way in its middle
+    if ( x < 0 ) return m.trail[0] * ( x + .5 ) * 2.;
+    int k = (int)min( floor( x ) , 4. );
+    return lerp( m.trail[k] , m.trail[k + 1] , x - k );
+}
+
+// Everything behind the root of the tail follows one line , so nothing in it can part.
+// close: how far this corner turns in when the tail is shut.
+void BirdTrail( inout float3 P , inout float3 N , inout float3 T , float close , float3 st , BirdMoment m )
+{
+    if ( P.z >= _TailA.x ) return;
+    float  r = close * ( 1 - m.spread * _TailA.w );
+    float3 o = float3( P.x , P.y - _TailA.y , P.z - _TailA.x );
+    o.xz = BirdTurn2( o.xz , r );
+    float  len = _Flow.y , s = max( 0. , -o.z ) , u = s / len , base = min( len , .5 );
+    float  up  = _TailA.z + m.amp * ( st.z - st.y ) * .10 - m.heave * .3 + m.tail;
+    float3 at = 0 , d = float3( 0 , 0 , -1 );
+    float2 a = 0;
+    for ( int i = 0; i < 9; i++ ) {
+        float w = i < 8 ? ( i + .5 ) / 8. : 1.;
+        a = BirdTrailTurn( u * w , m );
+        float ds = s * w;
+        a.y += up * smoothstep( 0. , base * .35 , ds ) * ( 1 - .75 * smoothstep( base , base * 3. , ds ) );
+        float c = cos( a.y );
+        d = float3( sin( a.x ) * c , sin( a.y ) , -cos( a.x ) * c );
+        if ( i < 8 ) at += d * s / 8.;
+    }
+    float3 right = float3( cos( a.x ) , 0 , sin( a.x ) ) , top = float3( -sin( a.x ) * sin( a.y ) , cos( a.y ) , cos( a.x ) * sin( a.y ) );
+    P = float3( 0 , _TailA.y , _TailA.x + max( 0. , o.z ) ) + at + right * o.x + top * o.y;
+    N = right * N.x + top * N.y - d * N.z;
+    T = d;
 }
 
 void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out float3 T )
@@ -263,13 +310,13 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         P.xy = BirdTurn2( P.xy , m.turn * .35 * w ); N.xy = BirdTurn2( N.xy , m.turn * .35 * w );
         P.x += m.turn * w * w * .10 * P.z;
         float bk = max( 0. , -P.z );
-        P.y += m.amp * ( st.y - st.z ) * .03 * bk;
-        P.x += m.turn * bk * bk * .12;
+        if ( _Flow.x <= 0 ) { P.y += m.amp * ( st.y - st.z ) * .03 * bk; P.x += m.turn * bk * bk * .12; }
         // a heron flies with its neck pulled back between its shoulders
         float draw = _Flying.x * ( 1 - m.sit ) * ( 1 - saturate( m.reach ) ) , nl = max( .001 , _Neck.z - _Neck.y ) , nk = saturate( ( P.z - _Neck.y ) / nl );
         P.y += draw * nl * ( .10 * sin( nk * BIRD_PI ) - .16 * sin( nk * BIRD_PI * 2 ) ) + ( P.y - _Neck.x ) * draw * .9 * sin( nk * BIRD_PI );
         BirdNeck( P , N , m );
         if ( draw > 0 ) P.z -= draw * nl * smoothstep( 0. , 1. , nk ) * .62;
+        if ( _Flow.x > 0 ) BirdTrail( P , N , T , i.c.w , st , m );
     }
 }
 

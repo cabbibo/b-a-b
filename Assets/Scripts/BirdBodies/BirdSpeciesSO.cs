@@ -69,6 +69,17 @@ public class BirdSpeciesSO : ScriptableObject
         [Range( 0 , 2 )] public float spread = 1;
     }
 
+    // Wings that come late in a turn , and a tail that follows. Only for shapes made for it ( Wes's painted birds ). BirdFlow.cs
+    [System.Serializable]
+    public class Follow
+    {
+        [Tooltip( "How long the tail is , from its root to its end. 0 = off: the bird is stiff , as the older shapes are." )] public float tailLength = 0;
+        [Range( 0 , 1 )]
+        [Tooltip( "0 = the tail is a stiff fan. 1 = a ribbon." )]                       public float loose = .25f;
+        [Range( 0 , 1.5f )]
+        [Tooltip( "How late the wing tips come when it turns quickly." )]               public float give = .8f;
+    }
+
     [System.Serializable]
     public class Standing
     {
@@ -175,6 +186,7 @@ public class BirdSpeciesSO : ScriptableObject
     public Wing     wing     = new Wing();
     public Flap     flap     = new Flap();
     public Tail     tail     = new Tail();
+    public Follow   follow   = new Follow();
     public Standing standing = new Standing();
     public Landing  landing  = new Landing();
     public TakeOff  takeOff  = new TakeOff();
@@ -235,6 +247,7 @@ public class BirdSpeciesSO : ScriptableObject
         m.SetVector( "_Leg"      , new Vector4( standing.hip.x , standing.hip.y , standing.hip.z , (int)standing.legsInFlight ) );
         m.SetVector( "_Leg2"     , new Vector4( Mathf.Max( .01f , standing.legLength ) , Mathf.Max( .005f , standing.legBones.x * standing.legLength ) , Mathf.Max( .005f , standing.legBones.y * standing.legLength ) , 0 ) );
         m.SetVector( "_Flying"   , new Vector4( standing.neckDrawnIn , 0 , 0 , 0 ) );
+        m.SetVector( "_Flow"     , follow != null && follow.tailLength > 0 ? new Vector4( 1 , follow.tailLength , 0 , 0 ) : Vector4.zero );
         Color u = underside.linear;
         m.SetVector( "_Under"    , new Vector4( u.r , u.g , u.b , undersideAmount ) );
 

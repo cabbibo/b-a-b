@@ -34,7 +34,7 @@ Shader "Birds/BirdCrowd"
         m.heave    = -cos( 6.2831853 * ( k.phase - _Beat0.z * .55 ) ) * _CrowdStand.w * k.amp;
         m.look     = k.sit * sin( floor( _Time.y * .6 + k.seed * 40. ) * 12.9898 + k.seed * 78. ) * .9;
         m.pitch    = nose;
-        m.legAngle = lerp( 80. * .0174533 , nose , k.sit ); m.legDown = k.sit;
+        BirdLegsAtRest( m , k.sit , nose );
         m.level    = k.sit; m.time = _Time.y;
 
         BirdCorner q;

@@ -237,16 +237,40 @@ public class Birdscape : MonoBehaviour
         for ( int i = first; i < Land.birds.Count; i++ ) Embody( Land.birds[i] , l );
     }
 
-    void Embody( BirdMind mind , Living l )
+    void Embody( BirdMind mind , Living l ) { BirdRespawn.Born( this , Embody( mind , l.bird ) ); }
+
+    LivingBird Embody( BirdMind mind , LivingBirdSO bird )
     {
-        var go = new GameObject( l.bird.kind.name );
+        var go = new GameObject( bird.kind.name );
         go.transform.SetParent( transform , false );
         LivingBird b = go.AddComponent<LivingBird>();
-        b.bird   = l.bird;
+        b.bird   = bird;
         b.mind   = mind;
         b.body   = go.AddComponent<BirdBody>();
         b.waited = dice.Next() * .08f;
         all.Add( b );
+        return b;
+    }
+
+    // For BirdRespawn: out of the world but kept , and in again with a fresh mind. "still" = leave it showing for now.
+    public void PutAway( LivingBird b , bool still )
+    {
+        Land.Remove( b.mind );
+        all.Remove( b );
+        if ( !still ) b.gameObject.SetActive( false );
+    }
+
+    public LivingBird BringBack( LivingBird b , LivingBirdSO bird , BirdMind mind , bool grows )
+    {
+        Land.birds.Add( mind );
+        if ( mind.flock != null ) mind.flock.birds.Add( mind );
+        if ( b == null ) b = Embody( mind , bird );
+        else { b.mind = mind; b.toldHome = false; all.Add( b ); }
+        b.waited = 0f;
+        b.grown  = grows ? 0f : 1f;
+        b.gameObject.SetActive( true );
+        b.Show();
+        return b;
     }
 
     void Lose( LivingBird b )
@@ -284,6 +308,7 @@ public class Birdscape : MonoBehaviour
         }
 
         LookAhead( eye );
+        if ( Land.finished.Count > 0 ) BirdRespawn.Finished( this );
         Refill();
     }
 
@@ -302,10 +327,21 @@ public class Birdscape : MonoBehaviour
         } else Land.youAreHere = false;
     }
 
+    // Up you go! Everybody within this many metres of you takes off. Penguins pop up and slide down to the sea.
+    // Also on this component's menu ( the three dots ) while playing.
+    public void TakeOff( float within )
+    {
+        foreach ( LivingBird b in all )
+            if ( ( b.mind.pos - Land.you ).magnitude < within ) b.mind.GoUp();
+    }
+
+    [ContextMenu( "Everybody take off" )]
+    void EverybodyTakeOff() { if ( Application.isPlaying && Land != null ) TakeOff( 1e6f ); }
+
     // Did you catch it , or follow it home?
     void Meet( LivingBird b )
     {
-        if ( !Land.youAreHere ) return;
+        if ( !Land.youAreHere || b.mind.gone ) return;
 
         if ( b.mind.ledYouHome && !b.toldHome ) {
             b.toldHome = true;
@@ -329,6 +365,7 @@ public class Birdscape : MonoBehaviour
         onCatch.Invoke( b );
 
         Land.Alarm( b.mind );
+        if ( BirdRespawn.Take( b , BirdRespawn.Why.Eaten ) ) return;        // a place it comes back to is looking after it
         due.Add( new Due { who = birds.Find( l => l.bird == b.bird ) , flock = b.mind.flock , at = Time.time + newBirdAfter * UnityEngine.Random.Range( .7f , 1.4f ) } );
         Lose( b );
     }

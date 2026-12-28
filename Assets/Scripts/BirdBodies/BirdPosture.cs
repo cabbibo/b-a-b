@@ -50,7 +50,7 @@ public partial class BirdBody
             p.right = Wing( 1 ); p.left = Wing( -1 );
             p.tailSpread = body.x; p.tailAngle = species.tail.pitch + land.y * Mathf.Rad2Deg;
             p.sit = body.z; p.headTurn = stand.x * Mathf.Rad2Deg; p.headLevel = stand.y * Mathf.Rad2Deg;
-            p.neck = step.z; p.legs = stand.w;
+            p.neck = step.z; p.legs = legsOut;
             p.footRight = FootAt( 0 ); p.footLeft = FootAt( 1 ); p.ankleRight = AnkleAt( 0 ); p.ankleLeft = AnkleAt( 1 ); p.kneeRight = KneeAt( 0 ); p.kneeLeft = KneeAt( 1 );
             p.holdsRight = _feet[0].holds; p.holdsLeft = _feet[1].holds;
             return p;

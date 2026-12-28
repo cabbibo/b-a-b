@@ -9,6 +9,8 @@ struct WingedMoment
     float phase , beat , foldL , foldR;
     float lift , pose , turn , luck;
     float time;
+    // bats: where a hand or foot is going , from the middle of the body in wing spans , and how much ( 0 = nowhere )
+    float4 handL , handR , footL , footR;
 };
 
 static const float W_TAU = 6.2831853;
@@ -34,46 +36,217 @@ void WArm( float s , float root , float tip , float lag , float curl , float rai
     an = WBend( s , root , tip , lag , curl , raise , beat , phase );
 }
 
+// ── A bat's bones ────────────────────────────────────────────────────────────────────────────────────
+// Upper arm , forearm , three fingers , thigh , shin , foot. Each has one length and keeps it: a joint is found by bending
+// the elbow or the knee until the hand or the foot gets there , and if it can't get there it stops short.
+// Skin is stretched over whatever the bones do.
+struct WBones
+{
+    float3 sho , elb , wri;             // arm
+    float3 t3 , t4 , t5;                // finger ends , front to back
+    float3 thumb;                       // which way the thumb points
+    float3 hip , kne , ank , toe;       // leg
+    float3 pal;                         // which way the sole faces
+    float3 tail;                        // end of the tail
+    float  shut , grab;
+};
+
+static const float WB_ARM = .088 , WB_FORE = .152 , WB_D3 = .262 , WB_D4 = .228 , WB_D5 = .195;
+static const float WB_THIGH = .070 , WB_SHIN = .088 , WB_FOOT = .040;
+static const float3 WB_SHO = float3( .034 , .012 , .062 ) , WB_HIP = float3( .020 , .0 , -.098 );
+
+float3 WUnit( float3 v ) { return v / max( length( v ) , .0001 ); }
+// out along the wing by an angle in its plane , with the plane raised
+float3 WOut( float inward , float raised ) { return float3( cos( inward ) * cos( raised ) , cos( inward ) * sin( raised ) , sin( inward ) ); }
+
+// two bones , root to end , with the joint toward the pole
+void WJoint( float3 root , float3 goal , float la , float lb , float3 pole , out float3 mid , out float3 end )
+{
+    float3 d = goal - root;
+    float  l = length( d );
+    float3 n = d / max( l , .0001 );
+    l = clamp( l , abs( la - lb ) + .003 , ( la + lb ) * .9985 );
+    end = root + n * l;
+    float x = ( la * la - lb * lb + l * l ) / ( 2.0 * l );
+    float h = sqrt( max( la * la - x * x , 0.0 ) );
+    float3 q = pole - n * dot( pole , n );
+    mid = root + n * x + WUnit( q ) * h;
+}
+
+// Everything on its right side: the left is the same with x turned round
+void WBatBones( float side , WingedMoment m , out WBones o )
+{
+    float4 hand = side < 0.0 ? m.handL : m.handR;
+    float4 foot = side < 0.0 ? m.footL : m.footR;
+    hand.x *= side; foot.x *= side;
+    float up   = sin( W_TAU * m.phase );
+    float heave = -.022 * up * m.beat;
+    float fold = side < 0.0 ? m.foldL : m.foldR;
+    // the hand closes on the way up and opens on the way down
+    float rising = max( 0.0 , cos( W_TAU * ( m.phase - .1 ) ) ) * m.beat;
+    float f = WSat( fold + .10 * rising );
+    float g = WSat( fold + .42 * rising );          // the hand folds more than the arm does
+    f = f * f * ( 3.0 - 2.0 * f ); g = g * g * ( 3.0 - 2.0 * g );
+    float loose = ( m.luck - .5 ) * 2.0;
+
+    o.sho = WB_SHO + float3( -.004 * f , heave , 0.0 );
+    float a1 = WBend( .10 , .62 , .42 , .13 , -.38 , m.lift + .12 , m.beat , m.phase );
+    float a2 = WBend( .38 , .62 , .42 , .13 , -.38 , m.lift + .12 , m.beat , m.phase );
+    float a3 = WBend( .78 , .62 , .42 , .13 , -.38 , m.lift + .12 , m.beat , m.phase );
+    // spread , and shut like a cloak: elbows by the hips , wrists by the chin , fingers back across the belly
+    float over = side * .012;                         // one wing lies over the other
+    float3 h = WUnit( lerp( WOut( -.58 , a1 ) , float3( .52 , -.42 + .05 * loose , -.78 ) , f ) );
+    float3 r = WUnit( lerp( WOut( .30 , a2 ) , float3( -.20 , -.26 + .04 * loose , .95 ) , f ) );
+    o.elb = o.sho + h * WB_ARM;
+    o.wri = o.elb + r * WB_FORE;
+    o.grab = hand.w;
+    if ( hand.w > 0.0 ) {
+        float3 goal = lerp( o.wri , hand.xyz , smoothstep( 0.0 , 1.0 , hand.w ) );
+        float3 e , w;
+        WJoint( o.sho , goal , WB_ARM , WB_FORE , o.elb - o.sho + float3( .05 , .02 , -.05 ) , e , w );
+        o.elb = e; o.wri = w;
+    }
+    float3 fore = WUnit( o.wri - o.elb );
+    float3 d3 = WUnit( lerp( WOut( -.24 , a3 ) , float3( -.27 , -.05 - over , -.96 ) , g ) );
+    float3 d4 = WUnit( lerp( WOut( -.86 , a3 - .06 ) , float3( -.09 , -.03 - over , -.99 ) , g ) );
+    float3 d5 = WUnit( lerp( WOut( -1.40 , a3 - .16 ) , float3( .13 , .05 , -.98 ) , g ) );
+    if ( hand.w > 0.0 ) {
+        // standing on it: the fingers fold back along the forearm and stick out behind
+        float3 b = -fore;
+        float  k = hand.w * .92;
+        d3 = WUnit( lerp( d3 , b + float3( .34 , -.10 , -.10 ) , k ) );
+        d4 = WUnit( lerp( d4 , b + float3( .30 , -.16 , -.30 ) , k ) );
+        d5 = WUnit( lerp( d5 , b + float3( .18 , -.20 , -.52 ) , k ) );
+    }
+    o.t3 = o.wri + d3 * WB_D3;
+    o.t4 = o.wri + d4 * WB_D4;
+    o.t5 = o.wri + d5 * WB_D5;
+    o.thumb = WUnit( lerp( fore * .5 + float3( .1 , .25 , .85 ) , WUnit( hand.xyz - o.elb ) , hand.w ) );
+    o.shut = g;
+
+    // legs trail out behind and spread the skin , or reach
+    o.hip = WB_HIP + float3( 0.0 , heave * .6 , 0.0 );
+    float swim = m.beat * ( .035 * sin( W_TAU * ( m.phase - .22 ) ) );
+    float3 rest = o.hip + float3( .062 - .035 * f + .01 * loose , -.012 + swim , -.150 );
+    float3 way  = WUnit( float3( .30 - .2 * f , -.05 , -1.0 ) );
+    float  w = smoothstep( 0.0 , 1.0 , foot.w );
+    if ( foot.w > 0.0 ) {
+        float3 d = foot.xyz - o.hip;
+        way  = WUnit( lerp( way , WUnit( d ) , w ) );
+        rest = lerp( rest , foot.xyz - way * WB_FOOT , w );
+    }
+    WJoint( o.hip , rest , WB_THIGH , WB_SHIN , float3( 1.0 , .75 , .25 ) , o.kne , o.ank );
+    if ( foot.w > 0.0 ) way = WUnit( lerp( way , foot.xyz - o.ank , w ) );
+    o.toe = o.ank + way * WB_FOOT;
+    o.pal = WUnit( float3( .1 , -1.0 , .2 ) - way * dot( float3( .1 , -1.0 , .2 ) , way ) );
+    o.tail = float3( 0.0 , -.006 + swim * .7 , -.128 ) + WUnit( float3( 0.0 , lerp( -.10 , o.ank.y - o.hip.y , .6 ) , o.ank.z - o.hip.z ) ) * .085;
+}
+
+// The wing's skin. From the body out to the fifth finger it hangs between arm and leg; past that it's a fan from the wrist
+float3 WBatSkin( float s , float c , WBones o , WingedMoment m )
+{
+    float push = cos( W_TAU * ( m.phase - .13 * s ) ) * m.beat;
+    if ( s <= .42 ) {
+        float u = s / .42;
+        float ue = WB_ARM / ( WB_ARM + WB_FORE );
+        float3 flank = o.hip + float3( -.006 , .004 , .012 ) , pit = o.sho - float3( .012 , 0.0 , 0.0 );
+        float3 lead = u < ue ? lerp( pit , o.elb , u / ue ) : lerp( o.elb , o.wri , ( u - ue ) / ( 1.0 - ue ) );
+        float3 fifth = lerp( o.wri , o.t5 , c );
+        // down the flank , down the leg
+        float3 body = c < .52 ? lerp( pit , flank , c / .52 ) + float3( .012 * sin( 6.0 * c ) , 0.0 , 0.0 ) : c < .75 ? lerp( flank , o.kne , ( c - .52 ) / .23 ) : lerp( o.kne , o.ank , ( c - .75 ) / .25 );
+        float3 trail = lerp( o.ank , o.t5 , u );
+        trail = lerp( trail , o.elb , ( .30 - .14 * o.shut ) * sin( 3.14159 * u ) );
+        float3 p = lerp( lead , trail , c ) + lerp( body , fifth , u ) - lerp( lerp( pit , o.ank , c ) , lerp( o.wri , o.t5 , c ) , u );
+        float belly = sin( 3.14159 * c ) * sin( 3.14159 * u );
+        p.y += ( .030 - .040 * push ) * belly * ( 1.0 - o.shut ) - .016 * o.shut * belly;
+        return p;
+    }
+    float t = ( s - .42 ) / .58;
+    float k = t < .48 ? t / .48 : ( t - .48 ) / .52;
+    float3 a = t < .48 ? o.t5 : o.t4 , b = t < .48 ? o.t4 : o.t3;
+    float3 da = a - o.wri , db = b - o.wri;
+    float  l = lerp( length( da ) , length( db ) , k );
+    float3 d = WUnit( lerp( da , db , k ) );
+    float  dip = sin( 3.14159 * k );
+    float3 p = o.wri + d * ( l * c * ( 1.0 - .17 * dip * c * ( 1.0 - .6 * o.shut ) ) );
+    // fingers bend a little , and the skin between them bellies
+    float3 n = WUnit( cross( db , da ) + float3( 0.0 , .0004 , 0.0 ) );
+    p -= n * ( c * ( 1.0 - c ) * ( .055 + .05 * push ) * ( 1.0 - .75 * o.shut ) );
+    p += n * ( dip * sin( 3.14159 * c ) * ( .016 - .022 * push + .012 * o.shut ) );
+    return p;
+}
+
+float3 WAlong( float3 a , float3 b , float3 c , float3 d , float t , out float3 dir )
+{
+    // along three bones , with the corners rounded only as much as a joint is thick
+    if ( t < .3333 ) { dir = b - a; return lerp( a , b , t * 3.0 ); }
+    if ( t < .6667 ) { dir = c - b; return lerp( b , c , t * 3.0 - 1.0 ); }
+    dir = d - c; return lerp( c , d , t * 3.0 - 2.0 );
+}
+
 void WBat( float4 a , float4 b , float4 n , WingedMoment m , out float3 P , out float3 N )
 {
     P = b.xyz; N = n.xyz;
     float side = a.y , s = a.z , c = a.w;
     float up = sin( W_TAU * m.phase );
     if ( a.x < .5 ) {
-        // fur and ears. The body heaves against the beat
+        // fur and ears. The body heaves against the beat , and the neck bends to look
+        float h = smoothstep( .055 , .115 , P.z );
+        if ( n.w > .5 && n.w < 1.5 ) { P.x += .006 * sin( m.time * 13.0 + side ) * ( 1.0 - m.beat ); h = 1.0; }
+        float2 nk = float2( .004 , .07 );
+        float nod = 1.0 * m.pose * h , look = .85 * m.turn * h;
+        P.yz = nk + WTurn( P.yz - nk , -nod ); N.yz = WTurn( N.yz , -nod );
+        P.xz = float2( 0.0 , .07 ) + WTurn( P.xz - float2( 0.0 , .07 ) , -look ); N.xz = WTurn( N.xz , -look );
         P.y -= .022 * up * m.beat * ( 1.0 - .5 * abs( P.z ) );
-        if ( n.w > .5 && n.w < 1.5 ) { P.x += .006 * sin( m.time * 13.0 + side ) * ( 1.0 - m.beat ); }
+        P.xy *= 1.0 + .03 * sin( m.time * 5.0 + m.luck * 40.0 ) * ( 1.0 - m.beat ) * smoothstep( .12 , .0 , abs( P.z ) );
         return;
     }
-    if ( a.x > 1.5 ) {
-        float open = 1.0 - .75 * max( m.foldL , m.foldR );
-        P = float3( side * s * .075 * open , -.012 - .02 * s + .015 * up * m.beat , b.z );
-        N = float3( 0.0 , 1.0 , 0.0 );
-        return;
+    WBones o;
+    WBatBones( side , m , o );
+    if ( a.x < 1.5 ) {
+        P = WBatSkin( s , c , o , m );
+        float e = .02;
+        float s1 = s > .5 ? s - e : s + e , c1 = c > .5 ? c - e : c + e;
+        if ( s > .40 && s < .5 ) s1 = s + e;
+        float3 ps = ( WBatSkin( s1 , max( c , .03 ) , o , m ) - WBatSkin( s , max( c , .03 ) , o , m ) ) * ( s1 > s ? 1.0 : -1.0 );
+        float3 pc = ( WBatSkin( s , c1 , o , m ) - P ) * ( c1 > c ? 1.0 : -1.0 );
+        N = cross( pc , ps );
+        N = dot( N , N ) > 1e-12 ? normalize( N ) : float3( 0.0 , 1.0 , 0.0 );
+    } else if ( a.x < 2.5 ) {
+        // the skin between the legs , round the tail , which goes with both of them
+        WBones q;
+        WBatBones( -side , m , q );
+        o.tail = ( o.tail + q.tail ) * .5;
+        float3 leg = c < .4 ? lerp( o.hip , o.kne , c / .4 ) : lerp( o.kne , o.ank , ( c - .4 ) / .6 );
+        float3 mid = lerp( float3( 0.0 , .004 , -.1 ) , o.tail , c );
+        P = lerp( mid , leg , s );
+        P = lerp( P , float3( 0.0 , .0 , -.11 ) , .22 * c * c * sin( 3.14159 * s ) );
+        P.y -= .012 * sin( 3.14159 * s ) * c;
+        N = WUnit( cross( o.ank - o.hip , o.tail - o.ank ) + float3( 0.0 , .0002 , 0.0 ) );
+    } else if ( a.x < 3.5 ) {
+        // limbs. n.w says which: 3 arm , 4 leg
+        float3 dir , at;
+        bool arm = n.w < 3.5;
+        if ( arm ) at = WAlong( o.sho , o.elb , o.wri , o.wri + o.thumb * .034 , s , dir );
+        else       at = WAlong( o.hip , o.kne , o.ank , o.ank + ( o.toe - o.ank ) * .45 , s , dir );
+        dir = WUnit( dir );
+        float3 x = WUnit( cross( dir , float3( .31 , .9 , .3 ) ) ) , y = cross( x , dir );
+        N = x * b.x + y * b.y;
+        P = at + N * b.w;
+    } else {
+        // toes: five hooks , open when it's reaching and shut on whatever it has
+        float hold = side < 0.0 ? m.footL.w : m.footR.w;
+        float shut = smoothstep( .93 , 1.0 , hold );
+        float3 d = WUnit( o.toe - o.ank );
+        float3 x = WUnit( cross( d , o.pal ) );
+        float fan = c * lerp( .34 + .16 * smoothstep( .1 , .8 , hold ) , .30 , shut );
+        float curl = s * lerp( .5 , 2.5 , shut );
+        float3 ray = WUnit( d * cos( fan ) + x * sin( fan ) );
+        float l = WB_FOOT * .62;
+        P = o.ank + ( o.toe - o.ank ) * .42 + x * ( c * .0035 ) + ray * ( l * sin( curl ) / max( curl , .01 ) * s ) + o.pal * ( l * ( 1.0 - cos( curl ) ) / max( curl , .01 ) * s );
+        N = x * b.x + cross( ray , x ) * b.y;
+        P += N * b.w * ( 1.0 - .75 * s );
     }
-    float fold = side < 0.0 ? m.foldL : m.foldR;
-    // the hand closes on the way up and opens on the way down
-    float rising = max( 0.0 , cos( W_TAU * ( m.phase - .1 ) ) ) * m.beat;
-    float f = WSat( fold + .34 * rising * smoothstep( .15 , .9 , s ) );
-    float2 p; float an;
-    WArm( s , .62 , .42 , .13 , -.38 , m.lift + .12 , m.beat , m.phase , p , an );
-    float reach = .5 * ( 1.0 - .42 * f * smoothstep( 0.0 , .8 , s ) );
-    float z = b.z;
-    // skin bellies out behind the bones , away from the way the wing is moving
-    float push = cos( W_TAU * ( m.phase - .13 * s ) ) * m.beat;
-    float belly = sin( 3.14159 * c ) * sin( 3.14159 * WSat( s * 1.05 ) );
-    float cup = ( .035 - .045 * push ) * belly;
-    float3 open3 = float3( .03 + p.x * reach , .018 + p.y * reach + cup , z - .1 * f * s );
-    float3 openN = normalize( float3( -sin( an ) , cos( an ) , ( .25 - .35 * push ) * cos( 3.14159 * c ) ) );
-    // shut: a cloak. Round the side and across the belly , wrists up by the ears
-    float ph = .75 + 2.25 * s;
-    float r  = ( .05 + .024 * sin( 3.14159 * WSat( c * .92 + .06 ) ) + .005 * sin( s * 17.0 ) ) * ( 1.0 - .72 * smoothstep( .62 , 1.0 , c ) );
-    float zz = lerp( .1 + .05 * exp( -( s - .4 ) * ( s - .4 ) * 30.0 ) , -.19 + .05 * s + .02 * abs( sin( s * 11.0 ) ) , c );
-    float3 shut3 = float3( sin( ph ) * r , cos( ph ) * r , zz );
-    float3 shutN = float3( sin( ph ) , cos( ph ) , 0.0 );
-    float k = smoothstep( .45 , 1.0 , f );
-    P = lerp( open3 , shut3 , k );
-    N = normalize( lerp( openN , shutN , k ) );
     P.x *= side; N.x *= side;
 }
 
@@ -296,21 +469,40 @@ WingedPaint WingedColour( float4 a , float3 b , float bit , float luck , float2 
         o.paint = lerp( o.paint , fur * 1.7 + float3( .1 , .06 , .03 ) , smoothstep( .32 , .6 , abs( c - .5 ) < .17 ? 1.0 - abs( c - .5 ) * 3.0 : 0.0 ) * .7 );
         if ( bit > .5 ) o.paint = float3( .2 , .09 , .1 );
         if ( bit < .5 && s < .06 ) o.paint = float3( .16 , .08 , .08 );
-        o.shine = .06;
+        // a small black eye each side
+        float2 e = float2( ( s - .135 ) * .30 , ( abs( c - .5 ) - .30 ) * .15 );
+        float eye = bit < .5 ? 1.0 - smoothstep( .0042 , .0056 , length( e ) ) : 0.0;
+        o.paint = lerp( o.paint , float3( .02 , .015 , .02 ) , eye );
+        o.paint += .8 * eye * ( 1.0 - smoothstep( .0008 , .0018 , length( e - float2( .0008 , .0016 ) ) ) );
+        o.shine = .06 + .3 * eye;
+    } else if ( a.x > 2.5 ) {
+        // bare bones under thin skin: warm , paler toward the claws
+        o.paint = lerp( float3( .30 , .13 , .12 ) , float3( .62 , .34 , .26 ) , a.x > 3.5 ? .55 + .45 * s : ( bit < 3.5 ? smoothstep( .3 , .75 , s ) : smoothstep( .1 , .8 , s ) ) );
+        if ( a.x > 3.5 ) o.paint = lerp( o.paint , float3( .10 , .07 , .07 ) , smoothstep( .72 , .9 , s ) );
+        if ( a.x < 3.5 && bit < 3.5 ) o.paint = lerp( o.paint , float3( .10 , .07 , .07 ) , smoothstep( .88 , .97 , s ) );
+        o.shine = .12;
     } else {
         // skin between bones , like leaded glass with a lamp behind it
-        float3 skin = lerp( float3( .19 , .075 , .13 ) , float3( .34 , .12 , .12 ) , luck );
+        float3 skin = lerp( float3( .13 , .05 , .11 ) , float3( .27 , .085 , .10 ) , luck );
         float vein = 0.0;
         if ( a.x < 1.5 ) {
-            float t = smoothstep( 0.0 , 1.0 , c );
-            vein = max( vein , WLine( c , .05 , px.y ) );
-            vein = max( vein , WLine( s - .42 + .0 * t , .010 + .006 * ( 1.0 - c ) , px.x ) );
-            vein = max( vein , WLine( s - lerp( .42 , .7 , pow( c , .7 ) ) , .008 , px.x ) );
-            vein = max( vein , WLine( s - lerp( .42 , 1.0 , pow( c , .8 ) ) , .008 , px.x ) );
-            float w = WNoise( float2( s * 26.0 , c * 7.0 ) );
-            skin *= .75 + .5 * w;
-            o.paint = lerp( skin , float3( .5 , .24 , .16 ) , vein * .85 );
-        } else o.paint = skin;
+            if ( s > .405 ) {
+                // finger bones , with knuckles
+                float t = ( s - .42 ) / .58 , w = .016 / max( c , .10 ) , q = px.x / .58;
+                float knob = 1.0 + .7 * exp( -( c - .42 ) * ( c - .42 ) * 700.0 ) + .5 * exp( -( c - .72 ) * ( c - .72 ) * 900.0 );
+                vein = max( vein , WLine( t , w * knob * .8 , q ) );
+                vein = max( vein , WLine( t - .48 , w * knob * .7 , q ) );
+                vein = max( vein , WLine( t - 1.0 , w * knob , q ) );
+            }
+            // little muscles in the skin , running from the arm to the edge
+            float fine = abs( frac( s * 16.0 + .25 * sin( c * 5.0 ) ) - .5 );
+            float mus = ( s < .42 ? 1.0 : 0.0 ) * ( 1.0 - smoothstep( .05 , .13 , fine ) ) * smoothstep( .08 , .25 , c ) * smoothstep( 1.0 , .75 , c ) * .35;
+            float w2 = WNoise( float2( s * 26.0 , c * 7.0 ) );
+            skin *= .75 + .5 * w2;
+            // the edge of the skin catches the light
+            skin *= 1.0 + .5 * smoothstep( .95 , 1.0 , c );
+            o.paint = lerp( skin , float3( .5 , .24 , .16 ) , max( vein * .85 , mus ) );
+        } else o.paint = skin * ( .8 + .4 * WNoise( float2( s * 9.0 , c * 6.0 ) ) );
         o.thin = 1.0 - .7 * vein; o.shine = .16;
     }
 #elif WINGED_KIND == 1
