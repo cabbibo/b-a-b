@@ -91,6 +91,19 @@ public class WingedHome : MonoBehaviour
         if ( m != null ) m.LeapNow(); else if ( Application.isPlaying ) Debug.Log( "[Winged] no manta can leap just now: they need about 7 units of water, and a few seconds between leaps." );
     }
 
+    // T in the test scene
+    public void TakeOff( Vector3 from , float within )
+    {
+        if ( pod   != null && ( transform.position - from ).magnitude < within + roam ) { Manta m = pod.Somebody(); if ( m != null ) m.LeapNow(); }
+        if ( shoal != null && ( shoal.lead - from ).magnitude < within + 20f ) shoal.Spook( from , 1f );
+        for ( int i = 0; i < mine.Count; i++ ) {
+            float d = ( mine[i].pos - from ).magnitude;
+            if ( d > within ) continue;
+            if ( mine[i] is Bat b ) { if ( i % 3 != 0 || !b.RiseNow() ) b.LeaveNow( true ); }
+            else if ( mine[i] is CliffSwallow s && s.act == SwallowAct.Nest ) s.Hear( d / 60f , .9f );
+        }
+    }
+
     public void Alarm( Winged from )
     {
         if ( cave  != null ) cave.Alarm( (Bat)from , 9f );

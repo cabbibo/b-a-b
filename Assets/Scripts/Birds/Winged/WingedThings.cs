@@ -57,6 +57,13 @@ public class WingedThings : MonoBehaviour
         h.mine.Clear();
     }
 
+    // Everybody within this far of you gets up: bats let go , swallows leave the nests , fish and mantas come out of the water.
+    public static void TakeOff( float within )
+    {
+        if ( one == null ) return;
+        foreach ( WingedHome h in one.homes ) h.TakeOff( one.wild.you , within );
+    }
+
     private void Awake()
     {
         one  = this;
@@ -67,9 +74,13 @@ public class WingedThings : MonoBehaviour
         wild.groundAt = Ground;
     }
 
+    Rect edge;
     float Ground( float x , float z )
     {
-        if ( land != null && land.Land != null ) return land.Land.groundAt( x , z );
+        if ( land != null && land.Land != null && land.terrain != null ) {
+            if ( edge.width <= 0f ) { Vector3 p = land.terrain.transform.position , q = land.terrain.terrainData.size; edge = new Rect( p.x , p.z , q.x , q.z ); }
+            if ( edge.Contains( new Vector2( x , z ) ) ) return land.Land.groundAt( x , z );         // past its edge the sea is deep
+        }
         foreach ( Terrain t in Terrain.activeTerrains ) {
             Vector3 l = new Vector3( x , 0f , z ) - t.transform.position;
             if ( l.x < 0f || l.z < 0f || l.x > t.terrainData.size.x || l.z > t.terrainData.size.z ) continue;

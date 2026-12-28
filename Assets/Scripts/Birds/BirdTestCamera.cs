@@ -68,7 +68,7 @@ public class BirdTestCamera : MonoBehaviour
         float dt = Mathf.Min( Time.deltaTime , .1f );
         float x  = Mathf.Clamp( Input.GetAxis( "Horizontal" ) , -1f , 1f );
         float y  = Mathf.Clamp( Input.GetAxis( "Vertical" ) , -1f , 1f );
-        if ( birds.Land != null && ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) ) ) birds.TakeOff( 90f );
+        if ( birds.Land != null && ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) ) ) { birds.TakeOff( 90f ); WingedThings.TakeOff( 90f ); }
         if ( Input.GetKeyDown( KeyCode.C ) || Input.GetKeyDown( KeyCode.JoystickButton2 ) ) birds.crystals = (CrystalLook)( ( (int)birds.crystals + 1 ) % 3 );
         bool  slow = Input.GetKey( KeyCode.Space ) || Input.GetKey( KeyCode.JoystickButton0 );
 
