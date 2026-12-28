@@ -27,6 +27,11 @@ public class WingedHome : MonoBehaviour
     [Tooltip( "Draws simple nests and a hive , and grows flowers if there are none about." )]
     public bool standIns = true;
 
+    [Header( "Manta rays" )]
+    [Range( 0f , 12f )]
+    [Tooltip( "How often one of them decides to jump out of the water: 2 = about every half minute , 0 = never. Others nearby sometimes join in , so you'll see a few more than this. They need about 7 units of water , and jump highest over 13 or more." )]
+    public float leapsAMinute = 2f;
+
     [Header( "When you catch one" )]
     [Tooltip( "Off = you only touch it. Mantas are off to begin with." )]
     public bool eaten = true;
@@ -42,6 +47,7 @@ public class WingedHome : MonoBehaviour
     BatCave   cave;
     FishShoal shoal;
     BeeHive   hive;
+    MantaPod  pod;
     BeeSwarm  swarm;
 
     public WingedKind Kind => lives == Lives.Bats ? WingedKind.Bat : lives == Lives.CliffSwallows ? WingedKind.Swallow : lives == Lives.FlyingFish ? WingedKind.Fish
@@ -73,7 +79,16 @@ public class WingedHome : MonoBehaviour
         if ( shoal != null ) shoal.Step( dt );
         if ( hive  != null ) hive.Step( dt );
         if ( swarm != null ) swarm.Step( dt );
+        if ( pod   != null ) { pod.leapsAMinute = leapsAMinute; pod.Step( dt ); }
         for ( int i = 0; i < mine.Count; i++ ) mine[i].Step( dt );
+    }
+
+    // Right-click the component while playing. It goes down for its run-up first, so give it three seconds
+    [ContextMenu( "Mantas: make one leap" )]
+    public void LeapNow()
+    {
+        Manta m = pod != null ? pod.Somebody() : null;
+        if ( m != null ) m.LeapNow(); else if ( Application.isPlaying ) Debug.Log( "[Winged] no manta can leap just now: they need about 7 units of water, and a few seconds between leaps." );
     }
 
     public void Alarm( Winged from )
@@ -259,9 +274,11 @@ public class WingedHome : MonoBehaviour
     // ── Water ────────────────────────────────────────────────────────────────────────────────────
     void Mantas( uint s )
     {
+        pod = new MantaPod( wild , s );
         for ( int i = 0; i < howMany; i++ ) {
             Manta m = new Manta( wild , transform.position + new Vector3( ( i % 5 ) * 7f - 12f , -( i % 4 ) , i * 3f ) , roam , s + (uint)i * 17u );
             m.home = transform.position;
+            pod.Add( m );
             if ( i % 4 == 1 || i % 4 == 2 ) m.ahead = (Manta)wild.all[wild.all.Count - 1];      // threes swim in a train
             wild.all.Add( m );
         }

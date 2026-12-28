@@ -45,6 +45,8 @@ public class BirdLaunch
     private Vector3 _way , _aim , _start , _low , _push;
     private float   _most , _half , _climb , _bank , _seed , _dist , _jump , _angle , _fall , _run , _runTop , _stride , _rate , _high , _floor , _speed , _gone;
     private BirdSpeciesSO _s;
+    private bool _rides;
+    private Vector3 Ride( Vector3 at ) { return _rides ? at + On.Moved( at ) : at; }
 
     private static float Any( float a , float b ) { return Random.Range( a , b ); }
 
@@ -70,11 +72,12 @@ public class BirdLaunch
         _climb  = Any( 8 , 17 ) + 6 * hurry;
         Crouch  = t.crouchSeconds * root * Mathf.Lerp( Any( 1.0f , 1.45f ) , Any( .6f , .8f ) , hurry );
         _start  = Position = body.DrawnPosition;
+        _rides  = water; if ( _rides ) _start -= On.Moved( _start );             // on the sea all of this happens on top of the wave that is there
 
         float stand = _s.standing.legLength * _half , reach = _s.LegReach * _half;
         _angle = ( t.angle + Any( -7 , 7 ) ) * Mathf.Deg2Rad;
         _jump  = Mathf.Max( .1f , t.jump * root * Strength );
-        _fall  = 0; _floor = body.Stance.y;
+        _fall  = 0; _floor = water ? On.Hold( body.Stance ).y : body.Stance.y;
         // right down over its feet , the weight going out over the way it is off to
         float deep = stand * Mathf.Clamp( .44f * Strength , .3f , .55f );
         if ( kind == BirdTakeOffKind.Lift ) { deep = stand * .1f; _jump = .35f * _half; _angle = 80 * Mathf.Deg2Rad; }
@@ -102,7 +105,7 @@ public class BirdLaunch
     // From a place in the air , for a bird that is flying already or that has no body to ask.
     public void Begin( BirdSpeciesSO species , Vector3 position , Vector3 velocity , Vector3 way , float hurry , float scale = 1 )
     {
-        _s = species; On = null; _half = species.wingspan * .5f * scale; Hurry = hurry; Kind = BirdTakeOffKind.Leap; Strength = 1; _seed = Random.value * 20; _bank = 0; Gait = 0; _gone = 0; _run = 0;
+        _s = species; On = null; _rides = false; _half = species.wingspan * .5f * scale; Hurry = hurry; Kind = BirdTakeOffKind.Leap; Strength = 1; _seed = Random.value * 20; _bank = 0; Gait = 0; _gone = 0; _run = 0;
         way.y = 0; _aim = way.sqrMagnitude > 1e-6f ? way.normalized : Vector3.forward;
         _speed = velocity.magnitude; Vector3 f = velocity; f.y = 0; _way = f.sqrMagnitude > 1e-6f ? f.normalized : _aim;
         _angle = _speed > .1f ? Mathf.Asin( Mathf.Clamp( velocity.y / _speed , -1 , 1 ) ) : 0; _most = species.cruiseSpeed * Mathf.Lerp( .8f , 1.12f , hurry ); _climb = Any( 10 , 18 );
@@ -117,7 +120,7 @@ public class BirdLaunch
         if ( Seconds < Crouch ) {
             float r = Ready;
             // it gets down in the first two thirds , and hangs there a moment
-            Position = Vector3.Lerp( _start , _low , Mathf.SmoothStep( 0 , 1 , r * 1.4f ) );
+            Position = Ride( Vector3.Lerp( _start , _low , Mathf.SmoothStep( 0 , 1 , r * 1.4f ) ) );
             Velocity = dt > 0 ? ( Position - was ) / dt : Vector3.zero;
         }
         else if ( Seconds < Off ) {
@@ -135,7 +138,7 @@ public class BirdLaunch
                 Velocity = _way * _run + Vector3.up * ( dt > 0 ? Mathf.Clamp( ( Position.y - was.y ) / dt , -2 , 2 ) : 0 );
                 _speed = _run; _jump = _run;
             } else {
-                Position = _low + _push * ( _dist * Mathf.Pow( u , 2.4f ) );
+                Position = Ride( _low + _push * ( _dist * Mathf.Pow( u , 2.4f ) ) );
                 Velocity = _push * ( _jump * Mathf.Pow( u , 1.4f ) );
                 _speed = _jump;
             }

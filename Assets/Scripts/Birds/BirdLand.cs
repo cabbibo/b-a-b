@@ -90,7 +90,12 @@ public class BirdLand
 
     public float Ground( float x , float z ) => groundAt( x , z );
 
-    // ground or water, whichever is on top
+    // The sea with its waves , where it is right now. Nobody told it about waves: flat.
+    public System.Func<float , float , float> seaAt;
+    public float Sea( float x , float z ) => seaAt != null ? seaAt( x , z ) : water;
+    public float Top( float x , float z ) => Mathf.Max( groundAt( x , z ) , Sea( x , z ) );
+
+    // ground or water, whichever is on top. The water flat: this is for choosing places , not for touching them
     public float Surface( float x , float z ) => Mathf.Max( groundAt( x , z ) , water );
 
     // The best place that offers this: near, with food left and room to sit. Emptier and nearer wins,

@@ -294,6 +294,12 @@ public class Birdscape : MonoBehaviour
         Camera  cam = Camera.main;
         Vector3 eye = cam != null ? cam.transform.position : Land.you;
 
+        // the real waves , for whoever floats on them. The winged things read the same map
+        if ( OceanRenderer.Instance != null ) {
+            CrestSea.Shared.AskOnce( Land.youAreHere ? Land.you + Land.yourVelocity * .3f : eye , Land.water , dt );
+            Land.seaAt = CrestSea.Shared.Height;
+        } else Land.seaAt = null;
+
         for ( int i = all.Count - 1; i >= 0; i-- ) {
             LivingBird b = all[i];
             b.waited += dt;

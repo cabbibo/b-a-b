@@ -399,7 +399,9 @@ public class BirdLanding
             Vector3 there = Spot + _slide * _off.x , hold = On.Next( Spot , _slide , _off.x );
             Vector3 path = Along( _length - _left ) + Extra( Time_( _left ) );
             _at = path + _slide * _off.x + Vector3.up * ( _off.y * Mathf.SmoothStep( 0 , 1 , left / .3f ) )
-                + ( hold - there + On.Moved( hold ) ) * ( gone * gone );
+                + ( hold - there ) * ( gone * gone );
+            // the branch moves , the wave goes by: what counts is where it will touch
+            _at += On.Moved( On.water ? _at : hold ) * ( gone * gone );
             Vector3 v = ( _at - was ) / dt , way = ( path - _base ) / dt;
             _base = path;
 
@@ -431,6 +433,7 @@ public class BirdLanding
         if ( _run > 0 ) {
             float all = RunSeconds;
             pose.position += RunOff( _ran , all );
+            if ( On.water ) pose.position += On.Moved( pose.position ) - On.Moved( Spot );         // over the wave that is under it now
             if ( dt > 0 ) pose.velocity = ( RunOff( _ran + dt * .5f , all ) - RunOff( _ran - dt * .5f , all ) ) / dt;
         }
         return pose;

@@ -41,7 +41,7 @@ public static class Vec
 }
 
 // Something the scene should show: a splash, a ring on the water, a puff of dust.
-public enum Mark { Splash , Ring , Slap , Dust , Gust }
+public enum Mark { Splash , Ring , Slap , Dust , Gust , Burst , Jet , Drip }
 
 public class WingMark
 {

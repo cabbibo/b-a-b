@@ -86,12 +86,13 @@ public partial class BirdBody
             // walking about on open ground is the brain's business: give the legs to the simple walk
             bool running = _pose.flight != null && _pose.flight.Running;
             if ( running || _since <= 0 ) _sentTo = _pose.position;
-            Vector3 gone = _pose.position - _sentTo;
+            Vector3 gone = _pose.position - _sentTo; if ( _on != null && _on.water ) gone.y = 0;       // that's only a wave
             if ( running || ( _on != null && _on.narrow ) || ( _pose.mood.walk <= 0 && gone.sqrMagnitude < Half * Half * .04f ) ) { Settle( dt ); return true; }
             _handed = true; _sit = 1; _fold = Mathf.Min( _fold , 1 );
         }
         if ( _since >= 0 && l.full && _leaving < 0 && _pose.motion != BirdMotion.Landing ) Leave();        // while it still knows what it is standing on
         Off();
+        LieOn( null , 0 , dt );
         if ( _leaving < 0 ) { PerchLoad = _pose.motion == BirdMotion.Perched ? 1 : 0; PerchPush = Vector3.zero; }
         _opened = Mathf.MoveTowards( _opened , 1 , dt * .4f );
         // called off half way , or gone: let go of all of it
@@ -103,6 +104,18 @@ public partial class BirdBody
         _oddRaise = Mathf.MoveTowards( _oddRaise , 0 , dt * 1.5f );
         _split = Mathf.MoveTowards( _split , 0 , dt * 5 ); _step = Mathf.MoveTowards( _step , 0 , dt * .8f );
         return false;
+    }
+
+    // Lined up with what it is on , or about to be: nose up the slope , wings level with it. much: 0 = not at all.
+    private float _noseUp , _sideDown;           // degrees. The right side
+    private void LieOn( BirdPerch on , float much , float dt )
+    {
+        float nose = 0 , side = 0 , rate = 14 / Mathf.Sqrt( Mathf.Clamp( Half , .2f , 2 ) );
+        if ( on != null && much > 0 ) {
+            Vector3 n = on.Lies( DrawnPosition , Half ) , f = Flat( _facing ); float up = Mathf.Max( .2f , n.y );
+            nose = Mathf.Atan( -Vector3.Dot( n , f ) / up ) * Mathf.Rad2Deg * much; side = Mathf.Atan( Vector3.Dot( n , Right( f ) ) / up ) * Mathf.Rad2Deg * much;
+        }
+        _noseUp = Ease( _noseUp , nose , rate , dt ); _sideDown = Ease( _sideDown , side , rate , dt );
     }
 
     // no longer on it
@@ -121,6 +134,9 @@ public partial class BirdBody
         _habits = F.Habits; StepMood( false , dt );
         float left = Mathf.Max( 0 , _pose.landIn - _sinceSet ) , pace = F.Pace , t = left * pace;
         float freq = s.flapsPerSecond * Mathf.Lerp( .94f , 1.08f , Habits.bold );
+
+        // by the time it touches it lies along the wave , or along the ground it is going to run on
+        LieOn( F.On , F.On.narrow ? 0 : ( F.On.water ? 1 : F.RunSeconds > 0 ? .8f : 0 ) * Mathf.SmoothStep( 0 , 1 , 1 - ( left - .08f ) / .45f ) , dt );
 
         // ── the beat ──
         // each beat has a moment to be back at the top: the start of the glide , then one before each braking stroke , then the touch
@@ -470,12 +486,13 @@ public partial class BirdBody
         // ── where the feet are ──
         if ( _on == null ) { _on = new BirdPerch( _pose.position ); _stance = _pose.position; }
         if ( !running ) Mind( dt , size );
+        LieOn( _on , _on.water ? 1 : running ? .8f : 0 , dt );
         Walk( dt , size , run );
         if ( _on.water ) Float( dt , size , ski , run );
         float wa = _feet[0].holds ? 1 : .25f , wb = _feet[1].holds ? 1 : .25f;
         Vector3 mid = running ? _pose.position + Vector3.up * ( ( _hopUp - _sink * Deep ) * size ) : ( _feet[0].now * wa + _feet[1].now * wb ) / ( wa + wb );
         if ( !running && _since < .25f ) mid = Vector3.Lerp( _pose.position , mid , Mathf.SmoothStep( 0 , 1 , _since / .25f ) );
-        if ( !_hasMid ) { _mid = mid; _midVel = Vector3.zero; _hasMid = true; }
+        if ( !_hasMid ) { _mid = mid; _midVel = Vector3.zero; _hasMid = true; _swayed = _on.Moved( _stance ); }
         // stepping about moves it gently , the branch moves it at once
         Vector3 was = _mid; Vector3 sway = _on.Moved( _stance );
         if ( running ) { _mid = mid; _swayed = sway; }

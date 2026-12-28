@@ -15,6 +15,29 @@ public class CrestSea
     public bool  real;                                              // false = a flat sea at the height you gave
     public float late;                                              // seconds old , for the curious
 
+    // The one everybody reads. Whoever is first asks for that frame.
+    //   CrestSea sea = CrestSea.Shared;  sea.AskOnce( you , flat , dt );  sea.Height( x , z )
+    public static CrestSea Shared { get { return shared ?? ( shared = new CrestSea() ); } }
+    static CrestSea shared;
+    int asked = -1;
+
+    [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.SubsystemRegistration )]
+    static void Forget() { shared = null; }
+
+    public void AskOnce( Vector3 at , float flat , float dt )
+    {
+        if ( asked == Time.frameCount ) return;
+        asked = Time.frameCount;
+        Ask( at , flat , dt );
+    }
+
+    // where the surface is: the fine map close to you , the wide one around it , flat beyond
+    public float Height( float x , float z )
+    {
+        float h = wide.Height( x , z ) , k = fine.Cover( x , z );
+        return k <= 0f ? h : h + ( fine.level + fine.Raw( x , z ) - h ) * k;
+    }
+
     readonly Vector3[] askW , askF , velW , velF;
     readonly float[]   hiW  , hiF;
     const int ID_WIDE = 0x57494E47 , ID_FINE = 0x57494E48;

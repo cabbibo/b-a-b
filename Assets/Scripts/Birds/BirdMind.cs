@@ -628,7 +628,7 @@ public class BirdMind
         if ( act != Act.Land && act != Act.Plunge ) {
             float room  = kind.cruise > 0f && kind.cruise < 4f ? .4f + kind.wingspan * .12f : act == Act.Hunt || act == Act.TakeOff ? .6f
                         : 1f + kind.wingspan * .5f;
-            float floor = Mathf.Max( land.Surface( pos.x , pos.z ) , land.Surface( pos.x + vel.x * .7f , pos.z + vel.z * .7f ) ) + room;
+            float floor = Mathf.Max( land.Top( pos.x , pos.z ) , land.Top( pos.x + vel.x * .7f , pos.z + vel.z * .7f ) ) + room;
             if ( pos.y < floor ) to.y = Mathf.Max( to.y , ( floor - pos.y ) * 3f );
         }
 
@@ -668,7 +668,7 @@ public class BirdMind
         vel += acc * dt;
         pos += vel * dt;
 
-        float g = land.Surface( pos.x , pos.z ) + .08f;
+        float g = land.Top( pos.x , pos.z ) + .08f;
         if ( pos.y < g ) { pos.y = g; if ( vel.y < 0f ) vel.y = 0f; }
 
         // lean into the turn, plus whatever roll is left in it from a trick
@@ -1098,7 +1098,7 @@ public class BirdMind
             move   = BirdMove.Glide;
             tucked = pos.y - land.water > .4f;
             effort = 0f;
-            if ( pos.y > land.Surface( pos.x , pos.z ) + .25f ) return;
+            if ( pos.y > land.Top( pos.x , pos.z ) + .25f ) return;
         }
         splash  = 1f;
         hunger  = Mathf.Max( 0f , hunger - .35f );

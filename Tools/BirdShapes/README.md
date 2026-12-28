@@ -49,8 +49,9 @@ or tick **Other Take Off** and pick one.
 
 Left alone these happen by themselves now and then, more to careless birds than to neat ones.
 
-On water (`perch.water = true`) birds that would run to a stop **ski** instead: feet out in front, a long slide, then the breast
-goes in. `body.splashes` says where the water was hit and how hard. `BirdSpray` draws that; set `BirdSpray.on = false` to use your own.
+On the sea (`BirdSea`) birds that would run to a stop **ski** instead: feet out in front, a long slide, then the breast
+goes in. They follow the real waves: up and down, and tilted with the slope, while they ski, float and run off. The heights come
+from `CrestSea.Shared`, which reaches about 60 units around you; past that the sea counts as flat. `body.splashes` says where the water was hit and how hard. `BirdSpray` draws that; set `BirdSpray.on = false` to use your own.
 
 No two are alike, because nothing is played back. The path starts where the bird is and how fast it goes. It turns to land across
 the branch and leans against its own turn. Each foot looks for its own hold on the branch, sometimes slips and grabs again, and the
