@@ -1,0 +1,226 @@
+// Puts every feather of every bird of one kind where it belongs. The same sums as your bird's , for a crowd:
+// WingShader.compute , BodyShader2.compute , FeatherTakeOff.cginc. Added for these: outlines , a crest , shut wings ,
+// and feathers that come a little late.
+#pragma kernel Place
+
+#include "../Chunks/hash.cginc"
+#include "../Chunks/snoise3D.cginc"
+#include "../Chunks/curlNoise.cginc"
+#include "FeatherBirdStruct.cginc"
+
+#define BIRD 80         // float4s for one bird: 19 bones of 4 , then 4 of odds and ends
+
+struct Rest             // what never changes about a feather
+{
+    float4 a;           // group , along , around , a number of its own
+    float4 b;           // size , length , width , leans sideways
+    float4 c;           // leans up , row , - , -
+};
+struct State { float3 pos; float held; float3 vel; float _1; float3 spot; float _2; float3 first; float _3; float3 way; float _4; };
+
+StructuredBuffer<float4>       _Birds;
+StructuredBuffer<Rest>         _Rest;
+RWStructuredBuffer<State>      _State;
+RWStructuredBuffer<FeatherOut> _Out;
+
+int    _Count , _PerWing , _BodyRows , _Total;
+float  _Far;            // 1 = a long way off: no springs , no trembling
+float  _DT;
+float4 _Shape0;         // breadth , outline kept , crest open: front , back
+float4 _Shape1;         // crest shut: front , back , body lift , body length
+float4 _Fat;            // neck , chest , belly , rump
+float4 _Head;           // head across , up , forward , how near the neck is
+float4 _Shut;           // long , high , far out , loose
+float4 _TailEdge;       // outside ones
+
+struct Bone { float3 p , r , u , f; };
+Bone Get( uint b , int i ) { uint q = b * BIRD + i * 4; Bone o; o.p = _Birds[q].xyz; o.r = _Birds[q + 1].xyz; o.u = _Birds[q + 2].xyz; o.f = _Birds[q + 3].xyz; return o; }
+float3 On( Bone b , float r , float u , float f ) { return b.p + b.r * r + b.u * u + b.f * f; }
+Bone Fat( Bone b , float x , float y , float z ) { b.r *= x; b.u *= y; b.f *= z; return b; }
+
+// how much each of n points counts at "at": CubicInclude.cginc , turned inside out. a , b , c , d are which , w how much
+struct Weigh { int4 i; float4 w; };
+Weigh Cubic( float at , int n , bool loop )
+{
+    float x = loop ? at * n : saturate( at ) * ( n - 1 );
+    int u = (int)floor( x ) , d = (int)ceil( x );
+    float t = x - u , s = 1 - t;
+    Weigh o;
+    o.i = int4( u - 1 , u , d , d + 1 );
+    if ( u == d ) o.w = float4( 0 , 1 , 0 , 0 );
+    else {
+        float4 B = float4( s * s * s , 3 * s * s * t , 3 * s * t * t , t * t * t );
+        o.w = float4( 0 , B.x + B.y , B.z + B.w , 0 );
+        bool in0 = loop || u > 0 , in1 = loop || u == 0 || d != n - 1;       // which ends have a neighbour to lean on
+        if ( in0 ) { o.w.z += B.y / 6; o.w.x -= B.y / 6; }
+        if ( in1 ) { o.w.w -= B.z / 6; o.w.y += B.z / 6; }
+    }
+    o.i = loop ? ( o.i + n ) % n : clamp( o.i , 0 , n - 1 );
+    return o;
+}
+
+float3 Turn3( float3 v ) { return normalize( v + 1e-9 ); }
+
+void Wing( uint b , Rest f , int side , float fold , float k , out float3 P , out float3 U , out float3 F )
+{
+    int first = 9 + side * 4;
+    Bone s = Get( b , first ) , e = Get( b , first + 1 ) , h = Get( b , first + 2 ) , n = Get( b , first + 3 );
+    float LR = side ? -1 : 1 , group = f.a.x , t = f.a.y;
+    if ( group < 1.5 ) {
+        Bone J[4] = { s , e , h , n };
+        float3 A[4] , B[4];
+        A[0] = s.f; A[1] = e.f - e.r * .2; A[2] = h.f + h.r * .4; A[3] = n.r;                             // the long ones
+        B[0] = s.f - s.u * .2; B[1] = e.f + e.r * .5 - e.u * .2; B[2] = h.r - h.u * .1; B[3] = 0;           // the coverts
+        Weigh w = Cubic( t , group < .5 ? 4 : 3 , false );
+        P = U = F = 0;
+        for ( int q = 0; q < 4; q++ ) { int i = w.i[q]; P += J[i].p * w.w[q]; U += J[i].u * w.w[q]; F += ( group < .5 ? A[i] : B[i] ) * w.w[q]; }
+    } else {
+        float br = _Shape0.x;
+        const float in_ = .1;           // tucked in under the body feathers at the shoulder
+        float3 G[16] = {
+            On( s , 0 , 0 , 1.4 * br )  , On( s , -.4 * in_ , 0 , 1.2 * br )   , On( e , 0 , 0 , .9 * br )    , On( h , 0 , 0 , .1 * br ) ,
+            On( s , 0 , .4 , .2 * br )  , On( s , -.5 * in_ , .4 , .1 * br )   , On( e , 0 , .5 , .3 * br )   , On( h , -.2 , 0 , .1 * br ) ,
+            On( s , 0 , .4 , -.8 * br ) , On( s , -.6 * in_ , .3 , -.8 * br )  , On( e , -.3 , .5 , -.3 * br ) , On( h , -.6 , 0 , -.1 * br ) ,
+            On( s , 0 , .3 , -1.5 * br ) , On( s , -.6 * in_ , .2 , -1.3 * br ) , On( e , -.5 , .4 , -.8 * br ) , On( h , -1 , 0 , -.2 * br ) };
+        float r = t , c = f.a.z;
+        float2 at[4] = { float2( r , c ) , float2( r , c - .01 ) , float2( r + .01 , c ) , float2( r - .01 , c - .01 ) };
+        float3 got[4];
+        for ( int m = 0; m < 4; m++ ) {
+            Weigh x = Cubic( at[m].x , 4 , false ) , y = Cubic( at[m].y , 4 , false );
+            got[m] = 0;
+            for ( int j = 0; j < 4; j++ ) for ( int i = 0; i < 4; i++ ) got[m] += G[y.i[j] * 4 + x.i[i]] * ( x.w[i] * y.w[j] );
+        }
+        P = got[0]; F = Turn3( got[1] - got[0] );
+        U = cross( got[3] - got[2] , F ) * -LR;
+    }
+    U = Turn3( U ); F = Turn3( F );
+
+    // shut: every feather has a place along the flank , quills at the shoulder , tips crossing over the tail
+    if ( fold > .35 ) {
+        float g = smoothstep( .35 , 1 , fold ) , c = f.a.z;
+        Bone C = Get( b , 2 );
+        float zz = ( group < .5 ? lerp( -.1 , -.75 , t ) : group < 1.5 ? lerp( .35 , -.15 , t ) : lerp( .75 , -.35 , c * 2 ) ) * _Shut.x;
+        float yy = ( group < .5 ? lerp( .62 , -.02 , t ) : group < 1.5 ? lerp( .62 , -.18 , t ) : lerp( .72 , -.30 , t ) ) + _Shut.y;
+        float outw = group < .5 ? .02 + .12 * ( 1 - t ) : group < 1.5 ? .15 : .22 - c * .1;
+        float q = max( 0 , 1 - yy * yy ) , R = ( 1.24 * sqrt( q ) + outw ) * _Shut.z , sx = -LR;
+        float nx = sx * sqrt( q ) * .95 , ny = yy * .8 , dx = -sx * lerp( .02 , .10 , t ) , dy = group < .5 ? lerp( -.10 , .10 , t ) : -.03;
+        float3 r = C.r / k , u = C.u / k , w = C.f / k;
+        P = lerp( P , C.p + ( r * sx * R + u * yy + w * zz ) * k , g );
+        U = Turn3( lerp( U , r * nx + u * ny , g ) );
+        F = Turn3( lerp( F , w - r * dx - u * dy , g ) );
+    }
+    if ( group < 1.5 ) P += U * ( ( group > .5 ? 1 : -1 ) * .35 * k );       // long ones under , coverts over
+    F += cross( U , F ) * f.b.w + U * f.c.x;
+}
+
+// the skin: eight lines from the beak to the tail , each a curve through seven points
+float3 Tail3( Bone tb , Bone q , float f , Bone R , float r , Bone W , float u ) { return tb.p - q.f * f + R.r * ( r * _Fat.w ) + W.u * ( u * _Fat.w ); }
+
+void Skin( uint b , float row0 , float row1 , out float3 X[8] , out float3 Y[8] )
+{
+    float near = _Head.w;
+    Bone hd = Fat( Get( b , 0 ) , _Head.x , _Head.y , _Head.z ) , nk0 = Get( b , 1 ) , nk = Fat( nk0 , _Fat.x , _Fat.x , 1 ) , ch = Fat( Get( b , 2 ) , _Fat.y , _Fat.y , 1 ) , sp = Fat( Get( b , 3 ) , _Fat.z , _Fat.z , 1 ) , hp = Fat( Get( b , 4 ) , _Fat.z , _Fat.z , 1 ) , tb = Fat( Get( b , 5 ) , _Fat.w , _Fat.w , 1 );
+    Bone wl = Fat( Get( b , 17 ) , _Fat.y , _Fat.y , 1 ) , wr = Fat( Get( b , 18 ) , _Fat.y , _Fat.y , 1 ) , tl = Get( b , 6 ) , tc = Get( b , 7 ) , tr = Get( b , 8 );
+    float3 L[56] = {
+        On( hd , -.2 , -.3 , .9 ) , On( hd , -.5 , 0 , .3 )   , On( nk , -1 , 0 , -.2 )  , On( wl , -.5 , .2 , near )       , On( wl , -.5 , .1 , -1 ) , On( tb , -.7 , 0 , 0 )  , Tail3( tb , tl , 1.2 , tl , -.3 , tl , 0 ) ,
+        On( hd , -.1 , -.13 , 1 ) , On( hd , -.5 , .4 , .3 )  , On( nk , -.8 , .5 , 0 )  , On( wl , -.1 , .7 , .6 * near )  , On( wl , -.1 , .6 , -1 ) , On( tb , -.4 , .3 , 0 ) , Tail3( tb , tl , 1.4 , tl , 0 , tl , .1 ) ,
+        On( hd , 0 , -.2 , 1.3 )  , On( hd , 0 , .5 , .3 )    , On( nk , 0 , .8 , -.4 )  , On( ch , 0 , .8 , 0 )            , On( sp , 0 , .7 , 0 )    , On( tb , 0 , .4 , 0 )   , Tail3( tb , tc , 2 , tc , 0 , tc , .2 ) ,
+        On( hd , .1 , -.13 , 1 )  , On( hd , .5 , .4 , .3 )   , On( nk , .8 , .5 , 0 )   , On( wr , .1 , .7 , .6 * near )   , On( wr , .1 , .6 , -1 )  , On( tb , .4 , .3 , 0 )  , Tail3( tb , tr , 1.4 , tr , 0 , tr , .1 ) ,
+        On( hd , .2 , -.2 , 1 )   , On( hd , .5 , 0 , .3 )    , On( nk , 1 , 0 , -.2 )   , On( wr , .5 , .2 , near )        , On( wr , .5 , .4 , -1 )  , On( tb , .7 , 0 , 0 )   , Tail3( tb , tr , 1.2 , tr , .3 , tr , 0 ) ,
+        // underneath , from the right round to the left , so the eight go round in order
+        On( hd , .1 , -.5 , 1 )   , hd.p + hd.r * .6 - nk.u * .5 , On( nk , .8 , -.7 , -.2 )  , On( wr , .1 , -.5 , .6 * near )  , On( wr , 0 , -.6 , -1.4 ) , On( hp , .6 , -.3 , 0 )  , Tail3( tb , tr , 1.2 , tr , .1 , tr , -.2 ) ,
+        On( hd , 0 , -.75 , 1 )   , On( hd , 0 , -.9 , 0 )    , On( nk , 0 , -1.2 , -.4 ) , On( ch , 0 , -1.2 , 0 )          , On( sp , 0 , -1 , 0 )    , On( tb , 0 , -.4 , 0 )  , Tail3( tb , tc , 2 , tc , 0 , tc , -.2 ) ,
+        On( hd , -.1 , -.5 , 1 )  , hd.p - hd.r * .6 - nk.u * .5 , On( nk , -.8 , -.7 , -.2 ) , On( wl , -.1 , -.5 , .6 * near ) , On( wl , 0 , -.6 , -1.4 ) , On( hp , -.6 , -.3 , 0 ) , Tail3( tb , tl , 1.2 , tl , -.1 , tr , -.2 ) };
+    Weigh a = Cubic( smoothstep( 0 , 1 , row0 ) , 7 , false ) , c = Cubic( smoothstep( 0 , 1 , row1 ) , 7 , false );
+    for ( int l = 0; l < 8; l++ ) { X[l] = 0; Y[l] = 0; for ( int q = 0; q < 4; q++ ) { X[l] += L[l * 7 + a.i[q]] * a.w[q]; Y[l] += L[l * 7 + c.i[q]] * c.w[q]; } }
+}
+float3 Round( float3 X[8] , float at ) { Weigh w = Cubic( frac( at ) , 8 , true ); return X[w.i.x] * w.w.x + X[w.i.y] * w.w.y + X[w.i.z] * w.w.z + X[w.i.w] * w.w.w; }
+
+void Body( uint b , Rest f , float puff , out float3 P , out float3 U , out float3 F )
+{
+    float3 X[8] , Y[8];
+    Skin( b , f.c.y / _BodyRows , ( f.c.y + 1 ) / _BodyRows , X , Y );
+    float a = f.a.z;
+    P = Round( X , a );
+    F = Turn3( P - Round( Y , a ) );
+    float3 along = 0;
+    for ( int l = 0; l < 8; l++ ) along += X[l] - Y[l];
+    F = Turn3( F + Turn3( along ) * 1.7 );                                  // where the neck is short the skin turns back on itself: they still lie towards the tail
+    U = Turn3( cross( F , Round( X , a + .1 ) - Round( X , a - .1 ) ) );
+    F += cross( U , F ) * f.b.w + U * ( f.c.x - _Shape1.z - puff * .5 );
+}
+
+[numthreads( 64 , 1 , 1 )]
+void Place( uint3 id : SV_DispatchThreadID )
+{
+    if ( (int)id.x >= _Total ) return;
+    uint b = id.x / _Count , i = id.x % _Count , q0 = b * BIRD + 76;
+    Rest f = _Rest[i];
+    float4 q1 = _Birds[q0] , q2 = _Birds[q0 + 1] , q3 = _Birds[q0 + 2] , q4 = _Birds[q0 + 3];
+    float k = q1.w , now = q2.x , since = q2.y , crest = q1.z , puff = q3.w , gone = q4.y;
+    float group = f.a.x , t = f.a.y , size = k * f.b.x , len = f.b.y , Z = k / .1;
+    float3 P , U , F;
+
+    if ( group < 3.5 ) { int side = (int)i >= _PerWing ? 1 : 0; Wing( b , f , side , side ? q1.y : q1.x , k , P , U , F ); }
+    else if ( group < 4.5 ) Body( b , f , puff , P , U , F );
+    else if ( group < 5.5 ) {
+        Bone tl = Get( b , 6 ) , tc = Get( b , 7 ) , tr = Get( b , 8 );
+        Weigh w = Cubic( t , 3 , false );
+        float3 ff[3] = { tl.f , tc.f , tr.f } , uu[3] = { tl.u , tc.u , tr.u };
+        F = Turn3( ff[w.i.x] * w.w.x + ff[w.i.y] * w.w.y + ff[w.i.z] * w.w.z + ff[w.i.w] * w.w.w );
+        U = Turn3( uu[w.i.x] * w.w.x + uu[w.i.y] * w.w.y + uu[w.i.z] * w.w.z + uu[w.i.w] * w.w.w );
+        P = tl.p - U * ( abs( t * 2 - 1 ) * .35 * k * .35 );
+    } else {
+        // the crest: the tail's fan , moved to the head
+        Bone h = Get( b , 0 );
+        float s = f.a.z , A = radians( lerp( lerp( _Shape1.x , _Shape1.y , t ) , lerp( _Shape0.z , _Shape0.w , t ) , crest ) );
+        P = On( h , s * .075 * _Head.x , lerp( .336 , .24 , t * t ) * _Head.y , lerp( .533 , -.361 , t ) * _Head.z );
+        F = Turn3( -( h.f * cos( A ) + h.u * sin( A ) + h.r * ( s * ( .035 + .05 * crest ) ) ) );
+        U = Turn3( h.r * s );
+    }
+
+    float grow = 1 , held = 1;
+    if ( _Far < .5 ) {
+        uint at = (uint)q3.y * _Count + i;
+        State s = _State[at];
+        if ( q3.x > .5 ) { s.pos = s.spot = s.first = P; s.way = F; s.vel = 0; s.held = 1; }
+        if ( q4.x > .5 ) {      // off they come
+            float3 c = curlNoise( s.pos ); float a = group < 3.5 ? 1 : .4 , w = ( group < 3.5 ? 1 : .2 ) * Z;
+            float3 push = _Birds[q0 + 3].z * float3( 0 , 1 , 0 );
+            s.vel += push * 11 * a + c * 111 * w; s.held = 0;
+        }
+        if ( gone > .5 ) {      // nobody to go back to: they drift down and are gone
+            s.vel *= exp( -1.6 * _DT ); s.vel.y -= 14 * _DT; s.vel += curlNoise( s.pos * .7 + now * .1 ) * 16 * _DT;
+            s.pos += s.vel * .1 * _DT * 2.2; P = s.pos; F = Turn3( lerp( s.way , s.vel , .06 ) ); s.way = F;
+            grow = .75 * saturate( 1 - ( now - since ) / ( 1.6 + hash( i ) * 1.2 ) ); held = 0;
+        } else if ( s.held > .5 ) {
+            s.vel = 0;
+            if ( _Shut.w > 0 && q3.x < .5 ) {    // a little late for where the quill points
+                float late = _Shut.w * ( group > 3.5 && group < 4.5 ? .3 : group > 5.5 ? 1 : .35 + .65 * t );
+                F = Turn3( lerp( s.way , F , 1 - exp( -_DT * lerp( 60 , 9 , late ) ) ) );
+            }
+            s.way = F; s.pos = P;
+        } else {                // sucked back onto the bird , each at its own speed: FeatherTakeOff.cginc , sized to the bird
+            float dt = max( _DT , 1e-4 ) , w = max( sqrt( .1 * 6 ) * 20 * max( now - since , 0 ) * ( hash( i ) * .6 + .4 ) , .001 );
+            float3 was = s.spot , v = ( P - was ) / dt;
+            if ( length( v ) > 500 ) { v = 0; was = P; }
+            float3 rel = s.pos - was , rv = s.vel * .1 - v - curlNoise( s.pos ) * 1.8 * dt * Z;
+            float e = exp( -w * dt ); float3 a = rv + w * rel;
+            s.pos = P + ( rel + a * dt ) * e; s.vel = ( ( rv - w * a * dt ) * e + v ) * 10;
+            float l = length( s.pos - P ) , home = saturate( 1 - max( l / Z - .03 , 0 ) );
+            F = lerp( Turn3( s.vel ) , F , home ); grow = lerp( .3 , 1 , home ); held = 0;
+            if ( l < .03 * Z ) s.held = 1;
+            s.spot = P; P = s.pos; s.way = F;
+        }
+        if ( s.held > .5 ) s.spot = P;
+        F += U * ( snoise( s.first * ( 3 / Z ) + 2 * now ) * .01 );
+        _State[at] = s;
+    }
+
+    F = Turn3( F ); U = Turn3( U - F * dot( F , U ) );
+    float3 R = cross( F , U ) * ( size * f.b.z * grow ) , Y = U * ( size * grow ) , D = F * ( size * len * grow );
+    FeatherOut o;
+    o.x = float4( R.x , Y.x , D.x , P.x ); o.y = float4( R.y , Y.y , D.y , P.y ); o.z = float4( R.z , Y.z , D.z , P.z );
+    o.what = f.a; o.more = float4( 0 , held , 0 , 0 );
+    _Out[id.x] = o;
+}
