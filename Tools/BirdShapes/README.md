@@ -8,6 +8,8 @@ Makes the flock birds' geometry and paint from the "Fifty birds" page. The game 
 2. Add an entry to `GAME` in `game_species.js`. `pick('Kingfisher')` takes the bird by its name on the page. The rest is its real size and how it stands.
 3. `node export.js Kingfisher`
 
+The kinds in the "new birds test" scene are in `new_species.js`. `landsLike: 'Raven'` there gives a bird another bird's landing to start from.
+
 It lands in `Assets/Resources/DesignConfigs/BirdBodies/Kingfisher/`: shape, paint and a preset. The preset is only written if there isn't one, so your changes in Unity are safe.
 
 Birds with long trains (Quetzal, Macaws, Swallow, Peacock, Firebird, Paradise, Lyre) and the ones made of floating pieces (Temple strips, Cave stones, Kelp ...) hang from a rope the game doesn't have yet. The script says so.

@@ -35,7 +35,7 @@ bird({w:25,name:'Pennant nightjar',tag:'real',bg:'#cdb1a4',
     P.plumage({z0:.40,z1:-.34,rows:40,cols:30,jit:.2,c:(z,t,r)=>{if(z>.31)return hex('#7d6450');if(t>.5&&z<.24&&z>.19)return hex('#f0e4cc');const n=r();return n<.3?hex('#2a2223'):n<.75?hex('#8a6c50'):hex('#cfac7c')}})},
   build(B){wings(B,{p:{n:9,ang:[78,48,20],len:[.30,.42,.44],w:[.05,.048,.032],tip:.55},s:{n:11,len:[.27,.29],w:.048},cov:[[.6,2],[.4,3],[.24,4]]});
     // two flight feathers that never stopped growing
-    const long=(s,ao,len,w)=>B.feather({s,ao,af:98,len,w,si:.5,curl:.05,layer:-.004,cell:cell(7),mat:2,vs:Array.from({length:[8,26,52][B.q]+1},(_,i,)=>i/[8,26,52][B.q]),prof:v=>lerp(.42,1,ss(.15,.62,v))*(v<.82?1:Math.sqrt(1-((v-.82)/.18)**2)+.02)});long(2.55,62,1.95,.034);long(2.42,70,1.25,.030);long(2.3,74,.85,.030);
+    const long=(s,ao,len,w)=>B.feather({s,ao,af:98,len,w,si:.5,curl:.05,layer:-.004,cell:cell(7),mat:2,vs:Array.from({length:[8,26,52][B.q]+1},(_,i,)=>i/[8,26,52][B.q]),prof:v=>lerp(.42,1,ss(.15,.62,v))*(v<.82?1:Math.sqrt(Math.max(0,1-((v-.82)/.18)**2))+.02)});long(2.55,62,1.95,.034);long(2.42,70,1.25,.030);long(2.3,74,.85,.030);
     B.tail({n:10,ang:18,len:.34,w:.04,cell:cell(6),prof:vane(.8,.6)});torso(B,{zf:.36,hr:.092,hy:.03,nz:.17,nr:.09,bz:.03,br:.104,hz:-.15,hw:.07,zt:-.34,mat:1,eye:{r:.022,z:.95,y:.34,x:.84,col:'#0d0a0c'},beak:{len:.03,h:.016,w:.05,c:['#1c1718']}})}});
 
 bird({w:27,name:'Barn owl',tag:'real',bg:'#363a52',
