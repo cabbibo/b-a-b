@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Macaw
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: e57b7b45b7a30716dfaee1aa8a1f2cde, type: 2}
+  body: {fileID: 11400000, guid: 049658eba10e3e86c3f6a01f49600307, type: 2}
   kind:
     name: Macaw
     wingspan: 2.6

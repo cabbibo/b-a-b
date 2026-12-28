@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Albatross
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: d035efa8cb6921ed5ea022d1c0bbb1f3, type: 2}
+  body: {fileID: 11400000, guid: d7a3c1d52f7d1b2ecc001a5da99997b5, type: 2}
   kind:
     name: Albatross
     wingspan: 6.4

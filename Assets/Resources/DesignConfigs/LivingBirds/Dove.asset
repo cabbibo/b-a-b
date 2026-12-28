@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Dove
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: fab6b88cfd1cc1cc27c5637c7ad1b7bb, type: 2}
+  body: {fileID: 11400000, guid: 72b52c03aab2c18a3fd75d5aec0f9b6c, type: 2}
   kind:
     name: Dove
     wingspan: 1.6

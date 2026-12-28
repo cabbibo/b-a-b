@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Finch
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: 058991ab0bd820622eda344500450506, type: 2}
+  body: {fileID: 11400000, guid: 4ab6ad79141bf1d10afca33c608ea7f1, type: 2}
   kind:
     name: Finch
     wingspan: 0.85

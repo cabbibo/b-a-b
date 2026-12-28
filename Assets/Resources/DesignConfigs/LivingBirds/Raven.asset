@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Raven
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: 7baf261f8b9106a193011fa5a6a0820f, type: 2}
+  body: {fileID: 11400000, guid: 578cec4370912c1b6bd0f1062ba06013, type: 2}
   kind:
     name: Raven
     wingspan: 3

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Peregrine
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: 476074c855d5dd68bf8cf6ca09ce3eff, type: 2}
+  body: {fileID: 11400000, guid: 8d6c3544c04f928209146dfacee7a140, type: 2}
   kind:
     name: Peregrine
     wingspan: 2.5

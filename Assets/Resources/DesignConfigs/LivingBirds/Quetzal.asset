@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Quetzal
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: a76ad6285643da914d2e05861726f0c6, type: 2}
+  body: {fileID: 11400000, guid: 066cb22f05b889a5ec5fc5ae6c5a38e9, type: 2}
   kind:
     name: Quetzal
     wingspan: 1.6
