@@ -24,7 +24,11 @@ Triangles for the camera, worked out from the scene on Ultra ( shadows come on t
 
 The mesh LODs further down would be lighter for the ruins, about 0.4M from the Dec 14 spot with their distances held the same on Ultra. Strokes give smooth LODs instead, stroke by stroke.
 
-Only 2 of the 22 ruins have a collider ( both building1 ). That's how the scene was, so I left it.
+Collision : all 22 ruins , the Temple's way ( `Gpu Collision` on the swap , the collision mesh baked in each `.gpstrokes` import , cooked by `QuillGPUCook` ). Same settings as the Temple : what's drawn at LOD 0 , decimated within 10 cm , strokes from 25 cm. One mesh per building , shared by its copies : 194k , 594k and 386k triangles. A bake has one scale , so I used each building's middle one : the 10 cm is 6 to 16 cm on the smallest and biggest copies.
+- The 2 old building1 MeshColliders are still there , switched off. Turn `Gpu Collision` off and they come back , and the stroke ones go.
+- Strokes thinner than about 20 cm mostly flatten away , so the bird passes through them.
+- See them : the Quill button in the Scene view toolbar > Draw collision.
+- The whole change is one commit , revert it to undo.
 
 `ValleyIsland.unity` is in plain git here, not LFS : uploading to LFS is blocked where I work. The `.gitattributes` beside it does that. Delete it and re-add the scene to put it back.
 

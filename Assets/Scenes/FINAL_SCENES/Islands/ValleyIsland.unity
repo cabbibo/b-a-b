@@ -2659,7 +2659,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -77757,7 +77757,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -317309,7 +317309,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   original: {fileID: 2006936847}
   useGPU: 1
-  gpuCollision: 0
+  gpuCollision: 1
   collisionVersion: 
   maxErrorPercent: 0.15
   cullPercent: 0.2
@@ -317325,6 +317325,7 @@ GameObject:
   m_Component:
   - component: {fileID: 196134785}
   - component: {fileID: 101876846}
+  - component: {fileID: 529253042}
   m_Layer: 0
   m_Name: building2 (4)
   m_TagString: Untagged
@@ -317377,7 +317378,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317390,6 +317391,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &529253042
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 310924755}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &169217692
 GameObject:
   m_ObjectHideFlags: 0
@@ -317400,6 +317423,7 @@ GameObject:
   m_Component:
   - component: {fileID: 169718211}
   - component: {fileID: 253346427}
+  - component: {fileID: 1596791073}
   m_Layer: 0
   m_Name: building2 (6)
   m_TagString: Untagged
@@ -317452,7 +317476,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317465,6 +317489,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1596791073
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 169217692}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &291820506
 GameObject:
   m_ObjectHideFlags: 0
@@ -317475,6 +317521,7 @@ GameObject:
   m_Component:
   - component: {fileID: 173243462}
   - component: {fileID: 285793150}
+  - component: {fileID: 1596923086}
   m_Layer: 0
   m_Name: building2 (7)
   m_TagString: Untagged
@@ -317527,7 +317574,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317540,6 +317587,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1596923086
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291820506}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &200155554
 GameObject:
   m_ObjectHideFlags: 0
@@ -317550,6 +317619,7 @@ GameObject:
   m_Component:
   - component: {fileID: 247954710}
   - component: {fileID: 363743294}
+  - component: {fileID: 1241747210}
   m_Layer: 0
   m_Name: building2 (8)
   m_TagString: Untagged
@@ -317602,7 +317672,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317615,6 +317685,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1241747210
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200155554}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &233196173
 GameObject:
   m_ObjectHideFlags: 0
@@ -317625,6 +317717,7 @@ GameObject:
   m_Component:
   - component: {fileID: 332391265}
   - component: {fileID: 137179117}
+  - component: {fileID: 1440727944}
   m_Layer: 0
   m_Name: building2 (9)
   m_TagString: Untagged
@@ -317677,7 +317770,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317690,6 +317783,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1440727944
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233196173}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &117479349
 GameObject:
   m_ObjectHideFlags: 0
@@ -317700,6 +317815,7 @@ GameObject:
   m_Component:
   - component: {fileID: 215819400}
   - component: {fileID: 202276667}
+  - component: {fileID: 89340346}
   m_Layer: 0
   m_Name: building2 (5)
   m_TagString: Untagged
@@ -317752,7 +317868,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317765,6 +317881,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &89340346
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117479349}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: cfb3bc252e06141c40b99cbd188a07a1, type: 3}
 --- !u!1 &281170943
 GameObject:
   m_ObjectHideFlags: 0
@@ -317775,6 +317913,7 @@ GameObject:
   m_Component:
   - component: {fileID: 119097015}
   - component: {fileID: 203659072}
+  - component: {fileID: 973864471}
   m_Layer: 0
   m_Name: building1
   m_TagString: Untagged
@@ -317827,7 +317966,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317840,6 +317979,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &973864471
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 281170943}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 12c610623c932a787967631161395dee, type: 3}
 --- !u!1 &225093197
 GameObject:
   m_ObjectHideFlags: 0
@@ -317850,6 +318011,7 @@ GameObject:
   m_Component:
   - component: {fileID: 317412657}
   - component: {fileID: 221874614}
+  - component: {fileID: 1601265930}
   m_Layer: 0
   m_Name: building1 (3)
   m_TagString: Untagged
@@ -317902,7 +318064,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317915,6 +318077,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1601265930
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 225093197}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 12c610623c932a787967631161395dee, type: 3}
 --- !u!1 &286921574
 GameObject:
   m_ObjectHideFlags: 0
@@ -317925,6 +318109,7 @@ GameObject:
   m_Component:
   - component: {fileID: 214012616}
   - component: {fileID: 195344623}
+  - component: {fileID: 786351431}
   m_Layer: 0
   m_Name: building1 (4)
   m_TagString: Untagged
@@ -317977,7 +318162,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -317990,6 +318175,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &786351431
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 286921574}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 12c610623c932a787967631161395dee, type: 3}
 --- !u!1 &325333620
 GameObject:
   m_ObjectHideFlags: 0
@@ -318000,6 +318207,7 @@ GameObject:
   m_Component:
   - component: {fileID: 107786532}
   - component: {fileID: 107457358}
+  - component: {fileID: 1240676135}
   m_Layer: 0
   m_Name: building3 (3)
   m_TagString: Untagged
@@ -318052,7 +318260,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318065,6 +318273,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1240676135
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325333620}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &176204159
 GameObject:
   m_ObjectHideFlags: 0
@@ -318075,6 +318305,7 @@ GameObject:
   m_Component:
   - component: {fileID: 350348085}
   - component: {fileID: 189681149}
+  - component: {fileID: 1121437222}
   m_Layer: 0
   m_Name: building3 (6)
   m_TagString: Untagged
@@ -318127,7 +318358,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318140,6 +318371,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1121437222
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 176204159}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &364773002
 GameObject:
   m_ObjectHideFlags: 0
@@ -318150,6 +318403,7 @@ GameObject:
   m_Component:
   - component: {fileID: 115149661}
   - component: {fileID: 121153318}
+  - component: {fileID: 42132686}
   m_Layer: 0
   m_Name: building3 (10)
   m_TagString: Untagged
@@ -318202,7 +318456,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318215,6 +318469,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &42132686
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364773002}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &337066038
 GameObject:
   m_ObjectHideFlags: 0
@@ -318225,6 +318501,7 @@ GameObject:
   m_Component:
   - component: {fileID: 324876711}
   - component: {fileID: 212709066}
+  - component: {fileID: 2015375674}
   m_Layer: 0
   m_Name: building3 (11)
   m_TagString: Untagged
@@ -318277,7 +318554,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318290,6 +318567,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &2015375674
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 337066038}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &144097562
 GameObject:
   m_ObjectHideFlags: 0
@@ -318300,6 +318599,7 @@ GameObject:
   m_Component:
   - component: {fileID: 152224005}
   - component: {fileID: 199827842}
+  - component: {fileID: 512361130}
   m_Layer: 0
   m_Name: building3 (12)
   m_TagString: Untagged
@@ -318352,7 +318652,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318365,6 +318665,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &512361130
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 144097562}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &205272269
 GameObject:
   m_ObjectHideFlags: 0
@@ -318375,6 +318697,7 @@ GameObject:
   m_Component:
   - component: {fileID: 139471520}
   - component: {fileID: 353520011}
+  - component: {fileID: 275071895}
   m_Layer: 0
   m_Name: building3 (13)
   m_TagString: Untagged
@@ -318427,7 +318750,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318440,6 +318763,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &275071895
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205272269}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &126990849
 GameObject:
   m_ObjectHideFlags: 0
@@ -318450,6 +318795,7 @@ GameObject:
   m_Component:
   - component: {fileID: 194128806}
   - component: {fileID: 128925439}
+  - component: {fileID: 1872703742}
   m_Layer: 0
   m_Name: building3 (7)
   m_TagString: Untagged
@@ -318502,7 +318848,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318515,6 +318861,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1872703742
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 126990849}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &179169160
 GameObject:
   m_ObjectHideFlags: 0
@@ -318525,6 +318893,7 @@ GameObject:
   m_Component:
   - component: {fileID: 349584230}
   - component: {fileID: 101845123}
+  - component: {fileID: 1623309312}
   m_Layer: 0
   m_Name: building3 (8)
   m_TagString: Untagged
@@ -318577,7 +318946,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318590,6 +318959,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1623309312
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 179169160}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &172542745
 GameObject:
   m_ObjectHideFlags: 0
@@ -318600,6 +318991,7 @@ GameObject:
   m_Component:
   - component: {fileID: 108696362}
   - component: {fileID: 205504471}
+  - component: {fileID: 1181355285}
   m_Layer: 0
   m_Name: building3 (9)
   m_TagString: Untagged
@@ -318652,7 +319044,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318665,6 +319057,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1181355285
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172542745}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &356494553
 GameObject:
   m_ObjectHideFlags: 0
@@ -318675,6 +319089,7 @@ GameObject:
   m_Component:
   - component: {fileID: 339490104}
   - component: {fileID: 249886620}
+  - component: {fileID: 717188200}
   m_Layer: 0
   m_Name: building3 (4)
   m_TagString: Untagged
@@ -318727,7 +319142,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318740,6 +319155,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &717188200
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 356494553}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &233330255
 GameObject:
   m_ObjectHideFlags: 0
@@ -318750,6 +319187,7 @@ GameObject:
   m_Component:
   - component: {fileID: 247071577}
   - component: {fileID: 200830670}
+  - component: {fileID: 1330891614}
   m_Layer: 0
   m_Name: building3 (5)
   m_TagString: Untagged
@@ -318802,7 +319240,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318815,6 +319253,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &1330891614
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233330255}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 78422e9b6640284936c343b31ec36546, type: 3}
 --- !u!1 &340578002
 GameObject:
   m_ObjectHideFlags: 0
@@ -318825,6 +319285,7 @@ GameObject:
   m_Component:
   - component: {fileID: 145749940}
   - component: {fileID: 200544253}
+  - component: {fileID: 669502373}
   m_Layer: 0
   m_Name: building1 (1)
   m_TagString: Untagged
@@ -318877,7 +319338,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318890,6 +319351,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &669502373
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 340578002}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 12c610623c932a787967631161395dee, type: 3}
 --- !u!1 &231656108
 GameObject:
   m_ObjectHideFlags: 0
@@ -318900,6 +319383,7 @@ GameObject:
   m_Component:
   - component: {fileID: 285099400}
   - component: {fileID: 306501732}
+  - component: {fileID: 5507695}
   m_Layer: 0
   m_Name: building1 (2)
   m_TagString: Untagged
@@ -318952,7 +319436,7 @@ MonoBehaviour:
   farRadialSegments: 3
   radius: 1
   ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionMode: 2
   collisionDecimateError: 0.1
   collisionVoxelSize: 0.5
@@ -318965,6 +319449,28 @@ MonoBehaviour:
   collisionWholeStrokes: 1
   collisionMaterial: {fileID: 0}
   collisionOverride: {fileID: 0}
+--- !u!64 &5507695
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 231656108}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 1474361029063556461, guid: 12c610623c932a787967631161395dee, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -17,15 +17,15 @@ ScriptedImporter:
     farRadial: 3
     radius: 1
     ellipseFlatten: 0.35
-  collision: 0
+  collision: 1
   collisionSettings:
     mode: 2
-    decimateError: 0.1
-    voxelSize: 0.5
+    decimateError: 0.00045
+    voxelSize: 0.002252
     lod: 0
     sides: 4
-    minStrokeSize: 0.25
+    minStrokeSize: 0.001126
     thickness: 1
-    simplify: 0
-    simplifyMax: 0.5
+    simplify: 1
+    simplifyMax: 0.002252
     wholeStrokes: 0
