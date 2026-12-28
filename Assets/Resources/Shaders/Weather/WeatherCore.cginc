@@ -631,7 +631,7 @@ WeatherBolt WeatherBoltPiece( float id )
 {
     WeatherBolt p;
     float  high = distance( _WeatherBoltTop , _WeatherBoltSpot );
-    float  thick = ( 1.4 + high * .0042 ) * _WeatherBoltNow.z;
+    float  thick = ( 1.4 + min( high , 850.0 ) * .0042 ) * _WeatherBoltNow.z;
     float  at;
     float  size;
     p.seed = WeatherHash32( float2( id , _WeatherBoltNow.y + 5.0 ) );
