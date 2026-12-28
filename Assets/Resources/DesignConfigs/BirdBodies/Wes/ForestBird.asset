@@ -98,10 +98,10 @@ MonoBehaviour:
     headTurn: 70
     restless: 2.4
   takeOff:
-    kind: 0
-    crouchSeconds: 0.14
-    jump: 2
-    angle: 42
+    kind: 2
+    crouchSeconds: 0.16
+    jump: 1.6
+    angle: 10
     steps: 7
   surfaces:
   - shimmer: 0

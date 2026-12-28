@@ -17,7 +17,7 @@ public partial class BirdBody
 
     public float   Half    { get { return species.wingspan * .5f * scale; } }
     public float   Weight  { get { return Mathf.Pow( Half , 1.5f ); } }
-    public Vector3 Stance  { get { return _since >= 0 ? _stance + ( _on != null ? _on.Moved( _stance ) : Vector3.zero ) : DrawnPosition; } }
+    public Vector3 Stance  { get { return _on != null ? _stance + _on.Moved( _stance ) : _since >= 0 ? _stance : DrawnPosition; } }
     public float   Upset   { get { return _upset; } }   // 0 = standing easy , 1 = nearly off
     public int     Slips   { get; private set; }        // since it touched , for showing or testing
     public int     Steps   { get; private set; }
@@ -79,7 +79,7 @@ public partial class BirdBody
     {
         BirdSpeciesSO.Landing l = species.landing;
         bool coming = l.full && _pose.motion == BirdMotion.Landing && _pose.landIn > 0 && _pose.flight != null;
-        if ( _pose.motion == BirdMotion.Perched && _wasLanding ) { _wasLanding = false; Touch(); }
+        if ( _pose.motion == BirdMotion.Perched && _wasLanding ) { _wasLanding = false; if ( _pose.flight != null ) Touch(); }
         if ( coming ) { if ( !_wasLanding ) { _fixed = 0; _landBank = _bank; } _wasLanding = true; Off(); _leaving = -1; Approach( dt ); return true; }
         _wasLanding = false;
         if ( _since >= 0 && _pose.motion == BirdMotion.Perched ) {

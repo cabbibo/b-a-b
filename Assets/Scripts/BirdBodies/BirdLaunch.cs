@@ -181,5 +181,5 @@ public class BirdLaunch
     }
 
     // for whoever keeps it off the ground
-    public void Raise( float y ) { if ( Position.y < y ) Position = new Vector3( Position.x , y , Position.z ); }
+    public void Raise( float y , float dt ) { if ( Position.y < y ) Position += Vector3.up * Mathf.Min( ( y - Position.y ) * ( 1 - Mathf.Exp( -dt * 9 ) ) , 5 * _half * dt ); }
 }

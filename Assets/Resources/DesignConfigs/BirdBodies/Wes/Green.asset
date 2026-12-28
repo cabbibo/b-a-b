@@ -99,9 +99,9 @@ MonoBehaviour:
     restless: 1.5
   takeOff:
     kind: 0
-    crouchSeconds: 0.14
-    jump: 2
-    angle: 42
+    crouchSeconds: 0.18
+    jump: 2.2
+    angle: 35
     steps: 7
   surfaces:
   - shimmer: 0

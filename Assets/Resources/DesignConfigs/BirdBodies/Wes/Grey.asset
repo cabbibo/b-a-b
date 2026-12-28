@@ -98,10 +98,10 @@ MonoBehaviour:
     legReach: 62
     tip: 0.6
   takeOff:
-    kind: 0
-    crouchSeconds: 0.14
-    jump: 2
-    angle: 42
+    kind: 1
+    crouchSeconds: 0.1
+    jump: 2.1
+    angle: 64
     steps: 7
   surfaces:
   - shimmer: 0

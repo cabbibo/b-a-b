@@ -465,6 +465,9 @@ public class BirdLanding
         if ( u >= 1 ) { Touched = true; Spot = hold; _run = 0; On.coming.Remove( this ); TimeLeft = 0; }
     }
 
+    // for whoever keeps it off the ground while it goes round
+    public void Raise( float y , float dt ) { if ( _at.y < y ) _at.y += Mathf.Min( ( y - _at.y ) * ( 1 - Mathf.Exp( -dt * 8 ) ) , 4 * _half * dt ); }
+
     // ── no. Round again ──
     private void PullOut()
     {

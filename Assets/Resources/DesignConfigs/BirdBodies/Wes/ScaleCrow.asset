@@ -99,9 +99,9 @@ MonoBehaviour:
     tip: 0.45
   takeOff:
     kind: 0
-    crouchSeconds: 0.14
-    jump: 2
-    angle: 42
+    crouchSeconds: 0.17
+    jump: 2.5
+    angle: 40
     steps: 7
   surfaces:
   - shimmer: 0

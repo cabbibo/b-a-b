@@ -8,7 +8,8 @@ using UnityEngine;
 // from studies of finches , doves , geese and ducks.
 public partial class BirdBody
 {
-    public BirdPerch On { get { return _on; } }
+    // What it sits on. Give it one if it only ever stood there: a take-off wants to know what it runs or jumps from.
+    public BirdPerch On { get { return _on; } set { if ( _on == value ) return; if ( _on != null ) _on.sitting.Remove( this ); _on = value; if ( _on != null ) { if ( !_on.sitting.Contains( this ) ) _on.sitting.Add( this ); _stance = _on.Hold( DrawnPosition ); } } }
 
     // What its feet and breast do to the water. Whoever draws water empties this list.
     public struct Splash { public Vector3 at , way; public float size; }        // size 1 = one running foot of a bird this big

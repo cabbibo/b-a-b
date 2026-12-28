@@ -112,6 +112,7 @@ public class BirdBodyRenderer : MonoBehaviour
             Kind k = Get( b.species );
             if ( k.shape == null ) continue;
             if ( dt > 0 ) b.Step( dt );
+            if ( BirdSpray.on && b.splashes.Count > 0 ) BirdSpray.Take( b );
 
             float size = b.species.wingspan * b.scale;
             if ( size <= 0 ) continue;

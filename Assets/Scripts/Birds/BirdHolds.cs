@@ -32,7 +32,8 @@ public static class BirdHolds
     {
         BirdPerch p;
         if ( !known.TryGetValue( place , out p ) ) {
-            if ( ground ) p = new Ground( spot , land );
+            if      ( place.offer == Offer.Water ) p = new Water( spot , land );
+            else if ( ground ) p = new Ground( spot , land );
             else {
                 for ( int i = 0; i < branches.Count && p == null; i++ ) {
                     if ( ( branches[i].at - spot ).sqrMagnitude > branches[i].length * branches[i].length ) continue;
@@ -46,6 +47,15 @@ public static class BirdHolds
         p.wind  = wind;
         p.gusts = gusts;
         return p;
+    }
+
+    // the sea , flat. They ski onto it , float on it , and run along it to get off
+    class Water : BirdPerch
+    {
+        readonly BirdLand land;
+        public Water( Vector3 spot , BirdLand on ) : base( spot ) { land = on; water = true; }
+        public override Vector3 Hold( Vector3 near ) { near.y = land.water; return near; }
+        public override Vector3 Moved( Vector3 rest ) { return Vector3.zero; }
     }
 
     // open ground , with all its bumps
