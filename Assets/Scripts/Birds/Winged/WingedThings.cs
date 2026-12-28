@@ -61,7 +61,7 @@ public class WingedThings : MonoBehaviour
     {
         one  = this;
         draw = new WingedDraw();
-        Sea  = new CrestSea();
+        Sea  = CrestSea.Shared;
         wild.sea      = Sea.wide;
         wild.fine     = Sea.fine;
         wild.groundAt = Ground;
@@ -88,7 +88,7 @@ public class WingedThings : MonoBehaviour
         Camera  cam = Camera.main;
         FindYou( dt , cam );
         Vector3 eye = cam != null ? cam.transform.position : wild.you;
-        Sea.Ask( ( wild.youAreHere ? wild.you + wild.yourVelocity * .3f : eye ) , water , dt );
+        Sea.AskOnce( ( wild.youAreHere ? wild.you + wild.yourVelocity * .3f : eye ) , water , dt );
         wild.dusk = Mathf.Max( dusk , land != null ? land.dusk : 0f );
 
         // new homes , one a frame , because feeling out a cave takes a moment

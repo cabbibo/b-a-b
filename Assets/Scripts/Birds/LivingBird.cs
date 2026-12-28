@@ -86,13 +86,17 @@ public class LivingBird : MonoBehaviour
             mind.facing = p.facing.normalized;
             mind.effort = p.effort;
             if ( !landing.Touched ) {
-                if ( landing.Rounding ) landing.Raise( mind.land.Surface( landing.Position.x , landing.Position.z ) + mind.kind.wingspan * .5f , dt );
+                if ( landing.Rounding ) landing.Raise( mind.land.Top( landing.Position.x , landing.Position.z ) + mind.kind.wingspan * .5f , dt );
                 p.position = mind.pos = landing.Position;
             }
             else {
                 mind.pos = p.position;
-                if ( landing.RunSeconds > 0f ) mind.pos.y = landing.On.water ? mind.land.water : Mathf.Max( mind.land.Ground( mind.pos.x , mind.pos.z ) , mind.spot.y - 2f );
-                p.position = mind.pos;
+                // to the mind the sea is flat. The body goes up and down on it
+                if ( landing.On.water ) mind.pos.y = mind.land.water;
+                else {
+                    if ( landing.RunSeconds > 0f ) mind.pos.y = Mathf.Max( mind.land.Ground( mind.pos.x , mind.pos.z ) , mind.spot.y - 2f );
+                    p.position = mind.pos;
+                }
                 if ( p.motion == BirdMotion.Perched && ran >= landing.RunSeconds ) { mind.spot = mind.pos; mind.Touchdown(); }     // where it really stands
                 ran += dt;
             }
@@ -119,6 +123,7 @@ public class LivingBird : MonoBehaviour
             Vector3 from = body.On != null ? body.Stance : mind.pos;
             if ( body.On == null ) body.On = BirdHolds.At( satAt , from , satAt.radius > 0f , mind.land );
             BirdTakeOffKind kind = bird.body.takeOff.kind;
+            if ( body.On.water ) from.y = mind.land.water;
             // dropping off needs air to drop into , running needs somewhere to run
             Vector3 there = from + mind.offTo * ( half * 5f );
             if ( kind == BirdTakeOffKind.Drop && from.y - Mathf.Max( mind.land.Surface( from.x , from.z ) , mind.land.Surface( there.x , there.z ) ) < 2f + half * 2f ) kind = BirdTakeOffKind.Leap;
@@ -128,7 +133,7 @@ public class LivingBird : MonoBehaviour
             mind.flownOut = true;
         }
         BirdBodyPose p = launch.Step( dt );
-        if ( launch.Air > 0f ) launch.Raise( mind.land.Surface( launch.Position.x , launch.Position.z ) + Mathf.Min( half * .35f , bird.body.StandHeight * Scale() * .7f + half * launch.Air ) , dt );
+        if ( launch.Air > 0f ) launch.Raise( mind.land.Top( launch.Position.x , launch.Position.z ) + Mathf.Min( half * .35f , bird.body.StandHeight * Scale() * .7f + half * launch.Air ) , dt );
         p.position  = launch.Position;
         mind.pos    = launch.Position;
         mind.vel    = launch.Velocity;
@@ -173,9 +178,13 @@ public class LivingBird : MonoBehaviour
 
         p.mood = Mood();
 
-        // on the water it floats instead of standing on top. Once it has landed there itself the body knows
-        if ( !( body.Settling && body.On != null && body.On.water ) && p.motion == BirdMotion.Perched && mind.place != null && mind.place.offer == Offer.Water )
-            p.position.y -= ( bird.body.StandHeight / Mathf.Max( .01f , bird.body.wingspan ) - .03f ) * mind.kind.wingspan;
+        // on the water it goes up and down with the waves , and floats instead of standing on top. Once it has landed there
+        // itself the body knows how deep
+        if ( p.motion == BirdMotion.Perched && mind.place != null && mind.place.offer == Offer.Water ) {
+            p.position.y += mind.land.Sea( p.position.x , p.position.z ) - mind.land.water;
+            if ( !( body.Settling && body.On != null && body.On.water ) )
+                p.position.y -= ( bird.body.StandHeight / Mathf.Max( .01f , bird.body.wingspan ) - .03f ) * mind.kind.wingspan;
+        }
 
         Draw( p );
     }

@@ -29,7 +29,11 @@ public class LevelLooksEditor : Editor
         DrawPreview();
         EditorGUILayout.Space();
         DrawDefaultInspector();
-        if ( LevelLooks.Previewing ) Repaint();
+
+        if ( LevelLooks.Previewing ) {
+            SceneView.RepaintAll(); // ( a setting changed )
+            Repaint();
+        }
     }
 
     static void DrawPreview()
@@ -70,6 +74,8 @@ public class LevelLooksEditor : Editor
     static void Hook()
     {
         EditorApplication.update += EditUpdate;
+        AssemblyReloadEvents.beforeAssemblyReload += LevelLookDriver.Clear;
+        EditorApplication.playModeStateChanged += _ => LevelLookDriver.Clear();
     }
 
     static void EditUpdate()
