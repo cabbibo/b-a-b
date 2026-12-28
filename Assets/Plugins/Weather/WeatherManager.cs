@@ -44,6 +44,7 @@ public class WeatherManager : MonoBehaviour
         public Vector4 seaMiddle;  // Crest's , w how many slices
         public float   ground;     // about how high the land is here
         public float   ceiling;    // how high the clouds are
+        public Vector2 middle;     // the middle of the island , xz
         public bool    under;      // the camera's under water
         public bool    arriving;   // behind the loading screen : no changes to watch , just be how it should be
     }
@@ -338,6 +339,7 @@ public class WeatherManager : MonoBehaviour
         Shader.SetGlobalVector( Ids.SeaMiddle , world.seaMiddle );
         Shader.SetGlobalFloat( Ids.Ground , world.ground );
         Shader.SetGlobalFloat( Ids.Ceiling , world.ceiling );
+        Shader.SetGlobalVector( Ids.Middle , world.middle );
         Shader.SetGlobalVector( Ids.Sun , SunDirection );
         Shader.SetGlobalVector( Ids.SunColor , glow );
         Shader.SetGlobalVector( Ids.Light , light );
@@ -358,7 +360,7 @@ public class WeatherManager : MonoBehaviour
             SkyA = Id( "_WeatherSkyA" ) , SkyB = Id( "_WeatherSkyB" ) , FallA = Id( "_WeatherFallA" ) , FallB = Id( "_WeatherFallB" ) ,
             AirA = Id( "_WeatherAirA" ) , AirB = Id( "_WeatherAirB" ) , CloudA = Id( "_WeatherCloudA" ) , CloudB = Id( "_WeatherCloudB" ) ,
             Wind = Id( "_WeatherWind" ) , AirMove = Id( "_WeatherAirMove" ) , Lean = Id( "_WeatherLean" ) , Sea = Id( "_WeatherSea" ) , SeaMiddle = Id( "_WeatherSeaMiddle" ) ,
-            Ground = Id( "_WeatherGround" ) , Ceiling = Id( "_WeatherCeiling" ) , Sun = Id( "_WeatherSun" ) , SunColor = Id( "_WeatherSunColor" ) , Light = Id( "_WeatherLight" ) ,
+            Ground = Id( "_WeatherGround" ) , Ceiling = Id( "_WeatherCeiling" ) , Middle = Id( "_WeatherMiddle" ) , Sun = Id( "_WeatherSun" ) , SunColor = Id( "_WeatherSunColor" ) , Light = Id( "_WeatherLight" ) ,
             SplitDir = Id( "_WeatherSplitDir" ) , Pixel = Id( "_WeatherPixel" ) , CamToWorld = Id( "_WeatherCamToWorld" ) , Frustum = Id( "_WeatherFrustum" ) ,
             AirTex = Id( "_WeatherAirTex" ) , AirSize = Id( "_WeatherAirSize" ) , VP = Id( "_WeatherVP" ) ,
             FogOpens = Id( "_WeatherFogOpens" );

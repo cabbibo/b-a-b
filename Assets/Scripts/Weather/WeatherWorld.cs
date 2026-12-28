@@ -24,6 +24,7 @@ public class WeatherWorld : MonoBehaviour
     ShapeWaves    waves;
     Terrain       land;
     float         landTop;
+    Vector2       middle;
 
     void Update()
     {
@@ -52,6 +53,7 @@ public class WeatherWorld : MonoBehaviour
 
         Land( w.camera , w.sea , arriving );
         w.ground  = Mathf.Max( ground , w.sea );
+        w.middle  = middle;
         w.ceiling = land != null ? landTop : Mathf.Max( w.sea , 0 ) + 900;
 
         God.weatherManager.world = w;
@@ -94,7 +96,14 @@ public class WeatherWorld : MonoBehaviour
         var now = God.terrain;
         if ( now != land ) {
             land = now;
-            if ( land != null && land.terrainData != null ) landTop = land.transform.position.y + land.terrainData.bounds.max.y + 400;
+            if ( land != null && land.terrainData != null ) {
+                Vector3 at   = land.transform.position;
+                Vector3 size = land.terrainData.size;
+                landTop = at.y + land.terrainData.bounds.max.y + 400;
+                middle  = new Vector2( at.x + size.x / 2 , at.z + size.z / 2 );
+            } else {
+                middle = Vector2.zero;
+            }
             arriving = true;
         }
         if ( land == null || cam == null ) return;

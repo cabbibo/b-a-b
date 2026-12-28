@@ -96,7 +96,7 @@ public class WeatherBook : ScriptableObject
     public void Defaults()
     {
         clear     = new Look { air = C( 150 , 170 , 210 ) , cloud = C( 200 , 206 , 228 ) , wind = 4 };
-        cloudy    = new Look { clouds = .8f , shade = .34f , seeFor = 15000 , wind = 7 , air = C( 150 , 163 , 205 ) , cloud = C( 196 , 202 , 232 ) };
+        cloudy    = new Look { clouds = .8f , shade = .34f , seeFor = 45000 , wind = 7 , air = C( 150 , 163 , 205 ) , cloud = C( 196 , 202 , 232 ) };
         rain      = new Look { amount = 1 , clouds = .97f , shade = .42f , seeFor = 1500 , wind = 13 , air = C( 112 , 126 , 176 ) , cloud = C( 139 , 150 , 192 ) , speed = 19 , prism = .6f , lightning = 2.5f };
         snow      = new Look { amount = 1 , clouds = .86f , shade = .16f , seeFor = 620 , wind = 6 , air = C( 196 , 204 , 232 ) , cloud = C( 214 , 216 , 238 ) , speed = 2.3f , prism = .55f };
         sandstorm = new Look { amount = 1 , seeFor = 210 , wind = 14 , air = C( 240 , 184 , 96 ) , cloud = C( 240 , 200 , 130 ) , speed = -.6f , prism = .12f , lightning = 2 };

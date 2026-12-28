@@ -34,6 +34,7 @@ float3 _WeatherLean;       // how far rain goes sideways for every metre it fall
 float  _WeatherSea;        // height of the calm sea ( -10000 without one )
 float  _WeatherGround;     // about how high the land is here
 float  _WeatherCeiling;    // height of the clouds
+float2 _WeatherMiddle;     // the middle of the island , xz
 float3 _WeatherSun;        // toward the sun
 float3 _WeatherSunColor;   // its colour , about 1 at midday
 float3 _WeatherLight;      // how bright a white thing is here , now
@@ -144,6 +145,7 @@ float3 WeatherStrokeLayer( float2 q , float cover , float seed )
     float2 cell = floor( q );
     float3 best = float3( 0.0 , 0.0 , 0.0 );
     float  top  = -1.0;
+    float  all_ = 0.0;
     for ( int j = -1; j <= 1; j++ ) {
         for ( int i = -1; i <= 1; i++ ) {
             float2 c = cell + float2( float( i ) , float( j ) );
@@ -157,14 +159,110 @@ float3 WeatherStrokeLayer( float2 q , float cover , float seed )
             float  thick = WEATHER_NOISE( float3( c.x * .037 , seed * .13 , c.y * .061 ) ).x * .62 + h.z * .38;
             float  on    = smoothstep( 0.0 , .07 , cover * 1.12 - thick * .92 - .03 );
             float  e     = ( .84 - r ) * on;
+            all_ = max( all_ , e );
             float  order = frac( h.x * 7.13 + h.y * 3.7 );
             if ( e > 0.0 && order > top ) {
                 top  = order;
-                best = float3( saturate( e * 26.0 ) , frac( h.y * 5.31 + h.x ) , e );
+                best = float3( 0.0 , frac( h.y * 5.31 + h.x ) , e );
             }
         }
     }
+    // ( where they overlap there's no gap between them )
+    best.x = saturate( all_ * 26.0 );
     return best;
+}
+
+// how much of what's far off shows through the air
+float WeatherHeapsShow()
+{
+    return smoothstep( .03 , .3 , exp( -max( _WeatherSkyA.z * ( 1.0 - _MainTaskDone ) , _WeatherSkyB.z * _MainTaskDone ) * 5000.0 ) );
+}
+
+// Far off a ceiling is only seen edge on , and any stroke on it goes to a thin line . So out there they stand up instead : rows
+// of heaped round ones with flat bottoms , on big rings round the island . Their bottoms are as high as the ceiling , so each
+// ring further out sits lower and smaller , down to the horizon , and they stay put as you fly about
+
+// a row of round lumps . x is there one here , y its tone , z how near its edge , w how near the edge of all of them
+float4 WeatherHeapRow( float2 p , float around , float wide , float high , float cover , float ring , float seed , float2 sun )
+{
+    float  count = floor( around / wide );
+    float  x     = p.x * count;
+    float  cell  = floor( x );
+    float  size  = around / count;
+    float4 best  = float4( 0.0 , 0.0 , 0.0 , 0.0 );
+    float  top   = -1.0;
+    for ( int j = -1; j <= 1; j++ ) {
+        float  c    = cell + float( j );
+        float  id   = c - floor( ( c + .5 ) / count ) * count;
+        float3 h    = WeatherHash32( float2( id * 1.31 + seed , seed * 7.7 ) );
+        float3 g    = WeatherHash32( float2( id * 2.17 + seed + 40.0 , seed * 3.1 ) );
+        // where they tower up , where there's only a low bank , and where there's a gap
+        float  round_ = ( id + .5 ) / count * 6.2831853;
+        float4 where_ = WEATHER_NOISE( float3( cos( round_ ) * .9 + ring * .21 , sin( round_ ) * .9 + ring * .13 , .4 ) );
+        float  tall   = high * ( .25 + 2.3 * smoothstep( .42 , .85 , where_.z ) );
+        float  much   = cover * lerp( smoothstep( .22 , .42 , where_.x ) , 1.0 , saturate( cover * 3.0 - 2.2 ) );
+        float  size_ = size * ( .42 + .56 * h.y );
+        float2 at   = float2( ( x - c - .5 - ( h.x - .5 ) * .6 ) * size , p.y - tall * ( .1 + 1.3 * h.z * h.z ) );
+        float  on   = smoothstep( 0.0 , .1 , much * 1.15 - g.x * .95 - .03 );
+        float  e    = on - length( at * float2( .84 , 1.12 ) ) / size_; // ( they swell up , and shrink away )
+        best.w = max( best.w , e );
+        if ( e > 0.0 && g.y > top ) {
+            top  = g.y;
+            best = float4( 1.0 , saturate( dot( at / size_ , sun ) * .55 + .48 + ( g.z - .5 ) * .2 ) , e , best.w );
+        }
+    }
+    return best;
+}
+
+float4 WeatherHeaps( float3 ro , float3 rd , float ring , float seed )
+{
+    // the ring it's on , bigger if you've gone right out
+    float2 o     = ro.xz - _WeatherMiddle;
+    float  about = max( ring , length( o ) + ring * .4 );
+    float2 d     = rd.xz / max( length( rd.xz ) , .0001 );
+    float  b     = dot( o , d );
+    float  reach = -b + sqrt( max( b * b - dot( o , o ) + about * about , 0.0 ) );
+    float2 at    = o + d * reach;
+    float  y     = ro.y + rd.y / max( length( rd.xz ) , .0001 ) * reach - _WeatherCeiling;
+    if ( y < -260.0 || y > 4600.0 ) return float4( 0.0 , 0.0 , 0.0 , 0.0 );
+
+    float3 p     = float3( at.x + _WeatherMiddle.x , _WeatherCeiling , at.y + _WeatherMiddle.y );
+    float  m     = MainTaskAt( p );
+    float  cover = lerp( _WeatherSkyA.x , _WeatherSkyB.x , m );
+    if ( cover <= .002 ) return float4( 0.0 , 0.0 , 0.0 , 0.0 );
+    float3 lit   = WeatherMixColor( _WeatherCloudA , _WeatherCloudB , _WeatherSkyA.x , _WeatherSkyB.x , m );
+
+    float  around = 6.2831853 * about;
+    float  turn   = atan2( at.y , at.x ) / 6.2831853 + .5;
+    // torn by the brush , and slowly boiling ( whole times round , so there's no seam )
+    float4 n = WEATHER_NOISE( float3( turn * floor( around / 2600.0 ) , y / 1900.0 , seed * .17 + _WeatherTime * .0015 ) );
+    float4 t = WEATHER_NOISE( float3( turn * floor( around / 720.0 ) , y / 420.0 , seed * .29 ) );
+    float2 q = float2( turn + ( ( n.x - .5 ) * 520.0 + ( t.x - .5 ) * 170.0 ) / around , y + ( n.y - .5 ) * 420.0 + ( t.y - .5 ) * 120.0 );
+
+    float2 side = float2( -at.y , at.x ) / about;
+    float2 sun  = normalize( float2( dot( _WeatherSun.xz , side ) , abs( _WeatherSun.y ) + .25 ) );
+
+    float4 a = WeatherHeapRow( q , around , 2300.0 , 1000.0 , cover , seed , seed , sun );
+    float4 b_ = WeatherHeapRow( q , around , 1250.0 , 620.0 , cover , seed , seed + 3.0 , sun );
+    float4 c = WeatherHeapRow( q , around , 700.0 , 240.0 , cover , seed , seed + 6.0 , sun );
+    float4 best = c.x > 0.0 ? c : b_.x > 0.0 ? b_ : a;
+    best.w = max( max( a.w , b_.w ) , c.w );
+    if ( best.x <= 0.0 ) return float4( 0.0 , 0.0 , 0.0 , 0.0 );
+
+    // flat tones , darker down at the bottom , and a loose flat edge under it
+    float  bottom = y + ( t.z - .5 ) * 130.0 + ( n.z - .5 ) * 90.0;
+    float  tone   = best.y + ( t.w - .5 ) * .3 - .34 * ( 1.0 - smoothstep( 40.0 , 620.0 , bottom ) );
+    tone = floor( saturate( tone ) * 5.0 + .35 ) / 5.0;
+    float3 dark = lit * lit * float3( .5 , .54 , .72 );
+    float3 col  = lerp( dark , lit * 1.22 + .04 , saturate( tone * 1.15 ) );
+    float  mu   = saturate( dot( rd , _WeatherSun ) );
+    col += _WeatherSunColor * lit * ( pow( mu , 6.0 ) * .3 + ( 1.0 - saturate( best.z * 7.0 ) ) * pow( mu , 3.0 ) * .5 ) * ( 1.0 - cover * .6 );
+    if ( _WeatherFlash > .001 ) col += WeatherFlashColor() * lit * ( .16 + 2.4 * exp( -distance( p.xz , _WeatherFlashAt.xz ) / 3500.0 ) );
+    // further off they go to the color of the light down there
+    col = lerp( col , lit * .95 , 1.0 - exp( -reach / 42000.0 ) );
+
+    float alpha = saturate( best.w * 40.0 * saturate( 9000.0 / reach + .3 ) ) * smoothstep( -70.0 , -20.0 , bottom );
+    return float4( col , alpha );
 }
 
 // where this ray meets them ( curved , so they come down to the horizon and stop ) . x < 0 : it doesn't
@@ -177,7 +275,7 @@ float2 WeatherCeilingAt( float3 ro , float3 rd , out float away )
 }
 
 // rgb the colour , a how much of the sky it covers
-float4 WeatherClouds( float3 ro , float3 rd )
+float4 WeatherCeilingClouds( float3 ro , float3 rd )
 {
     float  away;
     float2 at = WeatherCeilingAt( ro , rd , away );
@@ -195,6 +293,11 @@ float4 WeatherClouds( float3 ro , float3 rd )
     float2 q     = at + _WeatherAirMove.xz * .6;
     float2 along = normalize( _WeatherWind.xz + float2( .01 , 0.0 ) );
     q = float2( dot( q , along ) , dot( q , float2( -along.y , along.x ) ) );
+
+    // low down , where it's edge on , the heaps have it ( unless it's too thick to see that far )
+    float low = abs( rd.y ) + ( tear.x - .5 ) * .16 + ( tear.y - .5 ) * .1;
+    cover *= lerp( 1.0 , smoothstep( .17 , .34 , low ) , WeatherHeapsShow() );
+    if ( cover <= .002 ) return float4( 0.0 , 0.0 , 0.0 , 0.0 );
 
     // torn edges
     float4 n = WEATHER_NOISE( float3( q.x / 2300.0 , .3 , q.y / 900.0 ) );
@@ -225,6 +328,26 @@ float4 WeatherClouds( float3 ro , float3 rd )
     // the last of them go down into the haze
     a *= saturate( away * 3.0 / 400.0 ) * lerp( 1.0 , smoothstep( 9200.0 , 4200.0 , away ) , .85 );
     return float4( col * _WeatherLight , a );
+}
+
+// all of them , the furthest first
+float4 WeatherClouds( float3 ro , float3 rd )
+{
+    float4 all_ = float4( 0.0 , 0.0 , 0.0 , 0.0 );
+    float  show = WeatherHeapsShow();
+    if ( show > .001 && rd.y < .6 && rd.y > -.3 ) {
+        for ( int i = 0; i < 4; i++ ) {
+            float  k = float( i );
+            float4 h = WeatherHeaps( ro , rd , i == 0 ? 34000.0 : i == 1 ? 20000.0 : i == 2 ? 12000.0 : 7000.0 , 17.0 + k * 9.0 );
+            h.a *= show;
+            all_ = float4( lerp( all_.rgb * all_.a , h.rgb , h.a ) , 1.0 - ( 1.0 - all_.a ) * ( 1.0 - h.a ) );
+            all_.rgb /= max( all_.a , .0001 );
+        }
+        all_.rgb *= _WeatherLight;
+    }
+    float4 c = WeatherCeilingClouds( ro , rd );
+    float  a = 1.0 - ( 1.0 - all_.a ) * ( 1.0 - c.a );
+    return float4( lerp( all_.rgb * all_.a , c.rgb , c.a ) / max( a , .0001 ) , a );
 }
 
 // how much the clouds shade this bit of land
@@ -384,7 +507,7 @@ float4 WeatherAir( float3 ro , float3 rd , float away , float jitter , int steps
         float  a    = lerp( 1.0 - exp( -_WeatherSkyA.z * thin ) , 1.0 - exp( -_WeatherSkyB.z * thin ) , k );
         float3 air  = WeatherMixColor( _WeatherAirA , _WeatherAirB , _WeatherSkyA.z , _WeatherSkyB.z , k );
         // ( the lumps , so it isn't one flat color )
-        float  light = WEATHER_NOISE( ( p + _WeatherAirMove ) / float3( 900.0 , 1600.0 , 900.0 ) ).x;
+        float  light = WEATHER_NOISE( ( p + _WeatherAirMove ) / float3( 5200.0 , 2400.0 , 5200.0 ) ).x;
         col += ( WeatherAirColor( air , light , fall.w ) * _WeatherLight + bow * fall.x * sun ) * a * T;
         T   *= 1.0 - a;
     }
