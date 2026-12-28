@@ -131,8 +131,12 @@ public class FlameDarkness : MonoBehaviour
     bool  wasAllExtras; // all the extras lit last frame
     float clearStartTime = -1;
 
-    float ClearSpread => Mathf.SmoothStep( 0 , 1 , cleared );                                                  // the light spreading
-    float ClearFade   => 1 - Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( clearFadeStart , 1 , cleared ) ); // the darkness left
+    // the Level Looks preview slider stands in for it while it's on ( -1 = off )
+    public static float previewCleared = -1;
+    float Cleared => previewCleared >= 0 ? previewCleared : cleared;
+
+    float ClearSpread => Mathf.SmoothStep( 0 , 1 , Cleared );                                                  // the light spreading
+    float ClearFade   => 1 - Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( clearFadeStart , 1 , Cleared ) ); // the darkness left
 
     // lit torches' radius : spreads out to Clear Radius Multiplier while there's dark left , pulls back to Cleared
     // Radius Multiplier as it goes ( so the cleared glow pools round the torches )
@@ -455,7 +459,7 @@ public class FlameDarkness : MonoBehaviour
 
         // cleared : the brighter light instead , hues at the very end ( only in the area too )
         Shader.SetGlobalFloat( "_FlameGlow" , clearedGlow * ClearSpread * areaFade );
-        Shader.SetGlobalFloat( "_FlameGlowHue" , clearedHue * Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( .8f , 1 , cleared ) ) );
+        Shader.SetGlobalFloat( "_FlameGlowHue" , clearedHue * Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( .8f , 1 , Cleared ) ) );
         Shader.SetGlobalFloat( "_FlameGlowHueSpeed" , clearedHueSpeed );
 
         if ( effect != null ) {
