@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Crest;
+using OceanRenderer = Crest.OceanRenderer;    // only this: Crest has a Range of its own , and [Range] would mean either
 using UnityEngine;
 using UnityEngine.Events;
 using WrenUtils;
