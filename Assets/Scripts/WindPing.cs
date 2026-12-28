@@ -284,10 +284,11 @@ public class WindPing : MonoBehaviour
 
             for ( int j = 0; j < tunnelForces; j++ ) {
                 float v = j / ( tunnelForces - 1f ) * 2 - 1;
+                Vector3 wind = t.WindAcross( v );
                 forces[i * tunnelForces + j] = new Vector4(
-                    t.forwardsForceCurve.Evaluate( v ) * t.tunnelForwardForce * t.tuckForwardForceMultiplier * forceToWind ,
-                    t.inwardsForceCurve.Evaluate( v ) * t.tunnelInForce * t.tuckInForceMultiplier * forceToWind ,
-                    Mathf.Max( t.outerRange , .001f ) , 0 );
+                    wind.x * forceToWind ,
+                    wind.y * forceToWind ,
+                    Mathf.Max( wind.z , .001f ) , 0 );
             }
         }
 

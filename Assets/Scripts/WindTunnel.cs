@@ -6,14 +6,33 @@ using MagicCurve;
 using WrenUtils;
 //using UnityEditor.Media;
 
-public class WindTunnel : MonoBehaviour
+/*
+
+    A river of wind along a Curve ( its width is how wide the wind is ).
+
+    Surf ( WindTunnelSurf.cs , the other half of this )
+        inside it carries you : up to Wind Speed , round its bends , and nothing pulls you to the middle.
+        dive in , pop out : the longer and deeper you were in , the bigger the pop. Out the end of it counts too.
+
+    Old
+        exactly what it did before , kept to compare. Everything from Tunnel Forward Force down to Ease Fwd Force and the
+        tuck / on enter / on exit ones at the bottom is only for this.
+
+*/
+public partial class WindTunnel : MonoBehaviour
 {
+
+    public enum Feel { Surf , Old }
+
+    [Tooltip( "Surf : carries you , dive in and pop out. Old : how it was. ( Tools > Wind Tunnel swaps them all while you play )" )]
+    public Feel feel = Feel.Surf;
 
     public LineRenderer lineRenderer;
     public Curve curve;
 
     public Transform debugTransform;
 
+    [Header( "Old feel" )]
     public float tunnelForwardForce = 1;
     public float tunnelInForce = 1;
     public float dampenForce;
@@ -64,6 +83,10 @@ public class WindTunnel : MonoBehaviour
 
     void Update()
     {
+
+        if ( feel != Feel.Old ) {
+            return;
+        }
 
         Vector3 fPos = Vector3.zero;
         if (debugTransform) fPos = debugTransform.position;
