@@ -193,26 +193,8 @@ public class BirdGarden
                         if ( d < close ) { close = d; at = new Vector3( w.pos.x , land.Surface( w.pos.x , w.pos.z ) , w.pos.z ); }
                     }
                 }
-                // birds that can't fly live at the top of a slope , with something to jump off
-                if ( kind.flight == FlightStyle.Hop ) {
-                    float most = 0f;
-                    for ( int t = 0; t < 60; t++ ) {
-                        float   a = dice.Next() * 6.28f;
-                        float   r = Mathf.Sqrt( dice.Next() ) * spread;
-                        float   x = around.x + Mathf.Sin( a ) * r;
-                        float   z = around.z + Mathf.Cos( a ) * r;
-                        float   y = land.Ground( x , z );
-                        if ( y < land.water + 3f ) continue;
-                        float   flat = Mathf.Abs( y - land.Ground( x + 2f , z ) ) + Mathf.Abs( y - land.Ground( x , z + 2f ) );
-                        float   low  = y;
-                        for ( int q = 0; q < 8; q++ ) {
-                            float below = land.Ground( x + Mathf.Sin( q * .785f ) * 18f , z + Mathf.Cos( q * .785f ) * 18f );
-                            if ( below > land.water && below < low ) low = below;
-                        }
-                        float good = Mathf.Min( y - low , 14f ) - flat * 3f;
-                        if ( good > most ) { most = good; at = new Vector3( x , y , z ); }
-                    }
-                }
+                // birds that can't fly live at the top of a slope that runs into the sea
+                if ( kind.flight == FlightStyle.Hop ) at = land.Slope( around ).top;
             }
             if ( first && together ) { flock = new BirdFlock( kind , at , dice.Next() ); land.flocks.Add( flock ); }
             bool    hop = kind.flight == FlightStyle.Hop;

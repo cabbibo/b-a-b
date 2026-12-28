@@ -48,6 +48,7 @@ public class LivingBird : MonoBehaviour
     public void Step( float dt )
     {
         mind.Step( dt );
+        if ( mind.gone ) grown = 0f;                    // in the sea: it grows again when it's back at the top
 
         // The body flies its own landing: up onto a branch or a ledge with air under it , or down onto the ground ,
         // running off what speed is left. Take fright halfway and the mind has it back at once.
@@ -135,7 +136,7 @@ public class LivingBird : MonoBehaviour
         m.lean    = mind.lean * ( mind.place != null && mind.place.offer == Offer.Trunk ? .2f : 1f );
         m.dance   = mind.kind.dance > 0f ? mind.show : 0f;
         m.fan     = mind.kind.fan > 0f ? mind.show : 0f;
-        m.tuck    = mind.tucked && mind.kind.flight != FlightStyle.Flutter ? 1f : 0f;
+        m.tuck    = mind.tucked && mind.kind.flight != FlightStyle.Flutter ? 1f : mind.sailing ? .6f : 0f;
         if ( mind.OnFoot() && !mind.Hops() ) m.walk = mind.walking;
         return m;
     }

@@ -111,7 +111,7 @@ public class WingedThings : MonoBehaviour
             foreach ( Winged w in h.mine ) {
                 if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( !Back( h , w , t -= dt ) ) { away[w] = t; continue; } away.Remove( w ); }
                 if ( w.Hidden() ) continue;
-                draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
+                draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
                 if ( wild.youAreHere ) Meet( h , w );
             }
         }

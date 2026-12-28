@@ -103,9 +103,11 @@ public class BirdMind
     bool  startled;
     float hopIn;
     public bool hopping;
-    bool  climbing;                                             // on its way back up to the others
-    bool  leaping;                                              // this hop is a real jump
-    public bool  sailing;                                       // ... and now it's gliding down from it
+    bool  pushed;                                               // told to go , this moment
+    public BirdSlider slide;                                    // the ones that can't fly
+    float lying;
+    public bool  sailing;                                       // on its belly , down the slope
+    public bool  gone;                                          // in the sea , and done: it comes back at the top when you do
     int   visits;
     float tossed;                // caught in your wind
     float nothing;               // looked for food and there wasn't any: don't fret about it for a while
@@ -1327,106 +1329,53 @@ public class BirdMind
     }
 
     // ── Hoppers ──────────────────────────────────────────────────────────────────────────────────
-    // The penguins. The answer to you is instant, everybody does it at once, and it never stops while
-    // you're there: that's what made them good.
+    // The penguins. The answer to you is instant and everybody does it at once: that's what made them
+    // good. They pop up , and bounce and slide all the way down to the sea. See BirdSlope.cs.
     void DoHop( float dt )
     {
-        move    = BirdMove.Ground;
+        if ( slide == null ) {
+            slide      = new BirdSlider( land , land.Slope( home ) , pos , luck , dice );
+            slide.size = kind.wingspan;
+            if ( Flat( pos - slide.slope.top ).magnitude > 4f + 7f * kind.wingspan ) { slide.pos = slide.Spot(); slide.pos.y = land.Ground( slide.pos.x , slide.pos.z ); }
+        }
+        SlideAct was = slide.act;
+        Look( dt );
+        if ( slide.act == SlideAct.Top && ( pushed || fear > .3f ) ) slide.Go( pushed ? 1.15f : 1f );
+        pushed = false;
+        slide.Step( dt );
+        // one goes and the ones beside it can't help it
+        if ( was != SlideAct.Down && slide.act == SlideAct.Down )
+            foreach ( BirdMind b in friends )
+                if ( b.slide != null && b.slide.act == SlideAct.Top && ( b.pos - pos ).magnitude < 7f && dice.Next() < .5f ) b.slide.wait = Mathf.Min( b.slide.wait , b.dice.Range( .3f , 2f ) );
+
+        if ( was == SlideAct.Down && slide.act != SlideAct.Down ) land.Finish( this );                     // done , at the sea
+
+        pos     = slide.pos;
+        vel     = slide.vel;
+        facing  = slide.Nose();
+        lying  += ( ( slide.onBelly ? 1f : 0f ) - lying ) * ( 1f - Mathf.Exp( -dt * 9f ) );
+        pos.y  += lying * kind.wingspan * .13f;                                                             // its middle , not its feet
+        gone    = slide.act == SlideAct.Gone;
+        sailing = slide.onBelly || slide.act == SlideAct.Swim;
+        hopping = slide.air;
+        if ( slide.splash > splash ) splash = slide.splash;
+        move    = sailing ? BirdMove.Glide : BirdMove.Ground;
+        effort  = sailing ? .1f : Mathf.Clamp01( vel.y * .15f );
         roll    = 0f;
         bank   -= bank * ( 1f - Mathf.Exp( -dt * 6f ) );
-        Look( dt );
-        bool scared = fear > .3f;
-        float ground = land.Surface( pos.x , pos.z );
+        hunger  = 0f;
+        tired   = 0f;
+        if ( gone ) { fear = 0f; startled = false; }
+    }
 
-        if ( hopping ) {
-            // over the top of a real jump the wings go out and it sails down the hill
-            if ( leaping && vel.y < 1.5f ) sailing = true;
-            vel.y -= ( sailing ? 3f : 26f ) * dt;
-            if ( sailing ) {
-                move  = BirdMove.Glide;
-                vel.y = Mathf.Max( vel.y , -2f );
-                Vector3 way = Unit( Flat( vel ) , facing );
-                float   s   = Mathf.Min( 8.5f , Flat( vel ).magnitude + 3.5f * dt );
-                float   sway = Mathf.Sin( land.time * 1.1f + luck * 40f );
-                way  = Unit( way + RightOf( way ) * sway * .5f * dt , way );
-                vel  = way * s + new Vector3( 0f , vel.y , 0f );
-                bank = sway * .35f;
-                facing = way;
-            }
-            pos   += vel * dt;
-            effort = sailing ? .1f : Mathf.Clamp01( vel.y * .15f );
-            ground = land.Surface( pos.x , pos.z );
-            if ( pos.y <= ground && vel.y < 0f ) {
-                pos.y   = ground;
-                hopping = false;
-                vel     = new Vector3( 0f , 0f , 0f );
-                hopIn   = scared ? .02f + .05f * luck : climbing ? dice.Range( .1f , .35f ) : dice.Range( leaping ? 1f : .4f , 2.2f );
-                leaping = false;
-                sailing = false;
-            }
-            return;
-        }
-
-        pos.y  = ground;
-        effort = 0f;
-        if ( want == Want.Eat && place != null && ( place.pos - pos ).magnitude < place.radius + 2f ) Bite( dt );
-        tired = Mathf.Max( 0f , tired - dt / 30f );
-        hopIn -= dt;
-        if ( scared ) hopIn = Mathf.Min( hopIn , .05f );
-        if ( hopIn > 0f ) return;
-
-        Vector3 dir;
-        float   push;
-        float   up;
-        if ( scared ) {
-            float e = 1f;
-            Vector3 slope = new Vector3( land.Surface( pos.x - e , pos.z ) - land.Surface( pos.x + e , pos.z ) , 0f ,
-                                         land.Surface( pos.x , pos.z - e ) - land.Surface( pos.x , pos.z + e ) );
-            Vector3 from = Flat( pos - land.you );
-            dir  = Unit( Unit( from , facing ) + slope * .6f + RightOf( from ) * dice.Range( -.5f , .5f ) , facing );
-            push    = dice.Range( 4f , 6.5f ) * kind.pace;
-            up      = dice.Range( 7f , 9.5f );
-            leaping = true;
-        } else {
-            if ( want == Want.Safety ) want = Want.Wander;
-            Vector3 goal = place != null ? spot : flock != null ? flock.middle * .3f + home * .7f : home;
-            Vector3 d    = Flat( goal - pos );
-            if ( place != null && d.magnitude < 1.5f ) spot = SpotIn( place );
-            Vector3 any  = new Vector3( dice.Range( -1f , 1f ) , 0f , dice.Range( -1f , 1f ) );
-            float   pull = Mathf.Clamp01( d.magnitude / 9f );
-            dir  = Unit( Unit( d , any ) * pull + any * ( 1f - pull * .6f ) , facing );
-            foreach ( BirdMind b in friends ) {
-                Vector3 o = Flat( pos - b.pos );
-                if ( o.magnitude < kind.wingspan * 1.1f ) dir = Unit( dir + Unit( o , any ) , dir );
-            }
-            push = dice.Range( 1.2f , 2.6f );
-            up   = dice.Range( 2.2f , 3.6f );
-
-            // Every other time it's a real jump, off down the hill. It has to hop all the way back up afterwards.
-            climbing = pull > .8f;
-            if ( !climbing && dice.Next() < .6f && Sleepy() < .5f ) {
-                Vector3 best = dir;
-                float   drop = 0f;
-                for ( int i = 0; i < 8; i++ ) {
-                    float   a = luck * 6.28f + i * .785f;
-                    Vector3 w = new Vector3( Mathf.Sin( a ) , 0f , Mathf.Cos( a ) );
-                    float   g = land.Ground( pos.x + w.x * 9f , pos.z + w.z * 9f );
-                    if ( g > land.water + .3f && pos.y - g > drop ) { drop = pos.y - g; best = w; }
-                }
-                if ( drop > 1f ) {
-                    dir     = Unit( dir * .25f + best , best );
-                    push    = dice.Range( 3f , 4.6f );
-                    up      = dice.Range( 8f , 11f );
-                    leaping = true;
-                }
-            }
-        }
-
-        // stay out of the sea
-        if ( land.Ground( pos.x + dir.x * 3f , pos.z + dir.z * 3f ) < land.water ) dir = Unit( Flat( home - pos ) , -dir );
-        vel     = dir * push + new Vector3( 0f , up , 0f );
-        facing  = Unit( dir , facing );
-        hopping = true;
+    // Somebody asks it to go up , now
+    public void GoUp()
+    {
+        if ( kind.flight == FlightStyle.Hop ) { pushed = true; return; }
+        if ( act == Act.Sit || act == Act.Land || act == Act.Sip ) TakeOff( false );
+        else if ( act != Act.TakeOff ) vel += new Vector3( 0f , kind.speed * .5f , 0f );
+        nothing = Mathf.Max( nothing , 5f + 4f * luck );                                                    // and stays up a while
+        thinkIn = 1.5f + luck;
     }
 
     // ── What it would tell you ───────────────────────────────────────────────────────────────────

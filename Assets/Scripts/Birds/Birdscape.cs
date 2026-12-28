@@ -327,10 +327,21 @@ public class Birdscape : MonoBehaviour
         } else Land.youAreHere = false;
     }
 
+    // Up you go! Everybody within this many metres of you takes off. Penguins pop up and slide down to the sea.
+    // Also on this component's menu ( the three dots ) while playing.
+    public void TakeOff( float within )
+    {
+        foreach ( LivingBird b in all )
+            if ( ( b.mind.pos - Land.you ).magnitude < within ) b.mind.GoUp();
+    }
+
+    [ContextMenu( "Everybody take off" )]
+    void EverybodyTakeOff() { if ( Application.isPlaying && Land != null ) TakeOff( 1e6f ); }
+
     // Did you catch it , or follow it home?
     void Meet( LivingBird b )
     {
-        if ( !Land.youAreHere ) return;
+        if ( !Land.youAreHere || b.mind.gone ) return;
 
         if ( b.mind.ledYouHome && !b.toldHome ) {
             b.toldHome = true;
