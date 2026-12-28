@@ -51,9 +51,13 @@ MonoBehaviour:
     lift: 0.03
     holdAtTop: 0
   tail:
-    root: {x: 0, y: -0.06}
+    root: {x: 0, y: -0.02}
     pitch: 0
     spread: 1
+  follow:
+    tailLength: 0.35051
+    loose: 0.7
+    give: 1
   landing:
     full: 1
     kind: 6
@@ -79,7 +83,7 @@ MonoBehaviour:
     legStretch: 0.3
     tip: 0.5
   standing:
-    hip: {x: 0.03, y: -0.02836, z: 0.03761}
+    hip: {x: 0.03, y: -0.03166, z: 0.06787}
     legLength: 0.02
     legsInFlight: 0.35
     upright: 16.6
@@ -88,7 +92,7 @@ MonoBehaviour:
     wingWrap: 78
     wingClose: 0.24
     openWings: 0
-    neck: {x: -0.01885, y: 0.03, z: 0.12}
+    neck: {x: -0.011, y: 0.03, z: 0.12}
     neckUp: 0
     neckDrawnIn: 0
     headTurn: 70

@@ -108,7 +108,10 @@ public class WingedHome : MonoBehaviour
         cave.wild   = wild;
         cave.middle = transform.position;
         cave.round  = Mathf.Clamp( a.Room( transform.position ) * .9f , 2.5f , 12f );
-        cave.spots  = a.Ceilings( 3f , 1.1f , transform.position , roam , dice , howMany + howMany / 2 + 4 );
+        foreach ( ClosedSpace c in ClosedSpace.all ) if ( c.Air == a ) stone = c.solid;
+        cave.gripAt  = Grip;
+        cave.floorAt = Floor;
+        cave.spots  = Sticking( a.Ceilings( 3f , 1.1f , transform.position , roam , dice , ( howMany + howMany / 2 + 4 ) * 3 ) , howMany + howMany / 2 + 4 );
         if ( cave.spots.Count < howMany ) Debug.LogWarning( "[Winged] only found ceiling for " + cave.spots.Count + " bats. Is " + name + " in open air under a roof , inside its Closed space?" , this );
         cave.wayIn  = new AirWay( a , .9f , 2 );
         cave.wayIn.To( cave.middle );
@@ -120,6 +123,65 @@ public class WingedHome : MonoBehaviour
         cave.wayOut.To( door );
         cave.wayOut.Flood();
         cave.Settle( howMany , s + 1u );
+    }
+
+    // ── What a bat's foot finds ──────────────────────────────────────────────────────────────────
+    LayerMask stone = ~0;
+
+    // A foot feels about a little and takes whatever sticks out furthest.
+    Vector3 Grip( Vector3 near )
+    {
+        Vector3 best = near;
+        float   low  = 1e9f;
+        for ( int i = 0; i < 6; i++ ) {
+            float   r = i == 0 ? 0f : i % 2 == 1 ? .045f : .09f;
+            Vector3 p = near + new Vector3( Mathf.Sin( i * 2.4f ) * r , 0f , Mathf.Cos( i * 2.4f ) * r );
+            if ( !Roof( p , out float y ) || y + r * .7f >= low ) continue;
+            low  = y + r * .7f;
+            best = new Vector3( p.x , y + .012f , p.z );
+        }
+        return low < 1e8f ? best : cave.FeelUp( near );
+    }
+
+    bool Roof( Vector3 near , out float y )
+    {
+        bool any = Physics.Raycast( near - Vec.up * .9f , Vec.up , out RaycastHit hit , 2.4f , stone , QueryTriggerInteraction.Ignore );
+        y = any ? hit.point.y : near.y;
+        return any && hit.normal.y < -.05f;
+    }
+
+    Vector3 Floor( Vector3 under )
+    {
+        return Physics.Raycast( under + Vec.up * .2f , -Vec.up , out RaycastHit hit , 20f , stone , QueryTriggerInteraction.Ignore ) ? hit.point : cave.FeelDown( under );
+    }
+
+    // Slide each place down to where the ceiling sticks out , and keep the ones where a body hangs clear of the rock beside it.
+    List<Vector3> Sticking( List<Vector3> rough , int most )
+    {
+        List<Vector3> good = new List<Vector3>();
+        foreach ( Vector3 start in rough ) {
+            if ( good.Count >= most ) break;
+            if ( !Roof( start , out float y ) ) continue;
+            Vector3 p = new Vector3( start.x , y , start.z );
+            for ( int k = 0; k < 12; k++ ) {
+                Vector3 b = p;
+                for ( int i = 0; i < 8; i++ ) {
+                    Vector3 q = p + new Vector3( Mathf.Sin( i * .785f ) , 0f , Mathf.Cos( i * .785f ) ) * .12f;
+                    if ( Roof( q , out y ) && y < b.y - .004f && Vec.Flat( q - start ).magnitude < 1.3f ) b = new Vector3( q.x , y , q.z );
+                }
+                if ( b == p ) break;
+                p = b;
+            }
+            bool clear = true;
+            for ( int i = 0; i < 16 && clear; i++ ) {
+                float r = i % 2 == 0 ? .22f : .45f;
+                if ( Roof( p + new Vector3( Mathf.Sin( i * .393f ) , 0f , Mathf.Cos( i * .393f ) ) * r , out y ) && y < p.y - .14f - r * .42f ) clear = false;
+            }
+            foreach ( Vector3 o in good ) if ( Vec.Flat( o - p ).sqrMagnitude < .67f && Mathf.Abs( o.y - p.y ) < 1.5f ) clear = false;
+            if ( clear ) good.Add( p );
+        }
+        if ( good.Count >= most / 3 ) return good;
+        return rough.Count > most ? rough.GetRange( 0 , most ) : rough;         // no colliders to speak of: go by feel
     }
 
     // The nearest place on the edge of the box that you can fly to from inside.

@@ -43,6 +43,14 @@ public class WingedShape
         return line[n - 1];
     }
 
+    static float[] Both( float[] a , float[] b )
+    {
+        float[] o = new float[a.Length + b.Length];
+        for ( int i = 0; i < a.Length; i++ ) o[i] = a[i];
+        for ( int i = 0; i < b.Length; i++ ) o[a.Length + i] = b[i];
+        return o;
+    }
+
     static float[] Points( float a , float b , float c , float d , float e , float f , float g , float h , float i , float j , float k , float l )
     {
         float[] p = new float[12];
@@ -134,18 +142,39 @@ public class WingedShape
         return o;
     }
 
+    // An arm , a leg or a toe: only the thickness is here. Where it goes is worked out from the bones , so they can't stretch.
+    void Limb( float part , float side , float bit , float across , float[] fat , int rings , int sides )
+    {
+        int first = count;
+        for ( int i = 0; i <= rings; i++ ) {
+            float t = (float)i / rings;
+            float r = On( fat , t );
+            for ( int j = 0; j <= sides; j++ ) {
+                float a = j * 6.2832f / sides;
+                Add( part , side , t , across , Mathf.Sin( a ) , Mathf.Cos( a ) , 0f , r , Mathf.Sin( a ) , Mathf.Cos( a ) , 0f , bit );
+            }
+        }
+        for ( int i = 0; i < rings; i++ ) for ( int j = 0; j < sides; j++ ) {
+            int a = first + i * ( sides + 1 ) + j;
+            Quad( a , a + 1 , a + sides + 1 , a + sides + 2 );
+        }
+    }
+
     void Bat( bool small )
     {
-        Tube( 0f , 0f , 0f , 0f , .175f , -.135f , Points( 0f , .008f , .12f , .03f , .3f , .037f , .42f , .036f , .7f , .052f , 1f , .012f ) , 1f , 1f , small ? 7 : 14 , small ? 6 : 11 , 0f );
+        // fur: a small face , a deep chest , a narrow behind
+        Tube( 0f , 0f , 0f , 0f , .172f , -.125f , Both( Points( 0f , .002f , .03f , .011f , .11f , .018f , .17f , .028f , .24f , .0335f , .31f , .030f ) , Points( .37f , .030f , .5f , .046f , .64f , .052f , .78f , .043f , .94f , .023f , 1f , .002f ) ) , 1f , 1f , small ? 10 : 28 , small ? 6 : 14 , 0f );
         for ( int e = -1; e <= 1; e += 2 ) {
-            Leaf( 0f , e , new Vector3( e * .02f , .022f , .122f ) , new Vector3( e * .036f , .05f , .128f ) , new Vector3( e * .042f , .086f , .118f ) , new Vector3( .016f , .003f , 0f ) , 0f , 1f );
-            Leaf( 0f , e , new Vector3( e * .02f , -.005f , -.115f ) , new Vector3( e * .03f , 0f , -.15f ) , new Vector3( e * .024f , .004f , -.195f ) , new Vector3( .006f , 0f , 0f ) , 0f , 2f );
+            Leaf( 0f , e , new Vector3( e * .016f , .018f , .102f ) , new Vector3( e * .034f , .050f , .112f ) , new Vector3( e * .046f , .080f , .100f ) , new Vector3( .020f , -e * .012f , .006f ) , 0f , 1f );
+            Leaf( 0f , e , new Vector3( e * .014f , .018f , .096f ) , new Vector3( e * .032f , .046f , .098f ) , new Vector3( e * .046f , .080f , .100f ) , new Vector3( .018f , -e * .010f , -.012f ) , 0f , 1f );
             Wing( 1f , e , Points( 0f , .062f , .2f , .035f , .42f , .118f , .62f , .1f , .82f , .055f , 1f , -.035f ) ,
-                           Points( 0f , -.125f , .2f , -.15f , .42f , -.185f , .7f , -.165f , .86f , -.11f , 1f , -.045f ) , .05f , 0f , small ? 9 : 24 , small ? 3 : 7 , 0f );
+                           Points( 0f , -.125f , .2f , -.15f , .42f , -.185f , .7f , -.165f , .86f , -.11f , 1f , -.045f ) , .05f , 0f , small ? 12 : 26 , small ? 4 : 9 , 0f );
+            // the skin between the legs
+            Wing( 2f , e , Points( 0f , -.09f , .2f , -.1f , .4f , -.105f , .6f , -.11f , .8f , -.115f , 1f , -.12f ) , Points( 0f , -.215f , .2f , -.2f , .4f , -.18f , .6f , -.17f , .8f , -.175f , 1f , -.18f ) , 0f , 0f , small ? 3 : 6 , small ? 3 : 5 , 0f );
+            Limb( 3f , e , 3f , 0f , Points( 0f , .012f , .3f , .0085f , .4f , .0085f , .62f , .0055f , .7f , .006f , 1f , .0008f ) , small ? 6 : 15 , small ? 3 : 6 );
+            Limb( 3f , e , 4f , 0f , Points( 0f , .015f , .28f , .0085f , .36f , .0085f , .62f , .0045f , .7f , .0052f , 1f , .0055f ) , small ? 6 : 15 , small ? 3 : 6 );
+            for ( int i = -2; i <= 2; i += small ? 2 : 1 ) Limb( 4f , e , 5f , i , Points( 0f , .0034f , .3f , .0032f , .6f , .0028f , .75f , .0026f , .9f , .002f , 1f , .0008f ) , small ? 2 : 6 , 3 );
         }
-        // the skin between the legs
-        Wing( 2f , 1f , Points( 0f , -.09f , .2f , -.1f , .4f , -.105f , .6f , -.11f , .8f , -.115f , 1f , -.12f ) , Points( 0f , -.215f , .2f , -.2f , .4f , -.18f , .6f , -.17f , .8f , -.175f , 1f , -.18f ) , 0f , 0f , 4 , 2 , 0f );
-        Wing( 2f , -1f , Points( 0f , -.09f , .2f , -.1f , .4f , -.105f , .6f , -.11f , .8f , -.115f , 1f , -.12f ) , Points( 0f , -.215f , .2f , -.2f , .4f , -.18f , .6f , -.17f , .8f , -.175f , 1f , -.18f ) , 0f , 0f , 4 , 2 , 0f );
     }
 
     void Swallow( bool small )

@@ -22,6 +22,7 @@ public class BirdBodyRenderer : MonoBehaviour
         public int n;
         public readonly Matrix4x4[] matrix = new Matrix4x4[BATCH];
         public readonly Vector4[] beat = new Vector4[BATCH] , body = new Vector4[BATCH] , stand = new Vector4[BATCH] , more = new Vector4[BATCH] , land = new Vector4[BATCH] , step = new Vector4[BATCH] , odd = new Vector4[BATCH] , feet = new Vector4[BATCH];
+        public Vector4[] lag , trailA , trailB , trailC;                // only for species that follow: BirdFlow.cs
     }
 
     private class Kind
@@ -39,7 +40,8 @@ public class BirdBodyRenderer : MonoBehaviour
     private static readonly int _Beat  = Shader.PropertyToID( "_BirdBeat" )  , _Body = Shader.PropertyToID( "_BirdBody" ) ,
                                 _Stand = Shader.PropertyToID( "_BirdStand" ) , _More  = Shader.PropertyToID( "_BirdMore" ) ,
                                 _Land  = Shader.PropertyToID( "_BirdLand" )  , _Step = Shader.PropertyToID( "_BirdStep" ) ,
-                                _Odd   = Shader.PropertyToID( "_BirdOdd" )   , _Feet = Shader.PropertyToID( "_BirdFeet" );
+                                _Odd   = Shader.PropertyToID( "_BirdOdd" )   , _Feet = Shader.PropertyToID( "_BirdFeet" ) ,
+                                _Lag   = Shader.PropertyToID( "_BirdLag" )   , _TrailA = Shader.PropertyToID( "_BirdTrailA" ) , _TrailB = Shader.PropertyToID( "_BirdTrailB" ) , _TrailC = Shader.PropertyToID( "_BirdTrailC" );
 
     [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.SubsystemRegistration )]
     private static void Forget() { _birds.Clear(); _it = null; _quitting = false; }
@@ -115,6 +117,7 @@ public class BirdBodyRenderer : MonoBehaviour
             if ( size <= 0 ) continue;
             float seen = cam == null ? 1 : size / ( Mathf.Max( .01f , Vector3.Distance( eye , b.DrawnPosition ) ) * lens ) * detail;
             if ( seen < farSize ) continue;
+            if ( dt > 0 ) { b.Follow( dt , b.drawnAt < Time.frameCount - 1 ); b.drawnAt = Time.frameCount; }
             int top = k.shape.levels.Length - 1;
             int level = Mathf.Min( top , seen > nearSize ? 0 : seen > midSize ? 1 : 2 );
 
@@ -147,6 +150,10 @@ public class BirdBodyRenderer : MonoBehaviour
         Batch t = into[level] ?? ( into[level] = new Batch() );
         if ( t.n == BATCH ) Send( k , t , level , what );
         t.matrix[t.n] = b.matrix; t.beat[t.n] = beat; t.body[t.n] = b.body; t.stand[t.n] = b.stand; t.more[t.n] = more; t.land[t.n] = b.land; t.step[t.n] = b.step; t.odd[t.n] = b.odd; t.feet[t.n] = b.feet;
+        if ( b.Follows ) {
+            if ( t.lag == null ) { t.lag = new Vector4[BATCH]; t.trailA = new Vector4[BATCH]; t.trailB = new Vector4[BATCH]; t.trailC = new Vector4[BATCH]; }
+            t.lag[t.n] = b.lag; t.trailA[t.n] = b.trailA; t.trailB[t.n] = b.trailB; t.trailC[t.n] = b.trailC;
+        }
         t.n++;
     }
 
@@ -162,6 +169,12 @@ public class BirdBodyRenderer : MonoBehaviour
         _block.SetVectorArray( _Step  , t.step );
         _block.SetVectorArray( _Odd   , t.odd );
         _block.SetVectorArray( _Feet  , t.feet );
+        if ( t.lag != null ) {
+            _block.SetVectorArray( _Lag    , t.lag );
+            _block.SetVectorArray( _TrailA , t.trailA );
+            _block.SetVectorArray( _TrailB , t.trailB );
+            _block.SetVectorArray( _TrailC , t.trailC );
+        }
         Mesh mesh = k.shape.levels[level];
         // the last level is too small to be worth a shadow
         ShadowCastingMode shadow = what == 2 || level == 2 ? ShadowCastingMode.Off : ShadowCastingMode.TwoSided;

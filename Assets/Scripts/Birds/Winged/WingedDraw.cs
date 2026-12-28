@@ -13,6 +13,7 @@ public class WingedDraw
         public Matrix4x4[] at   = new Matrix4x4[MOST];
         public Vector4[]   beat = new Vector4[MOST];       // phase , beat , fold left , fold right
         public Vector4[]   body = new Vector4[MOST];       // lift , pose , turn , luck
+        public Vector4[][] limb;                           // hand left , hand right , foot left , foot right
         public int count;
     }
 
@@ -22,6 +23,7 @@ public class WingedDraw
     readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
     static readonly string[] KIND = { "WINGED_BAT" , "WINGED_SWALLOW" , "WINGED_FISH" , "WINGED_MANTA" , "WINGED_BEE" };
     static readonly int BEAT = Shader.PropertyToID( "_WingBeat" ) , BODY = Shader.PropertyToID( "_WingBody" );
+    static readonly int[] LIMB = { Shader.PropertyToID( "_WingHandL" ) , Shader.PropertyToID( "_WingHandR" ) , Shader.PropertyToID( "_WingFootL" ) , Shader.PropertyToID( "_WingFootR" ) };
 
     ParticleSystem drops , rings;
 
@@ -65,6 +67,12 @@ public class WingedDraw
         b.at[o]   = Matrix4x4.TRS( w.pos , Quaternion.LookRotation( w.fwd , w.up ) , new Vector3( s , s , s ) );
         b.beat[o] = new Vector4( w.phase - Mathf.Floor( w.phase ) , w.beat , w.foldL , w.foldR );
         b.body[o] = new Vector4( w.lift , w.pose , turn , w.luck );
+        if ( !w.limbs ) return;
+        if ( b.limb == null ) { b.limb = new Vector4[4][]; for ( int j = 0; j < 4; j++ ) b.limb[j] = new Vector4[MOST]; }
+        b.limb[0][o] = new Vector4( w.handL.x , w.handL.y , w.handL.z , w.handHoldL );
+        b.limb[1][o] = new Vector4( w.handR.x , w.handR.y , w.handR.z , w.handHoldR );
+        b.limb[2][o] = new Vector4( w.footL.x , w.footL.y , w.footL.z , w.footHoldL );
+        b.limb[3][o] = new Vector4( w.footR.x , w.footR.y , w.footR.z , w.footHoldR );
     }
 
     public void Draw( int layer )
@@ -74,6 +82,7 @@ public class WingedDraw
             if ( b == null || b.count == 0 ) continue;
             block.SetVectorArray( BEAT , b.beat );
             block.SetVectorArray( BODY , b.body );
+            if ( b.limb != null ) for ( int j = 0; j < 4; j++ ) block.SetVectorArray( LIMB[j] , b.limb[j] );
             Graphics.DrawMeshInstanced( b.mesh , 0 , MaterialOf( i / 2 ) , b.at , b.count , block , ( i & 1 ) == 1 ? ShadowCastingMode.Off : ShadowCastingMode.On , true , layer );
         }
     }
