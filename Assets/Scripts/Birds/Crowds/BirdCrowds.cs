@@ -248,6 +248,15 @@ public class BirdCrowds : MonoBehaviour
     }
 
     // Eaten ones come back one by one , and never where you could see it happen.
+    // Everybody you've eaten is back , now. Flocks that are close to you get theirs when you've gone , so nobody pops in.
+    public static void BringBack()
+    {
+        foreach ( CrowdFlock f in Flocks ) {
+            if ( f.near == null && f.living == null ) f.count = f.born;
+            else f.regrow = 0f;
+        }
+    }
+
     void Regrow( CrowdFlock f , float dt , PaintedBirds p )
     {
         if ( f.count >= f.born ) return;

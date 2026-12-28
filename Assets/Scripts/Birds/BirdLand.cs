@@ -55,6 +55,11 @@ public class BirdLand
     public List<BirdFlock> flocks = new List<BirdFlock>();
     public List<BirdPlace> places = new List<BirdPlace>();
 
+    // Birds that have done what they were here for , like a penguin that slid all the way to the sea.
+    // Whoever is showing the birds takes them away ( in Unity that's BirdRespawn ) and empties this.
+    public List<BirdMind> finished = new List<BirdMind>();
+    public void Finish( BirdMind b ) { if ( !finished.Contains( b ) ) finished.Add( b ); }
+
     const float CELL = 40f;
     readonly Dictionary<int , List<BirdPlace>> cells = new Dictionary<int , List<BirdPlace>>();
 

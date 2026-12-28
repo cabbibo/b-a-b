@@ -14,6 +14,7 @@ public class LivingBird : MonoBehaviour
     [System.NonSerialized] public float waited;     // time since it last thought
     [System.NonSerialized] public float grown;      // 0 just arrived .. 1
     [System.NonSerialized] public bool  toldHome;
+    [System.NonSerialized] public BirdRespawn keeper;       // the place it comes back to , if it has one
 
     BirdLanding landing;                            // each kind's own way down , onto a branch or running it off on the ground
     float ran;                                      // seconds since the feet touched
@@ -81,8 +82,17 @@ public class LivingBird : MonoBehaviour
         }
     }
 
+    // It has gone into the sea and nobody is thinking for it any more. False when it's out of sight.
+    public bool GoUnder( float dt )
+    {
+        mind.pos  += new Vector3( mind.vel.x * .3f , -mind.kind.wingspan * 1.6f - .5f , mind.vel.z * .3f ) * dt;
+        if ( ( grown -= dt * 1.1f ) <= 0f ) { gameObject.SetActive( false ); return false; }
+        Show();
+        return true;
+    }
+
     // Tell the body what the mind is doing.
-    void Show()
+    public void Show()
     {
         BirdBodyPose p = new BirdBodyPose();
         p.position = mind.pos;

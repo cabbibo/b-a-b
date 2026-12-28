@@ -109,7 +109,7 @@ public class WingedThings : MonoBehaviour
             if ( !Awake( h , eye ) ) continue;
             WingedKind k = h.Kind;
             foreach ( Winged w in h.mine ) {
-                if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( ( t -= dt ) > 0f ) { away[w] = t; continue; } away.Remove( w ); }
+                if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( !Back( h , w , t -= dt ) ) { away[w] = t; continue; } away.Remove( w ); }
                 if ( w.Hidden() ) continue;
                 draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
                 if ( wild.youAreHere ) Meet( h , w );
@@ -118,6 +118,27 @@ public class WingedThings : MonoBehaviour
         foreach ( WingMark m in wild.marks ) if ( ( m.pos - eye ).sqrMagnitude < 120f * 120f ) draw.Show( m , transform );
         wild.marks.Clear();
         draw.Draw( gameObject.layer );
+    }
+
+    // Not while you're looking at the very spot , for ten seconds at most. With a BirdRespawn on the same object , only
+    // when you're as close to its home as that says.
+    bool Back( WingedHome h , Winged w , float left )
+    {
+        if ( left > 0f || ( h.back != null && !h.back.Lets( h.transform.position , wild.you ) ) ) return false;
+        return left < -10f || w.Hidden() || !BirdRespawn.Seen( w.pos , w.catchRadius );
+    }
+
+    // Everybody at this home back now , or away. No home = all of them.
+    public static void BringBack( WingedHome h )
+    {
+        if ( one == null ) return;
+        foreach ( WingedHome o in one.homes ) if ( h == null || o == h ) foreach ( Winged w in o.mine ) one.away.Remove( w );
+    }
+
+    public static void Take( WingedHome h )
+    {
+        if ( one == null ) return;
+        foreach ( Winged w in h.mine ) one.away[w] = h.back != null ? h.back.waitAtLeast : h.backAfter;
     }
 
     bool Awake( WingedHome h , Vector3 eye )
