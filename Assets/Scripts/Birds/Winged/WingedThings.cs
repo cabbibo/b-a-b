@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Events;
+using WrenUtils;
+
+namespace LivingBirds
+{
+// Runs everything with wings that isn't a bird: bats , cliff swallows , flying fish , mantas and bees.
+// You don't have to add this: the first WingedHome in the scene brings it. Add it yourself to change the settings.
+//
+// The minds are plain code with no Unity objects ( Bat.cs , Bee.cs and so on ) , so a hundred of them cost about as
+// much as one GameObject with a few scripts on it.
+public class WingedThings : MonoBehaviour
+{
+    [Range( 0f , 1f )]
+    [Tooltip( "0 = day , 1 = night , when the bats go out. A Birdscape's dusk counts too." )]
+    public float dusk = 0f;
+    [Tooltip( "Height of the sea when there's no Crest." )]
+    public float water = 0f;
+    [Tooltip( "Homes further than this from the camera stop until you come back." )]
+    public float sleepBeyond = 250f;
+    [Tooltip( "What's standing in for the wren when you play a scene by itself. Empty = the camera." )]
+    public Transform standIn;
+    [Tooltip( "Says what the nearest one in the middle of your view is up to." )]
+    public bool showWhat = false;
+
+    [Header( "When it happens" )]
+    public UnityEvent<WingedHome> onCatch = new UnityEvent<WingedHome>();
+
+    public readonly Wilds wild = new Wilds();
+    public CrestSea Sea { get; private set; }
+
+    static readonly List<WingedHome> waiting = new List<WingedHome>();
+    static WingedThings one;
+
+    readonly List<WingedHome> homes = new List<WingedHome>();
+    readonly Dictionary<Winged , float> away = new Dictionary<Winged , float>();
+    WingedDraw draw;
+    Birdscape  land;
+    bool    game;
+    float   askAgain , lastCatch = -9f , lastTouch = -99f;
+    Vector3 standInWas;
+
+    public static void Join( WingedHome h )
+    {
+        if ( !Application.isPlaying ) return;
+        waiting.Add( h );
+        if ( one == null ) one = FindObjectOfType<WingedThings>();
+        if ( one == null ) one = new GameObject( "Winged things" ).AddComponent<WingedThings>();
+    }
+
+    public static void Leave( WingedHome h )
+    {
+        waiting.Remove( h );
+        if ( one == null || !one.homes.Remove( h ) ) return;
+        foreach ( Winged w in h.mine ) { one.wild.all.Remove( w ); one.away.Remove( w ); }
+        h.mine.Clear();
+    }
+
+    private void Awake()
+    {
+        one  = this;
+        draw = new WingedDraw();
+        Sea  = new CrestSea();
+        wild.sea      = Sea.wide;
+        wild.fine     = Sea.fine;
+        wild.groundAt = Ground;
+    }
+
+    float Ground( float x , float z )
+    {
+        if ( land != null && land.Land != null ) return land.Land.groundAt( x , z );
+        foreach ( Terrain t in Terrain.activeTerrains ) {
+            Vector3 l = new Vector3( x , 0f , z ) - t.transform.position;
+            if ( l.x < 0f || l.z < 0f || l.x > t.terrainData.size.x || l.z > t.terrainData.size.z ) continue;
+            return t.transform.position.y + t.SampleHeight( new Vector3( x , 0f , z ) );
+        }
+        return ( Sea.real ? Sea.wide.level : water ) - 60f;
+    }
+
+    private void Update()
+    {
+        float dt = Mathf.Min( Time.deltaTime , .1f );
+        if ( dt <= 0f ) return;
+        if ( !game && Time.unscaledTime > askAgain ) { game = God.instance != null; if ( land == null ) land = FindObjectOfType<Birdscape>(); askAgain = Time.unscaledTime + 1f; }
+
+        Camera  cam = Camera.main;
+        FindYou( dt , cam );
+        Vector3 eye = cam != null ? cam.transform.position : wild.you;
+        Sea.Ask( ( wild.youAreHere ? wild.you + wild.yourVelocity * .3f : eye ) , water , dt );
+        wild.dusk = Mathf.Max( dusk , land != null ? land.dusk : 0f );
+
+        // new homes , one a frame , because feeling out a cave takes a moment
+        if ( waiting.Count > 0 && Time.timeSinceLevelLoad > .2f ) {
+            WingedHome h = waiting[0];
+            waiting.RemoveAt( 0 );
+            homes.Add( h );
+            h.Settle( wild );
+        }
+
+        int steps = Mathf.CeilToInt( dt / .034f );
+        for ( int s = 0; s < steps; s++ ) {
+            wild.time += dt / steps;
+            foreach ( WingedHome h in homes ) if ( Awake( h , eye ) ) h.Step( dt / steps );
+        }
+
+        draw.Begin();
+        foreach ( WingedHome h in homes ) {
+            if ( !Awake( h , eye ) ) continue;
+            WingedKind k = h.Kind;
+            foreach ( Winged w in h.mine ) {
+                if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( ( t -= dt ) > 0f ) { away[w] = t; continue; } away.Remove( w ); }
+                if ( w.Hidden() ) continue;
+                draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
+                if ( wild.youAreHere ) Meet( h , w );
+            }
+        }
+        foreach ( WingMark m in wild.marks ) if ( ( m.pos - eye ).sqrMagnitude < 120f * 120f ) draw.Show( m , transform );
+        wild.marks.Clear();
+        draw.Draw( gameObject.layer );
+    }
+
+    bool Awake( WingedHome h , Vector3 eye )
+    {
+        float d = sleepBeyond + h.roam;
+        return ( h.transform.position - eye ).sqrMagnitude < d * d;
+    }
+
+    // The local wren , or whatever is standing in for it.
+    void FindYou( float dt , Camera cam )
+    {
+        Wren wren = game ? God.wren : null;
+        wild.youAreHere = true;
+        if ( wren != null && wren.physics != null && wren.physics.rb != null ) {
+            wild.you          = wren.transform.position;
+            wild.yourVelocity = wren.physics.rb.velocity;
+            return;
+        }
+        Transform t = standIn != null ? standIn : land != null && land.standIn != null ? land.standIn : cam != null ? cam.transform : null;
+        if ( t == null ) { wild.youAreHere = false; return; }
+        wild.you          = t.position;
+        wild.yourVelocity = Vector3.Lerp( wild.yourVelocity , Vector3.ClampMagnitude( ( t.position - standInWas ) / dt , 60f ) , 1f - Mathf.Exp( -dt * 12f ) );
+        standInWas        = t.position;
+    }
+
+    void Meet( WingedHome h , Winged w )
+    {
+        if ( Time.time - lastCatch < .45f || ( w.pos - wild.you ).sqrMagnitude > w.catchRadius * w.catchRadius ) return;
+        if ( !h.eaten ) {
+            // a touch , not a meal , and not over and over
+            if ( Time.time - lastTouch < 8f ) return;
+            lastTouch = Time.time;
+        } else away[w] = h.backAfter * Random.Range( .7f , 1.4f );
+        lastCatch = Time.time;
+        if ( game ) {
+            if ( h.eaten && God.particleSystems != null ) {
+                ParticleSystem ps = God.particleSystems.Get( GodParticleType.Eat );
+                if ( ps != null ) { ps.transform.position = w.pos; ps.Play(); }
+            }
+            if ( God.audio != null ) God.audio.Play( God.sounds.eatClip );
+            if ( h.crystals > 0 && God.wren != null ) God.wren.shards.CollectShards( h.crystals , h.crystalType , w.pos );
+        }
+        h.caught++;
+        h.Alarm( w );
+        onCatch.Invoke( h );
+    }
+
+    private void OnGUI()
+    {
+        if ( !showWhat || Event.current.type != EventType.Repaint || Camera.main == null ) return;
+        Camera cam = Camera.main;
+        Winged best = null;
+        float  near = .3f;
+        foreach ( WingedHome h in homes ) foreach ( Winged w in h.mine ) {
+            if ( w.Hidden() || away.ContainsKey( w ) ) continue;
+            Vector3 v = cam.WorldToViewportPoint( w.pos );
+            if ( v.z < 0f || v.z > 60f ) continue;
+            float d = new Vector2( ( v.x - .5f ) * cam.aspect , v.y - .5f ).magnitude + v.z * .002f;
+            if ( d < near ) { near = d; best = w; }
+        }
+        if ( best == null ) return;
+        Vector3 p = cam.WorldToScreenPoint( best.pos );
+        GUI.Label( new Rect( p.x + 26f , Screen.height - p.y - 20f , 420f , 30f ) , best.Says() );
+    }
+}
+}
