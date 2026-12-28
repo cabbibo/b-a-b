@@ -114,6 +114,44 @@ public class CinematicCameraManager : BaseCameraManager
     }
 
 
+    /*
+        Done with : it keeps looking while it blends back out , but after that nobody lets go of the descriptor , and what
+        it looks at can go away under it ( the island unloading ) . Then every frame asked for a destroyed transform : an error
+        each time , and while the next island loads that has to wait for the loading ( the 1 - 2 seconds this took in
+        every load of the Dec 14 capture ) . Asked once and let go of , not checked every frame : in the editor even
+        "is it null" on a destroyed object has to go and look for it
+    */
+    const float DoneWeight = .001f;
+
+    bool DoneWith( CinematicCameraDescriptor cam )
+    {
+        bool inUse = overallManager == null || overallManager.currentPriority == this || weight > DoneWeight;
+        return !inUse || LostTarget( cam );
+    }
+
+    // what it needs is gone ( or was never set )
+    static bool LostTarget( CinematicCameraDescriptor cam )
+    {
+        switch (cam.cameraType) {
+            case CinematicCameraDescriptor.CameraType.Orbit: return cam.orbitCenter == null;
+            // ( no look at target is fine : it looks at the bird . One that's been destroyed isn't )
+            case CinematicCameraDescriptor.CameraType.Location: return cam.locationTarget == null || Destroyed( cam.lookAtTarget );
+        }
+
+        return false;
+    }
+
+    // ( id 0 : never set , not destroyed )
+    static bool Destroyed( Object o ) => !ReferenceEquals( o , null ) && o == null && o.GetInstanceID() != 0;
+
+    void LetGo()
+    {
+        // still looking through it ( its target went away under it ) : hand the camera back
+        if ( overallManager != null && overallManager.currentPriority == this ) ReleaseCamera();
+        else currentDescriptor = null;
+    }
+
+
     // Update is called once per frame
     private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "CinematicCameraManager.Update" , "Camera" );
     private void Update()
@@ -125,6 +163,11 @@ public class CinematicCameraManager : BaseCameraManager
         }
 
         if ( currentDescriptor.cameraType == CinematicCameraDescriptor.CameraType.None ) {
+            return;
+        }
+
+        if ( DoneWith( currentDescriptor ) ) {
+            LetGo();
             return;
         }
 

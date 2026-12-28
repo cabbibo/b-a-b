@@ -303,9 +303,120 @@ public class FlyingTutorial : TutorialCoroutine
         God.interfaceTutorial.ShowProgress( 0 );
         God.interfaceTutorial.FadeFullGroupCoroutine( 1 , 0 );
 
-        God.postController.WormHole( OnComplete );
+        // ( on the post controller , like its own WormHole : completing stops this one )
+        God.postController.StartCoroutine( WormHoleToIsland() );
 
 
+    }
+
+
+    [Header( "Dive : down to the island" )]
+    [Tooltip( "How long switching the island on can take each frame ( ms ) , behind the wormhole" )]
+    public float switchOnMsPerFrame = 6;
+    [Tooltip( "Then the wormhole stays till this many frames in a row are quick..." )]
+    public int   settleStableFrames = 5;
+    [Tooltip( "...quick : under this many ms..." )]
+    public float settleFrameMs = 34;
+    [Tooltip( "...but never longer than this ( seconds ) . The bird's held still for it" )]
+    public float settleMaxTime = 1.5f;
+
+    /*
+        The end of the dive : wormhole in , the whole island switched on ( Post Objects ) , down onto it , wormhole out .
+        It used to all happen in one frame , at the peak , and then come straight out into the island's first ( slow )
+        frames . Now a bit at a time , and only out once it's running smoothly , like SceneController's arriving
+    */
+    IEnumerator WormHoleToIsland()
+    {
+        var post = God.postController;
+
+        yield return post.WormHoleIn( post.defaultWormholeSpeed.x );
+
+        PerfCapture.Mark(); // ( recording with F7 : a mark at the peak , and another coming out )
+
+        // ---- the island on , a bit each frame
+        float switching = 0 , arriving = 0; // the slowest frame of each
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var waiting = new List<GameObject>();
+
+        foreach (var go in postObjects) {
+            if ( go == null || go.activeSelf ) continue;
+            HoldBack( go.transform , 3 , waiting );
+            waiting.Insert( 0 , go );
+
+            foreach (var part in waiting) {
+                if ( part == null ) continue;
+                part.SetActive( true );
+
+                if ( watch.Elapsed.TotalMilliseconds > switchOnMsPerFrame ) {
+                    yield return null;
+                    switching = Mathf.Max( switching , Time.unscaledDeltaTime * 1000 );
+                    watch.Restart();
+                }
+            }
+
+            waiting.Clear();
+        }
+
+        yield return null;
+        switching = Mathf.Max( switching , Time.unscaledDeltaTime * 1000 );
+
+        // the island went away while we were at it ( a load from the menu ) : that has the wormhole now
+        if ( this == null ) {
+            if ( God.sceneController == null || !God.sceneController.inLoadingTransition ) {
+                yield return post.WormHoleOut( post.defaultWormholeSpeed.y );
+            }
+
+            yield break;
+        }
+
+        // ---- down onto it
+        OnComplete();
+
+        // held still till you can see ( frozen , not kinematic : see PauseAndLookAt )
+        var wren = God.wren;
+        var rb = wren.physics.rb;
+        bool couldMove = wren.canMove;
+        var constraints = rb.constraints;
+        var velocity = rb.velocity;
+        wren.canMove = false;
+        rb.velocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        rb.constraints = RigidbodyConstraints.FreezeAll;
+
+        float start = Time.unscaledTime;
+        int quick = 0;
+
+        while (quick < settleStableFrames && Time.unscaledTime - start < settleMaxTime) {
+            yield return null;
+            float ms = Time.unscaledDeltaTime * 1000;
+            arriving = Mathf.Max( arriving , ms );
+            quick = ms < settleFrameMs ? quick + 1 : 0;
+        }
+
+        if ( wren != null && rb != null ) {
+            rb.constraints = constraints;
+            rb.velocity = velocity;
+            wren.canMove = couldMove; // ( the menu up : it keeps it frozen itself )
+        }
+
+        PerfCapture.Mark();
+        Debug.Log( $"[Dive] slowest frame ( ms ) : switching the island on {switching:0} , arriving {arriving:0} " +
+                   $"( {Time.unscaledTime - start:0.0} s till it was smooth )" );
+
+        yield return post.WormHoleOut( post.defaultWormholeSpeed.y );
+    }
+
+    // everything on under t ( t itself is off , so nothing notices ) switched off , to go back on one at a time :
+    // each before what's under it , the order they'd go on in anyway
+    static void HoldBack( Transform t , int levels , List<GameObject> held )
+    {
+        foreach (Transform child in t) {
+            if ( !child.gameObject.activeSelf ) continue;
+
+            child.gameObject.SetActive( false );
+            held.Add( child.gameObject );
+            if ( levels > 1 ) HoldBack( child , levels - 1 , held );
+        }
     }
 
 
