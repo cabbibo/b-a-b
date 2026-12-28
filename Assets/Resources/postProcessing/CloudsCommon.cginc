@@ -127,11 +127,36 @@ float LayerDensity( float3 p , float bottom , float top , float coverage , float
     return saturate( base * ( _CloudSolidity > 0 ? _CloudSolidity : 1 ) ); // ( unset = 1 )
 }
 
+// Heaven's fog before its main task ( WeatherManager sets these , all 0 everywhere else and once it's gone ) .
+// It's the same stuff as the clouds , so finishing the task splits it open and they're what's left
+float4 _HeavenFog;     // how thick , per meter . is it splitting , how far it's open ( meters each way )
+float4 _HeavenFogFrom; // xz where it splits from , and which way it opens
+
+float HeavenFog( float3 p )
+{
+    if ( _HeavenFog.x <= 0 ) return 0;
+
+    // thick puffs with thinner air between , so there's something to fly past
+    float4 a    = tex3Dlod( _CloudShapeTex , float4( ( p + _CloudWindOffset ) / float3( 1100 , 700 , 1100 ) , CloudLod ) );
+    float  fog  = _HeavenFog.x * ( .3 + 1.2 * a.r ) / max( _CloudDensity , .001 );
+
+    if ( _HeavenFog.y > .5 ) {
+        // the same split as WeatherCore.cginc's : one long rift that opens toward the sun , what it pushed aside piled up along it
+        float open = _HeavenFog.z;
+        float wob  = ( tex3Dlod( _CloudShapeTex , float4( p / 5200 , 0 ) ).r - .5 ) * 900 + ( a.g - .5 ) * 260;
+        float e    = abs( dot( p.xz - _HeavenFogFrom.xy , _HeavenFogFrom.zw ) + wob * saturate( open / 260 ) ) - open;
+        float bank = exp( -max( e , 0 ) / 110 ) * saturate( open / 60 );
+        fog *= smoothstep( -30 - open * .12 , 40 , e ) * ( 1 + 1.1 * bank );
+    }
+
+    return saturate( fog );
+}
+
 float Density( float3 p , bool detail )
 {
     float d = LayerDensity( p , _CloudBottom , _CloudTop , _CloudCoverage , _CloudType , detail );
     if ( _CloudFogLayer > .5 ) d += LayerDensity( p , _CloudFogBottom , _CloudFogTop , _CloudFogCoverage , 0 , detail ) * _CloudFogDensity;
-    return d;
+    return max( d , HeavenFog( p ) );
 }
 
 
