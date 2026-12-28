@@ -333,6 +333,27 @@ public class OceanSplash : MonoBehaviour
     }
 
 
+    // SOMEBODY ELSE'S ( a manta coming down ... ) . They say what the water does , drop by drop , and it gets drawn like yours
+
+    // False = no sea here , or no room : draw it yourself . Always leaves room for your own splashes .
+    public bool Begin( Vector3 at , out int patch )
+    {
+        patch = 0;
+        if ( !isActiveAndEnabled || surf == null || water == null || OceanRenderer.Instance == null || count > max / 2 ) return false;
+        int yours  = trailPatch;
+        patch      = LeavePatch( at );
+        trailPatch = yours;
+        return true;
+    }
+
+    public void Water( Vector3 pos , Vector3 vel , float size , bool asThread , int patch )
+    {
+        if ( count > max * 3 / 4 ) return;
+        if ( asThread ) Add( pos , vel , size * threadSize , thread , .8f + .8f * R , patch );
+        else            Add( pos , vel , size * dropSize   , drop   , 3 , patch );
+    }
+
+
     // MOVING IT
 
     void LateUpdate()

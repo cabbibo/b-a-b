@@ -25,7 +25,7 @@ public class WingedDraw
     static readonly int BEAT = Shader.PropertyToID( "_WingBeat" ) , BODY = Shader.PropertyToID( "_WingBody" );
     static readonly int[] LIMB = { Shader.PropertyToID( "_WingHandL" ) , Shader.PropertyToID( "_WingHandR" ) , Shader.PropertyToID( "_WingFootL" ) , Shader.PropertyToID( "_WingFootR" ) };
 
-    ParticleSystem drops , rings;
+    ParticleSystem drops , rings , foam;
 
     public static Mesh MeshOf( WingedKind k , bool small )
     {
@@ -106,6 +106,7 @@ public class WingedDraw
     public void Show( WingMark m , Transform under )
     {
         if ( drops == null ) MakeParticles( under );
+        if ( WingedSplash.Mine( m.kind ) ) { Water( m ); return; }
         float s = m.size;
         if ( m.kind == Mark.Ring ) { Ring( m.pos , new Vector3( m.vel.x , 0f , m.vel.z ) , s , .9f + s * .5f ); return; }
         if ( m.kind == Mark.Dust ) {
@@ -126,6 +127,33 @@ public class WingedDraw
         }
     }
 
+    // A big one: a manta coming out or going in. The drops go to the sea's own splash if there is one ( OceanSplash ) and are
+    // little streaks if there isn't. The white water is ours either way.
+    public OceanSplash ocean;
+    readonly WingedSplash splash = new WingedSplash();
+
+    void Water( WingMark m )
+    {
+        float s     = m.size;
+        int   patch = 0;
+        bool  its   = m.kind != Mark.Drip && ocean != null && ocean.Begin( m.pos , out patch );
+        splash.Make( m , its ? .7f : 1f );
+        if ( m.kind == Mark.Slap ) {
+            Vector3 along = new Vector3( m.vel.x , 0f , m.vel.z ) * .12f;
+            Ring( m.pos , along , s * 1.5f , 2.2f + s * .3f );
+            Ring( m.pos , along , s * 1.1f , 5.5f );
+        } else if ( m.kind != Mark.Drip ) Ring( m.pos , Vector3.zero , s , 2.5f );
+        for ( int i = 0; i < splash.blobs.Count; i++ ) {
+            WaterBit b = splash.blobs[i];
+            if ( b.soft ) {
+                var e = new ParticleSystem.EmitParams { position = b.pos , velocity = b.vel , startSize = b.size * 1.6f , startLifetime = Random.Range( .8f , 1.5f ) , rotation = Random.Range( 0f , 360f ) , startColor = new Color( 1f , 1f , 1f , .55f ) };
+                foam.Emit( e , 1 );
+            }
+            else if ( its ) ocean.Water( b.pos , b.vel , b.size * ( i % 3 == 0 ? 3f : 1f ) , i % 3 == 0 , patch );
+            else            Drop( b.pos , b.vel , b.size , 2f , new Color( 1f , 1f , 1f , .85f ) );
+        }
+    }
+
     void Drop( Vector3 at , Vector3 v , float size , float life , Color c )
     {
         var e = new ParticleSystem.EmitParams { position = at , velocity = v , startSize = size , startLifetime = life , startColor = c };
@@ -140,11 +168,12 @@ public class WingedDraw
 
     void MakeParticles( Transform under )
     {
-        drops = Particles( "Drops" , under , false );
-        rings = Particles( "Rings" , under , true );
+        drops = Particles( "Drops" , under , false , false );
+        foam  = Particles( "White water" , under , false , true );
+        rings = Particles( "Rings" , under , true , false );
     }
 
-    static ParticleSystem Particles( string name , Transform under , bool ring )
+    static ParticleSystem Particles( string name , Transform under , bool ring , bool soft )
     {
         var go = new GameObject( name );
         go.transform.SetParent( under , false );
@@ -152,8 +181,8 @@ public class WingedDraw
         p.Stop();
         var main = p.main;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles    = ring ? 220 : 1500;
-        main.gravityModifier = ring ? 0f : 1f;
+        main.maxParticles    = ring ? 220 : soft ? 700 : 2600;
+        main.gravityModifier = ring ? 0f : soft ? .7f : 1f;
         main.playOnAwake     = false;
         var emission = p.emission; emission.enabled = false;
         var shape    = p.shape;    shape.enabled    = false;
@@ -162,19 +191,21 @@ public class WingedDraw
         var g = new Gradient();
         g.SetKeys( new[] { new GradientColorKey( Color.white , 0f ) , new GradientColorKey( Color.white , 1f ) } , new[] { new GradientAlphaKey( 1f , 0f ) , new GradientAlphaKey( ring ? .4f : 1f , .5f ) , new GradientAlphaKey( 0f , 1f ) } );
         fade.color = g;
-        if ( ring ) {
+        if ( ring || soft ) {
             var grow = p.sizeOverLifetime;
             grow.enabled = true;
-            grow.size = new ParticleSystem.MinMaxCurve( 1f , new AnimationCurve( new Keyframe( 0f , .2f , 0f , 2f ) , new Keyframe( 1f , 1f , .3f , 0f ) ) );
+            grow.size = new ParticleSystem.MinMaxCurve( 1f , new AnimationCurve( new Keyframe( 0f , soft ? .4f : .2f , 0f , 2f ) , new Keyframe( 1f , 1f , .3f , 0f ) ) );
         }
         ParticleSystemRenderer r = go.GetComponent<ParticleSystemRenderer>();
-        r.renderMode = ring ? ParticleSystemRenderMode.HorizontalBillboard : ParticleSystemRenderMode.Billboard;
+        r.renderMode = ring ? ParticleSystemRenderMode.HorizontalBillboard : soft ? ParticleSystemRenderMode.Billboard : ParticleSystemRenderMode.Stretch;
+        if ( !ring && !soft ) { r.velocityScale = .035f; r.lengthScale = 1f; }      // a falling drop is a streak
         r.shadowCastingMode = ShadowCastingMode.Off;
         const int N = 64;
         var t = new Texture2D( N , N , TextureFormat.RGBA32 , true );
         for ( int y = 0; y < N; y++ ) for ( int x = 0; x < N; x++ ) {
             float d = new Vector2( ( x + .5f ) / N * 2f - 1f , ( y + .5f ) / N * 2f - 1f ).magnitude;
-            float a = ring ? Mathf.Clamp01( 1f - Mathf.Abs( d - .82f ) / .13f ) : Mathf.Clamp01( ( 1f - d ) * 3f );
+            float a = ring ? Mathf.Clamp01( 1f - Mathf.Abs( d - .82f ) / .13f ) : soft ? Mathf.Clamp01( ( Mathf.PerlinNoise( x * .11f , y * .11f ) * .6f + Mathf.PerlinNoise( x * .27f + 9f , y * .27f ) * .4f ) * ( 1.5f - 1.35f * d ) * 2.2f - .55f ) * Mathf.Clamp01( ( 1f - d ) * 4f )
+                          : Mathf.Clamp01( ( 1f - d ) * 3f );
             t.SetPixel( x , y , new Color( 1f , 1f , 1f , a ) );
         }
         t.Apply();
