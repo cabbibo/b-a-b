@@ -76,12 +76,12 @@ MonoBehaviour:
     tailUp: 0
     tailBob: 0
     legReach: 60
-    legStretch: 0.35
     tip: 0.7
   standing:
     hip: {x: 0.04, y: -0.06, z: -0.1}
     legLength: 0.14
-    legsInFlight: 0.35
+    legBones: {x: 0.72, y: 0.52}
+    legsInFlight: 0
     upright: 50
     foldWings: 1
     wingAngle: 6
@@ -93,6 +93,12 @@ MonoBehaviour:
     neckDrawnIn: 0
     headTurn: 70
     restless: 2.6
+  takeOff:
+    kind: 3
+    crouchSeconds: 0.36
+    jump: 2.4
+    angle: 25
+    steps: 5
   surfaces:
   - shimmer: 0
     shimmerHue: 0

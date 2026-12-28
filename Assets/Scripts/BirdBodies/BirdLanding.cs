@@ -1,6 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// What can go wrong on the way in.
+public enum BirdTrouble
+{
+    Whatever ,      // now and then one of the others
+    None ,
+    Side ,          // comes in from the side too wide , and has to throw itself over at the last moment
+    Miss ,          // a little short: the feet scrape at the wood , it falls back , beats hard and gets it the second time
+    Round ,         // doesn't like it , pulls out and comes round again
+}
+
 // Flies one bird from wherever it is onto a perch or a patch of ground, the way its species does it
 // ( BirdSpeciesSO.landing ): swooping up from below , sinking from above , hovering down , running it off.
 // Everything follows from how far is left to go and how fast the bird is moving, so it holds from any
@@ -38,6 +48,18 @@ public class BirdLanding
     public float      Beside;               // -1 to 1: somebody close by on the left or right
     public float      Late;                 // seconds the second foot comes after the first
     public float      First = 1;            // which foot: 1 right , -1 left
+    public BirdLandingKind Kind;            // how this one comes down: the species' own , or Ski on water
+
+    // ── what goes wrong ──
+    public BirdTrouble Trouble { get; private set; }
+    public float  Fixing;                   // -1 to 1: throwing itself left or right at the last moment
+    public bool   Missed { get; private set; }      // it has just grabbed at the branch and not got it
+    public bool   Rounding { get; private set; }    // changed its mind: on its way round for another go
+    public float  RoundSide;                // which side it goes round: 1 right , -1 left , 0 = the open end of the branch
+    private BirdTrouble _wants = BirdTrouble.Whatever; private BirdLandingKind _as; private bool _told;
+    // Before Begin: this one goes like this. For showing , or for a brain that knows better
+    public void Make( BirdTrouble trouble ) { _wants = trouble; }
+    public void Use( BirdLandingKind kind ) { _as = kind; _told = true; }
 
     // ── what happened , for showing or testing ──
     public float CameFrom , SideSpeed , Correction;      // degrees off the way it ends up facing , half wingspans a second , how far it missed
@@ -56,7 +78,7 @@ public class BirdLanding
     private const int N = 24;
 
     // Still on its way , and somebody is stepping it.
-    public bool Coming { get { return !Touched && !GaveUp && Time.time - _lastStep < .3f; } }
+    public bool Coming { get { return !Touched && !GaveUp && !Rounding && Time.time - _lastStep < .3f; } }
     public BirdSpeciesSO Species { get { return _s; } }
     public float Half { get { return _half; } }
 
@@ -109,9 +131,12 @@ public class BirdLanding
     {
         _s = species;
         BirdSpeciesSO.Landing l = species.landing;
-        Shape = l.Shape;
+        Kind = _told ? _as : l.kind;
+        if ( on.water && ( Kind == BirdLandingKind.RunOut || Kind == BirdLandingKind.Whiffle ) ) Kind = BirdLandingKind.Ski;
+        Shape = BirdLandingShape.Of( Kind );
+        Missed = Rounding = false; Fixing = 0; _retry = -1;
         if ( Habits == null ) Habits = BirdHabits.Of( Random.value * 100 );
-        On = on; on.coming.Remove( this ); on.coming.Add( this );
+        On = on; on.coming.Remove( this ); on.coming.Add( this ); _grounded = ground;
         float half = _half = species.wingspan * .5f * scale;
         Touched = false; GaveUp = false; _at = _base = position; _velocity = velocity; _bank = 0; _ran = 0; Dodged = 0; _lastStep = Time.time;
         _noise = Random.value * 40;
@@ -148,7 +173,7 @@ public class BirdLanding
         // ── how fast: with the wind behind it it arrives quicker , against it it nearly stands still in the air ──
         _speed  = velocity.magnitude;
         float behind = Vector3.Dot( wind , _flat ) / easy;
-        _touch  = Mathf.Max( .05f , l.touchSpeed * Mathf.Sqrt( scale ) * Any( .78f , 1.2f ) * Mathf.Lerp( .9f , 1.12f , Habits.bold ) * Mathf.Clamp( 1 + 1.1f * behind , .45f , 1.7f ) );
+        _touch  = Mathf.Max( .05f , ( Shape.skis ? species.cruiseSpeed * .56f : l.touchSpeed ) * Mathf.Sqrt( scale ) * Any( .78f , 1.2f ) * Mathf.Lerp( .9f , 1.12f , Habits.bold ) * Mathf.Clamp( 1 + 1.1f * behind , .45f , 1.7f ) );
         _cruise = Mathf.Max( _speed , Mathf.Max( _touch * 1.6f , species.cruiseSpeed * .6f ) );
         float energy = _cruise / Mathf.Max( .5f , species.cruiseSpeed ) * Any( .88f , 1.12f ) + .3f * behind;
         _brake  = l.brakeSeconds * Mathf.Clamp( .5f + .5f * energy , .78f , 1.35f ) * Mathf.Lerp( 1.07f , .93f , Habits.bold );
@@ -165,17 +190,31 @@ public class BirdLanding
         _missUp   = Any( -.22f , .22f ) * reach;
         _putRight = Any( .28f , .58f ) * Mathf.Clamp( l.brakeSeconds , .6f , 1.4f );
         _off = _offVel = new Vector2(); _dodge = _hop = 0; Push = Gust = Beside = 0; SideSpeed = 0; Correction = Mathf.Abs( _miss ) / half;
+        // ── and sometimes it goes really wrong ──
+        Trouble = _wants; _wants = BirdTrouble.Whatever;
+        if ( Trouble == BirdTrouble.Whatever ) {
+            float q = Random.value; bool flits = l.hang > 0;
+            Trouble = flits ? BirdTrouble.None : on.narrow && q < .03f + .06f * loose ? BirdTrouble.Miss : q < .07f + .10f * loose ? BirdTrouble.Round : Mathf.Abs( CameFrom ) > 35 && q < .65f ? BirdTrouble.Side : BirdTrouble.None;
+        }
+        if ( Trouble == BirdTrouble.Miss && !on.narrow ) Trouble = BirdTrouble.None;
+        if ( Trouble == BirdTrouble.Side ) {
+            // carried on too far the way it was going
+            float s = Vector3.Dot( _slide , come ); if ( Mathf.Abs( s ) < .15f ) s = Random.value < .5f ? -1 : 1;
+            _miss = Mathf.Sign( s ) * half * Any( .95f , 1.5f ); _putRight = Any( .40f , .52f ) * Mathf.Clamp( Mathf.Sqrt( half / .5f ) , .7f , 1.35f ); Correction = Mathf.Abs( _miss ) / half;
+        }
+        _roundAt = Trouble == BirdTrouble.Round ? Any( .26f , .46f ) * Mathf.Clamp( Mathf.Sqrt( half / .5f ) , .7f , 1.5f ) : -1;
         // it doesn't start off by that much: it drifts there
         First = Random.value < .72f ? Habits.lead : -Habits.lead;
         Late  = Any( .02f , .11f ) * Mathf.Clamp( Mathf.Sqrt( half ) , .5f , 1.2f );
 
-        _run = ground ? l.steps * l.stride * half * Mathf.Clamp( .55f + .5f * energy , .6f , 1.5f ) : 0;
+        _run = Shape.skis ? half * Any( 3.6f , 6.8f ) * Mathf.Clamp( energy , .7f , 1.3f ) : on.water ? 0 : ground ? l.steps * l.stride * half * Mathf.Clamp( .55f + .5f * energy , .6f , 1.5f ) : 0;
 
         // ── the path. The turning point: under the perch and a little before it , or above it for those that come
         // from above. Close by there is less room for it ──
-        Vector3 off = species.TouchOffset() * half;
+        Vector3 off = species.TouchOffset( Shape ) * half;
         _a = position - Vector3.up * l.hang * half;                     // the hang is added on top , and let go at the end
         _c = Spot - _flat * _run + _flat * off.z + Vector3.up * off.y;
+        if ( Trouble == BirdTrouble.Miss ) _c += Vector3.down * ( .20f * half ) - _flat * ( .26f * half );
         float across = Mathf.Max( Vector3.Dot( _c - _a , come ) , 0 ) , room = Mathf.Clamp01( across / ( l.dipAt * half * 1.7f ) );
         // coming round takes room , the more the faster it is
         float round  = Mathf.Abs( Between( come , _flat ) ) * Mathf.Deg2Rad * _cruise * _cruise / 26;
@@ -209,7 +248,7 @@ public class BirdLanding
         if ( _brakeLength > _length ) { _brake *= _length / _brakeLength; _brakeLength = _length; }      // short of room: brake harder
         _left = _length;
         _whole = TimeLeft = Time_( _left );
-        _whiffles = l.kind == BirdLandingKind.Whiffle && _whole > _brake * 1.08f + 1.35f && _a.y - _c.y > 2.5f * half;
+        _whiffles = Kind == BirdLandingKind.Whiffle && _whole > _brake * 1.08f + 1.35f && _a.y - _c.y > 2.5f * half;
     }
 
     // Coming in hard it takes one more braking beat , slowly one less , and never quite in time.
@@ -322,12 +361,14 @@ public class BirdLanding
     {
         BirdBodyPose pose = new BirdBodyPose { facing = _flat , effort = .6f , motion = BirdMotion.Landing , flight = this };
         _lastStep = Time.time;
+        if ( Rounding ) { GoRound( dt , ref pose ); if ( Rounding ) return pose; }
+        if ( _retry >= 0 && !Touched ) { Again( dt , ref pose ); return pose; }
         if ( !Touched && dt > 0 ) {
             float want = _left >= _brakeLength ? _cruise : Mathf.Lerp( _touch , _cruise , Read( _fast , Share( _left ) ) );
             _speed = _speed < want ? Mathf.MoveTowards( _speed , want , 5 * dt ) : want;
             _speed = Mathf.Max( _speed , _touch * .6f );
             _left -= _speed * dt;
-            if ( _left <= 0 ) { _left = 0; Touched = true; }
+            if ( _left <= 0 ) { _left = 0; if ( Trouble == BirdTrouble.Miss ) { Scrape(); Again( dt , ref pose ); return pose; } Touched = true; }
             float gone = 1 - _left / Mathf.Max( .001f , _length );
             Vector3 was = _at;
             TimeLeft  = Time_( _left ) * Mathf.Clamp( want / _speed , 1 , 2 );
@@ -336,11 +377,12 @@ public class BirdLanding
             // ── off the path and back: the wrong aim , somebody in the way , the wind. It steers against all of it ,
             // harder as it gets near , but no harder than a bird can ──
             if ( !GaveUp ) Avoid();
+            if ( left < _roundAt && _left > 0 ) { PullOut(); GoRound( dt , ref pose ); return pose; }
             float light = Mathf.Clamp( Mathf.Sqrt( .6f / Mathf.Max( .05f , _half ) ) , .6f , 1.7f );
             float blow  = On.gusts * ( .6f + .28f * On.wind.magnitude ) * light;
             Gust = Mathf.Clamp( Blow( clock ) * blow * .55f , -1 , 1 );
             float body = Mathf.Clamp( _half , .18f , 1.1f );
-            float hard = Mathf.Lerp( 4.5f , 12 , Mathf.SmoothStep( 0 , 1 , 1 - ( left - .08f ) / .8f ) ) , most = 26 * body;
+            float hard = Mathf.Lerp( 4.5f , 12 , Mathf.SmoothStep( 0 , 1 , 1 - ( left - .08f ) / .8f ) ) , most = ( Trouble == BirdTrouble.Side ? 44 : 26 ) * body;
             Vector2 aim = new Vector2( ( left > _putRight ? _miss * Mathf.SmoothStep( 0 , 1 , ( _whole - left ) / .5f ) : 0 ) + _dodge , ( left > _putRight * .8f ? _missUp : 0 ) + _hop );
             _hop = Mathf.MoveTowards( _hop , 0 , dt * _half * 2 );
             int n = Mathf.Clamp( Mathf.CeilToInt( dt / .006f ) , 1 , 16 ); float h = dt / n , push = 0;
@@ -351,6 +393,7 @@ public class BirdLanding
                 _offVel.y += ( lift + Blow( clock * 1.3f + 7 ) * blow * 3 * body ) * h;
                 _off.x += _offVel.x * h; _off.y += _offVel.y * h;
             }
+            Fixing = Mathf.Lerp( Fixing , Trouble == BirdTrouble.Side && left < _putRight ? Mathf.Clamp( push / most * 1.3f , -1 , 1 ) * Mathf.Sign( Vector3.Dot( _slide , _side ) ) : 0 , 1 - Mathf.Exp( -dt * 18 ) );
 
             // the foot takes the branch where it finds it , so a miss along it stays a miss
             Vector3 there = Spot + _slide * _off.x , hold = On.Next( Spot , _slide , _off.x );
@@ -366,7 +409,7 @@ public class BirdLanding
             bool goes = now.magnitude > .2f * _cruise && left > .22f;
             if ( goes ) pose.facing = Vector3.Slerp( _flat , now.normalized , Mathf.SmoothStep( 0 , 1 , ( left - .2f ) / .5f ) );
             Vector3 right = new Vector3( pose.facing.z , 0 , -pose.facing.x ).normalized;
-            float bank = _whole - left < dt * 2.5f ? 0 : Mathf.Clamp( Mathf.Atan2( Vector3.Dot( pull , right ) , 9.8f * Mathf.Clamp( body * 1.4f , .6f , 1.1f ) ) * Mathf.Rad2Deg , -48 , 48 );
+            float bank = _whole - left < dt * 2.5f ? 0 : Mathf.Clamp( Mathf.Atan2( Vector3.Dot( pull , right ) , 9.8f * Mathf.Clamp( body * 1.4f , .6f , 1.1f ) ) * Mathf.Rad2Deg , Trouble == BirdTrouble.Side ? -66 : -48 , Trouble == BirdTrouble.Side ? 66 : 48 );
             bank *= Mathf.Lerp( .55f , 1 , Mathf.Clamp01( left * 2 ) );
             float lag = 1 - Mathf.Exp( -9 * dt );
             Push  = Mathf.Lerp( Push , Mathf.Clamp( ( bank - _bank ) / 26 , -1 , 1 ) , 1 - Mathf.Exp( -30 * dt ) );
@@ -392,6 +435,68 @@ public class BirdLanding
         }
         return pose;
     }
+
+    // ── the branch wasn't where the feet were ──
+    private float _retry = -1 , _retryAll , _roundAt = -1;
+    private Vector3 _ra , _rv , _rc;
+    private int _turnAt; private readonly Vector3[] _turns = new Vector3[4];
+    private void Scrape()
+    {
+        Missed = true; Trouble = BirdTrouble.None; _retry = 0;
+        _retryAll = Any( .56f , .72f ) * Mathf.Clamp( Mathf.Sqrt( _half / .5f ) , .6f , 1.6f );
+        _ra = _at; _rv = _velocity * .55f + Vector3.down * ( .9f * _half );
+        // from here it is right on top of it
+        Vector3 off = _s.TouchOffset( Shape ) * _half;
+        _rc = On.Next( Spot , _slide , _off.x ) + _flat * off.z + Vector3.up * off.y;
+        if ( Beats.Length > 1 ) { Beats = new float[] { 1.2f , .9f , .37f , .185f , 0 }; Sizes = new float[] { 1 , 1.3f * Habits.grand , 1.3f , 1.1f }; }
+        Pace = .55f / _retryAll; Late *= .6f;
+    }
+    private void Again( float dt , ref BirdBodyPose pose )
+    {
+        _retry += dt; float u = Mathf.Clamp01( _retry / _retryAll ) , u2 = u * u , u3 = u2 * u; Vector3 was = _at , hold = On.Next( Spot , _slide , _off.x );
+        Vector3 m0 = _rv * _retryAll , m1 = ( _flat * .5f - Vector3.up * .55f ) * _half;
+        _at = _ra * ( 2 * u3 - 3 * u2 + 1 ) + m0 * ( u3 - 2 * u2 + u ) + _rc * ( 3 * u2 - 2 * u3 ) + m1 * ( u3 - u2 );
+        // falls back off it first
+        _at += ( _flat * -.34f - Vector3.up * .20f ) * ( _half * Bump( u , -.02f , .75f ) ) + On.Moved( hold ) * u2;
+        if ( dt > 0 ) _velocity = ( _at - was ) / dt;
+        TimeLeft = _retryAll - _retry; _bank = Mathf.Lerp( _bank , 16 * Mathf.Sin( _retry * 13 ) * ( 1 - u ) , 1 - Mathf.Exp( -dt * 10 ) );
+        Push = Mathf.Sin( _retry * 17 ) * .8f * ( 1 - u ); Gust = 0;
+        pose.velocity = _velocity; pose.bank = _bank; pose.facing = _flat; pose.effort = 1; pose.perch = hold + On.Moved( hold ); pose.position = _at; pose.landIn = Mathf.Max( .001f , TimeLeft );
+        if ( u >= 1 ) { Touched = true; Spot = hold; _run = 0; On.coming.Remove( this ); TimeLeft = 0; }
+    }
+
+    // ── no. Round again ──
+    private void PullOut()
+    {
+        Rounding = true; Trouble = BirdTrouble.None; On.coming.Remove( this ); Push = Gust = Beside = 0; _turnAt = 0;
+        float side = RoundSide , v = _s.cruiseSpeed * .85f , r = Mathf.Max( 4.5f * _half , v * v / 10.5f ) , over = _at.y > Spot.y - .1f * _half || !On.narrow ? 1.3f : -1.1f;
+        if ( side == 0 ) side = On.narrow ? ( On.Left( Spot , _side ) > On.Left( Spot , -_side ) ? 1 : -1 ) : Random.value < .5f ? 1 : -1;
+        Vector3 s = _side * side;
+        _turns[0] = Spot + _flat * ( 2.2f * _half ) + s * ( 1.7f * _half ) + Vector3.up * ( over * _half );
+        _turns[1] = Spot + _flat * ( r * .9f ) + s * ( r * .95f ) + Vector3.up * ( 1.4f * _half );
+        _turns[2] = Spot + s * ( r * 1.9f ) + Vector3.up * ( 1.8f * _half );
+        _turns[3] = Spot - _flat * Mathf.Max( r * 1.2f , 8 * _half ) + s * ( r * 1.2f ) + Vector3.up * ( 1.5f * _half );
+    }
+    private void GoRound( float dt , ref BirdBodyPose pose )
+    {
+        Vector3 to = _turns[_turnAt] - _at; float far = to.magnitude;
+        if ( far < 1.6f * _half || ( _turnAt < 3 && Vector3.Dot( to , _turns[_turnAt + 1] - _turns[_turnAt] ) < 0 && far < 4 * _half ) ) {
+            _turnAt++;
+            if ( _turnAt > 3 ) { _wants = BirdTrouble.None; Begin( _s , _at , _velocity , On , Spot , _half / ( _s.wingspan * .5f ) , _grounded ); return; }
+            to = _turns[_turnAt] - _at;
+        }
+        // as fast as it can come round , no faster
+        float v = _velocity.magnitude; Vector3 go = v > .01f ? _velocity / v : _flat , want = to.normalized;
+        float most = Mathf.Max( 14 , v * 1.2f ) / Mathf.Max( 1.5f , v ) * dt , off = Mathf.Acos( Mathf.Clamp( Vector3.Dot( go , want ) , -1 , 1 ) );
+        Vector3 dir = off > 1e-4f ? Vector3.Slerp( go , want , Mathf.Min( 1 , most / off ) ) : want;
+        float turning = dt > 0 ? Mathf.Clamp( Mathf.Atan2( go.z * dir.x - go.x * dir.z , go.x * dir.x + go.z * dir.z ) / dt , -4 , 4 ) : 0;
+        v = Mathf.MoveTowards( v , _s.cruiseSpeed * .85f , dt * _s.cruiseSpeed * 1.1f );
+        _velocity = dir * v; _at += _velocity * dt;
+        _bank = Mathf.Lerp( _bank , Mathf.Clamp( Mathf.Atan2( v * turning , 9.8f ) * Mathf.Rad2Deg , -58 , 58 ) , 1 - Mathf.Exp( -dt * 7 ) );
+        TimeLeft = 9;
+        pose.motion = BirdMotion.Flapping; pose.flight = null; pose.position = _at; pose.velocity = _velocity; pose.facing = _velocity; pose.bank = _bank; pose.effort = _turnAt < 2 ? 1 : .55f;
+    }
+    private bool _grounded;
 
     // Where the feet are aiming , at rest: the middle between them.
     public Vector3 Aim { get { return Touched ? Spot : On.Next( Spot , _slide , _off.x ) - ( _run > 0 ? _flat * _run : Vector3.zero ); } }

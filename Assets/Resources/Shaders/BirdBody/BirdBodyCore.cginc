@@ -20,8 +20,8 @@ float4 _Beat3;      // glide angle , glide tip angle , stroke plane tilt , flutt
 float4 _TailA;      // z , y , pitch , spread
 float4 _SitWing;    // angle at the shoulder , how much further it wraps by the tip , how the tips close , camber
 float4 _Neck;       // height , where the neck starts , where the head starts , how high the neck lifts when standing
-float4 _Leg;        // hip x , y , z , size when tucked away in flight
-float4 _Leg2;       // length of the leg
+float4 _Leg;        // where the leg comes out of the feathers: x , y , z. How it is carried in flight: 0 = back under the tail , 1 = trailing out behind , 2 = folded up against the belly
+float4 _Leg2;       // from there to the ground when it stands , the upper bone , the lower bone. Bones never get longer or shorter: a leg gets longer by unfolding
 float4 _Flying;     // how far the neck is drawn in while flying ( herons ) , unused
 float4 _MatA[8];    // shimmer , shimmer hue , gloss , light through
 float4 _MatB[8];    // how lit , underside tint , rim , glow
@@ -40,14 +40,14 @@ struct BirdMoment
 {
     float phase , amp , fold , turn;        // wingbeat , how hard , wings shut , turning
     float spread , seed , sit , heave;      // tail , random , perched , the body's rise on the stroke
-    float look , pitch , legAngle , legDown;
+    float look , pitch;
     float open , level , time;              // butterflies opening their wings while perched , head held level
-    float ahead , tail , stretch , foot;    // landing: wings reaching forward , tail swung down , legs stretched , foot turned
+    float ahead , tail;                     // landing: wings reaching forward , tail swung down
     float raise;                            // the whole stroke turned towards the head , so a reared-up bird can hold its wings high
-    float split , step;                     // running it off: one leg ahead of the other , and how far the swinging foot is lifted ( + right , - left )
     float reach , upright;                  // neck stretched out ( 1 ) and raised ( 2 ) , head turned back upright while the body rolls over
-    float4 odd;                             // right wing against left ( + = right , - = left ): drawn in , beating harder , held higher; and the right foot turned against the left
-    float2 splay;                           // each leg out to the side: right , left
+    float4 odd;                             // right wing against left ( + = right , - = left ): drawn in , beating harder , held higher
+    float4 legR , legL;                     // each leg: which way the foot is from the hip ( 0 = straight down , + = behind ) , how far the ankle is bent ( 0 = straight ) , how the foot is turned , out to the side
+    float2 toes;                            // toes closed like an umbrella: right , left. 0 = flat and open
     float lift;                             // small feathers on top of the wing lifting , and the thumb with them
 };
 
@@ -68,6 +68,16 @@ float3 BirdStroke( float ph )
     float k2 = ( ph - df ) / ( 1 - df );
     float w  = sin( BIRD_PI * pow( k2 , .72 ) );
     return float3( -cos( BIRD_PI * k2 ) , 0 , w * w );
+}
+
+// Legs for birds nobody is posing one by one: carried away in flight , standing with the feet flat. nose: how far the body is tipped up
+void BirdLegsAtRest( inout BirdMoment m , float sit , float nose )
+{
+    float A = _Leg2.y , B = _Leg2.z;
+    float4 fly = _Leg.w > 1.5 ? float4( -.2 , 2.85 , -1.6 , 0 ) : _Leg.w > .5 ? float4( 1.33 , .12 , 1.33 , 0 ) : float4( 1.48 , .45 , 1.4 , 0 );
+    float4 on  = float4( nose , acos( clamp( ( _Leg2.x * _Leg2.x - A * A - B * B ) / ( 2 * A * B ) , -1. , 1. ) ) , nose , 0 );
+    m.legR = m.legL = lerp( fly , on , sit );
+    m.toes = float2( 1.35 , 1.35 ) * ( 1 - sit );
 }
 
 // how far above flat the wing points at q, 0 at the shoulder and 1 at the tip
@@ -222,20 +232,29 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         P.x += m.turn * P.z * P.z * .10;
         P   += float3( 0 , _TailA.y , _TailA.x );
     }
-    else if ( kind == 7 ) {                 // a leg, drawn hanging straight down from the hip
-        float s = lerp( _Leg.w , 1. , m.legDown );
+    else if ( kind == 7 ) {                 // a leg, drawn standing: down and back to the ankle , down and forward to the foot
+        float4 g = side > 0 ? m.legR : m.legL;
+        float close = side > 0 ? m.toes.x : m.toes.y;
+        float L = _Leg2.x , drawn = L * .53852 , lean = .38051;                                 // how long each half is in the drawing , and how far it leans
+        float up = atan2( _Leg2.z * sin( g.y ) , _Leg2.y + _Leg2.z * cos( g.y ) ) , low = up - g.y;
         float3 p = i.b.xyz , n = i.c.xyz;
-        // the foot turns at the ankle , and the shin gets longer or shorter while the foot keeps its size
-        float foot = smoothstep( .80 , .92 , -p.y / _Leg2.x );
-        float3 o = float3( 0 , -_Leg2.x * .9 , 0 );
-        float turned = m.foot + m.odd.w * side;
-        p = lerp( p , BirdRotX( p - o , turned ) + o , foot ); n = lerp( n , BirdRotX( n , turned ) , foot );
-        p.y -= ( m.stretch - max( 0. , m.step * side ) ) * saturate( -p.y / ( _Leg2.x * .8 ) );
-        float swing = m.legAngle + m.split * side;
-        float aside = side > 0 ? m.splay.x : m.splay.y;
-        p.xy = BirdTurn2( p.xy , aside ); n.xy = BirdTurn2( n.xy , aside );
-        P = BirdRotX( p * s , swing ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
-        N = BirdRotX( n , swing );
+        // the upper bone turns about the hip , the lower about the ankle. The drawing is fitted to the bones once and for all
+        float3 a = BirdRotX( p , -lean ) , b = BirdRotX( p + float3( 0 , .5 , .2 ) * L , lean );
+        a.y *= _Leg2.y / drawn; b.y *= _Leg2.z / drawn;
+        a = BirdRotX( a , up ); b = BirdRotX( b , low ) + BirdRotX( float3( 0 , -_Leg2.y , 0 ) , up );
+        float w = smoothstep( .44 , .56 , -p.y / L );
+        float3 q = lerp( a , b , w ) , nq = lerp( BirdRotX( n , up - lean ) , BirdRotX( n , low + lean ) , w );
+        q.xy = BirdTurn2( q.xy , g.w ); nq.xy = BirdTurn2( nq.xy , g.w );
+        q = BirdRotX( q , g.x ); nq = BirdRotX( nq , g.x );
+        // the foot: flat on whatever it stands on , or hanging with the toes shut
+        float3 end = float3( 0 , -length( float2( _Leg2.y + _Leg2.z * cos( g.y ) , _Leg2.z * sin( g.y ) ) ) , 0 );
+        end.xy = BirdTurn2( end.xy , g.w ); end = BirdRotX( end , g.x );
+        float3 t = p + float3( 0 , L , 0 );
+        float r = length( t.xz ) , cl = cos( close ) , sl = sin( close );
+        t = float3( t.x * cl , t.y * cl - r * sl , t.z * cl );
+        float foot = smoothstep( .84 , .94 , -p.y / L );
+        P = lerp( q , end + BirdRotX( t , g.z ) , foot ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
+        N = lerp( nq , BirdRotX( n , g.z ) , foot );
     }
     else {                                  // body
         P = i.b.xyz; N = i.c.xyz;

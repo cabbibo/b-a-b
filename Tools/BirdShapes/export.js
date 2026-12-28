@@ -12,7 +12,7 @@ let S=names.map(f=>fs.readFileSync(path.join(__dirname,'src',f+'.js'),'utf8')).j
 S=S.replace("cell:p.cell??cell(0),cells:p.cells,mat:p.mat||0,layer:.045","cell:cell(3),mat:s.mat||0,layer:.045");   // the thumb feathers match the coverts, not the wingtip
 S=S.replace('const legs=(B,o)=>{','const legs=()=>{};const oldLegs=(B,o)=>{');            // the page's legs only trail; ours can stand
 S+='\n'+fs.readFileSync(path.join(__dirname,'legs.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'game_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'more_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'new_species.js'),'utf8');
-const{GAME,make}=new Function('createCanvas',S+`;return{GAME,make(g,q){const B=new Build(q);g.from.build(B,q);swingLegs(B,g.legs);return B.done()}, paint(g){}} `)(createCanvas);
+const{GAME,make,legsOf,takeOff}=new Function('createCanvas',S+`;return{GAME,legsOf,takeOff,make(g,q){const B=new Build(q);g.from.build(B,q);swingLegs(B,g.legs);return B.done()}, paint(g){}} `)(createCanvas);
 const Paint=new Function(S+';return Paint')();
 const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer);
 const half=x=>{f32[0]=x;const b=u32[0],s=b>>>16&0x8000;let e=(b>>>23&255)-112,m=b&0x7fffff;if(e<=0)return e<-10?s:s|((m|0x800000)>>(14-e))+1>>1;if(e>30)return s|0x7bff;const r=s|e<<10|m>>13;return m&0x1000?r+1:r};
@@ -182,7 +182,8 @@ MonoBehaviour:
 ${like(g)}  standing:
     hip: ${v(t.hip)}
     legLength: ${n(g.legs.len)}
-    legsInFlight: ${n(t.trail??.35)}
+    legBones: ${v(legsOf(g).slice(0,2),'xy')}
+    legsInFlight: ${legsOf(g)[2]}
     upright: ${n(t.pitch)}
     foldWings: ${t.fold?1:0}
     wingAngle: ${n(t.wings)}
@@ -194,6 +195,12 @@ ${like(g)}  standing:
     neckDrawnIn: ${n(t.drawn??0)}
     headTurn: ${n(t.turn??70)}
     restless: ${n(t.restless??1.6)}
+  takeOff:
+    kind: ${takeOff(g)[0]}
+    crouchSeconds: ${n(takeOff(g)[1])}
+    jump: ${n(takeOff(g)[2])}
+    angle: ${n(takeOff(g)[3])}
+    steps: ${takeOff(g)[4]}
   surfaces:
 ${(m.length?m:[{irid:0,hue:0,gloss:0,thru:.35,lit:1,under:1,rim:.5,glow:0}]).map(q=>`  - shimmer: ${n(q.irid)}
     shimmerHue: ${n(((q.hue%1)+1)%1)}

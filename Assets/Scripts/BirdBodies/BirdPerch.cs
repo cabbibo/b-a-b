@@ -13,6 +13,7 @@ public class BirdPerch
     public Vector3 at;                              // move this and everyone on it comes along
     public Vector3 up = Vector3.up;                 // which way it leans
     public bool    narrow = false;                  // a branch: feet go side by side along it , and there is an end to it
+    public bool    water;                           // it floats on this instead of standing. Move "at" up and down with the waves
     public Vector3 wind;                            // world units per second
     public float   gusts = .4f;                     // how uneven that wind is , and how restless the air is without any
 

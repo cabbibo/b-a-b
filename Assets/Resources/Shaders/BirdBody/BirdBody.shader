@@ -20,12 +20,12 @@ Shader "Birds/BirdBody"
     UNITY_INSTANCING_BUFFER_START( Birds )
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdBeat )     // phase , amp , fold , turn
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdBody )     // tail spread , random , perched , heave
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStand )    // head turn , pitch , leg angle , legs down
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStand )    // head turn , pitch , which way each leg points: right , left
         UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdMore )     // wings open while perched ( below 0: wings raised , landing ) , opacity , head level , coverts lifted
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdLand )     // wings forward , tail down , leg stretch , foot angle
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdOdd )      // right wing against left: drawn in , beating harder , held higher; right foot turned against left
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdFeet )     // each leg out to the side: right , left
-        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStep )     // one foot ahead of the other , which one is lifted , neck out ( 1 ) and up ( 2 ) , head turned back upright
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdLand )     // wings forward , tail down , how far each ankle is bent: right , left
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdOdd )      // right wing against left: drawn in , beating harder , held higher; right toes shut
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdFeet )     // each leg out to the side: right , left; left toes shut
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _BirdStep )     // how each foot is turned: right , left; neck out ( 1 ) and up ( 2 ) , head turned back upright
     UNITY_INSTANCING_BUFFER_END( Birds )
 
     struct appdata
@@ -46,11 +46,12 @@ Shader "Birds/BirdBody"
         BirdMoment m;
         m.phase  = x.x; m.amp   = x.y; m.fold     = x.z; m.turn    = x.w;
         m.spread = y.x; m.seed  = y.y; m.sit      = y.z; m.heave   = y.w;
-        m.look   = z.x; m.pitch = z.y; m.legAngle = z.z; m.legDown = z.w;
+        m.look   = z.x; m.pitch = z.y;
         m.open   = max( 0 , w.x ); m.raise = max( 0 , -w.x ); m.level = w.z; m.lift     = w.w; m.time = _Time.y;
-        m.ahead  = l.x; m.tail  = l.y; m.stretch  = l.z; m.foot    = l.w;
-        m.split  = s.x; m.step  = s.y; m.reach    = s.z; m.upright = s.w;
-        m.odd    = o; m.splay = f.xy;
+        m.ahead  = l.x; m.tail  = l.y;
+        m.reach  = s.z; m.upright = s.w;
+        m.odd    = o;
+        m.legR   = float4( z.z , l.z , s.x , f.x ); m.legL = float4( z.w , l.w , s.y , f.y ); m.toes = float2( o.w , f.z );
         return m;
     }
 

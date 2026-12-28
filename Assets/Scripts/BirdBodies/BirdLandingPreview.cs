@@ -78,7 +78,7 @@ public class BirdLandingPreview : MonoBehaviour
     {
         Vector3 way = Quaternion.AngleAxis( Random.value * 360 , Vector3.up ) * Vector3.forward;
         o.launch = new BirdLaunch(); o.since = 0; o.landing = null;
-        o.launch.Begin( species , o.body.DrawnPosition , o.body.DrawnRotation * Vector3.forward , way , hurry , _perch.wind );
+        o.launch.Begin( o.body , way , hurry );
         _now = o;
         Watch( way );
     }
@@ -106,7 +106,7 @@ public class BirdLandingPreview : MonoBehaviour
             } else if ( o.landing != null ) {
                 bool was = o.landing.Touched;
                 o.body.SetPose( o.landing.Step( dt ) );
-                if ( o.landing.GaveUp ) { o.launch = new BirdLaunch(); o.launch.Begin( species , o.landing.Position , o.landing.Flat , o.landing.Flat , 1 , _perch.wind ); o.landing = null; o.since = 0; continue; }
+                if ( o.landing.GaveUp ) { o.launch = new BirdLaunch(); o.launch.Begin( species , o.landing.Position , o.body.Pose.velocity , o.landing.Flat , 1 ); o.landing = null; o.since = 0; continue; }
                 if ( o.landing.Touched && !was ) { o.since = 0; _wait = sitSeconds; }
                 if ( o == _now && ( o.landing.Touched ? o.since < .9f : o.landing.TimeLeft < .6f ) ) slow = true;
             }
