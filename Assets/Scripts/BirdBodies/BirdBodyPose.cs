@@ -22,6 +22,25 @@ public struct BirdBodyPose
     public float      landIn;       // Landing only: seconds until the feet touch. BirdLanding fills this in; 0 = not known
     public Vector3    perch;        // Landing only: where the feet are going. It keeps its eyes on this
     public float      over;         // Landing only: 0 to 1 , how far it has rolled onto its back to lose height. BirdLanding fills this in
+    public BirdBodyMood mood;       // the small things. Leave it out and the bird just stands or flies
+}
+
+// The small things that make it alive , all 0 to 1 unless it says so. The brain says how much , the body knows how.
+public struct BirdBodyMood
+{
+    // standing
+    public float peck;          // head down to the ground
+    public bool  tips;          // on the water: the whole bird tips over instead , tail up
+    public float preen;         // head turned round into the feathers of its back. below 0 = over the other shoulder
+    public float stretch;       // wings eased open
+    public float shake;         // a quick ruffle of everything
+    public float flick;         // tail
+    public float lean;          // -1 bent forward .. 1 bolt upright
+    public float walk;          // world units per second over the ground. It steps by the distance , so the feet stay put
+    public float dance;         // wings half open , tail up
+    public float fan;           // the whole tail up in a fan
+    // flying
+    public float tuck;          // wings shut: a finch between bounds , a falcon falling
 }
 
 // For brains that only know "flying": breaks steady flight into a few flaps and a glide, the way this

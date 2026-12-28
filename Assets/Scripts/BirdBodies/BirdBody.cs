@@ -81,6 +81,7 @@ public partial class BirdBody : MonoBehaviour
         bool flapping = !perched && m != BirdMotion.Gliding;
         _clock    += dt;
         if ( StepLanding( dt ) ) { _sinceSet += dt; return; }       // the full landing looks after itself: BirdBodyLanding.cs
+        StepMood( perched , dt );                                   // eating , preening , walking: BirdBodyMood.cs
 
         // ── wingbeat ──
         float freq = s.flapsPerSecond * ( effort < .5f ? Mathf.Lerp( .72f , 1f , effort * 2 ) : Mathf.Lerp( 1f , 1.6f , effort * 2 - 1 ) );
@@ -93,8 +94,9 @@ public partial class BirdBody : MonoBehaviour
 
         float ampTo = flapping ? Mathf.Lerp( .75f , 1.1f , effort ) : 0;
         if ( hovering ) ampTo = .95f;
+        if ( _mood.tuck > .5f ) ampTo = 0;
         // a glide begins at the top of a beat, never in the middle of one
-        if ( !flapping && !perched && _amp > .05f && k < .9f ) ampTo = .8f;
+        if ( !flapping && !perched && _amp > .05f && k < .9f && _mood.tuck < .5f ) ampTo = .8f;
         else if ( !flapping ) rate = 0;
         if ( perched ) _leaving = -1;
         else if ( _wasPerched && s.landing.full ) Leave();
@@ -119,7 +121,7 @@ public partial class BirdBody : MonoBehaviour
             _heave    += _heaveVel * h;
         }
         if ( _phase > 64 ) _phase -= 64;
-        _amp = Ease( _amp , ampTo , perched || leaving ? 14 : freq * ( ampTo > _amp ? 3.2f : 1.5f ) , dt );
+        _amp = Ease( _amp , ampTo , perched || leaving || _mood.tuck > .5f ? 14 : freq * ( ampTo > _amp ? 3.2f : 1.5f ) , dt );
         float keep = ( 1 - Smooth( _sit ) ) * ( 1 - .8f * _legs );        // feet out: steady, so it doesn't sink through the branch
         float heave = _heave * keep;
 
@@ -129,17 +131,17 @@ public partial class BirdBody : MonoBehaviour
         _legs = Mathf.MoveTowards( _legs , standing ? 1 : 0 , dt * ( standing ? 4f : 2.2f ) );
         float sit = Smooth( _sit );
         // shut before they come down , up before they open: otherwise they sweep through the branch
-        _fold = Ease( _fold , ( perched || ( leaving && _sit > .2f ) ) && s.standing.foldWings ? 1 : 0 , perched ? 16 : leaving ? 22 : 7 , dt );
+        _fold = Ease( _fold , ( perched || ( leaving && _sit > .2f ) ) && s.standing.foldWings ? 1 - Opened : _mood.tuck * .86f , perched || _mood.tuck > .5f ? 16 : leaving ? 22 : 7 , dt );
 
-        float pitchTo = perched ? s.standing.upright : landing ? s.landPitch : hovering ? s.hoverPitch : leaving ? 26 * ( 1 - Mathf.Clamp01( ( _leaving - Crouch ) * freq * .7f ) ) : 0;
-        _pitch = Ease( _pitch , pitchTo , perched ? 9 : 1f / Mathf.Max( .05f , s.heaviness ) , dt );
+        float pitchTo = perched ? s.standing.upright + Nod : landing ? s.landPitch : hovering ? s.hoverPitch : leaving ? 26 * ( 1 - Mathf.Clamp01( ( _leaving - Crouch ) * freq * .7f ) ) : 0;
+        _pitch = Ease( _pitch , pitchTo , perched ? _mood.peck > .02f ? 30 : 9 : 1f / Mathf.Max( .05f , s.heaviness ) , dt );
 
         float lean = 1 - Mathf.Exp( -dt / Mathf.Max( .03f , s.heaviness ) );
-        _bank = Mathf.Lerp( _bank , perched ? 0 : _pose.bank , lean );
-        _turn = Mathf.Lerp( _turn , perched ? 0 : Mathf.Clamp( _pose.bank * Mathf.Deg2Rad * 1.1f , -1 , 1 ) , lean );
+        _bank = Mathf.Lerp( _bank , perched ? Waddle : _pose.bank , perched && _mood.shake > 0 ? 1 : lean );
+        _turn = Mathf.Lerp( _turn , perched ? _mood.stretch * 1.1f * Mathf.Sign( _mood.preen ) : Mathf.Clamp( _pose.bank * Mathf.Deg2Rad * 1.1f , -1 , 1 ) , lean );
 
-        float spreadTo = perched ? .05f : hovering || landing ? 1 : .35f + Mathf.Abs( _turn ) * .6f + ( flapping ? .1f : 0 );
-        _spread = Ease( _spread , Mathf.Clamp01( spreadTo ) , 6 , dt );
+        float spreadTo = perched ? .05f + TailOpen : hovering || landing ? 1 : .35f + Mathf.Abs( _turn ) * .6f + ( flapping ? .1f : 0 );
+        _spread = Ease( _spread , perched ? spreadTo : Mathf.Clamp01( spreadTo ) , 6 , dt );
 
         // ── which way it points ──
         Vector3 f = _pose.facing.normalized;
@@ -176,13 +178,14 @@ public partial class BirdBody : MonoBehaviour
         float flare  = landing ? 25 : 0;
         float legAng = Mathf.Lerp( 80 , nose - flare - _reachLeg , Smooth( _legs ) );
         float open   = s.standing.openWings <= 0 ? 0 : _opened * s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
+        if ( perched && s.standing.foldWings ) open = Mathf.Min( 1 , _mood.stretch * .4f + _mood.dance * .78f );
 
         matrix = Matrix4x4.TRS( DrawnPosition , rot , Vector3.one * size );
         beat   = new Vector4( _phase , _amp , _fold , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( heave , -.2f , .2f ) );
-        stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
-        more   = new Vector4( _raise > 0 || leaving ? -Mathf.Max( 0 , Raised ) : open , 1 , Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
-        land   = new Vector4( _ahead , _tail , _stretch , _foot );
+        stand  = new Vector4( _look * Mathf.Deg2Rad , ( nose + _gaze + HeadDown ) * Mathf.Deg2Rad , legAng * Mathf.Deg2Rad , Smooth( _legs ) );
+        more   = new Vector4( _raise > 0 || leaving ? -Mathf.Max( 0 , Raised ) : open , 1 , HeadDown != 0 ? 1 : Smooth( Mathf.Clamp01( _pitch / 15f ) ) , _lift );
+        land   = new Vector4( _ahead , _tail + TailUp , _stretch + LegsApart , _foot );
         step   = new Vector4( _split , _step , _neck , _roll * Mathf.Deg2Rad );
     }
 
@@ -202,6 +205,6 @@ public partial class BirdBody : MonoBehaviour
                 _lookTo    = Random.value < .3f ? 0 : Random.Range( -s.standing.headTurn , s.standing.headTurn );
             }
         }
-        _look = Ease( _look , _lookTo , 16 , dt );
+        _look = Ease( _look , Glance( _lookTo ) , Mathf.Abs( _mood.preen ) > .02f ? 9 : 20 , dt );
     }
 }
