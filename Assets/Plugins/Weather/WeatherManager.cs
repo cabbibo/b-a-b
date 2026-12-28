@@ -14,9 +14,10 @@ using UnityEngine.Rendering;
 
     ( SetClear , SetRain , ... are the same with nothing to fill in , for UnityEvents . WeatherChange is a component for it )
 
-    Drawn on the graphics card and nothing read back . With nothing but clear sky it costs nothing : no camera has anything
-    added to it . WeatherWorld tells this about the game ( where the camera is , the sea , the wind ) , because this lives in
-    Plugins and can't see it .
+    Drawn on the graphics card and nothing read back , over everything else in the picture : after the clouds and after the
+    level's before and after look , or those would paint over it ( WeatherEffect ) . With nothing but clear sky it's off and
+    costs nothing . WeatherWorld tells this about the game ( where the camera is , the sea , the wind ) , because this lives
+    in Plugins and can't see it .
 
 */
 public class WeatherManager : MonoBehaviour
@@ -27,6 +28,7 @@ public class WeatherManager : MonoBehaviour
     public RainbowManager rainbowManager;
     public SnowManager    snowManager;
     public SandManager    sandManager;
+    public LightningManager lightningManager;
     public SunManager     sunManager;
 
     public StarManager starManager;
@@ -44,7 +46,6 @@ public class WeatherManager : MonoBehaviour
         public float   ceiling;    // how high the clouds are
         public bool    under;      // the camera's under water
         public bool    arriving;   // behind the loading screen : no changes to watch , just be how it should be
-        public bool    cloudFog;   // the fog's done by the clouds here ( Heaven )
     }
 
     public const float NoSea = -10000;
@@ -74,14 +75,9 @@ public class WeatherManager : MonoBehaviour
     Vector3 camWas , camVel;
     bool    camKnown;
 
-    Texture3D     noise;
-    Material      airMaterial;
-    CommandBuffer skyBuffer , airBuffer;
-    Camera        drawingOn;
-    WeatherRoof   roof;
-
-    const CameraEvent SkyWhen = CameraEvent.AfterSkybox;               // the clouds go behind everything see through
-    const CameraEvent AirWhen = CameraEvent.BeforeHaloAndLensFlares;   // the air and what's falling go over all of it , before the post
+    Texture3D   noise;
+    Material    airMaterial;
+    WeatherRoof roof;
 
 
     /*
@@ -114,6 +110,17 @@ public class WeatherManager : MonoBehaviour
         if ( seconds <= 0 ) Snap();
     }
 
+    // lightning , whatever the weather is : somewhere , or right there
+    public void Strike()
+    {
+        var     cam = world.camera != null ? world.camera.transform : transform;
+        Vector3 p   = cam.position + Vector3.ProjectOnPlane( cam.forward , Vector3.up ).normalized * WeatherBook.Instance.lightningNear * 1.5f;
+        p.y = LightningManager.Ground( p , world.ceiling , world );
+        Strike( p );
+    }
+
+    public void Strike( Vector3 spot ) => lightningManager.Strike( spot , world.ceiling , world.camera != null ? world.camera.transform.position : spot );
+
     WeatherKind Want( bool afterTask ) => ByHand ? Hand : WeatherBook.Instance.For( MainTask.Level , afterTask );
 
     void Snap()
@@ -144,6 +151,7 @@ public class WeatherManager : MonoBehaviour
         rainManager = Find( rainManager );
         snowManager = Find( snowManager );
         sandManager = Find( sandManager );
+        lightningManager = Find( lightningManager );
         handSeconds = WeatherBook.Instance.changeTime;
         level       = int.MinValue;
         camKnown    = false;
@@ -161,11 +169,7 @@ public class WeatherManager : MonoBehaviour
     void OnDisable()
     {
         Camera.onPreCull -= OnPreCullCamera;
-        StopDrawing();
-        Shader.SetGlobalVector( Ids.HeavenFog , Vector4.zero );
-        skyBuffer?.Release();
-        airBuffer?.Release();
-        skyBuffer = airBuffer = null;
+        Showing = false;
         roof?.Release();
         roof = null;
     }
@@ -174,6 +178,7 @@ public class WeatherManager : MonoBehaviour
     {
         if ( noise != null ) Destroy( noise );
         if ( airMaterial != null ) Destroy( airMaterial );
+        if ( lightningManager != null ) lightningManager.Release();
     }
 
 
@@ -192,8 +197,8 @@ public class WeatherManager : MonoBehaviour
         float step = handSeconds > 0 ? dt / handSeconds : 1;
         before.Toward( Want( false ) , step );
         after.Toward( Want( true ) , step );
-        before.Add( book , world.cloudFog );
-        after.Add( book , world.cloudFog );
+        before.Add( book );
+        after.Add( book );
 
         // here
         Vector3 at = world.camera != null ? world.camera.transform.position : transform.position;
@@ -201,7 +206,7 @@ public class WeatherManager : MonoBehaviour
         Rain = WeatherMix.FallMix( before.fall.x , after.fall.x , m );
         Snow = WeatherMix.FallMix( before.fall.y , after.fall.y , m );
         Sand = WeatherMix.FallMix( before.fall.z , after.fall.z , m );
-        Fog  = Mathf.Lerp( before.much[(int)WeatherKind.Fog] , after.much[(int)WeatherKind.Fog] , MainTask.Amount );
+        Fog  = Mathf.Lerp( before.fall.w , after.fall.w , MainTask.Amount );
 
         // the wind comes and goes
         time       = Mathf.Repeat( time + dt , 4096 );
@@ -214,23 +219,9 @@ public class WeatherManager : MonoBehaviour
         snowManager.Step( Wind , book.snow , dt );
         sandManager.Step( Wind , book.sandstorm , dt );
 
-        SetHeavenFog( book );
-    }
-
-    // Heaven's own clouds make the fog there ( CloudsCommon.cginc ) , so it's the same stuff as they are and they come out of it as it splits
-    void SetHeavenFog( WeatherBook book )
-    {
-        float fog = 0;
-        if ( world.cloudFog && book.fog.seeFor > 0 ) {
-            float gone = Mathf.InverseLerp( .6f , 1 , MainTask.Amount );
-            gone = gone * gone * ( 3 - 2 * gone );
-            fog  = Mathf.Lerp( before.much[(int)WeatherKind.Fog] , after.much[(int)WeatherKind.Fog] , gone ) * book.fog.amount * 3 / book.fog.seeFor;
-        }
-
-        float   open  = Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( .03f , .85f , MainTask.Amount ) );
-        Vector2 split = SplitWay();
-        Shader.SetGlobalVector( Ids.HeavenFog , new Vector4( fog , MainTask.Amount > 0 ? 1 : 0 , open * open * book.fogOpens , 0 ) );
-        Shader.SetGlobalVector( Ids.HeavenFogFrom , new Vector4( MainTask.Center.x , MainTask.Center.z , split.x , split.y ) );
+        float air = Mathf.Lerp( before.sky.z , after.sky.z , m );
+        lightningManager.Step( book , Mathf.Lerp( before.lightning , after.lightning , m ) , air > 0 ? 3 / air : 0 , world , world.arriving || world.under , dt );
+        lightningManager.Tell();
     }
 
     // it opens to either side of the line from you to the sun
@@ -248,14 +239,8 @@ public class WeatherManager : MonoBehaviour
         Drawing it
     */
 
-    void StopDrawing()
-    {
-        if ( drawingOn != null ) {
-            if ( skyBuffer != null ) drawingOn.RemoveCommandBuffer( SkyWhen , skyBuffer );
-            if ( airBuffer != null ) drawingOn.RemoveCommandBuffer( AirWhen , airBuffer );
-        }
-        drawingOn = null;
-    }
+    // is there anything to draw at all
+    public bool Showing { get; private set; }
 
     bool Ready()
     {
@@ -265,8 +250,6 @@ public class WeatherManager : MonoBehaviour
             airMaterial = new Material( shader ) { hideFlags = HideFlags.HideAndDontSave };
         }
         if ( noise == null ) noise = WeatherNoise.Make();
-        skyBuffer ??= new CommandBuffer { name = "Weather : clouds" };
-        airBuffer ??= new CommandBuffer { name = "Weather : air and rain" };
         return true;
     }
 
@@ -285,46 +268,44 @@ public class WeatherManager : MonoBehaviour
             camKnown = true;
         }
 
-        if ( world.under || ( !before.Anything && !after.Anything ) || !Ready() ) {
-            StopDrawing();
-            return;
-        }
+        Showing = !world.under && ( before.Anything || after.Anything || lightningManager.Any ) && Ready();
+        if ( Showing ) cam.depthTextureMode |= DepthTextureMode.Depth;
+    }
 
-        if ( drawingOn != cam ) {
-            StopDrawing();
-            cam.AddCommandBuffer( SkyWhen , skyBuffer );
-            cam.AddCommandBuffer( AirWhen , airBuffer );
-            drawingOn = cam;
-        }
-        cam.depthTextureMode       |= DepthTextureMode.Depth;
-        cam.forceIntoRenderTexture  = true;
+    // over whatever's in picture ( WeatherEffect calls this , as the last thing before bloom and the rest )
+    public void Paint( CommandBuffer cmd , RenderTargetIdentifier picture , Camera cam )
+    {
+        if ( !Showing ) return;
 
+        Vector3 at = cam.transform.position;
         Tell( cam , at );
 
-        skyBuffer.Clear();
-        if ( before.sky.x + after.sky.x + before.sky.y + after.sky.y > .001f )
-            skyBuffer.DrawProcedural( Matrix4x4.identity , airMaterial , 0 , MeshTopology.Triangles , 3 );
+        cmd.SetRenderTarget( picture );
+        lightningManager.DrawLight( cmd , airMaterial );
 
-        airBuffer.Clear();
-        if ( before.sky.z > 0 || after.sky.z > 0 ) {
-            int w = Mathf.Max( 1 , cam.pixelWidth / 2 ) , h = Mathf.Max( 1 , cam.pixelHeight / 2 );
-            airBuffer.SetGlobalVector( Ids.AirSize , new Vector4( 1f / w , 1f / h , w , h ) );
-            airBuffer.GetTemporaryRT( Ids.AirTex , w , h , 0 , FilterMode.Point , RenderTextureFormat.ARGBHalf , RenderTextureReadWrite.Linear );
-            airBuffer.SetRenderTarget( Ids.AirTex );
-            airBuffer.DrawProcedural( Matrix4x4.identity , airMaterial , 1 , MeshTopology.Triangles , 3 );
-            airBuffer.SetRenderTarget( BuiltinRenderTextureType.CameraTarget );
-            airBuffer.DrawProcedural( Matrix4x4.identity , airMaterial , 2 , MeshTopology.Triangles , 3 );
-            airBuffer.ReleaseTemporaryRT( Ids.AirTex );
-        }
+        // the air , at half size
+        int w = Mathf.Max( 1 , cam.pixelWidth / 2 ) , h = Mathf.Max( 1 , cam.pixelHeight / 2 );
+        cmd.SetGlobalVector( Ids.AirSize , new Vector4( 1f / w , 1f / h , w , h ) );
+        cmd.GetTemporaryRT( Ids.AirTex , w , h , 0 , FilterMode.Point , RenderTextureFormat.ARGBHalf , RenderTextureReadWrite.Linear );
+        cmd.SetRenderTarget( Ids.AirTex );
+        cmd.DrawProcedural( Matrix4x4.identity , airMaterial , 0 , MeshTopology.Triangles , 3 );
 
+        // the clouds , and that , over the picture
+        cmd.SetRenderTarget( picture );
+        cmd.DrawProcedural( Matrix4x4.identity , airMaterial , 1 , MeshTopology.Triangles , 3 );
+        cmd.ReleaseTemporaryRT( Ids.AirTex );
+
+        lightningManager.DrawBolts( cmd , WeatherBook.Instance.softFlashes );
+
+        // and what's falling , over that
         float rain = Mathf.Max( before.fall.x , after.fall.x ) , snow = Mathf.Max( before.fall.y , after.fall.y ) , sand = Mathf.Max( before.fall.z , after.fall.z );
         if ( rain > 0 || snow > 0 || sand > 0 ) roof.Look( at , world.ceiling );
 
-        float many = WeatherBook.Instance.howMany;
-        rainManager.Draw( airBuffer , rain , many , at , WeatherBook.Instance.rain );
-        snowManager.Draw( airBuffer , snow , many , at , WeatherBook.Instance.snow );
-        sandManager.Draw( airBuffer , sand , many , at , WeatherBook.Instance.sandstorm );
-        if ( rain > 0 ) rainManager.DrawSplashes( airBuffer , many , world.sea > NoSea && world.seaMiddle.w > 1 );
+        var book = WeatherBook.Instance;
+        rainManager.Draw( cmd , rain , book.howMany , at , book.rain );
+        snowManager.Draw( cmd , snow , book.howMany , at , book.snow );
+        sandManager.Draw( cmd , sand , book.howMany , at , book.sandstorm );
+        if ( rain > 0 ) rainManager.DrawSplashes( cmd , book.howMany , world.sea > NoSea && world.seaMiddle.w > 1 );
     }
 
     void Tell( Camera cam , Vector3 at )
@@ -366,6 +347,8 @@ public class WeatherManager : MonoBehaviour
         Shader.SetGlobalFloat( Ids.Pixel , 2 / ( proj.m11 * Mathf.Max( cam.pixelHeight , 1 ) ) );
         Shader.SetGlobalMatrix( Ids.CamToWorld , cam.cameraToWorldMatrix );
         Shader.SetGlobalVector( Ids.Frustum , new Vector4( proj.m00 , proj.m11 , proj.m02 , proj.m12 ) );
+        Shader.SetGlobalMatrix( Ids.VP , GL.GetGPUProjectionMatrix( proj , true ) * cam.worldToCameraMatrix );
+        Shader.SetGlobalFloat( Ids.FogOpens , book.fogOpens );
     }
 
     static class Ids
@@ -377,7 +360,8 @@ public class WeatherManager : MonoBehaviour
             Wind = Id( "_WeatherWind" ) , AirMove = Id( "_WeatherAirMove" ) , Lean = Id( "_WeatherLean" ) , Sea = Id( "_WeatherSea" ) , SeaMiddle = Id( "_WeatherSeaMiddle" ) ,
             Ground = Id( "_WeatherGround" ) , Ceiling = Id( "_WeatherCeiling" ) , Sun = Id( "_WeatherSun" ) , SunColor = Id( "_WeatherSunColor" ) , Light = Id( "_WeatherLight" ) ,
             SplitDir = Id( "_WeatherSplitDir" ) , Pixel = Id( "_WeatherPixel" ) , CamToWorld = Id( "_WeatherCamToWorld" ) , Frustum = Id( "_WeatherFrustum" ) ,
-            AirTex = Id( "_WeatherAirTex" ) , AirSize = Id( "_WeatherAirSize" ) , HeavenFog = Id( "_HeavenFog" ) , HeavenFogFrom = Id( "_HeavenFogFrom" );
+            AirTex = Id( "_WeatherAirTex" ) , AirSize = Id( "_WeatherAirSize" ) , VP = Id( "_WeatherVP" ) ,
+            FogOpens = Id( "_WeatherFogOpens" );
     }
 
 }

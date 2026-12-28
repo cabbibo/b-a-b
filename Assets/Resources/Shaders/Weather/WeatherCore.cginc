@@ -38,6 +38,10 @@ float3 _WeatherSun;        // toward the sun
 float3 _WeatherSunColor;   // its colour , about 1 at midday
 float3 _WeatherLight;      // how bright a white thing is here , now
 float2 _WeatherSplitDir;   // which way the fog opens
+float  _WeatherFogOpens;   // and how far , meters each way
+
+float  _WeatherFlash;      // lightning : how bright it is right now
+float3 _WeatherFlashAt;    // and where from
 
 
 float3 WeatherHash3( float n )
@@ -65,6 +69,22 @@ float3 WeatherSpectrum( float x )
 }
 
 
+// what lightning's light is like : white with a little violet , going redder as it dies
+float3 WeatherFlashColor()
+{
+    return lerp( float3( 1.0 , .42 , .8 ) , float3( .86 , .88 , 1.08 ) , saturate( _WeatherFlash * 2.5 ) ) * _WeatherFlash;
+}
+
+// on the land and the sea , from where it hit . nor : which way it faces
+float3 WeatherFlashOn( float3 p , float3 nor )
+{
+    float3 to   = _WeatherFlashAt - p;
+    float  d    = length( to );
+    float  face = saturate( dot( nor , to / max( d , .001 ) ) * .65 + .35 );
+    return WeatherFlashColor() * ( .14 + 2.6 * exp( -d / 750.0 ) ) * face;
+}
+
+
 /*
     What it's like here
 */
@@ -72,6 +92,14 @@ float3 WeatherSpectrum( float x )
 float4 WeatherSkyAt( float3 p )
 {
     return lerp( _WeatherSkyA , _WeatherSkyB , MainTaskAt( p ) );
+}
+
+// the colors of before and after , as much of each as there is of it : clear air hasn't got a color to turn the storm into
+float3 WeatherMixColor( float3 a , float3 b , float muchA , float muchB , float m )
+{
+    float x = muchA * ( 1.0 - m ) + .0000001;
+    float y = muchB * m;
+    return lerp( a , b , y / ( x + y ) );
 }
 
 // the rain goes before the clouds open , and the clouds come before the rain starts
@@ -98,7 +126,7 @@ float WeatherSplit( float3 p )
     float s    = dot( p.xz - _MainTaskWave.xz , _WeatherSplitDir );
     float wob  = ( WEATHER_NOISE( p / 1900.0 ).x - .5 ) * 620.0 + ( WEATHER_NOISE( p / 520.0 ).y - .5 ) * 170.0;
     float open = smoothstep( .03 , .85 , _MainTaskDone );
-    open       = open * open * 1500.0;
+    open       = open * open * _WeatherFogOpens;
     float e    = abs( s + wob * saturate( open / 260.0 ) ) - open;
     float bank = exp( -max( e , 0.0 ) / 110.0 ) * saturate( open / 60.0 );
     return smoothstep( -30.0 - open * .12 , 40.0 , e ) * ( 1.0 + 1.1 * bank );
@@ -161,7 +189,7 @@ float4 WeatherClouds( float3 ro , float3 rd )
     float  m     = MainTaskAt( p + ( tear.xyz - .5 ) * float3( 3400.0 , 0.0 , 3400.0 ) );
     float  cover = lerp( _WeatherSkyA.x , _WeatherSkyB.x , m );
     if ( cover <= .002 ) return float4( 0.0 , 0.0 , 0.0 , 0.0 );
-    float3 lit = lerp( _WeatherCloudA , _WeatherCloudB , m );
+    float3 lit = WeatherMixColor( _WeatherCloudA , _WeatherCloudB , _WeatherSkyA.x , _WeatherSkyB.x , m );
 
     // along the wind and across it : the strokes are pulled out that way
     float2 q     = at + _WeatherAirMove.xz * .6;
@@ -185,6 +213,11 @@ float4 WeatherClouds( float3 ro , float3 rd )
     float3 dark  = lit * lit * float3( .42 , .47 , .62 );
     float3 col   = lerp( dark , lit , saturate( tone * 1.15 + .08 ) );
     col += _WeatherSunColor * lit * ( pow( sun , 6.0 ) * .35 + pow( sun , 60.0 ) * .5 ) * ( 1.0 - cover * .7 );
+    // lightning , inside some of them
+    if ( _WeatherFlash > .001 ) {
+        float near_ = exp( -distance( at , _WeatherFlashAt.xz ) / 1100.0 );
+        col += WeatherFlashColor() * lit * ( .16 + 3.4 * near_ ) * ( .25 + 1.1 * smoothstep( .35 , .7 , n.w * .6 + t.z * .4 ) );
+    }
     // a bit of light through the thin torn edges
     float edge = ( 1.0 - saturate( big.z * 9.0 ) ) * big.x * ( 1.0 - small.x );
     col += lit * edge * .22;
@@ -328,11 +361,13 @@ float4 WeatherAir( float3 ro , float3 rd , float away , float jitter , int steps
         if ( d <= 0.0 ) continue;
 
         float  m    = MainTaskAt( p );
-        float3 air  = lerp( _WeatherAirA , _WeatherAirB , m );
+        float3 air  = WeatherMixColor( _WeatherAirA , _WeatherAirB , _WeatherSkyA.z , _WeatherSkyB.z , m );
         float4 fall = WeatherFallAt( p );
         float3 c = WeatherAirColor( air , light , fall.w ) * _WeatherLight;
         c += _WeatherSunColor * air * glow * ( .25 + .75 * sun ) * ( 1.0 - saturate( d * 60.0 ) );
         c += ( bow * fall.x * 1.15 + halo * fall.y * .35 ) * sun;
+
+        if ( _WeatherFlash > .001 ) c += WeatherFlashColor() * air * ( .12 + 1.5 * exp( -distance( p , _WeatherFlashAt ) / 420.0 ) ) * ( .5 + light );
 
         float a = 1.0 - exp( -d * dt );
         col += c * a * T;
@@ -340,13 +375,17 @@ float4 WeatherAir( float3 ro , float3 rd , float away , float jitter , int steps
         if ( T < .01 ) break;
     }
 
-    // what the steps don't reach
+    // what the steps don't reach . The change doesn't sweep over this , it fades : it's all so far off it'd go in a blink
     if ( away > end ) {
-        float light;
-        float d = WeatherAirDensity( ro + rd * end , light );
-        float a = 1.0 - exp( -d * min( away - end , 9000.0 ) );
-        float3 air = lerp( _WeatherAirA , _WeatherAirB , MainTaskAt( ro + rd * end ) );
-        col += ( WeatherAirColor( air , light , 0.0 ) * _WeatherLight + bow * WeatherFallAt( ro + rd * end ).x * sun ) * a * T;
+        float3 p    = ro + rd * end;
+        float  k    = smoothstep( .45 , 1.0 , _MainTaskDone );
+        float4 fall = float4( WeatherFallMix( _WeatherFallA.x , _WeatherFallB.x , k ) , 0.0 , 0.0 , lerp( _WeatherFallA.w , _WeatherFallB.w , k ) );
+        float  thin = min( away - end , 5000.0 ) * exp( -max( p.y - _WeatherCam.y , 0.0 ) / 700.0 ) * lerp( 1.0 , WeatherSplit( p ) , saturate( fall.w * 2.0 ) );
+        float  a    = lerp( 1.0 - exp( -_WeatherSkyA.z * thin ) , 1.0 - exp( -_WeatherSkyB.z * thin ) , k );
+        float3 air  = WeatherMixColor( _WeatherAirA , _WeatherAirB , _WeatherSkyA.z , _WeatherSkyB.z , k );
+        // ( the lumps , so it isn't one flat color )
+        float  light = WEATHER_NOISE( ( p + _WeatherAirMove ) / float3( 900.0 , 1600.0 , 900.0 ) ).x;
+        col += ( WeatherAirColor( air , light , fall.w ) * _WeatherLight + bow * fall.x * sun ) * a * T;
         T   *= 1.0 - a;
     }
     return float4( col , T );
@@ -527,10 +566,185 @@ float4 WeatherPaint( float2 uv , float3 seed , float slow , float3 rd )
     float sun = WeatherSunHere();
     if ( _WeatherKind < .5 ) col += WeatherBow( rd ) * _WeatherSunColor * ( .25 + 1.6 * sun ) * _WeatherPrism;
     else if ( _WeatherKind < 1.5 ) col += WeatherHalo( rd ) * _WeatherSunColor * ( .2 + .9 * sun ) * _WeatherPrism * step( .55 , seed.z );
+    // lightning catches all of them
+    col += WeatherFlashColor() * ( .35 + .65 * fringe ) * .55;
     // sun coming through it from behind
     col += _WeatherSunColor * _WeatherPaintLight * pow( saturate( dot( rd , _WeatherSun ) ) , 9.0 ) * .7 * sun;
 
     return float4( col , saturate( a ) );
+}
+
+
+/*
+    Lightning : a branch of crystal . It grows down from the clouds , lights everything up , then cracks along its joints
+    and the pieces drop , each going its own color . All of it from its number , like the rain
+*/
+
+float3 _WeatherBoltTop;    // where it comes out of the clouds
+float3 _WeatherBoltSpot;   // what it hits
+float4 _WeatherBoltNow;    // how old in seconds , its seed , how thick , 1 for slow and soft
+
+// 28 for the trunk , 12 branches of 6 , 12 twigs of 4
+#define WeatherBoltPieces 148.0
+
+struct WeatherBolt
+{
+    float3 a;
+    float3 b;
+    float  wide;   // half , metres
+    float  born;   // 0 .. 1 , when it's reached
+    float3 seed;
+};
+
+float2 WeatherZig( float x , float seed )
+{
+    float  i = floor( x );
+    float2 a = WeatherHash32( float2( i , seed ) ).xy;
+    float2 b = WeatherHash32( float2( i + 1.0 , seed ) ).xy;
+    return lerp( a , b , x - i ) - .5;
+}
+
+float3 WeatherBoltTrunk( float t )
+{
+    float  seed = _WeatherBoltNow.y;
+    float  high = distance( _WeatherBoltTop , _WeatherBoltSpot );
+    float2 o    = WeatherZig( t * 7.0 , seed ) * .3 + WeatherZig( t * 28.0 , seed + 31.0 ) * .085;
+    // ( it has to end up where it's going )
+    return lerp( _WeatherBoltTop , _WeatherBoltSpot , t ) + float3( o.x , 0.0 , o.y ) * high * saturate( ( 1.0 - t ) * 6.0 );
+}
+
+// which way branch j goes , and where it leaves the trunk
+float3 WeatherBoltBranch( float j , float u , out float at , out float size )
+{
+    float3 h    = WeatherHash32( float2( j * 3.7 + 11.0 , _WeatherBoltNow.y ) );
+    float3 g    = WeatherHash32( float2( j * 5.1 + 71.0 , _WeatherBoltNow.y ) );
+    float  high = distance( _WeatherBoltTop , _WeatherBoltSpot );
+    at   = floor( ( .06 + .72 * ( j + h.x ) / 12.0 ) * 28.0 ) / 28.0;
+    size = high * ( .1 + .26 * h.y * h.y ) * ( 1.1 - at * .5 );
+    float  a   = h.z * 6.2832;
+    float3 way = normalize( float3( cos( a ) , -.35 - 1.1 * g.x , sin( a ) ) );
+    float2 o   = WeatherZig( u * 6.0 , j * 13.0 + _WeatherBoltNow.y ) * .34 * saturate( u * 6.0 );
+    return WeatherBoltTrunk( at ) + ( way * u + float3( o.x , o.y * .6 , o.y ) ) * size;
+}
+
+WeatherBolt WeatherBoltPiece( float id )
+{
+    WeatherBolt p;
+    float  high = distance( _WeatherBoltTop , _WeatherBoltSpot );
+    float  thick = ( 1.4 + high * .0042 ) * _WeatherBoltNow.z;
+    float  at;
+    float  size;
+    p.seed = WeatherHash32( float2( id , _WeatherBoltNow.y + 5.0 ) );
+
+    if ( id < 27.5 ) {
+        float t = id / 28.0;
+        p.a     = WeatherBoltTrunk( t );
+        p.b     = WeatherBoltTrunk( t + 1.0 / 28.0 );
+        p.wide  = thick * lerp( 1.0 , .62 , t );
+        p.born  = t;
+    } else if ( id < 99.5 ) {
+        float k = id - 28.0;
+        float j = floor( k / 6.0 );
+        float u = ( k - j * 6.0 ) / 6.0;
+        p.a     = WeatherBoltBranch( j , u , at , size );
+        p.b     = WeatherBoltBranch( j , u + 1.0 / 6.0 , at , size );
+        p.wide  = thick * .52 * ( 1.0 - u * .72 );
+        p.born  = at + u * .45;
+    } else {
+        // twigs off the branches
+        float  k = id - 100.0;
+        float  j = floor( k / 4.0 );
+        float  u = ( k - j * 4.0 ) / 4.0;
+        float3 h = WeatherHash32( float2( j * 9.3 + 3.0 , _WeatherBoltNow.y ) );
+        float3 from = WeatherBoltBranch( j , .3333333 + .3333333 * step( .5 , h.x ) , at , size );
+        float  a   = h.y * 6.2832;
+        float3 way = normalize( float3( cos( a ) , -.2 - h.z , sin( a ) ) ) * size * .34;
+        float2 o   = WeatherZig( u * 4.0 , j * 7.0 + 400.0 + _WeatherBoltNow.y ) * .5 * saturate( u * 4.0 );
+        float2 q   = WeatherZig( u * 4.0 + 1.0 , j * 7.0 + 400.0 + _WeatherBoltNow.y ) * .5;
+        p.a     = from + way * u + float3( o.x , 0.0 , o.y ) * size * .3;
+        p.b     = from + way * ( u + .25 ) + float3( q.x , 0.0 , q.y ) * size * .3;
+        p.wide  = thick * .27 * ( 1.0 - u * .6 );
+        p.born  = at + .3 + u * .3;
+    }
+    // fat ones and thin ones , like a chain of crystals
+    p.wide *= .62 + .85 * p.seed.y * p.seed.y;
+    return p;
+}
+
+// the corner of its card , and what the paint needs . x -1 .. 1 across , y 0 the top .. 1 the bottom .
+// how : x how hot , y how much is left , z how broken , w how wide the crystal is in the card
+float3 WeatherBoltCorner( WeatherBolt p , float2 corner , out float4 how )
+{
+    float soft = _WeatherBoltNow.w;
+    float age  = _WeatherBoltNow.x;
+    float grow = lerp( .11 , .7 , soft );
+    float here = age - p.born * grow;
+    float hot  = exp( -max( here , 0.0 ) * lerp( 3.6 , 2.2 , soft ) ) * smoothstep( 0.0 , .03 , here ) * lerp( 1.0 , .55 , soft );
+    // it cracks from the bottom up
+    float crack  = max( age - .34 - ( 1.0 - p.born ) * .3 - p.seed.x * .25 , 0.0 );
+    float broken = saturate( crack * 5.0 );
+
+    float3 a   = p.a;
+    float3 b   = p.b;
+    float3 mid = ( a + b ) * .5;
+    // the pieces shrink back from the joints , turn a bit , and drop
+    float  left = lerp( 1.06 , .42 + .3 * p.seed.y , broken );
+    float3 along = ( b - a ) * .5 * left;
+    float  spin  = ( p.seed.z - .5 ) * crack * 2.4;
+    along += cross( along , float3( 0.0 , 0.0 , 1.0 ) ) * spin;
+    mid.y -= crack * crack * ( 26.0 + 30.0 * p.seed.y );
+    mid.xz += _WeatherWind.xz * crack * .5;
+
+    float dist = distance( mid , _WeatherCam );
+    float wide = max( p.wide * ( 1.0 + .7 * broken ) , _WeatherPixel * dist * 1.1 );
+    how = float4( hot , step( 0.0 , here ) * saturate( ( 1.25 + p.seed.x * .5 - crack ) * 2.2 ) * saturate( p.wide / wide * 1.5 ) , broken , 1.0 / 7.0 );
+
+    float3 see  = normalize( mid - _WeatherCam );
+    float3 side = cross( along , see );
+    side = side / max( length( side ) , .0001 );
+    float  ends = wide * 5.0; // ( room for the glow )
+    float3 dir  = along / max( length( along ) , .0001 );
+    return mid + side * corner.x * wide * 7.0 + ( along + dir * ends ) * ( corner.y * 2.0 - 1.0 );
+}
+
+// long : half its length in crystal widths . rgb already times its a , so the glow can just add
+float4 WeatherBoltPaint( float2 uv , float long_ , float3 seed , float4 how )
+{
+    float x  = uv.x * 7.0;
+    float y  = ( uv.y * 2.0 - 1.0 ) * ( long_ + 5.0 );
+    float aa = max( WEATHER_AA( uv.x ) * 7.0 , .06 );
+
+    // a crystal : straight sides , pointed ends once it's on its own
+    float slim = .8 + 1.8 * how.z; // ( how long the point is )
+    float tip  = max( abs( y ) - long_ + slim * .5 , 0.0 ) / slim;
+    float edge = abs( x ) - ( 1.0 - tip );
+    float body = smoothstep( aa , -aa , edge );
+
+    // two faces and a ridge down it , each flat
+    float  ridge = ( seed.y - .5 ) * .9 + y / max( long_ , .1 ) * ( seed.z - .5 ) * .5;
+    float  face  = smoothstep( -aa , aa , x - ridge );
+    float3 hue   = WeatherSpectrum( frac( seed.x * 3.7 + y / max( long_ , 1.0 ) * .06 ) );
+    float3 cold  = lerp( hue * .5 , hue * 1.1 + .35 , face );
+    // hot , the light comes out of it split : red down one side , violet down the other , white only down the ridge
+    float3 split = WeatherSpectrum( saturate( .5 + ( x - ridge ) * .46 ) );
+    float  core  = smoothstep( .75 , .1 , abs( x - ridge ) );
+    float3 hot   = lerp( split * ( 1.15 + .5 * face ) + hue * .12 , float3( 2.3 , 2.3 , 2.45 ) , core );
+    float  heat  = saturate( how.x * 1.5 );
+    float3 col   = lerp( cold * max( _WeatherLight , float3( .35 , .35 , .4 ) ) , hot , heat );
+
+    // round it , the air glows
+    float  away = max( length( float2( x , max( abs( y ) - long_ , 0.0 ) ) ) - .6 , 0.0 );
+    float3 glow = lerp( WeatherSpectrum( .5 + clamp( x * .16 , -.45 , .45 ) ) , float3( .5 , .5 , 1.0 ) , .45 ) * exp( -away * .8 ) * how.x * .5 * saturate( 1.0 - abs( uv.x ) ) * saturate( ( 1.0 - abs( uv.y * 2.0 - 1.0 ) ) * 4.0 );
+
+    float a = body * how.y;
+    return float4( col * a + glow * how.y , a );
+}
+
+// how much of it gets through the air to you ( always some , it's lightning )
+float WeatherBoltThrough( float dist )
+{
+    float d = WeatherSkyAt( _WeatherCam ).z;
+    return lerp( .3 , 1.0 , exp( -d * dist * .5 ) );
 }
 
 
@@ -557,9 +771,11 @@ float4 WeatherSplashPaint( float2 uv , float age , float seed , float sea )
     if ( sea > .5 ) {
         float r   = length( uv );
         float rag = WeatherBristle( atan2( uv.y , uv.x ) * .3 + seed * 9.0 , seed );
-        float at  = .2 + .72 * sqrt( age );
-        a = smoothstep( .13 , .06 , abs( r - at ) ) * step( .3 + age * .35 , rag + .12 );
-        a = max( a , smoothstep( .16 , .08 , r ) * step( age , .3 ) );
+        // a couple of loose curls of the brush , thick in one place and gone in the next
+        float at  = .18 + .62 * sqrt( age ) + ( rag - .5 ) * .34;
+        float fat = max( rag * 1.5 - .5 - age * .3 , 0.0 ) * .15;
+        a = smoothstep( fat + .03 , fat , abs( r - at ) ) * step( .02 , fat ) * .75;
+        a = max( a , smoothstep( .15 , .06 , r + ( rag - .5 ) * .1 ) * step( age , .22 ) );
     } else {
         // three little flicks
         float2 q = float2( uv.x , uv.y * .5 + .5 );

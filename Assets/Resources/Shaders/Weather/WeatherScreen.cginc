@@ -17,6 +17,7 @@ UNITY_DECLARE_DEPTH_TEXTURE( _CameraDepthTexture );
 
 float4x4 _WeatherCamToWorld;
 float4   _WeatherFrustum;     // projection m00 , m11 , m02 , m12
+float4x4 _WeatherVP;
 
 struct WeatherScreen
 {
@@ -61,6 +62,23 @@ float WeatherEyeSea( float2 uv , float3 ray )
     float up  = _WeatherCam.y - _WeatherSea;
     if ( ray.y < -1e-5 && up > 0 ) eye = min( eye , up / -ray.y );
     return eye;
+}
+
+// there's no depth buffer by now , only the texture : 0 behind what's drawn there , soft just in front of it
+float WeatherInFront( float4 screen , float extra )
+{
+    float2 uv  = screen.xy / screen.w * .5 + .5;
+    float  eye = WeatherEye( uv );
+    return saturate( ( eye - screen.w + extra ) * 2 );
+}
+
+// where it is on the screen , the way up the depth texture is
+float4 WeatherOnScreen( float4 clip )
+{
+    #if UNITY_UV_STARTS_AT_TOP
+    clip.y = -clip.y;
+    #endif
+    return clip;
 }
 
 #endif

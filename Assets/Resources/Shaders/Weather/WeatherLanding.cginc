@@ -8,6 +8,7 @@ struct Splash
     float4 vertex : SV_POSITION;
     float2 uv     : TEXCOORD0;
     nointerpolation float4 what : TEXCOORD1; // how old , its number , on the sea , alpha
+    float4 screen : TEXCOORD2;
 };
 
 // Crest's waves , the way BirdCrowdSea.compute reads them
@@ -71,7 +72,7 @@ Splash SplashVert( uint id : SV_VertexID )
     float d = distance( p , _WeatherCam );
     if ( p.y < -9000 || d > 38 ) return o;
 
-    float size = ( on > .5 ? .55 : .34 ) * ( .6 + l.w * .8 ) * ( 1 + d * .02 );
+    float size = ( on > .5 ? .42 : .34 ) * ( .6 + l.w * .8 ) * ( 1 + d * .02 );
     if ( on > .5 ) {
         float3 x = normalize( cross( n , float3( 0 , 0 , 1 ) ) );
         p += ( x * k.x + cross( x , n ) * k.y ) * size;
@@ -80,7 +81,8 @@ Splash SplashVert( uint id : SV_VertexID )
         p += right * k.x * size + float3( 0 , ( k.y * .5 + .5 ) * size * 1.6 , 0 );
     }
 
-    o.vertex = mul( UNITY_MATRIX_VP , float4( p , 1 ) );
+    o.vertex = mul( _WeatherVP , float4( p , 1 ) );
+    o.screen = WeatherOnScreen( o.vertex );
     o.uv     = k;
     o.what   = float4( l.y , l.w , on , smoothstep( 38. , 20. , d ) );
     return o;
@@ -89,7 +91,8 @@ Splash SplashVert( uint id : SV_VertexID )
 float4 SplashFrag( Splash v ) : SV_Target
 {
     float4 c = WeatherSplashPaint( v.uv , v.what.x , v.what.y , v.what.z );
-    c.a *= v.what.w;
+    // ( a bit in front , or it'd be in the land it's on )
+    c.a *= v.what.w * WeatherInFront( v.screen , .6 );
     clip( c.a - .01 );
     return float4( c.rgb * c.a , c.a );
 }

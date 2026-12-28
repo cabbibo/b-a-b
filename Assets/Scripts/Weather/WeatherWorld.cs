@@ -54,10 +54,15 @@ public class WeatherWorld : MonoBehaviour
         w.ground  = Mathf.Max( ground , w.sea );
         w.ceiling = land != null ? landTop : Mathf.Max( w.sea , 0 ) + 900;
 
-        // Heaven has clouds you fly through already : they do the fog
-        w.cloudFog = MainTask.Level == MainTask.Heaven && God.postController != null && God.postController.workingInstance != null && God.postController.workingInstance.clouds;
-
         God.weatherManager.world = w;
+        WeatherEffect.Keep( w.camera );
+
+        // the thunder goes through the same mixer as the rest
+        var lightning = God.weatherManager.lightningManager;
+        if ( lightning != null && lightning.mixer == null && God.audio != null && God.audio.defaultMixer != null ) {
+            var groups = God.audio.defaultMixer.FindMatchingGroups( "default" );
+            if ( groups.Length > 0 ) lightning.mixer = groups[0];
+        }
     }
 
     // the way you've painted it , or the way the waves are going , and any wind zone you're in on top

@@ -37,6 +37,7 @@ Shader "Hidden/WeatherFalling"
         float3 world  : TEXCOORD1;
         nointerpolation float3 seed : TEXCOORD2;
         nointerpolation float2 more : TEXCOORD3; // alpha , how much of a dab
+        float4 screen : TEXCOORD4;
     };
 
     Stroke StrokeVert( uint id : SV_VertexID )
@@ -56,7 +57,8 @@ Shader "Hidden/WeatherFalling"
         if ( s.alpha <= .004 ) return o;
 
         o.world  = WeatherStrokeCorner( s , k );
-        o.vertex = mul( UNITY_MATRIX_VP , float4( o.world , 1 ) );
+        o.vertex = mul( _WeatherVP , float4( o.world , 1 ) );
+        o.screen = WeatherOnScreen( o.vertex );
         o.uv     = k;
         o.seed   = s.seed;
         o.more   = float2( s.alpha , s.slow );
@@ -66,7 +68,7 @@ Shader "Hidden/WeatherFalling"
     float4 StrokeFrag( Stroke v ) : SV_Target
     {
         float4 c = WeatherPaint( v.uv , v.seed , v.more.y , normalize( v.world - _WeatherCam ) );
-        c.a *= v.more.x;
+        c.a *= v.more.x * WeatherInFront( v.screen , 0 );
         clip( c.a - .01 );
         return float4( c.rgb * c.a , c.a );
     }
@@ -74,7 +76,7 @@ Shader "Hidden/WeatherFalling"
 
     SubShader
     {
-        Cull Off ZWrite Off ZTest LEqual
+        Cull Off ZWrite Off ZTest Always
         Blend One OneMinusSrcAlpha , Zero One
 
         Pass // 0 : strokes
@@ -98,8 +100,6 @@ Shader "Hidden/WeatherFalling"
 
         Pass // 2 : landing , with waves
         {
-            Offset -1 , -1
-
             CGPROGRAM
             #define WEATHER_WAVES
             #include "Assets/Resources/Shaders/Weather/WeatherLanding.cginc"

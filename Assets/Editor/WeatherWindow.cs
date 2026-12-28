@@ -68,6 +68,8 @@ public class WeatherWindow : EditorWindow
                 }
             }
 
+            if ( GUILayout.Button( "Lightning , over there" ) ) weather.Strike();
+
             using ( new EditorGUI.DisabledScope( !on || !weather.ByHand ) ) {
                 if ( GUILayout.Button( "Back to the island's own" ) ) weather.BackToIsland( seconds );
             }

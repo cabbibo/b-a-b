@@ -2,7 +2,7 @@ using UnityEngine;
 using WrenUtils;
 
 // Changes the weather , from a quest , an event , or by flying into it ( give it a trigger ) .
-// Go() and Back() are for UnityEvents .
+// Go() , Back() and Strike() are for UnityEvents .
 public class WeatherChange : MonoBehaviour
 {
     public WeatherKind to = WeatherKind.Rain;
@@ -27,6 +27,12 @@ public class WeatherChange : MonoBehaviour
         if ( !did ) return;
         did = false;
         if ( God.instance != null && God.weatherManager != null ) God.weatherManager.BackToIsland( seconds );
+    }
+
+    // lightning , where this is
+    public void Strike()
+    {
+        if ( God.instance != null && God.weatherManager != null ) God.weatherManager.Strike( transform.position );
     }
 
     void OnEnable()

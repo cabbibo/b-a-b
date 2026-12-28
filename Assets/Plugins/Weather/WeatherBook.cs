@@ -32,6 +32,10 @@ public class WeatherBook : ScriptableObject
         [Range( .3f , 3 )] public float size = 1;
         [Tooltip( "How much rainbow's in it" )]
         [Range( 0 , 1 )] public float prism = .5f;
+
+        [Header( "Lightning" )]
+        [Tooltip( "Strikes a minute . 0 = none . They're never closer than 4 seconds" )]
+        [Range( 0 , 12 )] public float lightning;
     }
 
     [Serializable]
@@ -48,9 +52,22 @@ public class WeatherBook : ScriptableObject
     [Range( 0 , 2 )] public float brightness = 1;
     [Tooltip( "Strokes , out of all there can be : turn down for slow machines" )]
     [Range( .1f , 1 )] public float howMany = 1;
-    [Tooltip( "Heaven's fog : how wide it opens as it splits , in meters each way" )]
+    [Tooltip( "Fog : how wide it opens as it splits , in meters each way" )]
     public float fogOpens = 1500;
 
+    [Header( "Lightning ( each weather below says how often )" )]
+    [Tooltip( "How near and how far it hits , in meters . Never further than you could see it" )]
+    public float lightningNear = 260;
+    public float lightningFar = 2200;
+    [Tooltip( "How much it lights everything up" )]
+    [Range( 0 , 1.5f )] public float lightningBright = 1;
+    [Tooltip( "How many stay up in the clouds and only light them" )]
+    [Range( 0 , 1 )] public float lightningInClouds = .3f;
+    [Range( 0 , 1 )] public float thunder = .8f;
+    [Tooltip( "For anyone flashing is bad for : they come up slowly and dimly instead" )]
+    public bool softFlashes;
+
+    [Header( "The kinds" )]
     public Look clear , cloudy , rain , snow , sandstorm , fog;
 
     [Tooltip( "Before and after each island's main task" )]
@@ -80,9 +97,9 @@ public class WeatherBook : ScriptableObject
     {
         clear     = new Look { air = C( 150 , 170 , 210 ) , cloud = C( 200 , 206 , 228 ) , wind = 4 };
         cloudy    = new Look { clouds = .8f , shade = .34f , seeFor = 15000 , wind = 7 , air = C( 150 , 163 , 205 ) , cloud = C( 196 , 202 , 232 ) };
-        rain      = new Look { amount = 1 , clouds = .97f , shade = .42f , seeFor = 1500 , wind = 13 , air = C( 112 , 126 , 176 ) , cloud = C( 139 , 150 , 192 ) , speed = 19 , prism = .6f };
+        rain      = new Look { amount = 1 , clouds = .97f , shade = .42f , seeFor = 1500 , wind = 13 , air = C( 112 , 126 , 176 ) , cloud = C( 139 , 150 , 192 ) , speed = 19 , prism = .6f , lightning = 2.5f };
         snow      = new Look { amount = 1 , clouds = .86f , shade = .16f , seeFor = 620 , wind = 6 , air = C( 196 , 204 , 232 ) , cloud = C( 214 , 216 , 238 ) , speed = 2.3f , prism = .55f };
-        sandstorm = new Look { amount = 1 , seeFor = 210 , wind = 14 , air = C( 240 , 184 , 96 ) , cloud = C( 240 , 200 , 130 ) , speed = -.6f , prism = .12f };
+        sandstorm = new Look { amount = 1 , seeFor = 210 , wind = 14 , air = C( 240 , 184 , 96 ) , cloud = C( 240 , 200 , 130 ) , speed = -.6f , prism = .12f , lightning = 2 };
         fog       = new Look { amount = 1 , seeFor = 95 , wind = 5 , air = C( 255 , 178 , 176 ) , cloud = C( 255 , 214 , 206 ) };
 
         islands = new[] {

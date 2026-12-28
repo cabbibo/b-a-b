@@ -12,7 +12,7 @@ public class WeatherMix
     public Color   air;
     public Color   cloud;
     public float   wind;
-    public float   speedOfRain = 19;
+    public float   lightning; // strikes a minute
 
     public void Snap( WeatherKind kind )
     {
@@ -30,11 +30,11 @@ public class WeatherMix
         for ( int i = 0; i < much.Length; i++ ) much[i] = i == k ? now : much[i] * rest;
     }
 
-    // fogElsewhere : something else is drawing the fog ( Heaven's clouds ) , leave it out
-    public void Add( WeatherBook book , bool fogElsewhere )
+    public void Add( WeatherBook book )
     {
         sky  = new Vector4( 0 , 0 , 0 , 1 );
         wind = 0;
+        lightning = 0;
         Vector4 a  = Vector4.zero , c = Vector4.zero;
         float   aw = 0 , cw = 0;
 
@@ -42,9 +42,8 @@ public class WeatherMix
             float m = much[i];
             if ( m <= 0 ) continue;
             var look = book[i];
-            wind += look.wind * m;
-            if ( fogElsewhere && i == (int)WeatherKind.Fog ) continue;
-
+            wind      += look.wind * m;
+            lightning += look.lightning * Mathf.Clamp01( m * 2 - 1 ); // ( only once it's mostly here )
             sky.x += look.clouds * m;
             sky.y += look.shade * m;
             sky.z += look.seeFor > 0 ? 3 / look.seeFor * m : 0;
@@ -62,8 +61,7 @@ public class WeatherMix
         cloud = cw > 0 ? c / cw : Vector4.one;
 
         // the clouds come over first , then it starts . And it stops before they go
-        fall = new Vector4( Falling( book , WeatherKind.Rain , .42f ) , Falling( book , WeatherKind.Snow , .42f ) , Falling( book , WeatherKind.Sandstorm , 0 ) ,
-                            fogElsewhere ? 0 : Falling( book , WeatherKind.Fog , 0 ) );
+        fall = new Vector4( Falling( book , WeatherKind.Rain , .42f ) , Falling( book , WeatherKind.Snow , .42f ) , Falling( book , WeatherKind.Sandstorm , 0 ) , Falling( book , WeatherKind.Fog , 0 ) );
     }
 
     float Falling( WeatherBook book , WeatherKind kind , float from )

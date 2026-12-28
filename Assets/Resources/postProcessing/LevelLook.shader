@@ -27,6 +27,7 @@ Shader "Hidden/Custom/LevelLook"
     float  _LookBefore;   // how strong each side is
     float  _LookAfter;
     float  _LookEdge;     // and the front of the change
+    float  _WeatherFlash; // lightning , right now ( WeatherManager )
     float4 _LookColors[ 8 ];
     float4 _LookNumbers[ 2 ];
 
@@ -208,14 +209,13 @@ Shader "Hidden/Custom/LevelLook"
         float3 lid   = lerp( LighthouseLid , LighthouseUnder , smoothstep( .25 , .8 , cloud ) );
         lid = lerp( lid , LighthouseUnder * 1.15 , exp( -max( s.dir.y , 0 ) * 9 ) * .8 );
 
-        // lightning : now and then , up in the lid and on the wet rock
-        float tick  = _Time.y * 1.7;
-        float flash = step( .985 , LookHash( float3( floor( tick ) , 3 , 7 ) ) ) * ( 1 - frac( tick ) ) * LighthouseFlash;
-        lid *= 1 + flash * 9 * smoothstep( .4 , .8 , cloud );
+        // lightning , up in the lid . The weather says when , and lights the rock itself from where it struck ( LightningManager )
+        float flash = _WeatherFlash * LighthouseFlash;
+        lid *= 1 + flash * 4 * smoothstep( .4 , .8 , cloud );
 
         // the lamp's out : anything gold loses it too
         float lamp = smoothstep( 1.5 , 3 , s.col.r / ( s.col.b + .01 ) ) * smoothstep( .02 , .1 , s.col.r ) * LighthouseLamp;
-        before = pow( saturate( s.lum ) , .8 ) * LighthouseSlate * ( 1 + flash * 3 );
+        before = pow( saturate( s.lum ) , .8 ) * LighthouseSlate;
         before += pow( saturate( s.lum ) , 2 ) * LighthouseUnder * LighthouseWet * ( .6 + .8 * saturate( s.nor.y ) );
         before = lerp( before , lid , saturate( s.sky + lamp * saturate( s.dir.y * 8 ) ) );
 
