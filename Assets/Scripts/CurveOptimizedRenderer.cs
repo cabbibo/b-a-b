@@ -188,20 +188,38 @@ public class CurveOptimizedRenderer : MonoBehaviour
         Camera.onPreCull -= OnCameraPreCull;
         Camera.onPreCull += OnCameraPreCull;
 
-        dirty = true;
+        // ( nothing kept from before : build it )
+        if ( chunks.Count == 0 ) dirty = true;
     }
 
+    /*
+        Switched off along with its object ( a whole island going off till the tutorial's done ) : in play the chunks are
+        kept , so coming back on just draws them again. Building them all over again was the freeze at the end of the dive .
+        Still listening to the curve while it's off : re-baked = dirty , built again when it's back
+    */
     void OnDisable()
+    {
+        Camera.onPreCull -= OnCameraPreCull;
+        cameraStats.Clear();
+
+        if ( Application.isPlaying && !gameObject.activeInHierarchy ) return;
+
+        LetGo();
+    }
+
+    // ( also after an OnDisable that kept them )
+    void OnDestroy() => LetGo();
+
+    void LetGo()
     {
         if ( magicCurve != null ) magicCurve.BakeChanged.RemoveListener( OnCurveBaked );
         Spline.Changed -= OnSplineChanged;
-        Camera.onPreCull -= OnCameraPreCull;
 
         if ( curvesOnCurve != null ) curvesOnCurve.externallyRendered = false;
 
         ShowSourceRenderer();
         ClearChunks();
-        cameraStats.Clear();
+        dirty = true;
     }
 
     void OnValidate() { dirty = true; }

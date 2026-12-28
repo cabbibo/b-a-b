@@ -76,14 +76,32 @@ public class CurvesOnCurve : MonoBehaviour
     {
         filter = GetComponent<MeshFilter>();
         curve = GetComponent<Curve>();
-        curve.BakeChanged.RemoveListener(BuildMesh);
-        curve.BakeChanged.AddListener(BuildMesh);
+        curve.BakeChanged.RemoveListener(OnBaked);
+        curve.BakeChanged.AddListener(OnBaked);
+
+        // back on with everything it's under, and the curve hasn't changed : the mesh from before is still right
+        bool stillGood = kept && builtMesh != null && filter.sharedMesh == builtMesh;
+        kept = false;
+        if (stillGood) return;
+
         if (curve.bakedPoints != null && curve.bakedPoints.Length > 0) BuildMesh(curve);
     }
 
+    // went off along with its object ( not just this component ) while playing : its mesh is kept, and we keep
+    // listening to the curve, so it's only built again if the curve gets re-baked in the meantime
+    bool kept;
+
     public void OnDisable()
     {
-        if (curve != null) curve.BakeChanged.RemoveListener(BuildMesh);
+        kept = Application.isPlaying && !gameObject.activeInHierarchy;
+        if (!kept && curve != null) curve.BakeChanged.RemoveListener(OnBaked);
+    }
+
+    void OnBaked(Curve c)
+    {
+        // off : build it when we're back on
+        if (!isActiveAndEnabled) { kept = false; return; }
+        BuildMesh(c);
     }
 
 
