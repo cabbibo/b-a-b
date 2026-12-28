@@ -29,6 +29,7 @@ public class MainTaskWatcher : MonoBehaviour
     FlameDarkness    temple;
     ShardToggleGroup cave;
     MainTaskSource   source;
+    Bounds           caveBounds;
 
     [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.AfterSceneLoad )]
     static void Make()
@@ -73,7 +74,7 @@ public class MainTaskWatcher : MonoBehaviour
         } else {
             if ( !wasDone ) {
                 center = From();
-                reach  = Reach( center );
+                reach  = cave != null ? Reach( center , caveBounds ) : Reach( center );
             }
 
             amount = Mathf.MoveTowards( amount , 1 , Time.deltaTime / Mathf.Max( looks.changeTime , .01f ) );
@@ -93,7 +94,9 @@ public class MainTaskWatcher : MonoBehaviour
 
     public static void Apply( LevelLooks looks , int level , float amount , bool done , Vector3 center , float reach )
     {
-        MainTask.Set( level , amount , done , center , reach , looks.edgeWidth );
+        // caves are small : the front of it can't be wider than a good part of the level
+        MainTask.Set( level , amount , done , center , reach , Mathf.Min( looks.edgeWidth , reach * .25f ) );
+        LevelLookDriver.Apply( looks , level );
 #if UNITY_EDITOR
         FlameDarkness.previewCleared = LevelLooks.Previewing && level == MainTask.Temple ? amount : -1;
 #endif
@@ -135,6 +138,11 @@ public class MainTaskWatcher : MonoBehaviour
         temple = level == MainTask.Temple ? FindObjectOfType<FlameDarkness>() : null;
         cave   = level == MainTask.Cave ? FindObjectOfType<ShardToggleGroup>() : null;
 
+        if ( cave != null ) {
+            // ( the land's far bigger than the cave under it )
+            caveBounds = cave.GetCombinedRendererBounds();
+        }
+
         if ( temple != null ) {
             center = temple.area != null ? temple.area.bounds.center : temple.transform.position;
             reach  = Reach( center );
@@ -175,6 +183,12 @@ public class MainTaskWatcher : MonoBehaviour
     {
         if ( source != null && source.spreadFrom != null ) return source.spreadFrom.position;
         return God.wren != null ? God.wren.transform.position : center;
+    }
+
+    float Reach( Vector3 from , Bounds bounds )
+    {
+        Vector3 d = new Vector3( Mathf.Abs( from.x - bounds.center.x ) , Mathf.Abs( from.y - bounds.center.y ) , Mathf.Abs( from.z - bounds.center.z ) ) + bounds.extents;
+        return d.magnitude;
     }
 
     // to the furthest corner of the land

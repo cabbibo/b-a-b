@@ -193,6 +193,12 @@ Shader "Islands/Cave/CaveInside2"
 
             #include "Assets/Resources/Shaders/Chunks/flashlight.cginc"
             #include  "Assets/Resources/Shaders/Chunks/ShardToggleGroup.cginc"
+            #include  "Assets/Resources/Shaders/Chunks/MainTask.cginc"
+
+            // set by LevelLooks ( all 0 = how it was )
+            float _CavePlainBefore;  // the flying fast rainbow held back until every crystal's found
+            float _CaveRainbowAfter; // then the whole cave lit , not just around the crystals
+            float _CaveEdge;         // and how bright the front of that is as it spreads
 
             float3 ShadeLineLight(
                 float3 p , // shading position
@@ -465,6 +471,12 @@ Shader "Islands/Cave/CaveInside2"
                 }
 
                 totalLit               = saturate( totalLit / 2 ) * 2;
+
+                // every crystal found : lit everywhere , spreading out from the last one
+                float caveDone = MainTaskAt( v.worldPos );
+                float held     = lerp( 1 - _CavePlainBefore , 1 , caveDone );
+                totalLit       = max( totalLit , caveDone * _CaveRainbowAfter * 2 );
+
                 float3 crystalLitColor = ( stripeColor * 5 + plainColor * 1 ) * totalLit * 1;
 
 
@@ -472,12 +484,13 @@ Shader "Islands/Cave/CaveInside2"
                 //   float3 pyschColor = lerp( rainbowEtchCol * flashlightSpread() * 3 , rainbowEtchCol * flashlightSpread() * 3 + crystalLitColor , saturate( totalLit ) );
                 float3 pyschColor = lerp( stripeColor * flashlightSpread() * 3 , stripeColor * flashlightSpread() * 3 + crystalLitColor , saturate( totalLit ) );
                 //   v2                = 0;
-                col = lerp( baseColor , pyschColor , 1 - v2 );
+                col = lerp( baseColor , pyschColor , ( 1 - v2 ) * held );
 
-                col += tex2D( _ColorMap , v3 ).xyz * ( ( .5 - abs( v3 - .5 ) ) );
+                col += tex2D( _ColorMap , v3 ).xyz * ( ( .5 - abs( v3 - .5 ) ) ) * held;
+                col += colorRemap * MainTaskEdgeAt( v.worldPos ) * _CaveEdge;
                 //  col *= 1 + v2 * 2;
                 col /= ( .3 + .0001 * pow( dToWren , 2 ) );
-                col /= val + 1;
+                col /= lerp( 1 , val + 1 , held );
 
 
 
