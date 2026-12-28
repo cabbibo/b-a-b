@@ -17,7 +17,7 @@ public partial class BirdBody
 
     public float   Half    { get { return species.wingspan * .5f * scale; } }
     public float   Weight  { get { return Mathf.Pow( Half , 1.5f ); } }
-    public Vector3 Stance  { get { return _since >= 0 ? _stance + ( _on != null ? _on.Moved( _stance ) : Vector3.zero ) : DrawnPosition; } }
+    public Vector3 Stance  { get { return _on != null ? _stance + _on.Moved( _stance ) : _since >= 0 ? _stance : DrawnPosition; } }
     public float   Upset   { get { return _upset; } }   // 0 = standing easy , 1 = nearly off
     public int     Slips   { get; private set; }        // since it touched , for showing or testing
     public int     Steps   { get; private set; }
@@ -29,28 +29,18 @@ public partial class BirdBody
 
     private float _since = -1;                      // seconds since the feet touched. -1 = not standing on anything
     private float _calm;                            // the same , but it waits while the bird is off balance
-    private float _ahead , _tail , _stretch , _foot , _lift , _gaze , _raise , _neck , _roll;
+    private float _ahead , _tail , _lift , _gaze , _raise , _neck , _roll;
     private float _split , _step;                    // the simple walk: BirdBodyMood.cs
     private bool  _handed;
+    private float _sink;                            // on the water: how far it has settled into it. 0 = up on its feet , 1 = floating
     private float _oddFold , _oddBeat , _oddRaise;  // right wing against left: drawn in , beating harder , held higher
     private Vector3 _hip , _hipVel;                 // where the hips are from the middle of the feet: right , up , forward. half wingspans
-    private float _tipAngle , _tipVel , _rollAngle , _rollVel , _reachLeg , _gait , _landBank;
+    private float _tipAngle , _tipVel , _rollAngle , _rollVel , _gait , _landBank;
     private bool  _wasLanding;
     private Vector3 _touchVel;
     private float _balance , _touchGaze , _fixed , _opened = 1;
     private float _upset , _flap , _flapSize , _flapRest;
 
-    // ── feet. 0 = right , 1 = left ──
-    private class Foot
-    {
-        public Vector3 rest , from;     // what it holds , at rest , and where it was before that
-        public Vector3 now;             // where it is
-        public float   t = 1 , all = .1f , lift;        // the step it is making: 1 = standing
-        public float   apart , fore;    // where it likes to stand: from the middle , ahead. half wingspans
-        public float   ang , splay , len , ease;        // the leg as drawn , and how much it still hangs instead of holding
-        public bool    slips , holds , lost;
-    }
-    private readonly Foot[] _feet = { new Foot() , new Foot() };
     private BirdPerch _on;
     private Vector3 _stance , _stand , _faces , _mid , _midVel;       // where it stands , at rest; which way the feet are set; which way it wants to
     private bool    _hasMid;
@@ -73,10 +63,10 @@ public partial class BirdBody
         _has = true; _seed = Random.value; _clock = Random.value * 50; _facing = Flat( facing );
         _wasPerched = true; _sit = _legs = 1; _amp = 0; _fold = species.standing.foldWings ? 1 : 0; _pitch = species.standing.upright; _fixed = 1;
         _on = on; if ( !on.sitting.Contains( this ) ) on.sitting.Add( this );
-        _since = 99; _calm = 99; _sentTo = spot; _stance = on.Hold( spot ); _stand = _faces = _facing;
+        _since = 99; _calm = 99; _pull = Vector3.zero; _sentTo = spot; _stance = on.Hold( spot ); _stand = _faces = _facing;
         _hip = new Vector3( 0 , species.standing.legLength , 0 ); _hipVel = Vector3.zero; _hasMid = false;
         _nextStep = Any( .5f , 3 ); _fidget = Any( 2 , 8 );
-        for ( int i = 0; i < 2; i++ ) { Foot f = _feet[i]; Prefer( f , i ); f.rest = f.from = f.now = Wish( i ); f.t = 1; f.holds = true; f.ease = 0; f.len = species.standing.legLength; }
+        for ( int i = 0; i < 2; i++ ) { Foot f = _feet[i]; Prefer( f , i ); f.rest = f.from = f.now = Wish( i ); f.t = 1; f.holds = true; }
         PerchLoad = 1;
     }
 
@@ -89,7 +79,7 @@ public partial class BirdBody
     {
         BirdSpeciesSO.Landing l = species.landing;
         bool coming = l.full && _pose.motion == BirdMotion.Landing && _pose.landIn > 0 && _pose.flight != null;
-        if ( _pose.motion == BirdMotion.Perched && _wasLanding ) { _wasLanding = false; Touch(); }
+        if ( _pose.motion == BirdMotion.Perched && _wasLanding ) { _wasLanding = false; if ( _pose.flight != null ) Touch(); }
         if ( coming ) { if ( !_wasLanding ) { _fixed = 0; _landBank = _bank; } _wasLanding = true; Off(); _leaving = -1; Approach( dt ); return true; }
         _wasLanding = false;
         if ( _since >= 0 && _pose.motion == BirdMotion.Perched ) {
@@ -106,8 +96,8 @@ public partial class BirdBody
         _opened = Mathf.MoveTowards( _opened , 1 , dt * .4f );
         // called off half way , or gone: let go of all of it
         _ahead = Mathf.MoveTowards( _ahead , 0 , dt * 2 ); _tail = Mathf.MoveTowards( _tail , 0 , dt * 2 ); _lift = Mathf.MoveTowards( _lift , 0 , dt * 4 );
-        _stretch = Mathf.MoveTowards( _stretch , 0 , dt * .6f ); _foot = Mathf.MoveTowards( _foot , 0 , dt * 5 ); _gaze = Mathf.MoveTowards( _gaze , 0 , dt * 150 );
-        _reachLeg = Mathf.MoveTowards( _reachLeg , 0 , dt * 260 ); _raise = Mathf.MoveTowards( _raise , 0 , dt * 3 );
+        _gaze = Mathf.MoveTowards( _gaze , 0 , dt * 150 );
+        _raise = Mathf.MoveTowards( _raise , 0 , dt * 3 );
         _neck = Mathf.MoveTowards( _neck , 0 , dt * 2.5f ); _roll = Mathf.MoveTowards( _roll , 0 , dt * 420 );
         if ( _leaving < 0 ) { _oddFold = Mathf.MoveTowards( _oddFold , 0 , dt * 1.5f ); _oddBeat = Mathf.MoveTowards( _oddBeat , 0 , dt * 1.5f ); }
         _oddRaise = Mathf.MoveTowards( _oddRaise , 0 , dt * 1.5f );
@@ -144,7 +134,7 @@ public partial class BirdBody
         if ( gliding ) {
             rate = 0;                                                       // held , at the top or bowed down
             float at = Mathf.Floor( _phase - a.glideAt + .5f ) + a.glideAt;
-            float back = Mathf.SmoothStep( 0 , 1 , 1 - time / ( .5f / freq ) );      // and up again in time for the first stroke
+            float back = a.skis ? 0 : Mathf.SmoothStep( 0 , 1 , 1 - time / ( .5f / freq ) );      // and up again in time for the first stroke
             _phase = Ease( _phase , a.glideAt == 0 ? at : at + back * ( 1 - a.glideAt ) , 12 , dt );
         }
         else if ( free ) {                                                  // however many ordinary beats fit
@@ -158,7 +148,7 @@ public partial class BirdBody
         }
         _phase += rate * dt;
         float amp = free ? n == 1 ? Mathf.Lerp( .95f , sizes[0] * l.brakeBeat , Mathf.SmoothStep( 0 , 1 , ( 1 - t ) / .6f ) ) : .95f
-                  : gliding && time > .16f / pace ? a.glideSize : sizes[Mathf.Min( gliding ? 1 : i - 1 , sizes.Length - 1 )] * l.brakeBeat;
+                  : gliding && ( a.skis || time > .16f / pace ) ? a.glideSize : sizes[Mathf.Min( gliding ? 1 : i - 1 , sizes.Length - 1 )] * l.brakeBeat;
         _amp  = Ease( _amp , amp , amp == 0 ? 6 : 9 , dt );
         _fold = Ease( _fold , a.tuck != null ? Read( a.tuck , t ) * ( gliding ? 1 : .6f ) : gliding && time > .22f ? .10f : 0 , 8 , dt );
 
@@ -177,7 +167,6 @@ public partial class BirdBody
         _neck    = Ease( _neck    , Read( a.neck , t ) , 16 , dt );
         float reach = Part( F , a.legs , 4 , t ) , legs = a.down != null ? Read( a.down , t ) : reach * 1.6f;
         _legs     = Mathf.MoveTowards( _legs , Mathf.Clamp01( legs ) , dt * 6 );
-        float bend = s.standing.legsInFlight >= 1 ? .30f * Mathf.Sin( Mathf.PI * _legs ) : 0;      // long legs bend as they swing through
         _sit     = 0;
 
         // ── leaning , and rolling right over. To roll it works one wing harder and draws the other in; a gust lifts one ──
@@ -186,8 +175,8 @@ public partial class BirdBody
         _landBank = Mathf.Lerp( _landBank , _pose.bank * ( 1 - whiffle ) , lean );
         _roll = Ease( _roll , side * 158 * whiffle , 22 , dt );
         _bank = _landBank + _roll;
-        _turn = Mathf.Lerp( _turn , Mathf.Clamp( _pose.bank * Mathf.Deg2Rad * 1.1f , -1 , 1 ) * ( 1 - whiffle ) , lean );
-        float push = F.Push * ( 1 - whiffle ) , tight = F.Beside * Mathf.SmoothStep( 0 , 1 , ( 1.0f - left ) / .5f );
+        _turn = Mathf.Lerp( _turn , Mathf.Clamp( _pose.bank * Mathf.Deg2Rad * 1.1f + F.Fixing * .7f , -1.4f , 1.4f ) * ( 1 - whiffle ) , lean );
+        float push = Mathf.Clamp( F.Push + F.Fixing * .8f , -1.7f , 1.7f ) * ( 1 - whiffle ) , tight = F.Beside * Mathf.SmoothStep( 0 , 1 , ( 1.0f - left ) / .5f );
         _oddBeat  = Ease( _oddBeat  , -.55f * push , 16 , dt );
         _oddFold  = Ease( _oddFold  , .30f * push + .16f * F.Gust + .30f * tight , 14 , dt );
         _oddRaise = Ease( _oddRaise , -.16f * push - .14f * F.Gust + .22f * tight , 14 , dt );
@@ -211,36 +200,36 @@ public partial class BirdBody
         _gaze  = Ease( _gaze , Mathf.Clamp( down , -14 , a.gazeDown ) , 14 , dt );
         _fixed = Mathf.MoveTowards( _fixed , 1 , dt * 2.5f );
         _slip *= Mathf.Exp( -dt * 9 );
-        _touchVel = _pose.velocity / size;
+        _touchVel = _pose.velocity / size; _sink = 0; _runFast = 0; _pull = Vector3.zero;
         Place( _pose.position + _pose.velocity * Mathf.Min( _sinceSet , .1f ) + _slip , ride );
 
         // ── legs: each on its own time , and in the last moment each for its own piece of the perch ──
         if ( F != _minded ) {
             _minded = F;
-            for ( int j = 0; j < 2; j++ ) { Foot f = _feet[j]; Prefer( f , j ); f.apart *= Any( .8f , 1.5f ); f.fore += Any( -.05f , .05f ); f.splay = 0; f.ang = 80 * Mathf.Deg2Rad; f.len = s.standing.legLength; }
+            for ( int j = 0; j < 2; j++ ) { Foot f = _feet[j]; Prefer( f , j ); f.apart *= Any( .8f , 1.5f ); f.fore += Any( -.05f , .05f ); }
         }
         Vector3 face = _facing;
         for ( int j = 0; j < 2; j++ ) {
             Foot f = _feet[j]; float sd = j == 0 ? 1 : -1;
             float late = sd == F.First ? 0 : F.Late , tj = t + late * pace;
-            float r = ( Part( F , a.legs , 4 , tj ) * l.legReach + sd * F.Shift[7] * 130 * _legs );
-            float st = ( Mathf.Clamp01( ( Read( a.legs , tj ) - .15f ) * 1.6f ) * l.legStretch * F.Gain[4] - bend ) * s.standing.legLength;
-            float ang = Mathf.Lerp( 80 , _pitch - r , Smooth( _legs ) ) * Mathf.Deg2Rad , splay = sd * ( .06f + .16f * reach + F.Shift[6] * 1.2f ) * _legs;
-            float e = quick * 2.5f;
-            f.ang = Ease( f.ang , ang , e , dt ); f.splay = Ease( f.splay , splay , 20 , dt ); f.len = Ease( f.len , s.standing.legLength + st , 40 , dt );
-            f.ease = 1; f.holds = false;
+            float r = ( Part( F , a.legs , 4 , tj ) * l.legReach + sd * F.Shift[7] * 130 * _legs ) , out_ = Mathf.Clamp01( ( Read( a.legs , tj ) - .1f ) * 1.5f );
+            // thrown to one side at the last moment , the legs swing out to the other
+            float ang , bend , sole , shut , splay = ( sd * ( .06f + .16f * reach + F.Shift[6] * 1.2f ) - .45f * F.Fixing ) * _legs , e = quick * 2.5f;
+            // hanging they are half bent , reaching they open out nearly straight , toes up and spread
+            Hang( f , _legs , ( _pitch - r ) * Mathf.Deg2Rad , Reach * Mathf.Lerp( .74f , .97f , out_ ) , Mathf.SmoothStep( 0 , 1 , ( _legs - .45f ) / .5f ) , out ang , out bend , out sole , out shut );
+            f.ang = Ease( f.ang , ang , e , dt ); f.bend = Ease( f.bend , bend , e , dt ); f.splay = Ease( f.splay , splay , 20 , dt );
+            f.sole = Ease( f.sole , sole , e , dt ); f.shut = Ease( f.shut , shut , 24 , dt );
+            f.holds = false;
             // what it is going for
             f.rest = Stand( F.On , F.Aim , face , f , sd , size );
             float near = Mathf.SmoothStep( 0 , 1 , 1 - ( left + late ) / .13f );
             if ( near > 0 && F.On != null ) {
                 float ga , gs , gl; Leg( j , f.rest + F.On.Moved( f.rest ) , out ga , out gs , out gl );
-                gl = Mathf.Clamp( gl , s.standing.legLength * .7f , s.standing.legLength * ( 1.25f + l.legStretch ) );
-                f.ang = Mathf.Lerp( f.ang , ga , near * .6f ); f.splay = Mathf.Lerp( f.splay , gs , near * .6f ); f.len = Mathf.Lerp( f.len , gl , near * .6f );
+                f.ang = Mathf.Lerp( f.ang , ga , near * .6f ); f.splay = Mathf.Lerp( f.splay , gs , near * .6f ); f.bend = Mathf.Lerp( f.bend , Bent( gl ) , near * .6f );
+                f.sole = Mathf.Lerp( f.sole , _pitch * Mathf.Deg2Rad - .25f , near );
             }
         }
-        _reachLeg = _pitch - ( _feet[0].ang + _feet[1].ang ) * .5f * Mathf.Rad2Deg;
-        // toes up and open until the last moment , then flat on the perch
-        Send( 0 , Mathf.SmoothStep( 0 , 1 , 1 - t / .07f ) );
+        Send( 0 );
         _wasPerched = false;
         _look = Ease( _look , 0 , 8 , dt ); _lookTo = 0;
         _opened = 0;
@@ -271,7 +260,7 @@ public partial class BirdBody
         Vector3 hip = Quaternion.AngleAxis( -_pitch , Vector3.right ) * new Vector3( 0 , species.standing.hip.y , species.standing.hip.z );
         Vector3 gap = ( DrawnPosition - _pose.position ) / size;
         _hip = new Vector3( Vector3.Dot( gap , Right( face ) ) , gap.y , Vector3.Dot( gap , face ) ) + hip;
-        _hip.x = Mathf.Clamp( _hip.x , -.35f , .35f ); _hip.y = Mathf.Clamp( _hip.y , .3f * species.standing.legLength , 2.2f * species.standing.legLength + .1f ); _hip.z = Mathf.Clamp( _hip.z , -.8f , .3f );
+        _hip.x = Mathf.Clamp( _hip.x , -.35f , .35f ); _hip.y = Mathf.Clamp( _hip.y , .4f * species.standing.legLength , Reach ); _hip.z = Mathf.Clamp( _hip.z , -.8f , .3f );
         // the legs turn some of the forward speed into a push down on the perch
         _hipVel   = new Vector3( aside , Mathf.Clamp( _touchVel.y , -3 , .5f ) - ahead * .45f , ahead * .85f );
         _tipAngle = _pitch - species.standing.upright;
@@ -291,7 +280,8 @@ public partial class BirdBody
             Foot f = _feet[i]; float sd = i == 0 ? 1 : -1; bool first = sd == F.First;
             f.from = FootAt( i ); f.now = f.from; f.lift = 0; f.holds = false;
             f.rest = Stand( _on , _stance , face , f , sd , size );
-            f.t = 0; f.all = first ? .02f : .02f + F.Late; f.ease = 0;
+            _slid = 0; _hopUp = 0; _spray = .1f; _hop0 = Any( .9f , 1.7f );
+            f.t = 0; f.all = first ? .02f : .02f + F.Late;
             float bad = F.Running ? 0 : ( _on.narrow ? .035f : .01f ) + .13f * ( 1 - neat ) * ( .4f + speed );
             f.slips = Random.value < bad;
             if ( !first && !f.slips && Random.value < bad * .8f ) { f.rest += Vector3.up * ( .10f * size ) + face * ( .14f * size ); f.all += .06f; f.slips = true; }
@@ -321,6 +311,23 @@ public partial class BirdBody
     {
         // ── running it off: one foot after the other , as long as there is ground going by ──
         Vector3 face = Flat( _facing );
+        if ( _pose.flight != null && _pose.flight.Running && _shape.skis ) {
+            // both feet out in front , webs up , sliding. It comes down hard enough to bounce once or twice
+            float ski = Skiing( run ) , far = run * dt; _slid += far;
+            for ( int i = 0; i < 2; i++ ) {
+                Foot f = _feet[i]; float sd = i == 0 ? 1 : -1 , e = _since < .1f ? Mathf.SmoothStep( 0 , 1 , _since / .1f ) : 1 , lead = sd * _habits.lead * .05f;
+                Vector3 p = _pose.position + Right( face ) * ( sd * f.apart * 1.25f * size ) + face * ( ( ( .74f + lead + .03f * Mathf.Sin( _clock * 31 + i * 2 ) ) * Reach * ski + f.fore ) * size );
+                f.rest = _on.Hold( p ); p = f.rest + _on.Moved( f.rest ) + Vector3.up * ( _hopUp * size );
+                f.now = Vector3.Lerp( f.from + ( _pose.position - _runFrom ) , p , e ); f.t = 1; f.holds = true;
+            }
+            _stance = _on.Hold( _pose.position );
+            // skips: the first the longest
+            float was = _hopUp; _hopUp = 0; float at = 0;
+            for ( int k = 0; k < 3; k++ ) { float l = _hop0 * ( 1 - .27f * k ); _hopUp = Mathf.Max( _hopUp , .085f * ( 1 - .3f * k ) * Hump( _slid , at + l * .22f , at + l ) ); at += l; }
+            if ( was > .004f && _hopUp <= .004f ) for ( int i = 0; i < 2; i++ ) Wet( _feet[i].now , face * run * size , 1.5f );
+            if ( _hopUp <= .004f && ( _spray -= far ) < 0 ) { _spray = .16f; Wet( _feet[Random.value < .5f ? 0 : 1].now , face * run * size , .35f + .5f * ski ); }
+            return;
+        }
         if ( _pose.flight != null && _pose.flight.Running && !_shape.hops ) {
             float stride = Mathf.Max( .05f , species.landing.stride ) , fade = Mathf.Clamp01( run / ( stride * 2.2f ) );
             _gait += run * dt / ( 2 * stride );
@@ -381,6 +388,23 @@ public partial class BirdBody
         _nextStep = Any( .02f , .16f ) * ( _upset > .4f ? .4f : 1 );
     }
 
+    // how much it is still up on its feet: 1 = skimming , 0 = down on its breast
+    private float Skiing( float run ) { _runFast = Mathf.Max( _runFast , run ); return Mathf.SmoothStep( 0 , 1 , ( run / Mathf.Max( .1f , _runFast ) - .26f ) / .28f ); }
+    private float _runFast , _slid , _hopUp , _hop0 , _spray;
+
+    // On the water it settles in until it floats; the feet hang under it and paddle a little.
+    private float Deep { get { return species.StandOffset( species.standing.upright ).y - .06f; } }
+    private void Float( float dt , float size , float ski , float run )
+    {
+        float was = _sink;
+        _sink = Mathf.MoveTowards( _sink , 1 - ski , dt * ( ski > 0 ? 3 : 2.4f ) );
+        Vector3 down = Vector3.down * ( _sink * Deep * size ) , face = Flat( _facing );
+        for ( int i = 0; i < 2; i++ ) _feet[i].now += down + face * ( .05f * size * _sink * Mathf.Sin( _clock * 2.6f + i * Mathf.PI ) );
+        // the breast goes in and pushes a wave
+        if ( was < .35f && _sink >= .35f ) Wet( _pose.position + face * ( .18f * size ) , face * run * size , 2.6f );
+        else if ( _sink > .35f && _sink < 1 && ( _spray -= run * dt ) < 0 ) { _spray = .22f; Wet( _pose.position + face * ( .15f * size ) , face * run * size , .8f ); }
+    }
+
     private void Lift( int i , float all , float lift )
     {
         Foot f = _feet[i];
@@ -435,7 +459,8 @@ public partial class BirdBody
         _since += dt;
         StepMood( true , dt );
         // folding up waits while it is off balance
-        _calm += dt * Mathf.Lerp( 1 , .10f , Mathf.Clamp01( ( _upset - .5f ) * 2 ) ) * Habits.quick;
+        float ski = a.skis && _pose.flight != null && _pose.flight.Running ? Skiing( new Vector2( _pose.velocity.x , _pose.velocity.z ).magnitude / Half ) : 0;
+        _calm += dt * Mathf.Lerp( 1 , .10f , Mathf.Clamp01( ( _upset - .5f ) * 2 ) ) * Habits.quick * ( 1 - .96f * ski );
         float t = _since , f = _calm * 1.5f / Mathf.Max( .2f , l.settleSeconds );
         float size = Half , stand = s.standing.legLength , load = 1;
         bool running = _pose.flight != null && _pose.flight.Running;
@@ -446,8 +471,9 @@ public partial class BirdBody
         if ( _on == null ) { _on = new BirdPerch( _pose.position ); _stance = _pose.position; }
         if ( !running ) Mind( dt , size );
         Walk( dt , size , run );
+        if ( _on.water ) Float( dt , size , ski , run );
         float wa = _feet[0].holds ? 1 : .25f , wb = _feet[1].holds ? 1 : .25f;
-        Vector3 mid = running ? _pose.position : ( _feet[0].now * wa + _feet[1].now * wb ) / ( wa + wb );
+        Vector3 mid = running ? _pose.position + Vector3.up * ( ( _hopUp - _sink * Deep ) * size ) : ( _feet[0].now * wa + _feet[1].now * wb ) / ( wa + wb );
         if ( !running && _since < .25f ) mid = Vector3.Lerp( _pose.position , mid , Mathf.SmoothStep( 0 , 1 , _since / .25f ) );
         if ( !_hasMid ) { _mid = mid; _midVel = Vector3.zero; _hasMid = true; }
         // stepping about moves it gently , the branch moves it at once
@@ -464,7 +490,7 @@ public partial class BirdBody
         // ── weight on the legs: they bend , the body swings over the feet , tips forward and comes back , and to the sides ──
         // short legs are quicker about it
         float stiff = Mathf.Clamp( .15f / Mathf.Max( .03f , stand ) , .5f , 1.6f ) , soft = Mathf.Sqrt( stiff );
-        float ready = _readyFor >= 0 ? 1 : 0 , low = stand * ( 1 - .16f * _duck - ready * .14f * Mathf.SmoothStep( 0 , 1 , _readyFor / .25f ) );
+        float ready = _readyFor >= 0 ? 1 : 0 , low = stand * ( 1 - .16f * _duck - .30f * ski - ready * .14f * Mathf.SmoothStep( 0 , 1 , _readyFor / .25f ) );
         if ( ready > 0 ) for ( int i = 0; i < _bobs; i++ ) low -= stand * .30f * Hump( _readyFor , .12f + .26f * i , .36f + .26f * i );
         float slopeRoll = Mathf.Clamp( Vector3.Dot( _feet[1].now - _feet[0].now , Vector3.up ) / Mathf.Max( .02f * size , Vector3.Distance( _feet[0].now , _feet[1].now ) ) , -.9f , .9f ) * 22;      // leans a little with the branch
         if ( running ) slopeRoll = 0;
@@ -483,7 +509,7 @@ public partial class BirdBody
             load = 1 + ay / 14f;
         }
         // the feet come along with the hips over what the branch did in this step
-        _hip = new Vector3( Mathf.Clamp( _hip.x , -.5f , .5f ) , Mathf.Clamp( _hip.y , .2f * stand , 2.4f * stand + .1f ) , Mathf.Clamp( _hip.z , -.9f , .6f ) );
+        _hip = new Vector3( Mathf.Clamp( _hip.x , -.5f , .5f ) , Mathf.Clamp( _hip.y , .4f * stand , Reach ) , Mathf.Clamp( _hip.z , -.9f , .6f ) );
         // a branch going away under it throws it forward and to its worse side
         _tipVel  -= Mathf.Clamp( footVel.y - _footVelWas.y , -2 , 2 ) * -26; _rollVel += Mathf.Clamp( footVel.y - _footVelWas.y , -2 , 2 ) * 20 * Habits.lead + Mathf.Clamp( footVel.x - _footVelWas.x , -2 , 2 ) * -30;
         _footVelWas = footVel;
@@ -500,16 +526,22 @@ public partial class BirdBody
         MostUpset = Mathf.Max( MostUpset , _upset );
         float open_ = Mathf.Clamp01( ( _upset - .42f ) * 1.5f );
 
-        if ( running ) _pitch += 5 * Mathf.Clamp01( run / Mathf.Max( .1f , l.stride * 2.2f ) );
+        _pitch += ski * ( 23 - s.standing.upright );
+        if ( running && !a.skis ) _pitch += 5 * Mathf.Clamp01( run / Mathf.Max( .1f , l.stride * 2.2f ) );
 
         // ── wings: finish the beat they were in , beat again as often as it takes , then fold ──
-        _phase   = Mathf.Floor( _phase + .25f );
+        if ( a.skis && ( ski > 0 || _phase - Mathf.Floor( _phase ) > .05f ) ) {
+            // bowed down and held , until it slows; then up over its back once
+            if ( ski > .12f ) _phase = Ease( _phase , Mathf.Floor( _phase ) + a.glideAt + .02f * Mathf.Sin( _clock * 9 ) , 7 , dt );
+            else { _phase = Mathf.MoveTowards( _phase , Mathf.Floor( _phase ) + 1 , dt * s.flapsPerSecond * .8f ); if ( _phase - Mathf.Floor( _phase ) > .97f ) _phase = Mathf.Ceil( _phase ); }
+        }
+        else _phase = Mathf.Floor( _phase + .25f );
         _balance = a.dips * ( .38f * Hump( f , .04f , .34f ) + .27f * Hump( f , .30f , .56f ) );
         if ( a.flaps > 0 ) _balance += a.flaps * Mathf.SmoothStep( 0 , 1 , ( f - a.flapFrom ) / ( a.flapTo - a.flapFrom ) );
         bool shutters = s.standing.foldWings;
         _flapRest -= dt;
         bool busy = a.flaps > 0 && f > a.flapFrom && f < a.flapTo;
-        if ( _flap <= 0 && !busy && _flapRest <= 0 && _upset > .62f ) { _flap = .001f; _flapSize = Mathf.Clamp( .35f + .5f * _upset , .4f , 1.1f ) * Habits.grand; }
+        if ( _flap <= 0 && ski <= 0 && !busy && _flapRest <= 0 && _upset > .62f ) { _flap = .001f; _flapSize = Mathf.Clamp( .35f + .5f * _upset , .4f , 1.1f ) * Habits.grand; }
         if ( _flap > 0 ) {
             float beat_ = s.flapsPerSecond * Mathf.Lerp( 1.5f , 1.1f , Mathf.Clamp01( s.flapsPerSecond / 8 ) );
             _flap += dt * beat_;
@@ -594,13 +626,15 @@ public partial class BirdBody
         Vector3 at = _mid + level * ( _hip - hip ) * size;
         if ( !_wasPerched ) { _slip = Vector3.ClampMagnitude( DrawnPosition + _touchVel * size * dt - at , size * .5f ); _wasPerched = true; }
         _slip *= Mathf.Exp( -dt * 12 );
+        // at the end of its legs it stops
+        _pull = Vector3.Lerp( _pull , WithinReach( at + _slip , Tilted() ) , 1 - Mathf.Exp( -dt * ( running ? 60 : 32 ) ) ); at += _pull;
         float keepFold = _fold; _fold = folds;
         Place( at + _slip , 0 );
-        for ( int i = 0; i < 2; i++ ) Grip( i , l );
+        for ( int i = 0; i < 2; i++ ) Grip( i );
         _open = s.standing.openWings <= 0 ? 0 : _opened * s.standing.openWings * Smooth( .5f + .5f * Mathf.Sin( _clock * .9f + _seed * 20f ) );
         if ( shutters ) _open = Mathf.Min( 1 , _mood.stretch * .4f + _mood.dance * .78f );
         if ( !shutters && f > a.sitTo ) _opened = Mathf.MoveTowards( _opened , 1 , dt * .4f ); else _opened = 0;
-        Send( Smooth( Mathf.Clamp01( _sit ) ) , 1 );
+        Send( Smooth( Mathf.Clamp01( _sit ) ) );
         _fold = keepFold;
         Look( s , DrawnRotation , dt );
         if ( _watchFor > 0 ) {
@@ -627,52 +661,24 @@ public partial class BirdBody
     private void Place( Vector3 at , float heave )
     {
         float size = Half;
-        DrawnRotation = Quaternion.LookRotation( _facing , Vector3.up ) * Quaternion.AngleAxis( -_bank , Vector3.forward ) * Quaternion.AngleAxis( -_pitch , Vector3.right );
+        DrawnRotation = Tilted();
         DrawnPosition = at + Vector3.up * ( heave * size );
         matrix = Matrix4x4.TRS( DrawnPosition , DrawnRotation , Vector3.one * size );
         _rode  = heave;
     }
     private float _rode;
 
-    // How a leg has to stand to put its foot there: swung forward or back , out to the side , and how long. Exactly the
-    // way the shader takes it apart again.
-    private void Leg( int i , Vector3 target , out float ang , out float splay , out float len )
-    {
-        Vector3 d = ( target - DrawnPosition ) / Half , hip = species.standing.hip;
-        d = new Vector3( Vector3.Dot( d , DrawnRotation * Vector3.right ) - ( i == 0 ? hip.x : -hip.x ) , Vector3.Dot( d , DrawnRotation * Vector3.up ) - hip.y , Vector3.Dot( d , DrawnRotation * Vector3.forward ) - hip.z );
-        len   = Mathf.Max( .001f , d.magnitude );
-        splay = Mathf.Asin( Mathf.Clamp( d.x / len , -.95f , .95f ) );
-        ang   = Mathf.Atan2( -d.z , -d.y );
-    }
-    // and the other way: where the foot is now
-    private Vector3 FootAt( int i )
-    {
-        Foot f = _feet[i]; Vector3 hip = species.standing.hip; float c = Mathf.Cos( f.splay );
-        Vector3 d = new Vector3( Mathf.Sin( f.splay ) + 0 , -c * Mathf.Cos( f.ang ) , -c * Mathf.Sin( f.ang ) ) * f.len + new Vector3( i == 0 ? hip.x : -hip.x , hip.y , hip.z );
-        return DrawnPosition + DrawnRotation * d * Half;
-    }
-    private void Grip( int i , BirdSpeciesSO.Landing l )
-    {
-        Foot f = _feet[i]; float ang , splay , len; Leg( i , f.now , out ang , out splay , out len );
-        f.ang = ang; f.splay = splay; f.len = Mathf.Clamp( len , species.standing.legLength * .3f , species.standing.legLength * ( 1.5f + l.legStretch ) );
-    }
-
-    // flat: how far the feet lie flat on something , rather than hanging open
-    private void Send( float sit , float flat )
+    private void Send( float sit )
     {
         const float D = Mathf.Deg2Rad;
-        Foot r = _feet[0] , l = _feet[1];
-        float stand0 = species.standing.legLength , ang = ( r.ang + l.ang ) * .5f , longer = Mathf.Max( r.len , l.len );
-        float fr = Mathf.Lerp( -12 * D * _legs , _pitch * D - r.ang , flat ) , fl = Mathf.Lerp( -12 * D * _legs , _pitch * D - l.ang , flat );
-        _stretch = longer - stand0; _foot = ( fr + fl ) * .5f;
         beat   = new Vector4( _phase + _balance + ( _flap > 0 ? Mathf.SmoothStep( 0 , 1 , _flap ) : 0 ) , _amp , Mathf.Clamp( _fold , 0 , 1.05f ) , _turn );
         body   = new Vector4( _spread , _seed , sit , Mathf.Clamp( _rode * .3f , -.06f , .06f ) );
-        stand  = new Vector4( _look * D , ( _pitch * Mathf.Cos( _roll * D ) + _gaze + HeadDown ) * _fixed * D , ang , Smooth( _legs ) );
+        stand  = new Vector4( _look * D , ( _pitch * Mathf.Cos( _roll * D ) + _gaze + HeadDown ) * _fixed * D , 0 , 0 );
         more   = new Vector4( _open > 0 ? _open : -Raised , 1 , 1 , _lift );
-        land   = new Vector4( _ahead , _tail , _stretch , _foot );
-        step   = new Vector4( ( r.ang - l.ang ) * .5f , l.len - r.len , _neck , _roll * .9f * D );
-        odd    = new Vector4( _oddFold * ( 1 - sit ) , _oddBeat , _oddRaise * ( 1 - sit ) , ( fr - fl ) * .5f );
-        feet   = new Vector4( r.splay , l.splay , 0 , 0 );
+        land   = new Vector4( _ahead , _tail , 0 , 0 );
+        step   = new Vector4( 0 , 0 , _neck , _roll * .9f * D );
+        odd    = new Vector4( _oddFold * ( 1 - sit ) , _oddBeat , _oddRaise * ( 1 - sit ) , 0 );
+        SendLegs(); _catch = 1;
     }
 
     // ─────────────────────────────────────────── leaving ───────────────────────────────────────────
@@ -718,7 +724,7 @@ public partial class BirdBody
         _threat = 0; _along = Vector3.zero;
         if ( _on != null ) _leftMoved = _on.Moved( _stance );
         for ( int i = 0; i < 2; i++ ) if ( _held ) { _feet[i].rest = _feet[i].t >= 1 ? _feet[i].rest : _feet[i].now - _on.Moved( _feet[i].rest ); _feet[i].holds = true; }
-        else { _feet[i].holds = false; _feet[i].ang = stand.z; _feet[i].splay = 0; _feet[i].len = species.standing.legLength; }
+        else _feet[i].holds = false;
     }
     private Vector3 _leftMoved , _along;
 
@@ -749,18 +755,18 @@ public partial class BirdBody
     // The feet keep hold until they are pulled off , one and then the other , and trail before they are tucked away.
     private void LeavingLegs( float dt , float nose , float flare )
     {
-        float u = _leaving >= 0 ? _leaving / Crouch : 9 , most = species.standing.legLength * 1.55f;
+        float u = _leaving >= 0 ? _leaving / Crouch : 9;
         for ( int i = 0; i < 2; i++ ) {
-            Foot f = _feet[i]; float ang , splay , len;
-            if ( f.holds && ( _on == null || u > ( i == 0 ? _off0 : _off1 ) ) ) f.holds = false;
+            Foot f = _feet[i]; float ang , splay , len , bend , sole , shut;
+            if ( f.holds && ( _on == null || u > ( i == 0 ? _off0 : _off1 ) + .6f ) ) f.holds = false;
             if ( f.holds ) {
                 f.now = f.rest + _on.Moved( f.rest );
                 Leg( i , f.now , out ang , out splay , out len );
-                if ( len > most ) f.holds = false;
-                else { f.ang = ang; f.splay = splay; f.len = Mathf.Max( len , species.standing.legLength * .3f ); continue; }
+                if ( len > Reach * .985f ) f.holds = false;         // pushed off to the last bit
+                else { f.ang = ang; f.splay = splay; f.bend = Bent( len ); f.shut = 0; f.sole = nose * Mathf.Deg2Rad + .9f * Mathf.SmoothStep( 0 , 1 , ( len / Reach - .7f ) / .3f ); continue; }
             }
-            float tuck = Mathf.Lerp( 80 , nose - flare , Smooth( _legs ) ) * Mathf.Deg2Rad;
-            f.ang = Ease( f.ang , tuck , 11 , dt ); f.splay = Ease( f.splay , 0 , 9 , dt ); f.len = Ease( f.len , species.standing.legLength , 9 , dt );
+            Hang( f , _legs , ( nose - flare ) * Mathf.Deg2Rad , Reach * .96f , 0 , out ang , out bend , out sole , out shut );
+            f.ang = Ease( f.ang , ang , 9 , dt ); f.bend = Ease( f.bend , bend , 7 , dt ); f.sole = Ease( f.sole , sole , 12 , dt ); f.shut = Ease( f.shut , shut , 12 , dt ); f.splay = Ease( f.splay , 0 , 9 , dt );
         }
     }
 }

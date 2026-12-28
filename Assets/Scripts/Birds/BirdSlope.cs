@@ -210,6 +210,10 @@ public class BirdSlider
         bounces = 0;
         going   = 0f;
         nextHop = dice.Range( .8f , 2f );
+        up      = 0f;
+        lookIn  = 0f;
+        nose    = Short( Level( facing ) , new Vector3( 0f , 0f , 1f ) );
+        tip     = 0f;
     }
 
     public void Step( float dt )
@@ -238,16 +242,38 @@ public class BirdSlider
         return to.magnitude < within;
     }
 
-    // Which way its nose points: along the ground on its belly , along its fall in the air
-    public Vector3 Nose()
+    // Which way its nose points , and how far it's rolled ( radians ). It's lying along the ground before it gets there
+    public Vector3 Nose() => onBelly ? nose : Short( Level( facing ) , new Vector3( 0f , 0f , 1f ) );
+    public float   Tip()  => onBelly ? tip : 0f;
+    Vector3 nose = new Vector3( 0f , 0f , 1f );
+    Vector3 comes = new Vector3( 0f , 1f , 0f );    // the ground it's coming down on
+    float   tip , hits , lookIn , up;
+
+    // Where will it hit , and how does the ground lie there?
+    void LookDown()
+    {
+        hits = 0f;
+        for ( int i = 1; i < 30; i++ ) {
+            float   t = i * .07f;
+            Vector3 p = pos + vel * t;
+            p.y -= .5f * GRAVITY * t * t;
+            hits = t;
+            if ( p.y > Mathf.Max( land.Ground( p.x , p.z ) , land.water ) ) continue;
+            comes = land.Ground( p.x , p.z ) < land.water - .3f ? Short( new Vector3( 0f , 1f , 0f ) + Level( vel ) * .06f , comes ) : Normal( p.x , p.z );
+            return;
+        }
+    }
+
+    // Belly to the ground. A little late on it , but never by the time it touches
+    void Lie( float dt , Vector3 n , float quick )
     {
         Vector3 f = Short( Level( facing ) , new Vector3( 0f , 0f , 1f ) );
-        if ( !onBelly ) return f;
-        Vector3 to = air ? Short( f * 7f + vel * .5f , f ) : Short( f - lean * Vector3.Dot( f , lean ) , f );
-        nose = Short( nose + ( to - nose ) * .3f , to );
-        return nose;
+        Vector3 to = Short( f - n * Vector3.Dot( f , n ) , f );
+        float   k  = 1f - Mathf.Exp( -dt * quick );
+        nose = Short( nose + ( to - nose ) * k , to );
+        Vector3 right = new Vector3( f.z , 0f , -f.x );
+        tip += ( Mathf.Atan2( Vector3.Dot( n , right ) , Mathf.Max( .2f , n.y ) ) - tip ) * k;
     }
-    Vector3 nose = new Vector3( 0f , 0f , 1f );
 
     // It's back at the top , popping up out of nowhere
     public void Back()
@@ -279,6 +305,16 @@ public class BirdSlider
         pos   += vel * dt;
         if ( fast > .5f ) facing = Short( facing + over / fast * dt * 8f , facing );
 
+        // tips forward as it goes over the top , and comes down along the slope it's going to hit
+        up += dt;
+        if ( up > .12f ) onBelly = true;
+        if ( air ) {
+            lookIn -= dt;
+            hits   -= dt;
+            if ( lookIn <= 0f ) { LookDown(); lookIn = .1f; }
+            Lie( dt , comes , Mathf.Max( 5f , 2.6f / Mathf.Max( .06f , hits ) ) );
+        } else Lie( dt , lean , 16f );
+
         float g = land.Ground( pos.x , pos.z );
         if ( slope.toWater && ( g < land.water - .35f || ( way.magnitude < .1f && g < land.water + 1f ) || going > 40f ) ) {
             if ( pos.y > Mathf.Max( land.water , g ) + .05f ) { air = true; return; }
@@ -305,7 +341,7 @@ public class BirdSlider
             bounces++;
             vel -= n * ( into * ( 1f + .46f ) );
             vel += n * dice.Range( 0f , .8f );
-            onBelly = bounces > 1;
+            lookIn  = 0f;
             nextHop = dice.Range( .5f , 1.4f );
             return;
         }
@@ -314,7 +350,7 @@ public class BirdSlider
         vel    -= n * into;
         vel    -= vel * Mathf.Min( 1f , .10f * dt );
         // a bump in the snow
-        if ( nextHop < 0f && fast > 4.5f ) { vel += n * dice.Range( 3f , 5.5f ); air = true; nextHop = dice.Range( .9f , 2.2f ); }
+        if ( nextHop < 0f && fast > 4.5f ) { vel += n * dice.Range( 3f , 5.5f ); air = true; lookIn = 0f; nextHop = dice.Range( .9f , 2.2f ); }
     }
 
     // In , under , a stroke or two out to sea , and that's the last you see of it
@@ -332,6 +368,8 @@ public class BirdSlider
         if ( pos.y < g ) pos.y = Mathf.Min( g , land.water - .1f );
         facing = Short( facing + Level( vel ) * dt , facing );
         lean   = new Vector3( 0f , 1f , 0f );
+        Lie( dt , lean , 6f );
+        if ( wait < .8f && vel.y < 0f ) nose = Short( nose + new Vector3( 0f , -1.6f , 0f ) * dt , nose );                // head first
         if ( wait < 0f ) { act = SlideAct.Gone; wait = dice.Range( 1.5f , 7f ); }
     }
 

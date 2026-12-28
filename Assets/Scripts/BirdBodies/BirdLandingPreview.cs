@@ -14,6 +14,10 @@ public class BirdLandingPreview : MonoBehaviour
     [Tooltip( "Seconds between one and the next." )]                                 public float sitSeconds = 3;
     [Tooltip( "How far below and above the perch it starts , in half wingspans." )]  public Vector2 height = new Vector2( -1.5f , 2.5f );
     [Tooltip( "Open ground instead of a branch: herons , geese and condors step or hop to a stop." )] public bool ground = false;
+    [Tooltip( "The sea: they ski in on their feet and run along it to get off." )] public bool water = false;
+    [Tooltip( "Side = thrown over at the last moment , Miss = grabs at the branch and scrabbles , Round = pulls out and comes round again." )] public BirdTrouble whatHappens = BirdTrouble.Whatever;
+    [Tooltip( "Try another way off than its own." )]                                 public bool  otherTakeOff = false;
+    public BirdTakeOffKind takeOff = BirdTakeOffKind.Leap;
     [Tooltip( "How far the tip of the branch dips under a bird." )] [Range( 0 , .5f )] public float give = .16f;
     [Tooltip( "The most wind there can be." )]                                       public float wind = 5;
 
@@ -31,7 +35,8 @@ public class BirdLandingPreview : MonoBehaviour
         if ( species == null ) species = Resources.Load<BirdSpeciesSO>( "DesignConfigs/BirdBodies/BarnOwl/BarnOwl" );
         if ( species == null ) { enabled = false; return; }
         _half = species.wingspan * .5f;
-        if ( ground ) _perch = new BirdPerch( transform.position ); else Grow();
+        if ( water ) ground = true;
+        if ( ground ) _perch = new BirdPerch( transform.position ) { water = water }; else Grow();
         for ( int i = 0; i < others; i++ ) {
             Vector3 at = Somewhere();
             if ( _perch.Space( at , _half , null ) < 1 ) continue;
@@ -69,6 +74,7 @@ public class BirdLandingPreview : MonoBehaviour
         Vector3 spot = Somewhere() , at = spot + from * Mathf.Max( v * 1.8f , _half * 9 ) + Vector3.up * ( Random.Range( ground ? 1 : height.x , height.y ) * _half );
         One o = Make();
         o.landing = new BirdLanding { Habits = o.body.Habits };
+        o.landing.Make( whatHappens );
         o.landing.Begin( species , at , Quaternion.AngleAxis( Random.Range( -20 , 20 ) , Vector3.up ) * -from * v , _perch , spot , 1 , ground );
         _now = o;
         Watch( -from );
@@ -78,7 +84,7 @@ public class BirdLandingPreview : MonoBehaviour
     {
         Vector3 way = Quaternion.AngleAxis( Random.value * 360 , Vector3.up ) * Vector3.forward;
         o.launch = new BirdLaunch(); o.since = 0; o.landing = null;
-        o.launch.Begin( species , o.body.DrawnPosition , o.body.DrawnRotation * Vector3.forward , way , hurry , _perch.wind );
+        if ( otherTakeOff ) o.launch.Begin( o.body , way , hurry , takeOff ); else o.launch.Begin( o.body , way , hurry );
         _now = o;
         Watch( way );
     }
@@ -101,14 +107,14 @@ public class BirdLandingPreview : MonoBehaviour
             One o = _birds[i]; o.since += dt;
             if ( o.launch != null ) {
                 o.body.SetPose( o.launch.Step( dt ) );
-                if ( o == _now && o.launch.Seconds < .6f ) slow = true;
+                if ( o == _now && ( o.launch.Air < .4f && ( o.launch.Kind != BirdTakeOffKind.Run || o.launch.Seconds % 1.6f < .8f ) ) ) slow = true;
                 if ( o.launch.Seconds > 5 ) { Destroy( o.body.gameObject ); _birds.RemoveAt( i ); if ( o == _now ) _now = null; }
             } else if ( o.landing != null ) {
                 bool was = o.landing.Touched;
                 o.body.SetPose( o.landing.Step( dt ) );
-                if ( o.landing.GaveUp ) { o.launch = new BirdLaunch(); o.launch.Begin( species , o.landing.Position , o.landing.Flat , o.landing.Flat , 1 , _perch.wind ); o.landing = null; o.since = 0; continue; }
+                if ( o.landing.GaveUp ) { o.launch = new BirdLaunch(); o.launch.Begin( species , o.landing.Position , o.body.Pose.velocity , o.landing.Flat , 1 ); o.landing = null; o.since = 0; continue; }
                 if ( o.landing.Touched && !was ) { o.since = 0; _wait = sitSeconds; }
-                if ( o == _now && ( o.landing.Touched ? o.since < .9f : o.landing.TimeLeft < .6f ) ) slow = true;
+                if ( o == _now && ( o.landing.Touched ? o.since < .9f : o.landing.TimeLeft < .6f || o.landing.Missed ) ) slow = true;
             }
         }
         Time.timeScale = Mathf.MoveTowards( Time.timeScale , slow ? slowMotion : 1 , Time.unscaledDeltaTime * ( slow ? 5 : 2 ) );

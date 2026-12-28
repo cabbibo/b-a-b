@@ -24,7 +24,9 @@ public struct BirdPosture
     public float neck;                      // 1 stretched out , 2 and raised
     public float legs;                      // 0 tucked away .. 1 out
 
-    public Vector3 footRight , footLeft;    // world. where each foot is. The leg runs from the hip to there
+    public Vector3 footRight , footLeft;    // world. where each foot is
+    public Vector3 ankleRight , ankleLeft;  // the joint half way , that bends backwards
+    public Vector3 kneeRight , kneeLeft;    // where the leg comes out of the feathers. knee to ankle and ankle to foot are always as long
     public bool    holdsRight , holdsLeft;  // it has hold of something
 }
 
@@ -48,8 +50,8 @@ public partial class BirdBody
             p.right = Wing( 1 ); p.left = Wing( -1 );
             p.tailSpread = body.x; p.tailAngle = species.tail.pitch + land.y * Mathf.Rad2Deg;
             p.sit = body.z; p.headTurn = stand.x * Mathf.Rad2Deg; p.headLevel = stand.y * Mathf.Rad2Deg;
-            p.neck = step.z; p.legs = stand.w;
-            p.footRight = FootAt( 0 ); p.footLeft = FootAt( 1 );
+            p.neck = step.z; p.legs = legsOut;
+            p.footRight = FootAt( 0 ); p.footLeft = FootAt( 1 ); p.ankleRight = AnkleAt( 0 ); p.ankleLeft = AnkleAt( 1 ); p.kneeRight = KneeAt( 0 ); p.kneeLeft = KneeAt( 1 );
             p.holdsRight = _feet[0].holds; p.holdsLeft = _feet[1].holds;
             return p;
         }

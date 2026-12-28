@@ -1,5 +1,13 @@
 using UnityEngine;
 
+// What a bird does with its legs in flight.
+public enum BirdLegs
+{
+    Back,           // laid back under the tail: geese , hawks , gulls , owls , vultures
+    Trailing,       // straight out behind , past the tail: herons , cranes
+    Folded,         // folded up against the belly , toes shut: songbirds , crows , swallows , hummingbirds
+}
+
 // One kind of bird: a shape , its paint , and the numbers that decide how it moves.
 // Everything here can be changed while the game runs and every bird of the species follows.
 //
@@ -76,9 +84,9 @@ public class BirdSpeciesSO : ScriptableObject
     public class Standing
     {
         [Tooltip( "Where the leg joins the body: out , up , forward." )]    public Vector3 hip = new Vector3( .045f , -.055f , -.1f );
-        [Tooltip( "Hip to foot. Matches the legs in the shape file." )]     public float legLength = .2f;
-        [Range( 0 , 1 )]
-        [Tooltip( "How much of the leg shows in flight. 1 = trails out behind like a heron's." )] public float legsInFlight = .35f;
+        [Tooltip( "Hip to the ground when it stands. Matches the legs in the shape file." )] public float legLength = .2f;
+        [Tooltip( "The upper and lower leg bone , in shares of legLength. The more they add up to over 1 , the more bent it stands and the further it can reach. 1.05 = straight legs like a heron's , 1.35 = a songbird." )] public Vector2 legBones = new Vector2( .66f , .60f );
+        [Tooltip( "What it does with its legs in flight." )]                public BirdLegs legsInFlight = BirdLegs.Back;
         [Tooltip( "How upright it stands. 0 = level like a goose , 70 = an owl." )] public float upright = 40;
         [Tooltip( "Wings shut against the body. Off for butterflies , which hold them up." )] public bool foldWings = true;
         [Tooltip( "Angle of the shut wing at the shoulder. -86 = straight up over the back." )] public float wingAngle = 6;
@@ -121,10 +129,20 @@ public class BirdSpeciesSO : ScriptableObject
         [Tooltip( "How far the tail is thrown up as the weight comes onto the legs. Crows." )]      public float tailUp = 0;
         [Tooltip( "Bobs its tail a few times once it sits. Kestrels , wagtails." )]         public float tailBob = 0;
         [Tooltip( "How far out the legs reach , 90 = straight ahead." )]                    public float legReach = 76;
-        [Tooltip( "How much longer the legs get when they stretch out." )]                  public float legStretch = .6f;
         [Tooltip( "How hard it tips forward over its feet as it lands." )]                  public float tip = 1;
 
         public BirdLandingShape Shape { get { return BirdLandingShape.Of( kind ); } }
+    }
+
+    // How it gets into the air. BirdLaunch flies the path.
+    [System.Serializable]
+    public class TakeOff
+    {
+        [Tooltip( "How this bird leaves. On a branch a running bird lets itself drop , on open ground a dropping one leaps." )] public BirdTakeOffKind kind = BirdTakeOffKind.Leap;
+        [Tooltip( "Seconds from making up its mind to pushing off. Small birds hardly need any." )] public float crouchSeconds = .16f;
+        [Tooltip( "How fast the legs throw it , world units per second." )] public float jump = 2.2f;
+        [Tooltip( "How steeply , degrees above level." )]                   public float angle = 40;
+        [Tooltip( "Running birds: how many steps until it is up." )] [Range( 1 , 16 )] public int steps = 7;
     }
 
     // Up to eight kinds of surface on one bird ( feathers , body , throat ... ). The shape says which part is which.
@@ -171,6 +189,7 @@ public class BirdSpeciesSO : ScriptableObject
     public Follow   follow   = new Follow();
     public Standing standing = new Standing();
     public Landing  landing  = new Landing();
+    public TakeOff  takeOff  = new TakeOff();
 
     [Header( "Surface" )]
     public Surface[] surfaces = { new Surface() , new Surface() };
@@ -193,12 +212,16 @@ public class BirdSpeciesSO : ScriptableObject
         return Vector3.up * standing.legLength - hip;
     }
 
+    // The longest a leg can get: nearly straight.
+    public float LegReach { get { return ( standing.legBones.x + standing.legBones.y ) * standing.legLength * .995f; } }
+
     // The same at the moment the feet touch: body still reared up , legs out in front. BirdLanding aims for this.
-    public Vector2 TouchLeg { get { float a = landing.Shape.legs[0] * landing.legReach * Mathf.Deg2Rad , l = standing.legLength * ( 1 + landing.legStretch ); return new Vector2( -Mathf.Sin( a ) * l , Mathf.Cos( a ) * l ); } }
-    public Vector3 TouchOffset()
+    public Vector2 TouchLeg( BirdLandingShape s ) { float a = s.legs[0] * landing.legReach * Mathf.Deg2Rad , l = LegReach * .92f; return new Vector2( -Mathf.Sin( a ) * l , Mathf.Cos( a ) * l ); }
+    public Vector3 TouchOffset( BirdLandingShape s )
     {
-        Vector3 hip = Quaternion.AngleAxis( -landing.rear * landing.Shape.rear[0] , Vector3.right ) * new Vector3( 0 , standing.hip.y , standing.hip.z );
-        return new Vector3( 0 , TouchLeg.y , TouchLeg.x ) - hip;
+        Vector3 hip = Quaternion.AngleAxis( -landing.rear * s.rear[0] , Vector3.right ) * new Vector3( 0 , standing.hip.y , standing.hip.z );
+        Vector2 leg = TouchLeg( s );
+        return new Vector3( 0 , leg.y , leg.x ) - hip;
     }
 
     [System.NonSerialized] public int version;      // goes up on every change so the renderer re-reads
@@ -221,8 +244,8 @@ public class BirdSpeciesSO : ScriptableObject
         m.SetVector( "_TailA"    , new Vector4( tail.root.y , tail.root.x , tail.pitch * D , tail.spread ) );
         m.SetVector( "_SitWing"  , new Vector4( standing.wingAngle * D , standing.wingWrap * D , standing.wingClose , wing.cup ) );
         m.SetVector( "_Neck"     , new Vector4( standing.neck.x , standing.neck.y , Mathf.Max( standing.neck.z , standing.neck.y + .01f ) , standing.neckUp * D ) );
-        m.SetVector( "_Leg"      , new Vector4( standing.hip.x , standing.hip.y , standing.hip.z , standing.legsInFlight ) );
-        m.SetVector( "_Leg2"     , new Vector4( Mathf.Max( .01f , standing.legLength ) , 0 , 0 , 0 ) );
+        m.SetVector( "_Leg"      , new Vector4( standing.hip.x , standing.hip.y , standing.hip.z , (int)standing.legsInFlight ) );
+        m.SetVector( "_Leg2"     , new Vector4( Mathf.Max( .01f , standing.legLength ) , Mathf.Max( .005f , standing.legBones.x * standing.legLength ) , Mathf.Max( .005f , standing.legBones.y * standing.legLength ) , 0 ) );
         m.SetVector( "_Flying"   , new Vector4( standing.neckDrawnIn , 0 , 0 , 0 ) );
         m.SetVector( "_Flow"     , follow != null && follow.tailLength > 0 ? new Vector4( 1 , follow.tailLength , 0 , 0 ) : Vector4.zero );
         Color u = underside.linear;

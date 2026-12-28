@@ -14,6 +14,7 @@ public enum BirdLandingKind
     Whiffle,        // the same , but first rolls over on its back to lose height , head held upright ( geese )
     StallDrop,      // legs hanging , wings high , stalls , drops the last bit and hops ( vultures )
     Butterfly,      // wanders down , touches , wings clap shut
+    Ski,            // on water: a long shallow glide on bowed wings , feet out in front , skims along on them , then the breast goes in ( geese , swans , ducks )
 }
 
 // What is particular to each kind: the pose of every part laid out against the time left. The numbers in
@@ -49,6 +50,7 @@ public class BirdLandingShape
     public float sizeAfter = .7f , raiseEnd = .24f;
     public float sitFrom = .55f , sitTo = 1.25f;
     public bool  hops;                              // hops off its speed instead of running
+    public bool  skis;                              // slides it off on its feet , over water
     public float sways = 1 , shuffles = 1;
 
     // a smooth line through a row of numbers
@@ -140,19 +142,20 @@ public class BirdLandingShape
         } },
         { BirdLandingKind.RunOut  , Goose() },
         { BirdLandingKind.Whiffle , Goose() },
+        { BirdLandingKind.Ski , Skier() },
         { BirdLandingKind.StallDrop , new BirdLandingShape {
             rear  = R( .72f ,  .9f  ,   1f  ,   1f  ,  .85f ,  .62f ,  .4f  ,  .24f ,  .12f , .05f ),
             fan   = R( 1.8f ,   2f  , 2.1f  , 2.1f  , 1.9f  , 1.6f  , 1.3f  , 1f    ,  .8f  , .5f  ),
             tail  = R( .6f  ,  .9f  ,   1f  ,   1f  ,  .9f  ,  .7f  ,  .5f  ,  .3f  ,  .2f  ,   0  ),
             wings = R( .4f  ,  .5f  ,  .8f  ,   1f  ,  .8f  ,  .5f  ,  .3f  ,  .1f  ,   0   ,   0  ),
-            legs  = R( .55f ,  .9f  ,   1f  ,  .8f  ,  .45f ,  .2f  ,   0   , -.2f  , -.3f  , -.3f ),
-            down  = R(  1f  ,   1f  ,   1f  ,   1f  ,   1f  ,   1f  ,   1f  ,   1f  ,  .95f , .8f  ),
+            legs  = R( .55f ,  .9f  ,   1f  ,  .8f  ,  .5f  ,  .3f  ,  .15f ,  .05f ,   0   ,   0  ),
+            down  = R(  1f  ,   1f  ,   1f  ,   1f  ,   1f  ,   1f  ,  .92f ,  .72f ,  .45f ,   0  ),
             lift  = R( .7f  ,  .9f  ,   1f  ,   1f  ,  .8f  ,  .5f  ,  .3f  ,  .2f  ,  .1f  ,   0  ),
             raise = R(  1f  ,  .9f  ,  .5f  ,  .3f  ,  .5f  ,  .6f  ,  .4f  ,  .2f  ,  .1f  ,   0  ),
             neck  = R( 1.5f , 1.3f  , 1f    , 1f    , 1f    , 1f    , 1f    , 1f    , 1f    ,   0  ),
             beats = R( 2.4f , .74f , .37f , 0 ) , sizes = R( 0 , .85f , 1 ) , glides = true , drops = 1 , gazeDown = 40 ,
             half = .24f , flaps = 1 , flapFrom = .30f , flapTo = .86f , foldFrom = .78f , foldTo = 1.35f , dips = 0 , sizeAfter = .55f , raiseEnd = .9f ,
-            sitFrom = .98f , sitTo = 1.5f , hops = true , sways = .6f ,
+            sitFrom = .98f , sitTo = 1.5f , sways = .6f ,
         } },
         { BirdLandingKind.Butterfly , new BirdLandingShape {
             rear  = R( .6f  ,  .8f  ,   1f  ,   1f  ,  .9f  ,  .8f  ,  .7f  ,  .6f  ,  .5f  , .3f  ),
@@ -185,6 +188,26 @@ public class BirdLandingShape
             half = .22f , flaps = 1 , flapFrom = .05f , flapTo = .42f , foldFrom = .55f , foldTo = 1.15f , dips = 0 , sizeAfter = .55f , raiseEnd = .7f ,
             sitFrom = .8f , sitTo = 1.4f , sways = .4f ,
         };
+    }
+
+    // From two mute swans on film and a study of mallards ( about 9 degrees down , 15 up as the feet touch , then two to
+    // six metres on the feet ).
+    private static BirdLandingShape Skier()
+    {
+        BirdLandingShape s = Goose();
+        s.rear  = R( .50f ,  .54f ,  .56f ,  .54f ,  .48f ,  .42f ,  .34f ,  .24f ,  .12f ,   0  );
+        s.fan   = R( 1.9f , 1.9f  , 1.8f  , 1.7f  , 1.5f  , 1.3f  , 1.1f  ,  .8f  ,  .55f , .35f );
+        s.tail  = R( .8f  ,  .8f  ,  .8f  ,  .7f  ,  .6f  ,  .5f  ,  .35f ,  .2f  ,  .1f  ,   0  );
+        s.wings = R( .3f  ,  .3f  ,  .3f  ,  .3f  ,  .3f  ,  .2f  ,  .1f  ,   0   ,   0   ,   0  );
+        s.legs  = R( 1.12f , 1.18f , 1.18f , 1.08f ,  .9f  ,  .62f ,  .32f ,  .08f ,   0   ,   0  );
+        s.down  = R(  1f  ,   1f  ,   1f  ,   1f  ,   1f  ,   1f  ,  .9f  ,  .62f ,  .3f  ,   0  );
+        s.raise = R(  0   ,   0   ,   0   ,   0   ,   0   ,   0   ,   0   ,   0   ,   0   ,   0  );
+        s.tuck  = null;
+        s.neck  = R( 1.5f , 1.45f , 1.4f  , 1.3f  , 1.2f  , 1.1f  ,   1f  ,   1f  ,   1f  ,   0  );
+        s.beats = R( 1.5f , 0 ); s.sizes = R( 0 , .5f ); s.glideAt = .46f; s.glideSize = .62f; s.gazeDown = 8;
+        s.flaps = 1; s.flapFrom = .20f; s.flapTo = .62f; s.foldFrom = .70f; s.foldTo = 1.25f; s.sitFrom = .9f; s.sitTo = 1.5f; s.half = .05f;
+        s.skis  = true;
+        return s;
     }
 
     public static BirdLandingShape Of( BirdLandingKind kind ) { return All[kind]; }

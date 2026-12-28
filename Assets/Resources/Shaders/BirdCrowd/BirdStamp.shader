@@ -22,7 +22,7 @@ Shader "Hidden/Birds/BirdStamp"
             v2f vert( appdata v )
             {
                 BirdMoment m = (BirdMoment)0;
-                m.spread = .5; m.level = 0; m.legAngle = 80 * .0174533;
+                m.spread = .5; m.level = 0; BirdLegsAtRest( m , 0 , 0 );
                 BirdCorner q;
                 q.a = v.a; q.b = v.b; q.c = v.c; q.d = v.d; q.tint = v.tint;
                 float3 P , N , T;
