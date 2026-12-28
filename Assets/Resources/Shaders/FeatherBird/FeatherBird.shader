@@ -64,13 +64,14 @@ Shader "Birds/FeatherBird"
                 UNITY_FOG_COORDS( 5 )
             };
 
+            struct Spot { float4 vertex; };
             v2f vert( uint corner : SV_VertexID , uint which : SV_InstanceID )
             {
                 v2f o;
                 UNITY_INITIALIZE_OUTPUT( v2f , o );
                 Place( corner , which , o.wpos , o.nor , o.uv.xy , o.uv.zw , o.what );
                 o.pos = UnityWorldToClipPos( o.wpos );
-                struct { float4 vertex; } v; v.vertex = float4( o.wpos , 1 );       // some of Unity's shadow macros want one
+                Spot v; v.vertex = float4( o.wpos , 1 );       // some of Unity's shadow macros want one
                 UNITY_TRANSFER_SHADOW( o , 0 );
                 UNITY_TRANSFER_FOG( o , o.pos );
                 return o;

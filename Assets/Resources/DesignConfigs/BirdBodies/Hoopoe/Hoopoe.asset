@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faee9727eb897493d6f67138c788e7fa, type: 3}
+  m_Name: Hoopoe
+  m_EditorClassIdentifier: 
+  shape: {fileID: 4900000, guid: 97b57d51221f1f2f9158b032eaf1c133, type: 3}
+  myMesh: {fileID: 0}
+  bodyHalfWidth: 0.1
+  paint: {fileID: 2800000, guid: 807568a552ff93d5e4c67252db52c1cb, type: 3}
+  material: {fileID: 2100000, guid: 64c88243053c082793c39952d1fadba7, type: 2}
+  blurMaterial: {fileID: 2100000, guid: 16d6f732ae48ed52ea568a462d2f0c69, type: 2}
+  wingspan: 0.92
+  cruiseSpeed: 5.2
+  flapsPerSecond: 2.9
+  flapsInARow: {x: 2, y: 5}
+  glideSeconds: {x: 0.18, y: 0.5}
+  hoverPitch: 30
+  landPitch: 42
+  heaviness: 0.42
+  wing:
+    bones: {x: 0.18, y: 0.21, z: 0.15}
+    open: {x: 22, y: -16, z: 14}
+    shut: {x: 72, y: -52, z: 96}
+    shoulder: {x: 0.055, y: 0.03, z: 0.05}
+    cup: 0.35
+    glide: {x: 6, y: 6}
+    flutter: 0.02
+  flap:
+    top: 58
+    bottom: -40
+    downShare: 0.5
+    tipLag: 0.1
+    backLag: 0.05
+    tuck: 0.46
+    droop: 26
+    flex: 16
+    twistDown: 14
+    twistUp: 20
+    restTwist: 3
+    sweep: 0.1
+    tilt: 0
+    lift: 0.03
+    holdAtTop: 0
+  tail:
+    root: {x: 0, y: -0.3}
+    pitch: -8
+    spread: 1
+  standing:
+    hip: {x: 0.05, y: -0.07, z: -0.13}
+    legLength: 0.17
+    legBones: {x: 0.72, y: 0.58}
+    legsInFlight: 0
+    upright: 34
+    foldWings: 1
+    wingAngle: 6
+    wingWrap: 84
+    wingClose: 0.24
+    openWings: 0
+    neck: {x: 0.02, y: 0.15, z: 0.3}
+    neckUp: 0
+    neckDrawnIn: 0
+    headTurn: 80
+    restless: 1.1
+  landing:
+    full: 1
+    kind: 0
+    brakeSeconds: 0.7
+    dip: 0.9
+    touchSpeed: 0.9
+    settleSeconds: 1.0
+    steps: 0
+    dipAt: 4
+    hang: 0
+    hangSeconds: 0.6
+    wander: 0
+    stride: 0.28
+    rear: 62
+    brakeBeat: 1.35
+    wingsForward: 24
+    wingsRaised: 30
+    tailFan: 1
+    tailBack: 22
+    tailUp: 8
+    tailBob: 9
+    legReach: 76
+    tip: 1
+  takeOff:
+    kind: 1
+    crouchSeconds: 0.13
+    jump: 2.2
+    angle: 48
+    steps: 7
+  surfaces:
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.9
+    lit: 1
+    undersideTint: 1
+    rim: 0.5
+    glow: 0
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.35
+    lit: 1
+    undersideTint: 1
+    rim: 0.5
+    glow: 0
+  underside: {r: 1, g: 1, b: 1, a: 1}
+  undersideAmount: 0
+  blurCopies: 0
+  blurStep: 0.04
+  blurAlpha: 0.34

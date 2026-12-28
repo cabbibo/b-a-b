@@ -374,6 +374,7 @@ public class Birdscape : MonoBehaviour
         }
         Give( b , b.bird.crystals );
         onCatch.Invoke( b );
+        FeatherBirds.Burst( b.body , true );                                // if it has any
 
         Land.Alarm( b.mind );
         if ( BirdRespawn.Take( b , BirdRespawn.Why.Eaten ) ) return;        // a place it comes back to is looking after it

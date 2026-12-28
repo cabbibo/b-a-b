@@ -1518,6 +1518,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   birds:
+  - bird: {fileID: 11400000, guid: 3c91818b0ebb17f336ce7f771da6d648, type: 2}
+    howMany: 12
+    around: {fileID: 0}
   - bird: {fileID: 11400000, guid: 2a2e5eac05d8bdd13fea95987027eee8, type: 2}
     howMany: 14
     around: {fileID: 0}

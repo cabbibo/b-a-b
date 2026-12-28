@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Hoopoe
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 585c20fb5fffb4c44a60ecbd15a6734d, type: 2}
+  kind:
+    name: Hoopoe
+    wingspan: 1.3
+    speed: 9.5
+    weight: 0.12
+    flight: 2
+    hungryAfter: 11
+    tiredAfter: 40
+    lonelyAfter: 45
+    boredAfter: 90
+    eats: 2
+    restsOn: 1
+    company: 5
+    awake: 1
+    cruise: 3.5
+    jerk: 0.25
+    bounce: 0.45
+    glide: 0
+    hovers: 0
+    walks: 0.55
+    burst: 0.2
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 9
+    nosy: 0.35
+    breath: 6
+    pace: 0.9
+    dodge: 0.6
+    catchRadius: 1.9
+  crystals: 120
+  crystalsForFollowingHome: 240
+  crystalType: 0.5
+  fullness: 0
