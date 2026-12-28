@@ -26,6 +26,12 @@ Shader "Birds/Winged"
     UNITY_INSTANCING_BUFFER_START( Winged )
         UNITY_DEFINE_INSTANCED_PROP( float4 , _WingBeat )     // phase , beat , fold left , fold right
         UNITY_DEFINE_INSTANCED_PROP( float4 , _WingBody )     // lift , pose , turn , luck
+    #if WINGED_KIND == 0
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _WingHandL )    // where it's going , and how much
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _WingHandR )
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _WingFootL )
+        UNITY_DEFINE_INSTANCED_PROP( float4 , _WingFootR )
+    #endif
     UNITY_INSTANCING_BUFFER_END( Winged )
 
     struct appdata
@@ -44,6 +50,11 @@ Shader "Birds/Winged"
         m.phase = x.x; m.beat = x.y; m.foldL = x.z; m.foldR = x.w;
         m.lift  = y.x; m.pose = y.y; m.turn  = y.z; m.luck  = y.w;
         m.time  = _Time.y;
+        m.handL = 0; m.handR = 0; m.footL = 0; m.footR = 0;
+        #if WINGED_KIND == 0
+        m.handL = UNITY_ACCESS_INSTANCED_PROP( Winged , _WingHandL ); m.handR = UNITY_ACCESS_INSTANCED_PROP( Winged , _WingHandR );
+        m.footL = UNITY_ACCESS_INSTANCED_PROP( Winged , _WingFootL ); m.footR = UNITY_ACCESS_INSTANCED_PROP( Winged , _WingFootR );
+        #endif
         luck    = y.w;
         WingedVertex( v.a , v.b , v.n , m , P , N );
     }

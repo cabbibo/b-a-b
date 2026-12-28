@@ -135,6 +135,20 @@ public class Winged
     public float pose;                          // whatever this kind needs: a mouth open, a tail down, legs out
     public float size = 1f;
 
+    // Arms and legs, for the kinds that have them ( bats ). Where each hand and foot is going, measured from the middle of
+    // the body in wing spans: x to its right, y toward its back, z toward its head. The hold beside it says how much it
+    // is going there: 0 = leave the limb to the wingbeat, up to 1 = holding on, with the toes shut. The bones keep their
+    // length whatever you put here. Draw it without any of these and it still flies.
+    public bool    limbs;
+    public Vector3 handL;
+    public Vector3 handR;
+    public Vector3 footL;
+    public Vector3 footR;
+    public float   handHoldL;
+    public float   handHoldR;
+    public float   footHoldL;
+    public float   footHoldR;
+
     // what it can do
     public float span   = 1.5f;
     public float speed  = 10f;
