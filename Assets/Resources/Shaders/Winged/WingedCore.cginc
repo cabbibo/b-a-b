@@ -369,9 +369,11 @@ void WManta( float4 a , float4 b , float4 n , WingedMoment m , out float3 P , ou
     // the outside wing does the work in a turn , the inside one holds
     float work = 1.0 - .8 * max( 0.0 , m.turn * side );
     float flip = 1.0 + .5 * max( 0.0 , -m.turn * side );
+    // out of the water: the tips are only skin , they hang back from wherever it goes ( foldL ) and sweep back ( foldR )
+    float droop = 1.15 * m.foldL , sweep = m.foldR;
     float2 p; float an;
     float t2 = max( 0.0 , ( s - .1 ) / .9 );
-    WArm( t2 , .16 , .92 , .34 , .1 , m.lift , m.beat * work * flip , m.phase , p , an );
+    WArm( t2 , .16 , .92 , .34 , .1 - droop , m.lift , m.beat * work * flip , m.phase , p , an );
     float x = min( s , .1 ) * .5 + p.x * .45;
     float top = a.x < 1.5 ? 1.0 : -1.0;
     // thick in the middle , thin as paper at the tips
@@ -379,10 +381,11 @@ void WManta( float4 a , float4 b , float4 n , WingedMoment m , out float3 P , ou
     float thick = ( .062 * exp( -s * s * 26.0 ) + .021 * ( 1.0 - s ) ) * prof * ( top > 0.0 ? 1.0 : .72 );
     // the back edge trails after the front one
     float2 pt; float ant;
-    WArm( t2 , .16 , .92 , .34 , .1 , m.lift , m.beat * work * flip , m.phase - .1 * c , pt , ant );
+    WArm( t2 , .16 , .92 , .34 , .1 - droop , m.lift , m.beat * work * flip , m.phase - .1 * c , pt , ant );
     // both halves meet in the middle , so nothing slides sideways there
     float mid = smoothstep( 0.0 , .12 , s );
-    P = float3( x - sin( ant ) * thick * top * mid , pt.y * .45 + cos( ant ) * thick * top + heave , b.z );
+    P = float3( x - sin( ant ) * thick * top * mid , pt.y * .45 + cos( ant ) * thick * top + heave , b.z - .3 * sweep * s * s );
+    P.x *= 1.0 - .16 * sweep * s;
     float dz = -( 1.0 - 2.0 * c ) * .5 * ( .35 + exp( -s * s * 9.0 ) );
     N = normalize( float3( -sin( ant ) * top * mid + s * exp( -s * s * 12.0 ) * 1.6 , cos( ant ) * top , -dz ) );
     P.x *= side; N.x *= side;

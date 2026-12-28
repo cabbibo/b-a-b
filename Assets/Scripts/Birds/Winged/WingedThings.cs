@@ -83,6 +83,7 @@ public class WingedThings : MonoBehaviour
         float dt = Mathf.Min( Time.deltaTime , .1f );
         if ( dt <= 0f ) return;
         if ( !game && Time.unscaledTime > askAgain ) { game = God.instance != null; if ( land == null ) land = FindObjectOfType<Birdscape>(); askAgain = Time.unscaledTime + 1f; }
+        if ( draw.ocean == null && Time.timeSinceLevelLoad < 20f && Time.frameCount % 120 == 5 ) draw.ocean = FindObjectOfType<OceanSplash>();
 
         Camera  cam = Camera.main;
         FindYou( dt , cam );
