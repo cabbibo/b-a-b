@@ -36,6 +36,7 @@ public class WingedHome : MonoBehaviour
 
     [System.NonSerialized] public readonly List<Winged> mine = new List<Winged>();
     [System.NonSerialized] public int caught;
+    [System.NonSerialized] public BirdRespawn back;        // put one on the same object to say when they come back
 
     Wilds     wild;
     BatCave   cave;
@@ -52,6 +53,7 @@ public class WingedHome : MonoBehaviour
     public void Settle( Wilds w )
     {
         wild = w;
+        back = GetComponent<BirdRespawn>();
         uint s     = (uint)Mathf.Max( 1 , seed ) * 977u;
         int  first = w.all.Count;
         switch ( lives ) {

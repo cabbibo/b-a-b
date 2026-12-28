@@ -18,7 +18,7 @@ const GAME=[
  {id:'Ruby',from:pick('Ruby'),title:'Ruby hummingbird',wingspan:.30,flaps:11,speed:5,hover:46,
   stand:{hip:[.03,-.07,-.10],pitch:44,wings:12,wrap:78,toe:0.26,fold:1,turn:60,restless:.7,neck:[.03,.16,.30]},legs:{len:.09,r:.006,toe:.035,col:'#2a2020',thigh:.022,thighCol:'#e9e2d4'}},
  {id:'Starling',from:{...pick('Murmuration'),mats:[{irid:.9,hue:.50,gloss:.5,thru:.2},{irid:1.5,hue:.52,gloss:.55}]},title:'Starling',wingspan:.62,flaps:5.2,speed:9,hover:34,
-  stand:{hip:[.045,-.06,-.09],pitch:44,wings:4,wrap:82,toe:.26,fold:1,restless:.8,neck:[.02,.18,.32]},legs:{len:.20,r:.0095,toe:.075,col:'#a5623f',thigh:.040}},
+  stand:{hip:[.045,-.06,-.09],pitch:44,wings:4,wrap:82,toe:.26,fold:1,restless:.62,neck:[.02,.18,.32]},legs:{len:.20,r:.0095,toe:.075,col:'#a5623f',thigh:.040}},
  {id:'Kestrel',from:pick('Windhover'),title:'Kestrel',wingspan:.95,flaps:3.4,speed:7,glides:1,glide:[1,2.5],hover:26,
   stand:{hip:[.035,-.045,-.09],pitch:58,wings:8,wrap:86,toe:0.24,fold:1,neck:[.02,.15,.25]},legs:{len:.15,r:.0085,toe:.055,col:'#e0b030',thigh:.034,thighCol:'#d59a63'}},
  {id:'BarnOwl',from:{...owl,build(B){const arm=B.arm;B.arm=function(r,o){arm.call(this,r,{...o,cell:SOLID,col:'#f1ddb8'});sleeve(this,{rad:r})};owl.build(B)}},title:'Barn owl',wingspan:1.15,flaps:1.9,speed:5,hover:36,
@@ -30,7 +30,7 @@ const GAME=[
      torso(B,{zf:.38,hr:.078,hy:.03,nz:.2,nr:.084,bz:.05,br:.112,hz:-.15,hw:.072,zt:-.34,mat:1,eye:{r:.0125},beak:{len:.135,h:.036,w:.027,hook:.5,pow:.5,c:['#17161b','#0c0b0e']}});
      const n=[0,16,44][B.q];for(let i=0;i<n;i++){const k=i/n,a=(i%5-2)*.34,z=.30-k*.16,N=nrm([Math.sin(a),-Math.cos(a),.25]);B.dab([N[0]*.066,.026+N[1]*.068,z],[N[0]*.092,.020+N[1]*.100,z-.075],.011,N,{cell:cell(3),mat:1,hw:.9-.7*k,prof:vane(.3,.7)})}}},
   title:'Raven',wingspan:1.35,flaps:2.4,speed:8,hover:36,
-  stand:{hip:[.045,-.055,-.09],pitch:32,wings:8,wrap:84,toe:0.26,fold:1,neck:[.02,.15,.27]},legs:{len:.20,r:.011,toe:.070,col:'#141318',thigh:.044}},
+  stand:{hip:[.045,-.055,-.09],pitch:45,wings:8,wrap:84,toe:0.26,fold:1,neck:[.02,.15,.27]},legs:{len:.20,r:.011,toe:.070,col:'#141318',thigh:.044}},
  {id:'SnowGoose',from:pick('Snow geese'),title:'Snow goose',wingspan:1.7,flaps:2.7,speed:11,hover:30,
   stand:{hip:[.055,-.075,-.06],pitch:10,wings:6,wrap:80,toe:0.25,fold:1,raise:72,neck:[.02,.24,.60]},legs:{len:.20,r:.012,toe:.085,col:'#d9707a',thigh:.040,web:1}},
  {id:'Condor',from:pick('Condor'),title:'Condor',wingspan:3.0,flaps:1.0,speed:8,hover:34,

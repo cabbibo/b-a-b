@@ -1,6 +1,6 @@
 // The penguin , for the living birds. Same format as game_species.js.
 const penguinFrom={id:72,name:'Penguin',tex:512,wing:{L:[.26,.28,.24],open:[6,4,6],shut:[84,84,86],x:.31,y:.10,z:.34},
-  flap:{up:36,down:-40,df:.5,lag:.03,droop:6,flex:4,tuck:0,tw:8,twu:8,sweep:0,dih:-18,dih2:0},move:{pat:'flap',bob:0,heavy:.2},
+  flap:{up:36,down:-40,df:.5,lag:.03,droop:6,flex:4,tuck:0,tw:8,twu:8,sweep:0,dih:3,dih2:-4},move:{pat:'flap',bob:0,heavy:.2},
   tail:{z:-.92,y:-.02},mats:[{gloss:.35,thru:.05},{gloss:.18,rim:.7,thru:.1}],
   paint(P){for(let i=0;i<8;i++)P.feather(i,{c:[[0,'#2a3140'],[1,'#151a26']],jit:.2,edge:['#3d475c',.1,.4]});P.feather(5,{c:[[0,'#e9e6dc'],[1,'#d9d8d2']]});
     P.plumage({z0:1.10,z1:-.96,rows:64,cols:40,jit:.10,rim:.10,c:(z,t,r)=>{const e=.50+.05*Math.sin(z*7);if(z>.72){const ear=Math.hypot((z-.84)*3.2,(t-.44)*3.0);if(ear<.42)return mixc('#ff9d2e','#ffd15a',ear*2);return hex('#171b27')}

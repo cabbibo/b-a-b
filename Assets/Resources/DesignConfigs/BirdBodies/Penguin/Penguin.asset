@@ -32,7 +32,7 @@ MonoBehaviour:
     shut: {x: 84, y: 84, z: 86}
     shoulder: {x: 0.31, y: 0.1, z: 0.34}
     cup: 0.35
-    glide: {x: -18, y: 0}
+    glide: {x: 3, y: -4}
     flutter: 0
   flap:
     top: 36

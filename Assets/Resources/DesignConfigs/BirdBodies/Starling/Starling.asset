@@ -68,7 +68,7 @@ MonoBehaviour:
     neckUp: 0
     neckDrawnIn: 0
     headTurn: 70
-    restless: 0.8
+    restless: 0.62
   landing:
     full: 1
     kind: 3

@@ -46,6 +46,8 @@ struct BirdMoment
     float raise;                            // the whole stroke turned towards the head , so a reared-up bird can hold its wings high
     float split , step;                     // running it off: one leg ahead of the other , and how far the swinging foot is lifted ( + right , - left )
     float reach , upright;                  // neck stretched out ( 1 ) and raised ( 2 ) , head turned back upright while the body rolls over
+    float4 odd;                             // right wing against left ( + = right , - = left ): drawn in , beating harder , held higher; and the right foot turned against the left
+    float2 splay;                           // each leg out to the side: right , left
     float lift;                             // small feathers on top of the wing lifting , and the thumb with them
 };
 
@@ -69,17 +71,21 @@ float3 BirdStroke( float ph )
 }
 
 // how far above flat the wing points at q, 0 at the shoulder and 1 at the tip
-float BirdBend( float q , float lag , BirdMoment m )
+float BirdBend( float q , float lag , float side , BirdMoment m )
 {
     float3 s    = BirdStroke( m.phase - _Beat0.w * max( q , 0 ) - lag );
     float glide = _Beat3.x + _Beat3.y * q * abs( q );
     float beat  = lerp( _Beat0.y , _Beat0.x , .5 + .5 * s.x );
     float fly   = lerp( glide , beat , m.amp )
-                + m.amp * ( _Beat1.z * s.y * q * q - _Beat1.y * s.z * smoothstep( .25 , 1. , q ) );
+                + m.amp * ( _Beat1.z * s.y * q * q - _Beat1.y * s.z * smoothstep( .25 , 1. , q ) )
+                + m.odd.z * side;
     float sit   = -( _SitWing.x + _SitWing.y * smoothstep( -.02 , .24 , q ) );
     sit         = lerp( sit , glide , m.open );
     return lerp( fly , sit , m.sit );
 }
+
+// both wings alike
+float BirdBend( float q , float lag , BirdMoment m ) { return BirdBend( q , lag , 0. , m ); }
 
 float2 BirdTurn2( float2 p , float a ) { float c = cos( a ) , s = sin( a ); return float2( p.x * c - p.y * s , p.x * s + p.y * c ); }
 float3 BirdRotX( float3 p , float a )  { p.yz = BirdTurn2( p.yz , a ); return p; }
@@ -93,10 +99,10 @@ void BirdWing( float2 ab , float h , BirdMoment m , float side , out float3 P , 
     float2 p = 0;
     float dq = ab.x / 5.;
     for ( int i = 0; i < 5; i++ ) {
-        float an = BirdBend( ( i + .5 ) * dq , lag , m );
+        float an = BirdBend( ( i + .5 ) * dq , lag , side , m );
         p += dq * float2( cos( an ) , sin( an ) );
     }
-    float an = BirdBend( q , lag , m );
+    float an = BirdBend( q , lag , side , m );
     T = float3( cos( an ) , sin( an ) , 0 );
     float3 up = float3( -sin( an ) , cos( an ) , 0 );
 
@@ -155,6 +161,9 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
     P = 0; N = float3( 0 , 1 , 0 ); T = float3( 0 , 0 , -1 );
 
     if ( kind <= 1 || kind == 5 ) {
+        // the two wings need not do the same
+        m.fold = saturate( m.fold + m.odd.x * side );
+        m.amp *= 1 + m.odd.y * side;
         // the upstroke tucks the wing in, and the inside wing tucks a little in a turn
         float  fold = saturate( m.fold + _Beat1.w * m.amp * st.z + max( 0. , m.turn * side ) * .16 );
         float  push = lerp( 1. , .35 + 1.1 * st.y - .7 * st.z , m.amp );
@@ -219,9 +228,12 @@ void BirdVertex( BirdCorner i , BirdMoment m , out float3 P , out float3 N , out
         // the foot turns at the ankle , and the shin gets longer or shorter while the foot keeps its size
         float foot = smoothstep( .80 , .92 , -p.y / _Leg2.x );
         float3 o = float3( 0 , -_Leg2.x * .9 , 0 );
-        p = lerp( p , BirdRotX( p - o , m.foot ) + o , foot ); n = lerp( n , BirdRotX( n , m.foot ) , foot );
+        float turned = m.foot + m.odd.w * side;
+        p = lerp( p , BirdRotX( p - o , turned ) + o , foot ); n = lerp( n , BirdRotX( n , turned ) , foot );
         p.y -= ( m.stretch - max( 0. , m.step * side ) ) * saturate( -p.y / ( _Leg2.x * .8 ) );
         float swing = m.legAngle + m.split * side;
+        float aside = side > 0 ? m.splay.x : m.splay.y;
+        p.xy = BirdTurn2( p.xy , aside ); n.xy = BirdTurn2( n.xy , aside );
         P = BirdRotX( p * s , swing ) + float3( _Leg.x * side , _Leg.y , _Leg.z );
         N = BirdRotX( n , swing );
     }

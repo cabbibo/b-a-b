@@ -27,6 +27,7 @@ MonoBehaviour:
     restsOn: 1
     company: 0
     awake: 1
+    still: 0.5
     nerve: 46
     nosy: 0
     breath: 10

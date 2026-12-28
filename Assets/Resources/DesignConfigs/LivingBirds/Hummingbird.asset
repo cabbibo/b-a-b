@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Hummingbird
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: 5a4a8d6536db71e7a81c78b8b59a6ac9, type: 2}
+  body: {fileID: 11400000, guid: c4cd158acece8d2b1c99513effea7280, type: 2}
   kind:
     name: Hummingbird
     wingspan: 0.8

@@ -15,6 +15,7 @@ public class GardenTree
     public float   spread;
     public bool    bare;                    // a dead one: good for vultures
     public List<Vector3> perches = new List<Vector3>();
+    public List<BirdPlace> climbs = new List<BirdPlace>();   // places on the trunk
 }
 
 public class GardenFlower
@@ -104,6 +105,14 @@ public class BirdGarden
             t.perches.Add( p );
             Put( Offer.Branch , p , 0f , 1 , 1f );
         }
+        // and the trunk, for whoever climbs
+        for ( int i = 0; i < 3; i++ ) {
+            float   a = turn + 1f + i * 2.1f;
+            Vector3 d = new Vector3( Mathf.Sin( a ) , 0f , Mathf.Cos( a ) );
+            BirdPlace p = Put( Offer.Trunk , at + d * ( h * .036f + .1f ) + new Vector3( 0f , h * ( .11f + .045f * i ) , 0f ) , 0f , 1 , 20f );
+            p.face = -d;
+            t.climbs.Add( p );
+        }
         trees.Add( t );
     }
 
@@ -145,7 +154,7 @@ public class BirdGarden
         for ( int i = 0; i < 8f * much; i++ ) Put( Offer.Ground , Look( 1.2f , 40f , 0f , .35f , 0f , 0f , 0f ) , 13f , 60 , 40f );
         for ( int i = 0; i < 12f * much; i++ ) {
             Vector3 s = Look( -.75f , -.12f , 0f , .5f , i < 4 ? heart.x : 0f , i < 4 ? heart.z : 0f , i < 4 ? 160f : 0f );
-            Put( Offer.Shallows , s , 7f , 3 , 30f );
+            Put( Offer.Shallows , s , 7f , 9 , 30f );
             if ( i % 2 == 0 ) Put( Offer.Insects , new Vector3( s.x , land.water + 3.5f , s.z ) , 15f , 24 , 30f );
         }
         for ( int i = 0; i < 5f * much; i++ ) Put( Offer.Water , Look( -99f , -1f , 0f , .4f , 0f , 0f , 0f ) , 14f , 40 , 30f );
@@ -161,11 +170,12 @@ public class BirdGarden
     // Drop some birds of one kind in, near the middle of things. The land must already be planted.
     public static void Release( BirdLand land , BirdKind kind , int count , Vector3 around , float spread , Dice dice )
     {
-        bool together = kind.company == Company.Murmuration || kind.company == Company.Line || kind.company == Company.Crowd;
+        bool together = kind.company == Company.Murmuration || kind.company == Company.Line || kind.company == Company.Crowd || kind.company == Company.Pair;
         BirdFlock flock = null;
         Vector3   at    = around;
         for ( int i = 0; i < count; i++ ) {
-            if ( i == 0 || !together ) {
+            bool first = kind.company == Company.Pair ? i % 2 == 0 : i == 0;
+            if ( first || !together ) {
                 for ( int t = 0; t < 30; t++ ) {
                     float a = dice.Next() * 6.28f;
                     float r = Mathf.Sqrt( dice.Next() ) * spread;
@@ -173,8 +183,20 @@ public class BirdGarden
                     at.y = land.Surface( at.x , at.z );
                     if ( land.Ground( at.x , at.z ) > land.water + 1.5f ) break;
                 }
+                // sea birds live over the sea
+                bool sea = ( (int)kind.restsOn & (int)RestOn.Water ) != 0 || ( (int)kind.eats & (int)( Food.DiveForFish | Food.DabbleWater ) ) != 0;
+                if ( sea ) {
+                    float close = 1e9f;
+                    foreach ( BirdPlace w in land.places ) {
+                        if ( w.offer != Offer.Water ) continue;
+                        float d = ( w.pos - around ).magnitude * ( .5f + dice.Next() );
+                        if ( d < close ) { close = d; at = new Vector3( w.pos.x , land.Surface( w.pos.x , w.pos.z ) , w.pos.z ); }
+                    }
+                }
+                // birds that can't fly live at the top of a slope that runs into the sea
+                if ( kind.flight == FlightStyle.Hop ) at = land.Slope( around ).top;
             }
-            if ( i == 0 && together ) { flock = new BirdFlock( kind , at , dice.Next() ); land.flocks.Add( flock ); }
+            if ( first && together ) { flock = new BirdFlock( kind , at , dice.Next() ); land.flocks.Add( flock ); }
             bool    hop = kind.flight == FlightStyle.Hop;
             float   g   = 1f + Mathf.Sqrt( count ) * kind.wingspan * .8f;
             Vector3 p   = new Vector3( at.x + dice.Range( -g , g ) , 0f , at.z + dice.Range( -g , g ) );

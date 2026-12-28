@@ -46,6 +46,7 @@ public static class LivingBirdsMenu
             case Company.Crowd:       return 16;
             case Company.Line:        return 9;
             case Company.Loose:       return 6;
+            case Company.Pair:        return 4;
             default:                  return k.wingspan < 1f ? 10 : 3;
         }
     }
@@ -139,11 +140,28 @@ public class LivingBirdSOEditor : Editor
         if ( ( k.eats & Food.CatchInsects ) != 0 )    eats.Add( "catches insects in the air" );
         if ( ( k.eats & Food.PounceOnMeadow ) != 0 )  eats.Add( "hunts low over the meadow" );
         if ( ( k.eats & Food.ScavengeCarrion ) != 0 ) eats.Add( "looks for dead things" );
+        if ( ( k.eats & Food.DiveForFish ) != 0 )     eats.Add( k.hovers ? "hangs over the water and drops on fish" : "dives for fish" );
+        if ( ( k.eats & Food.HuntBirds ) != 0 )       eats.Add( "falls on other birds" );
+        if ( ( k.eats & Food.PickTrees ) != 0 )       eats.Add( "eats in the trees" );
+        if ( ( k.eats & Food.ClimbTrunks ) != 0 )     eats.Add( "hammers at trunks" );
+        if ( ( k.eats & Food.DabbleWater ) != 0 )     eats.Add( "feeds on the water" );
+        if ( eats.Count == 0 )                        eats.Add( "never eats , and wants company" );
+        var ways = new List<string>();
+        if ( k.jerk > .3f )   ways.Add( k.jerk > .8f ? "frantic" : "jumpy" );
+        if ( k.bounce > .5f ) ways.Add( "bounces along" );
+        if ( k.glide > .4f )  ways.Add( "hardly flaps" );
+        if ( k.walks > .5f )  ways.Add( "would rather walk" );
+        if ( k.burst > .6f )  ways.Add( "goes up like a firework" );
+        if ( k.still > .6f )  ways.Add( "sits very still" );
+        if ( k.dance > 0f )   ways.Add( "dances" );
+        if ( k.fan > 0f )     ways.Add( "fans its tail" );
+        if ( k.restsOn == 0 ) ways.Add( "never comes down" );
         string with = k.company == Company.Alone ? "Keeps to itself." : k.company == Company.Loose ? "Likes a few others about." : k.company == Company.Murmuration ? "Pours about in a big flock."
-                    : k.company == Company.Line ? "Flies in a V." : "Stands about in a crowd.";
+                    : k.company == Company.Line ? "Flies in a V." : k.company == Company.Pair ? "Always two of them." : "Stands about in a crowd.";
         string you  = "Lets you within " + k.nerve.ToString( "0" ) + " , then keeps ahead for " + k.breath.ToString( "0" ) + " seconds."
                     + ( k.nosy > .6f ? " Comes to you when it's bored." : "" ) + ( k.dodge > .7f ? " Jinks at the last moment." : "" );
-        return k.name + " " + string.Join( " , " , eats ) + " every " + k.hungryAfter.ToString( "0" ) + " seconds or so. " + with + "\n" + you;
+        return k.name + " " + string.Join( " , " , eats ) + " every " + k.hungryAfter.ToString( "0" ) + " seconds or so. " + with
+             + ( ways.Count > 0 ? " It " + ( ways[0].StartsWith( "f" ) && k.jerk > .8f || ways[0] == "jumpy" ? "is " : "" ) + string.Join( " , " , ways ) + "." : "" ) + "\n" + you;
     }
 }
 

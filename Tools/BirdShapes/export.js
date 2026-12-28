@@ -11,7 +11,7 @@ const names='shaders paint build sim kit species_ornate species_poems species_re
 let S=names.map(f=>fs.readFileSync(path.join(__dirname,'src',f+'.js'),'utf8')).join('\n');
 S=S.replace("cell:p.cell??cell(0),cells:p.cells,mat:p.mat||0,layer:.045","cell:cell(3),mat:s.mat||0,layer:.045");   // the thumb feathers match the coverts, not the wingtip
 S=S.replace('const legs=(B,o)=>{','const legs=()=>{};const oldLegs=(B,o)=>{');            // the page's legs only trail; ours can stand
-S+='\n'+fs.readFileSync(path.join(__dirname,'legs.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'game_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'more_species.js'),'utf8');
+S+='\n'+fs.readFileSync(path.join(__dirname,'legs.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'game_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'more_species.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'new_species.js'),'utf8');
 const{GAME,make}=new Function('createCanvas',S+`;return{GAME,make(g,q){const B=new Build(q);g.from.build(B,q);swingLegs(B,g.legs);return B.done()}, paint(g){}} `)(createCanvas);
 const Paint=new Function(S+';return Paint')();
 const f32=new Float32Array(1),u32=new Uint32Array(f32.buffer);
@@ -116,6 +116,8 @@ function metas(dir,id){once(dir+'.meta',head('folder '+id)+'folderAsset: yes\nDe
   once(path.join(dir,id+'_shape.bytes.meta'),head('shape '+id)+'TextScriptImporter:\n  externalObjects: {}\n'+tail);
   once(path.join(dir,id+'_paint.png.meta'),head('paint '+id)+TEX);
   once(path.join(dir,id+'.asset.meta'),head('preset '+id)+'NativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n'+tail)}
+// A new bird borrows its landing from one that has it: landsLike in the species file
+const like=g=>{if(!g.landsLike)return'';const f=path.join(out,g.landsLike,g.landsLike+'.asset');if(!fs.existsSync(f))return'';const m=/^  landing:\n(    .*\n)+/m.exec(fs.readFileSync(f,'utf8'));return m?m[0]:''};
 // First draft of the preset, from the page's numbers. After that it belongs to you: it is never written again.
 function preset(g,dir){const f=path.join(dir,g.id+'.asset');if(fs.existsSync(f))return;
   const s=g.from,W=s.wing,K=s.flap,T=s.tail||{},M=s.move||{},t=g.stand,n=x=>String(+(+x).toFixed(5)),v=(a,k='xyz')=>'{'+a.map((x,i)=>k[i]+': '+n(x)).join(', ')+'}';
@@ -177,7 +179,7 @@ MonoBehaviour:
     root: ${v([T.y??0,T.z??-.34],'xy')}
     pitch: ${n(T.pitch??0)}
     spread: ${n(T.spread??1)}
-  standing:
+${like(g)}  standing:
     hip: ${v(t.hip)}
     legLength: ${n(g.legs.len)}
     legsInFlight: ${n(t.trail??.35)}

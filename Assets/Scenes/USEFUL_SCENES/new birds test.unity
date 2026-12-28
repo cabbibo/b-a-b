@@ -1547,6 +1547,78 @@ MonoBehaviour:
   - bird: {fileID: 11400000, guid: 548268482364b565a836ec6ab803c62c, type: 2}
     howMany: 9
     around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: ffedd114f1db8f381eb9cccf4a3c46db, type: 2}
+    howMany: 8
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 6040a783a62fd66b43fc113f3ab9b877, type: 2}
+    howMany: 5
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 1b5c0dd9bb90803bc4af58217f34802e, type: 2}
+    howMany: 8
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 348e8f282a83b6202ce1c1dbe0082395, type: 2}
+    howMany: 5
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: abd27d4af459d04e7ce8e93c59bf7c58, type: 2}
+    howMany: 3
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 3296cb1b1969643c0b2b5af73f535be9, type: 2}
+    howMany: 7
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 6c27c4d2a9cd21e81910d38c7cac531d, type: 2}
+    howMany: 7
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: afa2029a876cc0e364ccc3299dec236c, type: 2}
+    howMany: 2
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: dc00f741358a827f0f4b4e043c21c5f2, type: 2}
+    howMany: 1
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: de4c3bbfc6de07d6e138ad5b88afd863, type: 2}
+    howMany: 2
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: eb6f3c7ed717bd87a723178a635222dc, type: 2}
+    howMany: 1
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 4822fbff6c3a495be06724066abb93f6, type: 2}
+    howMany: 14
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 05886a3f222f1b49eb51e48f1475a75a, type: 2}
+    howMany: 3
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 1d602a43b4e58564ece04fe19880c303, type: 2}
+    howMany: 5
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: a471fbd1027fec170968cb22db41466a, type: 2}
+    howMany: 12
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 3821497fafe782b2a5a7422865b92136, type: 2}
+    howMany: 6
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: ebf3ef2e430befc3b54b38406e100fcb, type: 2}
+    howMany: 6
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 7ee70afcf4b45d428f3dd35cf5871117, type: 2}
+    howMany: 2
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: db78329c650cd344815dff2ce0de4c38, type: 2}
+    howMany: 4
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: ecc31ed0ee83d301679333a408d4888e, type: 2}
+    howMany: 16
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 85deeb8d7a2819e4b9196bb73835eb25, type: 2}
+    howMany: 10
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: f94e3156c0f0da11304e16ef1faa3ec3, type: 2}
+    howMany: 8
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 24cf39f01ce771dac19c568363d52c8a, type: 2}
+    howMany: 8
+    around: {fileID: 0}
+  - bird: {fileID: 11400000, guid: 25a0c9304353282b42316e40fe97400c, type: 2}
+    howMany: 3
+    around: {fileID: 0}
   terrain: {fileID: 1245034863}
   reach: 300
   water: 0

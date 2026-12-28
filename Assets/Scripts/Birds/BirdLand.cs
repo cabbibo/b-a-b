@@ -7,13 +7,14 @@ namespace LivingBirds
 // What the land offers, and who is living in it. No scene objects in here: the Birdscape component
 // fills this in from the Unity terrain, and the same file is what runs in the phone version.
 
-public enum Offer { Flower , Branch , Ground , Shallows , RisingAir , Carrion , Insects , Cliff , Water }
+public enum Offer { Flower , Branch , Ground , Shallows , RisingAir , Carrion , Insects , Cliff , Water , Trunk }
 
 // One place that offers one thing.
 public class BirdPlace
 {
     public Offer   offer;
     public Vector3 pos;
+    public Vector3 face;          // which way to sit, if it matters: a trunk does
     public float   radius = 0f;   // 0 = one exact spot, like a branch
     public int     room   = 1;    // how many birds fit
     public float   food   = 1f;   // drops as birds eat
@@ -47,12 +48,20 @@ public class BirdLand
     public float   water = -9999f;        // height of the sea or lake
     public bool    youAreHere;
     public Vector3 you;
+    public bool    watched;               // no wren about , but somebody is looking: the phone version
+    public Vector3 eye;
     public Vector3 yourVelocity;
     public Func<float , float , float> groundAt;
 
     public List<BirdMind>  birds  = new List<BirdMind>();
     public List<BirdFlock> flocks = new List<BirdFlock>();
     public List<BirdPlace> places = new List<BirdPlace>();
+    public List<BirdMind>  passers = new List<BirdMind>();   // bats , cliff swallows: they live by their own rules , but a falcon doesn't mind
+
+    // Birds that have done what they were here for , like a penguin that slid all the way to the sea.
+    // Whoever is showing the birds takes them away ( in Unity that's BirdRespawn ) and empties this.
+    public List<BirdMind> finished = new List<BirdMind>();
+    public void Finish( BirdMind b ) { if ( !finished.Contains( b ) ) finished.Add( b ); }
 
     const float CELL = 40f;
     readonly Dictionary<int , List<BirdPlace>> cells = new Dictionary<int , List<BirdPlace>>();
@@ -66,6 +75,17 @@ public class BirdLand
         int k = PlaceKey( p.offer , Mathf.FloorToInt( p.pos.x / CELL ) , Mathf.FloorToInt( p.pos.z / CELL ) );
         if ( !cells.ContainsKey( k ) ) cells[k] = new List<BirdPlace>();
         cells[k].Add( p );
+    }
+
+    // The way down to the sea , shared by everybody who lives round here
+    public List<BirdSlope> slopes = new List<BirdSlope>();
+    public BirdSlope Slope( Vector3 at )
+    {
+        foreach ( BirdSlope s in slopes ) if ( ( s.top - at ).magnitude < 60f ) return s;
+        BirdSlope made = new BirdSlope( this , at , 160f , 4f , 80f );
+        foreach ( BirdSlope s in slopes ) if ( ( s.top - made.top ).magnitude < 30f ) return s;
+        slopes.Add( made );
+        return made;
     }
 
     public float Ground( float x , float z ) => groundAt( x , z );
@@ -179,6 +199,32 @@ public class BirdLand
             float hears = same ? 16f : 9f;
             if ( d > hears || ( !same && b.kind.nerve < 6f ) ) continue;
             b.Hear( d / 30f , same ? .8f : .35f );
+        }
+    }
+
+    // Something to chase: in the air, lighter than the hunter, and the more company it has the better.
+    public BirdMind Prey( BirdMind who , float reach )
+    {
+        BirdMind best = null;
+        float    top  = 0f;
+        for ( int i = 0; i < birds.Count + passers.Count; i++ ) {
+            BirdMind b = i < birds.Count ? birds[i] : passers[i - birds.Count];
+            if ( b.kind == who.kind || b.kind.weight >= who.kind.weight || b.kind.flight == FlightStyle.Flutter || b.act != Act.Fly ) continue;
+            float d = ( b.pos - who.pos ).magnitude;
+            if ( d > reach ) continue;
+            float score = ( 1f + ( b.flock != null ? b.flock.birds.Count * .2f : 0f ) ) * ( .5f + who.dice.Next() ) / ( 1f + d / reach );
+            if ( score > top ) { top = score; best = b; }
+        }
+        return best;
+    }
+
+    // A falcon comes through. Everything light nearby gets out of its way.
+    public void Scatter( BirdMind from , float r )
+    {
+        foreach ( BirdMind b in birds ) {
+            if ( b.kind == from.kind || b.kind.weight >= from.kind.weight ) continue;
+            float d = ( b.pos - from.pos ).magnitude;
+            if ( d < r ) b.Hunted( from , d / 60f );
         }
     }
 

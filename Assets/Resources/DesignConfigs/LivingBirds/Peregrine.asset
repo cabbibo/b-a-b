@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Peregrine
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 8d6c3544c04f928209146dfacee7a140, type: 2}
+  kind:
+    name: Peregrine
+    wingspan: 2.5
+    speed: 19
+    weight: 0.45
+    flight: 2
+    hungryAfter: 22
+    tiredAfter: 120
+    lonelyAfter: 400
+    boredAfter: 90
+    eats: 128
+    restsOn: 9
+    company: 0
+    awake: 1
+    cruise: 34
+    jerk: 0
+    bounce: 0
+    glide: 0.4
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 22
+    nosy: 0.15
+    breath: 12
+    pace: 1.25
+    dodge: 0.5
+    catchRadius: 2.4
+  crystals: 300
+  crystalsForFollowingHome: 600
+  crystalType: 0.5
+  fullness: 0

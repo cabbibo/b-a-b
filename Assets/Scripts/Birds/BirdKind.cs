@@ -7,7 +7,7 @@ namespace LivingBirds
 
 public enum FlightStyle { Flutter , Hover , FlapAndGlide , Row , Soar , Hop }
 
-public enum Company { Alone , Loose , Murmuration , Line , Crowd }
+public enum Company { Alone , Loose , Murmuration , Line , Crowd , Pair }
 
 public enum Awake { Always , Day , Dusk }
 
@@ -19,11 +19,17 @@ public enum Food
     WadeShallows    = 4 ,
     CatchInsects    = 8 , // on the wing
     PounceOnMeadow  = 16 ,
-    ScavengeCarrion = 32
+    ScavengeCarrion = 32 ,
+    DiveForFish     = 64 ,  // patrols over the water and drops on them
+    HuntBirds       = 128 , // climbs above a flock and falls through it
+    PickTrees       = 256 , // fruit and seeds, up in the branches
+    ClimbTrunks     = 512 , // clings to the trunk and hammers
+    DabbleWater     = 1024  // sits on the water and tips its head under
 }
 
+// Nothing ticked: it never comes down. Swifts really do sleep up there.
 [System.Flags]
-public enum RestOn { Branch = 1 , Ground = 2 , Water = 4 , Cliff = 8 , Flower = 16 }
+public enum RestOn { Branch = 1 , Ground = 2 , Water = 4 , Cliff = 8 , Flower = 16 , Shallows = 32 , Trunk = 64 }
 
 [System.Serializable]
 public class BirdKind
@@ -51,6 +57,36 @@ public class BirdKind
     public RestOn  restsOn = RestOn.Branch;
     public Company company = Company.Loose;
     public Awake   awake   = Awake.Day;
+
+    [Header( "Manner ( leave these at 0 for a plain bird )" )]
+    [Tooltip( "How high it likes to fly, in units above the ground or the sea. 0 = work it out from its weight." )]
+    public float cruise = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "0 = soft, floaty turns. 1 = frenetic: darts, stops dead, is suddenly somewhere else." )]
+    public float jerk = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "Shuts its wings between flaps, so it goes along in bounces. Finches, woodpeckers." )]
+    public float bounce = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "How long it holds its wings out between flaps, and how far it swoops up and down doing it. Albatross = 1." )]
+    public float glide = 0f;
+    [Tooltip( "Hangs still in the air over its food before it drops. Terns, kestrels." )]
+    public bool  hovers = false;
+    [Range( 0f , 1f )]
+    [Tooltip( "Would sooner walk than fly, and runs from you before it takes off. Quail = 1." )]
+    public float walks = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "Sits tight, then goes up like a firework." )]
+    public float burst = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "How long it can sit without moving at all." )]
+    public float still = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "Bows, opens its wings and leaps in front of the others. Cranes." )]
+    public float dance = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "Puts its tail up in a fan. Peacocks." )]
+    public float fan = 0f;
 
     [Header( "You" )]
     [Tooltip( "How close you get before it goes, if you fly straight at it at cruising speed. Coming in slowly gets you closer." )]

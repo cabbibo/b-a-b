@@ -21,7 +21,7 @@ public class BirdBodyRenderer : MonoBehaviour
     {
         public int n;
         public readonly Matrix4x4[] matrix = new Matrix4x4[BATCH];
-        public readonly Vector4[] beat = new Vector4[BATCH] , body = new Vector4[BATCH] , stand = new Vector4[BATCH] , more = new Vector4[BATCH] , land = new Vector4[BATCH] , step = new Vector4[BATCH];
+        public readonly Vector4[] beat = new Vector4[BATCH] , body = new Vector4[BATCH] , stand = new Vector4[BATCH] , more = new Vector4[BATCH] , land = new Vector4[BATCH] , step = new Vector4[BATCH] , odd = new Vector4[BATCH] , feet = new Vector4[BATCH];
     }
 
     private class Kind
@@ -38,7 +38,8 @@ public class BirdBodyRenderer : MonoBehaviour
 
     private static readonly int _Beat  = Shader.PropertyToID( "_BirdBeat" )  , _Body = Shader.PropertyToID( "_BirdBody" ) ,
                                 _Stand = Shader.PropertyToID( "_BirdStand" ) , _More  = Shader.PropertyToID( "_BirdMore" ) ,
-                                _Land  = Shader.PropertyToID( "_BirdLand" )  , _Step = Shader.PropertyToID( "_BirdStep" );
+                                _Land  = Shader.PropertyToID( "_BirdLand" )  , _Step = Shader.PropertyToID( "_BirdStep" ) ,
+                                _Odd   = Shader.PropertyToID( "_BirdOdd" )   , _Feet = Shader.PropertyToID( "_BirdFeet" );
 
     [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.SubsystemRegistration )]
     private static void Forget() { _birds.Clear(); _it = null; _quitting = false; }
@@ -145,7 +146,7 @@ public class BirdBodyRenderer : MonoBehaviour
     {
         Batch t = into[level] ?? ( into[level] = new Batch() );
         if ( t.n == BATCH ) Send( k , t , level , what );
-        t.matrix[t.n] = b.matrix; t.beat[t.n] = beat; t.body[t.n] = b.body; t.stand[t.n] = b.stand; t.more[t.n] = more; t.land[t.n] = b.land; t.step[t.n] = b.step;
+        t.matrix[t.n] = b.matrix; t.beat[t.n] = beat; t.body[t.n] = b.body; t.stand[t.n] = b.stand; t.more[t.n] = more; t.land[t.n] = b.land; t.step[t.n] = b.step; t.odd[t.n] = b.odd; t.feet[t.n] = b.feet;
         t.n++;
     }
 
@@ -159,6 +160,8 @@ public class BirdBodyRenderer : MonoBehaviour
         _block.SetVectorArray( _More  , t.more );
         _block.SetVectorArray( _Land  , t.land );
         _block.SetVectorArray( _Step  , t.step );
+        _block.SetVectorArray( _Odd   , t.odd );
+        _block.SetVectorArray( _Feet  , t.feet );
         Mesh mesh = k.shape.levels[level];
         // the last level is too small to be worth a shadow
         ShadowCastingMode shadow = what == 2 || level == 2 ? ShadowCastingMode.Off : ShadowCastingMode.TwoSided;

@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: faee9727eb897493d6f67138c788e7fa, type: 3}
+  m_Name: Gold
+  m_EditorClassIdentifier: 
+  shape: {fileID: 4900000, guid: 34015246a2f778e16fc5a00e4058be6e, type: 3}
+  myMesh: {fileID: 0}
+  bodyHalfWidth: 0.1
+  paint: {fileID: 2800000, guid: 19c22f415387826db4c53d917cbbb551, type: 3}
+  material: {fileID: 2100000, guid: 64c88243053c082793c39952d1fadba7, type: 2}
+  blurMaterial: {fileID: 2100000, guid: 16d6f732ae48ed52ea568a462d2f0c69, type: 2}
+  wingspan: 3.2
+  cruiseSpeed: 14
+  flapsPerSecond: 0.9
+  flapsInARow: {x: 4, y: 8}
+  glideSeconds: {x: 0.6, y: 1.4}
+  hoverPitch: 20
+  landPitch: 42
+  heaviness: 0.45
+  wing:
+    bones: {x: 0.25002, y: 0.26298, z: 0.20443}
+    open: {x: -0.78817, y: 8.62943, z: 11.94394}
+    shut: {x: 84, y: -80, z: 95}
+    shoulder: {x: 0.09, y: 0.00088, z: 0.0878}
+    cup: 0.12
+    glide: {x: -2, y: -10}
+    flutter: 0
+  flap:
+    top: 20
+    bottom: -18
+    downShare: 0.55
+    tipLag: 0.1
+    backLag: 0.05
+    tuck: 0.16
+    droop: 14
+    flex: 8
+    twistDown: 9
+    twistUp: 8
+    restTwist: 3
+    sweep: 0.04
+    tilt: 0
+    lift: 0.03
+    holdAtTop: 0
+  tail:
+    root: {x: 0, y: -0.06}
+    pitch: 0
+    spread: 1
+  landing:
+    full: 1
+    kind: 6
+    brakeSeconds: 1.35
+    dip: -1.1
+    touchSpeed: 2.6
+    settleSeconds: 1.9
+    steps: 5
+    dipAt: 5
+    hang: 0
+    hangSeconds: 0.6
+    wander: 0
+    stride: 0.26
+    rear: 52
+    brakeBeat: 1.3
+    wingsForward: 20
+    wingsRaised: 34
+    tailFan: 1
+    tailBack: 22
+    tailUp: 0
+    tailBob: 0
+    legReach: 66
+    legStretch: 0.3
+    tip: 0.5
+  standing:
+    hip: {x: 0.03, y: -0.02836, z: 0.03761}
+    legLength: 0.02
+    legsInFlight: 0.35
+    upright: 16.6
+    foldWings: 1
+    wingAngle: 4
+    wingWrap: 78
+    wingClose: 0.24
+    openWings: 0
+    neck: {x: -0.01885, y: 0.03, z: 0.12}
+    neckUp: 0
+    neckDrawnIn: 0
+    headTurn: 70
+    restless: 3
+  surfaces:
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.15
+    lit: 0.35
+    undersideTint: 0
+    rim: 0
+    glow: 0
+  - shimmer: 0
+    shimmerHue: 0
+    gloss: 0
+    lightThrough: 0.15
+    lit: 0.35
+    undersideTint: 0
+    rim: 0
+    glow: 0
+  underside: {r: 1, g: 1, b: 1, a: 1}
+  undersideAmount: 0
+  blurCopies: 0
+  blurStep: 0.04
+  blurAlpha: 0.34

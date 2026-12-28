@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
   m_Name: Starling
   m_EditorClassIdentifier: 
-  body: {fileID: 11400000, guid: bbe6934188672f735fe27fe72dc810c9, type: 2}
+  body: {fileID: 11400000, guid: a1d829bc58fb1d24ac604b33905ef7fc, type: 2}
   kind:
     name: Starling
     wingspan: 1.3

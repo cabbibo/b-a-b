@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d62a7b66fdc409f6738776ac587e9c, type: 3}
+  m_Name: Swift
+  m_EditorClassIdentifier: 
+  body: {fileID: 11400000, guid: 7fcff88591bb3d64e6ba2b92b68892c0, type: 2}
+  kind:
+    name: Swift
+    wingspan: 1.3
+    speed: 21
+    weight: 0.14
+    flight: 2
+    hungryAfter: 40
+    tiredAfter: 999
+    lonelyAfter: 10
+    boredAfter: 50
+    eats: 8
+    restsOn: 0
+    company: 2
+    awake: 1
+    cruise: 13
+    jerk: 0
+    bounce: 0
+    glide: 0.3
+    hovers: 0
+    walks: 0
+    burst: 0
+    still: 0
+    dance: 0
+    fan: 0
+    nerve: 6
+    nosy: 0.4
+    breath: 12
+    pace: 1.15
+    dodge: 0.7
+    catchRadius: 1.9
+  crystals: 150
+  crystalsForFollowingHome: 300
+  crystalType: 0.5
+  fullness: 0
