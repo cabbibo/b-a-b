@@ -116,7 +116,7 @@ public class BirdGarden
         trees.Add( t );
     }
 
-    public void Plant( BirdLand l , float minX , float minZ , float maxX , float maxZ , uint seed , float much , bool plants )
+    public void Plant( BirdLand l , float minX , float minZ , float maxX , float maxZ , uint seed , float much , bool plants , bool blossoms = true )
     {
         land = l;
         dice = new Dice( seed );
@@ -135,7 +135,7 @@ public class BirdGarden
         for ( int i = 0; i < meadows; i++ ) {
             Vector3 c = i < meadows / 2f ? Look( 2f , 34f , 0f , .4f , heart.x , heart.z , 80f ) : Look( 2f , 34f , 0f , .4f , 0f , 0f , 0f );
             int n = (int)Mathf.Floor( dice.Range( 12f , 24f ) );
-            for ( int k = 0; plants && k < n; k++ ) {
+            for ( int k = 0; plants && blossoms && k < n; k++ ) {
                 float a = k * 2.4f;
                 float r = 1.6f * Mathf.Sqrt( k + .4f ) * dice.Range( .8f , 1.25f );
                 Vector3 p = new Vector3( c.x + Mathf.Sin( a ) * r , 0f , c.z + Mathf.Cos( a ) * r );

@@ -315,6 +315,7 @@ public class WingedHome : MonoBehaviour
             if ( b.Land == null ) continue;
             foreach ( BirdPlace p in b.Land.places ) if ( p.offer == Offer.Flower ) Flower( p.pos );
         }
+        foreach ( Vector3 p in Plants.PaintedPlants.Blossoms( transform.position , roam , 200 ) ) Flower( p );      // the painted ones
         if ( hive.flowers.Count < 5 && standIns ) {
             Dice dice = new Dice( s + 5u );
             for ( int i = 0; i < 300 && hive.flowers.Count < 60; i++ ) {

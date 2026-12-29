@@ -46,6 +46,11 @@ public class IslandData : MonoBehaviour
     // areas of birds that switch on and off ( Terrain Painter > Bird Areas , BirdManager )
     public Texture2D birdAreas1;
     public Texture2D birdAreas2;
+    // what they eat ( Terrain Painter > Bird Food ) , read by the Birdscape : seeds , nectar , bugs , fish
+    public Texture2D birdFoodMap;
+    // flowers and grass ( Terrain Painter > Flowers / Grass ) , read by PaintedPlants
+    public Texture2D plantMap1;
+    public Texture2D plantMap2;
 
 
     public Vector3 size;

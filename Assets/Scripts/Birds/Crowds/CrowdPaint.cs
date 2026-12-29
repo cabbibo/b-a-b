@@ -83,7 +83,7 @@ public static class CrowdPaint
     }
 
     // Everything one row asks for , as flocks.
-    public static List<CrowdFlock> Flocks( float[] paint , BirdKind k , CrowdWays w , int howMany , uint seed , CrowdLand land , float water , Vector3 origin , Vector3 size )
+    public static List<CrowdFlock> Flocks( float[] paint , BirdKind k , CrowdWays w , int howMany , uint seed , CrowdLand land , float water , Vector3 origin , Vector3 size , float[] food = null )
     {
         var list = new List<CrowdFlock>();
         int flocks = Mathf.CeilToInt( howMany / (float)w.together );
@@ -109,6 +109,7 @@ public static class CrowdPaint
                     float a = CrowdMath.Luck( n++ ) * 6.2831853f , r = Mathf.Sqrt( CrowdMath.Luck( n++ ) ) * w.roams * 1.5f;
                     Vector3 p = new Vector3( f.home.x + Mathf.Sin( a ) * r , 0f , f.home.z + Mathf.Cos( a ) * r );
                     if ( At( paint , p.x , p.z , origin , size ) < .02f ) continue;
+                    if ( food != null && t < 40 && At( food , p.x , p.z , origin , size ) < .1f ) continue;      // where there's something to eat , if they can
                     p.y = land.At( p.x , p.z );
                     if ( !swims && p.y < water + .5f ) continue;
                     if ( Mathf.Abs( land.At( p.x + 6f , p.z ) - land.At( p.x - 6f , p.z ) ) + Mathf.Abs( land.At( p.x , p.z + 6f ) - land.At( p.x , p.z - 6f ) ) > 9f ) continue;

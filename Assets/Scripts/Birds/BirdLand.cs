@@ -20,6 +20,8 @@ public class BirdPlace
     public float   food   = 1f;   // drops as birds eat
     public float   refill = 14f;  // seconds to grow back
     public float   high   = 60f;  // rising air: how far up it carries
+    public bool    eats   = true; // false = somewhere to stand , but the food has been painted elsewhere
+    public bool    painted;       // food you painted: whoever gets hungry enough knows where it is , from a long way off
     public List<BirdMind> here = new List<BirdMind>();
     public int     id;
 
@@ -72,9 +74,41 @@ public class BirdLand
     {
         p.id = places.Count;
         places.Add( p );
+        if ( p.painted ) paintedFood++;
         int k = PlaceKey( p.offer , Mathf.FloorToInt( p.pos.x / CELL ) , Mathf.FloorToInt( p.pos.z / CELL ) );
         if ( !cells.ContainsKey( k ) ) cells[k] = new List<BirdPlace>();
         cells[k].Add( p );
+    }
+
+    // Painted food comes and goes with you. Whoever was there , or on the way , thinks again.
+    public void Remove( BirdPlace p )
+    {
+        if ( p.id >= places.Count || places[p.id] != p ) return;
+        for ( int i = p.here.Count - 1; i >= 0; i-- ) p.here[i].Leave();
+        foreach ( BirdFlock f in flocks ) if ( f.place == p ) f.place = null;
+        BirdPlace last = places[places.Count - 1];
+        places[p.id] = last;
+        last.id      = p.id;
+        if ( p.painted ) paintedFood--;
+        places.RemoveAt( places.Count - 1 );
+        cells[PlaceKey( p.offer , Mathf.FloorToInt( p.pos.x / CELL ) , Mathf.FloorToInt( p.pos.z / CELL ) )].Remove( p );
+    }
+
+    int paintedFood;
+
+    // Hungry , and nothing round here: the nearest of what you painted , up to this far away.
+    public const float FAR = 420f;
+    public BirdPlace FindFar( Offer offer , Vector3 from , BirdMind who )
+    {
+        if ( paintedFood == 0 ) return null;
+        BirdPlace best = null;
+        float     near = FAR * FAR;
+        foreach ( BirdPlace p in places ) {
+            if ( !p.painted || p.offer != offer || p.food < .5f || p.here.Count >= p.room ) continue;
+            float dx = p.pos.x - from.x , dz = p.pos.z - from.z , d = ( dx * dx + dz * dz ) * ( .7f + .6f * who.dice.Next() );
+            if ( d < near ) { near = d; best = p; }
+        }
+        return best;
     }
 
     // The way down to the sea , shared by everybody who lives round here
@@ -100,12 +134,12 @@ public class BirdLand
 
     // The best place that offers this: near, with food left and room to sit. Emptier and nearer wins,
     // with a little luck in it so the whole island doesn't pick the same flower.
-    public BirdPlace Find( Offer offer , Vector3 from , float reach , BirdMind who )
+    public BirdPlace Find( Offer offer , Vector3 from , float reach , BirdMind who , bool toEat = false )
     {
         int   r    = Mathf.CeilToInt( reach / CELL );
         int   cx   = Mathf.FloorToInt( from.x / CELL );
         int   cz   = Mathf.FloorToInt( from.z / CELL );
-        BirdPlace best = null;
+        BirdPlace best = null , again = null;
         float bestScore = 0f;
 
         for ( int x = cx - r; x <= cx + r; x++ ) {
@@ -113,7 +147,9 @@ public class BirdLand
                 int k = PlaceKey( offer , x , z );
                 if ( !cells.ContainsKey( k ) ) continue;
                 foreach ( BirdPlace p in cells[k] ) {
-                    if ( p == who.lastPlace || p.food < .25f || !p.CanTake( who ) ) continue;
+                    if ( toEat && !p.eats ) continue;
+                    if ( p == who.lastPlace ) { again = p; continue; }
+                    if ( p.food < .25f || !p.CanTake( who ) ) continue;
                     float dx = p.pos.x - from.x;
                     float dz = p.pos.z - from.z;
                     float d  = Mathf.Sqrt( dx * dx + dz * dz );
@@ -132,6 +168,8 @@ public class BirdLand
             }
         }
 
+        // the only food for miles: back to where it just ate , once some has grown back
+        if ( best == null && toEat && again != null && again.food > .6f && again.CanTake( who ) && ( again.pos - from ).magnitude < reach ) return again;
         return best;
     }
 

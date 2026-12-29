@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Loose straw
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 4300000, guid: b160e94efdd645c6cbc2b7976a13c968, type: 2}
+  meshScale: 1
+  imposterQuad: {fileID: 4300000, guid: 0509ca1dd867ad6180e6886a9eaf463f, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: 486b239f41e8d5950fa3c316fdb18066, type: 2}
+  perHundred: 520
+  size: {x: 1.6, y: 3.2}
+  drifts: 0.35
+  driftSize: 38
+  lean: 1
+  steepest: 50
+  aboveSea: 0.8
+  swapAt: 35
+  endsAt: 600
+  growFrom: 70
+  grow: 0.3
+  biggest: 4
+  thinOut: 2
+  farCutoff: 0.25
+  shadowsTo: 50
+  feeds: 2
+  feedsAt: {x: 0, y: 0.200000003, z: 0}

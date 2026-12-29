@@ -51,6 +51,13 @@ public class Birdscape : MonoBehaviour
     [Tooltip( "New birds arrive this many seconds after you catch one." )]
     public float newBirdAfter = 20f;
 
+    [Header( "Food you paint ( Terrain Painter > Bird Food )" )]
+    [Tooltip( "On: once you've painted a food , they only find it where you painted it. Off: they also find it wherever the land looks right for it." )]
+    public bool  onlyPaintedFood = true;
+    [Range( .1f , 5f )]
+    [Tooltip( "How long eaten food takes to grow back. 1 = about 40 seconds for seeds , 10 for a flower." )]
+    public float foodGrowsBack = 1f;
+
     [Header( "Seeing" )]
     [Tooltip( "Says what the bird in the middle of your view wants." )]
     public bool showWants = true;
@@ -63,6 +70,7 @@ public class Birdscape : MonoBehaviour
 
     public BirdLand   Land   { get; private set; }
     public BirdGarden Garden { get; private set; }
+    public PaintedFood Larder { get; private set; }
     public readonly List<LivingBird> all = new List<LivingBird>();
 
     // where you are when there's no wren ( the test camera sets this )
@@ -104,14 +112,24 @@ public class Birdscape : MonoBehaviour
         float x0 = Mathf.Max( origin.x , c.x - reach ) , x1 = Mathf.Min( origin.x + size.x , c.x + reach );
         float z0 = Mathf.Max( origin.z , c.z - reach ) , z1 = Mathf.Min( origin.z + size.z , c.z + reach );
         float much = Mathf.Clamp( ( x1 - x0 ) * ( z1 - z0 ) / ( 600f * 600f ) , .25f , 4f );
-        Garden.Plant( Land , x0 , z0 , x1 , z1 , (uint)Mathf.Max( 1 , seed ) , much , testGarden );
+        Larder = new PaintedFood( Land , IslandOf( terrain ) , foodGrowsBack );
+        // stand-in flowers only while there are no painted ones
+        Garden.Plant( Land , x0 , z0 , x1 , z1 , (uint)Mathf.Max( 1 , seed ) , much , testGarden , !( onlyPaintedFood && Larder.Any( BirdFood.Nectar ) ) );
 
+        if ( onlyPaintedFood ) Larder.InsteadOf( Land.places );
+        Larder.Always( x0 , z0 , x1 , z1 );
         ReadTrees( td , x0 , z0 , x1 , z1 );
         ReadFlowers( td , x0 , z0 , x1 , z1 );
         foreach ( BirdOffers o in FindObjectsOfType<BirdOffers>() ) o.AddTo( Land );
         // the older markers work too
         foreach ( PerchPoint  p in FindObjectsOfType<PerchPoint>() )  Put( Offer.Branch , p.transform.position , 0f , 1 );
         foreach ( UpdraftZone u in FindObjectsOfType<UpdraftZone>() ) Put( Offer.RisingAir , u.transform.position , u.radius , 14 );
+    }
+
+    static IslandData IslandOf( Terrain t )
+    {
+        foreach ( IslandData i in FindObjectsOfType<IslandData>() ) if ( i.terrain == t ) return i;
+        return null;
     }
 
     static Terrain TerrainUnder( Vector3 p )
@@ -298,6 +316,7 @@ public class Birdscape : MonoBehaviour
 
         Camera  cam = Camera.main;
         Vector3 eye = cam != null ? cam.transform.position : Land.you;
+        Larder.Step( Land.youAreHere ? Land.you : eye );
 
         // the real waves , for whoever floats on them. The winged things read the same map
         if ( OceanRenderer.Instance != null ) {
@@ -418,7 +437,8 @@ public class Birdscape : MonoBehaviour
         while ( tries-- > 0 && rays > 0 ) {
             lookNext = ( lookNext + 1 ) % all.Count;
             BirdMind m = all[lookNext].mind;
-            if ( m.act == Act.Sit || m.act == Act.Hop || m.act == Act.Land || ( m.pos - eye ).sqrMagnitude > far * far * .25f ) continue;
+            if ( m.act == Act.Sit || m.act == Act.Hop || m.act == Act.Land ) continue;
+            if ( ( m.pos - eye ).sqrMagnitude > far * far * .25f ) { m.ahead = 999f; continue; }      // too far to feel for walls: forget the last one
             float s = m.vel.magnitude;
             if ( s < .5f ) continue;
             rays--;
@@ -493,7 +513,9 @@ public class Birdscape : MonoBehaviour
         Gizmos.DrawWireCube( transform.position , new Vector3( reach * 2f , 1f , reach * 2f ) );
         if ( Land == null ) return;
         foreach ( BirdPlace p in Land.places ) {
-            Gizmos.color = ColorOf( p.offer );
+            Color c = ColorOf( p.offer );
+            c.a = p.eats ? .25f + .75f * p.food : .15f;      // fades as it's eaten
+            Gizmos.color = c;
             if ( p.offer == Offer.RisingAir ) Gizmos.DrawLine( p.pos , p.pos + Vector3.up * p.high );
             if ( p.radius > 0f ) Gizmos.DrawWireSphere( p.pos , p.radius ); else Gizmos.DrawSphere( p.pos , .35f );
         }

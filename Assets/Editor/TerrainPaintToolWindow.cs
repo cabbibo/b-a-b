@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 
     Bird Island > Terrain Painter
 
-    The wind / biome / food painters as an editor tool : nothing needs to be in the scene.
+    The wind / biome / food / bird / flower painters as an editor tool : nothing needs to be in the scene.
     Pick a painter, turn on Paint, and paint on the island terrain in the Scene view.
 
     Same data + files as the old in-scene TerrainPainter :
@@ -105,6 +105,29 @@ public class TerrainPaintToolWindow : EditorWindow
         previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdAreas2",
     };
 
+    // what birds eat , not what you eat ( that's Food )
+    static readonly MapDef BirdFoodMap = new MapDef
+    {
+        fileName = "BirdFood", kernel = "PaintFood",
+        brushes = new[] { "Seeds and worms", "Nectar", "Bugs", "Fish" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdFoodMap",
+    };
+
+    // each brush is a mix of plants , chosen under it ( PaintedPlants )
+    static readonly MapDef PlantMap1 = new MapDef
+    {
+        fileName = "PlantPainter1", kernel = "PaintFood",
+        brushes = new[] { "Mix 1", "Mix 2", "Mix 3", "Mix 4" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "plantMap1",
+    };
+
+    static readonly MapDef PlantMap2 = new MapDef
+    {
+        fileName = "PlantPainter2", kernel = "PaintFood",
+        brushes = new[] { "Mix 5", "Mix 6", "Mix 7", "Mix 8" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "plantMap2",
+    };
+
     static readonly PainterDef[] Painters =
     {
         new PainterDef { label = "Wind", maps = new[] { WindMap } },
@@ -112,6 +135,8 @@ public class TerrainPaintToolWindow : EditorWindow
         new PainterDef { label = "Food", maps = new[] { FoodMap } },
         new PainterDef { label = "Birds", maps = new[] { BirdMap1, BirdMap2 } },
         new PainterDef { label = "Bird Areas", maps = new[] { BirdAreas1, BirdAreas2 } },
+        new PainterDef { label = "Bird Food", maps = new[] { BirdFoodMap } },
+        new PainterDef { label = "Flowers / Grass", maps = new[] { PlantMap1, PlantMap2 } },
     };
 
     const string ComputePath = "Assets/Resources/Shaders/Compute/PaintTerrainTool.compute";
@@ -124,6 +149,7 @@ public class TerrainPaintToolWindow : EditorWindow
     int painterIndex = -1;
     bool painting;
     bool showPreview = true;
+    bool showPlantValues; // the plants themselves show where they are
     int brush;            // across all the painter's maps : map = brush / 4, channel = brush % 4
     float paintSize = 100;
     float paintOpacity = 1;
@@ -209,6 +235,21 @@ public class TerrainPaintToolWindow : EditorWindow
         w.MaybeSave();
         w.painterIndex = System.Array.FindIndex(Painters, p => p.label == (birdBrush >= 8 ? "Bird Areas" : "Birds"));
         w.brush = Mathf.Clamp(birdBrush % 8, 0, 7);
+        w.painting = true;
+        w.Show();
+    }
+
+
+    // straight to one of the bird foods , or one of the plant mixes
+    public static void OpenFood(int foodBrush) => OpenAt("Bird Food", Mathf.Clamp(foodBrush, 0, 3));
+    public static void OpenPlants(int mix) => OpenAt("Flowers / Grass", Mathf.Clamp(mix, 0, 7));
+
+    static void OpenAt(string label, int brush)
+    {
+        var w = GetWindow<TerrainPaintToolWindow>("Terrain Painter");
+        w.MaybeSave();
+        w.painterIndex = System.Array.FindIndex(Painters, p => p.label == label);
+        w.brush = brush;
         w.painting = true;
         w.Show();
     }
@@ -381,7 +422,8 @@ public class TerrainPaintToolWindow : EditorWindow
             labels[i] = Painters[i].label;
         }
 
-        int picked = GUILayout.Toolbar(painterIndex, labels, GUILayout.Height(26));
+        bool narrow = position.width < 620; // two rows , or the names don't fit
+        int picked = GUILayout.SelectionGrid(painterIndex, labels, narrow ? 4 : labels.Length, GUILayout.Height(narrow ? 48 : 26));
 
         if (picked != painterIndex)
         {
@@ -418,7 +460,16 @@ public class TerrainPaintToolWindow : EditorWindow
 
         GUI.backgroundColor = old;
 
-        showPreview = EditorGUILayout.Toggle("Show Values", showPreview);
+        bool plants = layers[0].def == PlantMap1;
+
+        if (plants)
+        {
+            showPlantValues = EditorGUILayout.Toggle("Show Values", showPlantValues);
+        }
+        else
+        {
+            showPreview = EditorGUILayout.Toggle("Show Values", showPreview);
+        }
 
         if (layers[0].def == WindMap && GUILayout.Button("Wind up in the air ( Wind Layers )"))
         {
@@ -448,11 +499,26 @@ public class TerrainPaintToolWindow : EditorWindow
             LivingBirds.BirdAreasGUI.BrushNames(brushNames);
         }
 
+        if (plants)
+        {
+            Plants.PlantsGUI.BrushNames(brushNames);
+        }
+
         brush = EditorGUILayout.Popup("Brush", brush, brushNames.ToArray());
 
         if (areas)
         {
             LivingBirds.BirdAreasGUI.UnderTheBrush(brush);
+        }
+
+        if (plants && Plants.PlantsGUI.UnderTheBrush(brush, island))
+        {
+            Grow(); // set up just now : show it what's painted
+        }
+
+        if (layers[0].def == BirdFoodMap)
+        {
+            LivingBirds.BirdFoodGUI.UnderTheBrush(brush, island);
         }
 
         paintSize = EditorGUILayout.Slider("Size", paintSize, 1, 1000);
@@ -652,6 +718,7 @@ public class TerrainPaintToolWindow : EditorWindow
                 paintDirection = hitPoint - paintPosition;
                 paintPosition = hitPoint;
                 Dispatch(BrushLayer, 0);
+                GrowWhilePainting(brush / 4);
             }
 
             e.Use();
@@ -744,7 +811,7 @@ public class TerrainPaintToolWindow : EditorWindow
 
     void DrawPreview(Camera cam)
     {
-        if (!showPreview || layers == null || island == null || cam.cameraType != CameraType.SceneView)
+        if (layers == null || !(layers[0].def == PlantMap1 ? showPlantValues : showPreview) || island == null || cam.cameraType != CameraType.SceneView)
         {
             return;
         }
@@ -777,6 +844,55 @@ public class TerrainPaintToolWindow : EditorWindow
         }
     }
 
+    /*
+        ------------------------------------------------------------
+        Flowers and grass grow as you paint them , before anything is saved
+        ------------------------------------------------------------
+    */
+
+    bool growing;      // a copy is on its way back from the graphics card
+    int growStroke;    // so a copy from before an undo doesn't come in after it
+
+    static Plants.PaintedPlants PlantsHere => Object.FindObjectOfType<Plants.PaintedPlants>();
+
+    void GrowWhilePainting(int which)
+    {
+        if (growing || layers[which].def.islandDataField.StartsWith("plant") == false || PlantsHere == null)
+        {
+            return;
+        }
+
+        growing = true;
+        int stroke = growStroke;
+
+        AsyncGPUReadback.Request(layers[which].buffer, r =>
+        {
+            growing = false;
+
+            if (!r.hasError && stroke == growStroke && layers != null)
+            {
+                Grow(which, r.GetData<float>().ToArray());
+            }
+        });
+    }
+
+    void Grow(int which, float[] data)
+    {
+        if (layers[which].def.islandDataField.StartsWith("plant") && PlantsHere is Plants.PaintedPlants p)
+        {
+            p.Painted(which, data);
+            SceneView.RepaintAll();
+        }
+    }
+
+    void Grow()
+    {
+        for (int i = 0; i < layers.Length; i++)
+        {
+            Grow(i, ReadBack(layers[i]));
+        }
+    }
+
     static float[] ReadBack(Layer layer)
     {
         var data = new float[Count * 4];
@@ -802,6 +918,8 @@ public class TerrainPaintToolWindow : EditorWindow
 
         undoStack.Add(new UndoEntry { layer = layer, data = ReadBack(layers[layer]) });
         layers[layer].dirty = true;
+        growStroke++;
+        Grow(layer, undoStack[undoStack.Count - 1].data);
 
         // drop the oldest snapshot that isn't the only one left for its layer
         while (undoStack.Count > UndoSize + layers.Length)
@@ -890,6 +1008,8 @@ public class TerrainPaintToolWindow : EditorWindow
             {
                 layers[layer].buffer.SetData(undoStack[i].data);
                 layers[layer].dirty = true;
+                growStroke++;
+                Grow(layer, undoStack[i].data);
                 return;
             }
         }
@@ -978,6 +1098,8 @@ public class TerrainPaintToolWindow : EditorWindow
             layers[i].dirty = false;
 
             undoStack.Add(new UndoEntry { layer = i, data = data });
+            growStroke++;
+            Grow(i, data);
         }
 
         undoPos = undoStack.Count - 1;
@@ -1035,11 +1157,23 @@ public class TerrainPaintToolWindow : EditorWindow
         AssetDatabase.ImportAsset(exr);
 
         // the game reads the paint on the CPU , and a new map's import settings don't allow that yet
-        if (def.islandDataField.StartsWith("bird") && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
+        bool plantMap = def.islandDataField.StartsWith("plant");
+
+        if ((plantMap || def.islandDataField.StartsWith("bird")) && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
         {
             importer.isReadable = true;
             importer.sRGBTexture = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+
+            // 256 steps of paint are plenty for these , and it's a quarter of the memory
+            if (plantMap || def == BirdFoodMap)
+            {
+                importer.wrapMode = TextureWrapMode.Clamp;
+                var format = importer.GetDefaultPlatformTextureSettings();
+                format.format = TextureImporterFormat.RGBA32;
+                importer.SetPlatformTextureSettings(format);
+            }
+
             importer.SaveAndReimport();
         }
 
@@ -1069,6 +1203,10 @@ public class TerrainPaintToolWindow : EditorWindow
                 "Save your " + Painters[loadedPainter].label + " painting on " + island.name + " ?", "Save", "Discard"))
         {
             Save();
+        }
+        else if (PlantsHere is Plants.PaintedPlants p && layers[0].def == PlantMap1)
+        {
+            p.Begin(); // back to what was saved
         }
 
         foreach (var l in layers)

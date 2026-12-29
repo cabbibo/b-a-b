@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Purple flower
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 6667619258779433030, guid: d4e99afd24439da449177ac01ba280a7, type: 3}
+  meshScale: 100
+  imposterQuad: {fileID: 4300000, guid: 0ca99a877c7c997cd82aeb223ab941a1, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: 95fa351804a3b4a87e340ca67853a930, type: 2}
+  perHundred: 900
+  size: {x: 1.2, y: 3.4}
+  drifts: 0.7
+  driftSize: 35
+  lean: 0.15
+  steepest: 45
+  aboveSea: 0.8
+  swapAt: 45
+  endsAt: 1500
+  growFrom: 60
+  grow: 0.25
+  biggest: 4
+  thinOut: 2
+  farCutoff: 0.25
+  shadowsTo: 140
+  feeds: 1
+  feedsAt: {x: 0.175481319, y: 1.10139477, z: 0.127930641}

@@ -124,7 +124,7 @@ public class PaintedBirds : MonoBehaviour
         if ( map == null && r.paintedOn != PaintedOn.Everywhere ) return new List<CrowdFlock>();       // nothing painted yet
         if ( map != null && !map.isReadable ) { Debug.LogWarning( "[PaintedBirds] " + map.name + " needs Read/Write ticked in its import settings." , this ); return new List<CrowdFlock>(); }
         List<CrowdFlock> list = CrowdPaint.Flocks( Read( map , channel ) , r.bird.kind , CrowdWays.Of( r.bird.kind , r.bird.body , r.together ) , r.howMany ,
-                                                   (uint)Mathf.Max( 1 , seed ) * 131u + number * 17u , land , water , origin , size );
+                                                   (uint)Mathf.Max( 1 , seed ) * 131u + number * 17u , land , water , origin , size , PaintedFood.For( r.bird.kind , island != null ? island : FindObjectOfType<IslandData>() ) );
         foreach ( CrowdFlock f in list ) { f.runs = r.runsFromYou; f.owner = r; }
         return list;
     }

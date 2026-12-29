@@ -78,7 +78,11 @@ public class BirdFlock
                 clock = 0f;
                 place = null;
                 BirdMind asks = birds[0];
-                if ( want == Want.Eat )  place = land.Find( FoodPlace() , middle , 220f , asks );
+                if ( want == Want.Eat )  place = land.Find( FoodPlace() , middle , 220f , asks , true );
+                if ( want == Want.Eat && place == null ) {
+                    place = land.FindFar( FoodPlace() , middle , asks );
+                    if ( place != null ) home = place.pos;        // they live where the food is from now on
+                }
                 if ( want == Want.Rest ) place = land.Find( RestPlace() , middle , 220f , asks );
                 if ( place == null ) want = Want.Wander;
             }

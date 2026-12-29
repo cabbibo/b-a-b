@@ -452,7 +452,11 @@ public class BirdMind
     // Pick a place that offers this and head for it.
     bool Settle( Offer o , float reach )
     {
-        BirdPlace p = land.Find( o , pos , reach , this );
+        BirdPlace p = land.Find( o , pos , reach , this , want == Want.Eat );
+        if ( p == null && want == Want.Eat && hunger > .6f && kind.flight != FlightStyle.Hop ) {
+            p = land.FindFar( o , pos , this );
+            if ( p != null ) home = p.pos;        // it lives where the food is from now on
+        }
         if ( p == null || !p.Take( this ) ) return false;
         if ( place != null && place != p ) Leave();
         place = p;
@@ -583,7 +587,7 @@ public class BirdMind
             place = flock.place;
             spot  = SpotIn( place );
         } else {
-            BirdPlace p = land.Find( flock.place.offer , flock.place.pos , 90f , this );
+            BirdPlace p = land.Find( flock.place.offer , flock.place.pos , 90f , this , flock.want == Want.Eat );
             if ( p == null || !p.Take( this ) ) return;
             if ( place != null && place != p ) Leave();
             place = p;
@@ -620,7 +624,7 @@ public class BirdMind
         // don't fly into things
         float look = kind.speed * .9f + 3f;
         if ( ahead < look && act != Act.Land && act != Act.Sip && act != Act.Plunge ) {
-            float k = 1f - ahead / look;
+            float k = Mathf.Min( 1f , 1f - ahead / look );
             to += ( aheadNormal + RightOf( facing ) * side * .6f + new Vector3( 0f , .5f , 0f ) ) * ( kind.speed * 1.6f * k );
         }
 

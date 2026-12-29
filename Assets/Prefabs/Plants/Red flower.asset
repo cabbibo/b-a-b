@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Red flower
+  m_EditorClassIdentifier: 
+  mesh: {fileID: -4044618738909958300, guid: 20110ac0b1860fd45b34acba5fe97fff, type: 3}
+  meshScale: 100
+  imposterQuad: {fileID: 4300000, guid: a63d28be8780d404926c620b53d1471e, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: 4449fb71c6e5a88a2b2b6dee9e438fff, type: 2}
+  perHundred: 700
+  size: {x: 1.1, y: 3.2}
+  drifts: 0.7
+  driftSize: 70
+  lean: 0.15
+  steepest: 42
+  aboveSea: 0.8
+  swapAt: 45
+  endsAt: 1500
+  growFrom: 60
+  grow: 0.25
+  biggest: 4
+  thinOut: 2
+  farCutoff: 0.25
+  shadowsTo: 140
+  feeds: 1
+  feedsAt: {x: -0.247301802, y: 1.49597526, z: -0.290978253}

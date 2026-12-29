@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Orange flower
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 5237649381033968163, guid: 378483e6cf8ee46418cc04e89501cb20, type: 3}
+  meshScale: 100
+  imposterQuad: {fileID: 4300000, guid: de82492a63fb89e60b6138acc709b93e, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: 908ea0dc3ef8c1e52a21c2d8e39222a9, type: 2}
+  perHundred: 420
+  size: {x: 1, y: 2.6}
+  drifts: 0.75
+  driftSize: 40
+  lean: 0.15
+  steepest: 42
+  aboveSea: 0.8
+  swapAt: 55
+  endsAt: 1500
+  growFrom: 70
+  grow: 0.25
+  biggest: 4
+  thinOut: 2
+  farCutoff: 0.25
+  shadowsTo: 150
+  feeds: 1
+  feedsAt: {x: -0.235620365, y: 2.11176753, z: 0.114942387}
