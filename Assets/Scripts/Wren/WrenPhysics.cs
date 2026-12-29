@@ -1212,9 +1212,9 @@ public class WrenPhysics : MonoBehaviour
         if ( God.islandData != null ) {
 
             // the ground's pushes as hard as Painted Wind Force Multiplier , the layers in the air as hard as their own Push
-            God.islandData.GetWindPower( transform.position , out var ground , out var air );
-            paintedWindForce = ground * paintedWindForceMultiplier;
-            if ( God.islandData.windLayers != null ) paintedWindForce += air * God.islandData.windLayers.push;
+            var wind = God.islandData.GetWindPower( transform.position , out float fromGround );
+            float push = God.islandData.windLayers != null ? God.islandData.windLayers.push : paintedWindForceMultiplier;
+            paintedWindForce = wind * Mathf.Lerp( push , paintedWindForceMultiplier , fromGround );
             paintedWindForcePosition = transform.position;
 
         }

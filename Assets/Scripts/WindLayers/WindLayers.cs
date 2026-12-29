@@ -11,7 +11,7 @@ using UnityEngine;
         on the ground          all ground wind
         going up               the ground lets go as you get closer to the next layer than to the ground
                                ( or by Ground Reach , if the next layer's further than that )
-        between two layers     from the one below to the one above , by how close you are to each
+        between two layers     from the one below to the one above , by how close you are to each ( Between says how )
         under the lowest       that one's wind ( once the ground's let go )
         over the highest       that one's wind , fading out over Fade Above
 
@@ -30,6 +30,11 @@ public class WindLayers : MonoBehaviour
 
     [Tooltip( "How far over the highest layer its wind goes" )]
     public float fadeAbove = 400;
+
+    public enum Blend { Slerp , Lerp }
+
+    [Tooltip( "Slerp : turns from one layer's direction to the next and stays strong. Lerp : the old way , opposite winds cancel out half way" )]
+    public Blend blend = Blend.Slerp;
 
     [Tooltip( "How hard the layers push the bird , same scale as the ground wind : that one is Painted Wind Force Multiplier in Resources/Parameters/Physics/wrenTutorialIsland" )]
     public float push = 2.5f;
@@ -201,11 +206,56 @@ public class WindLayers : MonoBehaviour
         return Ease( Mathf.Min( uv.x , 1 - uv.x ) * size.x / mapEdge ) * Ease( Mathf.Min( uv.y , 1 - uv.y ) * size.z / mapEdge );
     }
 
-    // ground : how much of the ground wind's left there. Returns the layers' part of the wind
-    public Vector3 Mix( Vector3 p , float groundHeight , out float ground )
+    // From one wind to another , t 0 to 1
+    //
+    // Slerp : turns from one's direction to the other's while the strength goes from one's to the other's ,
+    //         so it blows just as hard in the middle ( Lerp goes to nothing there if they're opposite )
+    //
+    //   the weaker one turns it less , so where nothing's painted it keeps the other one's direction
+    //   opposite winds always turn the same way round. That has to swap over to the short way somewhere : it does it
+    //   between 115 and 165 degrees the other way , the only place the wind still dips
+    //   up and down just go from one to the other
+    public static Vector3 Between( Vector3 a , Vector3 b , float t , Blend blend )
     {
-        ground = 1;
-        if ( Count == 0 || island == null ) return Vector3.zero;
+        if ( t <= 0 ) return a;
+        if ( t >= 1 ) return b;
+
+        Vector3 straight = a + ( b - a ) * t;
+        if ( blend == Blend.Lerp ) return straight;
+
+        float la = Mathf.Sqrt( a.x * a.x + a.z * a.z );
+        float lb = Mathf.Sqrt( b.x * b.x + b.z * b.z );
+        float l  = la + ( lb - la ) * t;
+
+        Vector3 wind = straight;
+
+        if ( la > tiny && lb > tiny ) {
+            float turn  = Mathf.Atan2( a.x * b.z - a.z * b.x , a.x * b.x + a.z * b.z );
+            float part  = t * lb / l;
+            float round = Ease( ( -turn - swapFrom ) / ( swapTo - swapFrom ) ); // how much goes the long way
+
+            float c = Mathf.Cos( turn * part ) * ( 1 - round ) + Mathf.Cos( ( turn + 2 * Mathf.PI ) * part ) * round;
+            float s = Mathf.Sin( turn * part ) * ( 1 - round ) + Mathf.Sin( ( turn + 2 * Mathf.PI ) * part ) * round;
+
+            wind.x = ( a.x * c - a.z * s ) / la * l;
+            wind.z = ( a.x * s + a.z * c ) / la * l;
+        }
+
+        // and the whole strength , with the up and down in it
+        float strong = a.magnitude + ( b.magnitude - a.magnitude ) * t;
+        return wind * Mathf.Min( strong / Mathf.Max( wind.magnitude , tiny ) , 1.5f );
+    }
+
+    const float tiny     = .00001f;
+    const float swapFrom = 115 * Mathf.Deg2Rad;
+    const float swapTo   = 165 * Mathf.Deg2Rad;
+
+
+    // The wind somewhere. groundWind : what's painted on the ground there , fromGround : how much of it's from that
+    public Vector3 Mix( Vector3 p , float groundHeight , Vector3 groundWind , out float fromGround )
+    {
+        fromGround = 1;
+        if ( Count == 0 || island == null ) return groundWind;
 
         groundHeight = Mathf.Max( groundHeight , Sea );
 
@@ -224,23 +274,24 @@ public class WindLayers : MonoBehaviour
         for ( int i = 0; i < Count; i++ ) {
             var d = data[i];
 
-            float over = y - d.height;
-            float w    = over > 0
-                ? ( d.up > 0 ? 1 - Ease( over / d.up ) : 1 )
-                : ( d.down > 0 ? 1 - Ease( -over / d.down ) : 1 );
-
             float off = d.height - groundHeight;
             if ( off > 0 ) closest = Mathf.Max( closest , Ease( off / melt ) * Mathf.Clamp01( up / off ) );
 
+            float over = y - d.height;
+            float next = over > 0 ? d.up : d.down;
+            float w    = next > 0 ? 1 - Ease( Mathf.Abs( over ) / next ) : 1;
+            if ( w <= 0 ) continue;
+
+            Vector3 layer = used[i] != null && used[i].map != null ? used[i].map.Sample( u , v ) * d.strength : Vector3.zero;
             all += w;
-            if ( w > 0 && used[i] != null && used[i].map != null ) wind += used[i].map.Sample( u , v ) * ( w * d.strength );
+            wind = Between( wind , layer , w / all , blend );
         }
 
-        ground = 1 - Ease( Mathf.Max( closest , up / Mathf.Max( groundReach , .001f ) ) );
+        fromGround = 1 - Ease( Mathf.Max( closest , up / Mathf.Max( groundReach , .001f ) ) );
 
         float top = data[Count - 1].height;
-        wind *= ( 1 - Ease( ( y - top ) / Mathf.Max( fadeAbove , .001f ) ) ) / all;
-        return wind * ( ( 1 - ground ) * Edge( new Vector2( u , v ) , size ) );
+        wind *= ( 1 - Ease( ( y - top ) / Mathf.Max( fadeAbove , .001f ) ) ) * Edge( new Vector2( u , v ) , size );
+        return Between( groundWind , wind , 1 - fromGround , blend );
     }
 
     // over the sea it's the water that counts as the ground
@@ -293,7 +344,7 @@ public class WindLayers : MonoBehaviour
 
     public static Vector4 GPUGround( WindLayers l )
     {
-        return On( l ) ? new Vector4( l.groundReach , l.fadeAbove , Sea , 0 ) : Vector4.zero;
+        return On( l ) ? new Vector4( l.groundReach , l.fadeAbove , Sea , l.blend == Blend.Lerp ? 1 : 0 ) : Vector4.zero;
     }
 
     public static void Bind( ComputeShader shader , int kernel , WindLayers l )

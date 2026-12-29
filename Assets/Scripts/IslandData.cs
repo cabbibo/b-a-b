@@ -86,34 +86,35 @@ public class IslandData : MonoBehaviour
     [System.NonSerialized] public WindLayers windLayers;
 
 
-    // the wind somewhere , in its two parts , each already faded by how close you are to it :
-    // the one painted on the ground , and the one painted on the layers above it
-    public void WindAt( Vector3 p , out Vector3 ground , out Vector3 air )
+    // the wind somewhere : what's painted on the ground , and on the layers above it , by how close you are to each
+    // fromGround : how much of it's the ground's
+    public Vector3 WindAt( Vector3 p , out float fromGround )
     {
-        ground = air = Vector3.zero;
+        fromGround = 1;
 
         var uv = God.NormalizedPosition( p , terrain.terrainData.size , transform.position );
-        if ( uv.x < 0 || uv.x > 1 || uv.z < 0 || uv.z > 1 ) return; // off the edge of the map
+        if ( uv.x < 0 || uv.x > 1 || uv.z < 0 || uv.z > 1 ) return Vector3.zero; // off the edge of the map
+
+        var wind = Vector3.zero;
 
         if ( windMap != null ) {
             var c = windMap.GetPixelBilinear( uv.x , uv.z );
-            ground = new Vector3( c.r , c.g , c.b ) * WindLayers.Edge( new Vector2( uv.x , uv.z ) , terrain.terrainData.size );
+            wind = new Vector3( c.r , c.g , c.b ) * WindLayers.Edge( new Vector2( uv.x , uv.z ) , terrain.terrainData.size );
         }
 
         if ( windLayers != null && windLayers.Count > 0 ) {
-            air = windLayers.Mix( p , terrain.SampleHeight( p ) + terrain.transform.position.y , out float left );
-            ground *= left;
+            wind = windLayers.Mix( p , terrain.SampleHeight( p ) + terrain.transform.position.y , wind , out fromGround );
         }
+
+        return wind;
     }
 
     // same , and draws it if Debug Wind's on
-    public Vector3 GetWindPower( Vector3 p ) => GetWindPower( p , out _ , out _ );
+    public Vector3 GetWindPower( Vector3 p ) => GetWindPower( p , out _ );
 
-    public Vector3 GetWindPower( Vector3 p , out Vector3 ground , out Vector3 air )
+    public Vector3 GetWindPower( Vector3 p , out float fromGround )
     {
-        WindAt( p , out ground , out air );
-
-        var v1 = ground + air;
+        var v1 = WindAt( p , out fromGround );
         var tPos = p;
 
         if ( debugWind ) {
@@ -214,8 +215,7 @@ public class IslandData : MonoBehaviour
         } else {
 
 
-            WindAt( positionToCheck , out var groundWind , out var airWind );
-            currentWindDirection = groundWind + airWind;
+            currentWindDirection = WindAt( positionToCheck , out _ );
             currentBiomeValues = GetBiomeValues( wrenUVPosition );
             currentFoodValues = GetFood( wrenUVPosition );
 

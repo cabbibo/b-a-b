@@ -26,10 +26,13 @@ StructuredBuffer<float3>        _WindLayerCells;
 
 int    _WindLayerCount;
 float4 _WindLayersMap;    // xy : the island's corner , zw : its size
-float4 _WindLayersGround; // x : how high the ground wind goes , y : how far over the highest layer , z : the sea
+float4 _WindLayersGround; // x : how high the ground wind goes , y : how far over the highest layer , z : the sea , w : 1 lerps instead of slerping
 
 static const float windLayersMelt    = 60;
 static const float windLayersMapEdge = 60;
+static const float windLayersTiny    = .00001;
+static const float windLayersSwapFrom = 2.0071286; // 115 degrees
+static const float windLayersSwapTo   = 2.8797933; // 165
 
 
 float windEase( float t )
@@ -60,6 +63,36 @@ float3 sampleWindLayer( WindLayerData l , float2 uv )
     return lerp( a , b , f.y );
 }
 
+// WindLayers.Between : slerps from one wind to the other , so it keeps its strength
+float3 windBetween( float3 a , float3 b , float t )
+{
+    if ( t <= 0 ) { return a; }
+    if ( t >= 1 ) { return b; }
+
+    float3 wind = a + ( b - a ) * t;
+    if ( _WindLayersGround.w > .5 ) { return wind; }
+
+    float la = sqrt( a.x * a.x + a.z * a.z );
+    float lb = sqrt( b.x * b.x + b.z * b.z );
+    float l  = la + ( lb - la ) * t;
+
+    if ( la > windLayersTiny && lb > windLayersTiny )
+    {
+        float turn  = atan2( a.x * b.z - a.z * b.x , a.x * b.x + a.z * b.z );
+        float part  = t * lb / l;
+        float long_ = windEase( ( -turn - windLayersSwapFrom ) / ( windLayersSwapTo - windLayersSwapFrom ) );
+
+        float c = lerp( cos( turn * part ) , cos( ( turn + 6.2831853 ) * part ) , long_ );
+        float s = lerp( sin( turn * part ) , sin( ( turn + 6.2831853 ) * part ) , long_ );
+
+        wind.x = ( a.x * c - a.z * s ) / la * l;
+        wind.z = ( a.x * s + a.z * c ) / la * l;
+    }
+
+    float strong = lerp( length( a ) , length( b ) , t );
+    return wind * min( strong / max( length( wind ) , windLayersTiny ) , 1.5 );
+}
+
 float3 mixWindLayers( float3 pos , float3 groundWind , float groundHeight )
 {
     if ( _WindLayerCount <= 0 ) { return groundWind; }
@@ -86,15 +119,17 @@ float3 mixWindLayers( float3 pos , float3 groundWind , float groundHeight )
         float off = l.height - groundHeight;
         if ( off > 0 ) { closest = max( closest , windEase( off / windLayersMelt ) * saturate( up / off ) ); }
 
-        total += w;
-        top    = l.height;
-        if ( w > 0 ) { wind += sampleWindLayer( l , uv ) * w * l.strength; }
+        top = l.height;
+
+        if ( w > 0 )
+        {
+            total += w;
+            wind   = windBetween( wind , sampleWindLayer( l , uv ) * l.strength , w / total );
+        }
     }
 
     float ground = 1 - windEase( max( closest , up / max( _WindLayersGround.x , .001 ) ) );
 
-    wind *= ( 1 - windEase( ( y - top ) / max( _WindLayersGround.y , .001 ) ) ) / total;
-    wind *= ( 1 - ground ) * windMapEdge( uv , _WindLayersMap.zzw );
-
-    return groundWind * ground + wind;
+    wind *= ( 1 - windEase( ( y - top ) / max( _WindLayersGround.y , .001 ) ) ) * windMapEdge( uv , _WindLayersMap.zzw );
+    return windBetween( groundWind , wind , 1 - ground );
 }

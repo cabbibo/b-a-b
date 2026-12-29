@@ -278,12 +278,14 @@ public class WindLayersWindow : EditorWindow
         EditorGUI.BeginChangeCheck();
         float reach = EditorGUILayout.FloatField( new GUIContent( "Ground Reach" , "How high the ground wind goes , if there isn't a layer closer than that" ) , l.groundReach );
         float fade  = EditorGUILayout.FloatField( new GUIContent( "Fade Above" , "How far over the highest layer its wind goes" ) , l.fadeAbove );
+        var   blend = (WindLayers.Blend)EditorGUILayout.EnumPopup( new GUIContent( "Blend" , "Slerp : turns from one layer's direction to the next and stays strong. Lerp : opposite winds cancel out half way" ) , l.blend );
         float push  = EditorGUILayout.FloatField( new GUIContent( "Push" , "How hard the layers push the bird" ) , l.push );
         if ( EditorGUI.EndChangeCheck() ) {
             Undo.RecordObject( l , "Wind layers mix" );
             l.groundReach = Mathf.Max( reach , 0 );
             l.fadeAbove   = Mathf.Max( fade , 0 );
             l.push        = push;
+            l.blend       = blend;
             Changed( l );
         }
 
