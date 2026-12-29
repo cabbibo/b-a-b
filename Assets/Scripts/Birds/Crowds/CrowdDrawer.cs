@@ -12,7 +12,7 @@ public class CrowdDrawer
 {
     public const int BUNCH = 64;
     // how big on screen ( wingspan over screen height ) before a bird gets a finer shape. Smaller than the last = BirdFar
-    static readonly float[] LEVEL = { .22f , .045f , .021f };
+    static readonly float[] LEVEL = BirdManager.LEVELS;
     const int FAR = 3 , LEVELS = 4;
     // Birds smaller than this are drawn bigger and fewer , so a flock thins into the distance instead of flickering
     const float SMALLEST = .0024f;
@@ -142,7 +142,7 @@ public class CrowdDrawer
         }
         n = Mathf.Min( n , most );
         if ( n <= 0 ) return;
-        seen *= detail;
+        seen  = BirdManager.Seen( seen * detail , n );
         int level = seen > LEVEL[0] ? 0 : seen > LEVEL[1] ? 1 : seen > LEVEL[2] ? 2 : FAR;
         if ( level < FAR ) level = Mathf.Min( level , k.shape.levels.Length - 1 );
 
@@ -160,7 +160,7 @@ public class CrowdDrawer
         if ( k == null || !k.Good ) return;
         for ( int i = 0; i < count; i++ ) {
             float d    = Mathf.Max( .1f , ( birds[i].pos - eye ).magnitude );
-            float seen = birds[i].size / ( d * lens ) * detail;
+            float seen = BirdManager.Seen( birds[i].size / ( d * lens ) * detail );
             int level  = seen > LEVEL[0] ? 0 : seen > LEVEL[1] ? 1 : seen > LEVEL[2] ? 2 : FAR;
             if ( level < FAR ) level = Mathf.Min( level , k.shape.levels.Length - 1 );
             k.near[level].Add( birds[i] );

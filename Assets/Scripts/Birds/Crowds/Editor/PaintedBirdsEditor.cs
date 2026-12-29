@@ -40,7 +40,7 @@ public class PaintedBirdsEditor : Editor
                 using ( new EditorGUILayout.HorizontalScope() ) {
                     EditorGUILayout.PropertyField( r.FindPropertyRelative( "bird" ) , GUIContent.none );
                     int on = r.FindPropertyRelative( "paintedOn" ).intValue;
-                    using ( new EditorGUI.DisabledScope( on >= 8 || island == null || Application.isPlaying ) )
+                    using ( new EditorGUI.DisabledScope( on >= 16 || island == null || Application.isPlaying ) )
                         if ( GUILayout.Button( "Paint" , GUILayout.Width( 60 ) ) ) { serializedObject.ApplyModifiedProperties(); TerrainPaintToolWindow.OpenBirds( on ); }
                     if ( GUILayout.Button( "x" , GUILayout.Width( 22 ) ) ) drop = i;
                 }

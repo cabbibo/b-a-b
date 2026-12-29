@@ -100,7 +100,7 @@ public class BirdBodyRenderer : MonoBehaviour
     {
         float dt = Time.deltaTime;
         Camera cam = Camera.main;
-        Vector3 eye = cam != null ? cam.transform.position : Vector3.zero;
+        Vector3 eye = LivingBirds.BirdWatch.Eye( cam );
         float lens  = cam != null ? 2f * Mathf.Tan( cam.fieldOfView * .5f * Mathf.Deg2Rad ) : 1f;
         // Light machines drop to the simpler shapes sooner
         float detail = Mathf.Lerp( .35f , 1f , PerfController.detail );
@@ -112,12 +112,14 @@ public class BirdBodyRenderer : MonoBehaviour
             Kind k = Get( b.species );
             if ( k.shape == null ) continue;
             if ( dt > 0 ) b.Step( dt );
+            if ( b.hidden ) { b.splashes.Clear(); continue; }
             if ( BirdSpray.on && b.splashes.Count > 0 ) BirdSpray.Take( b );
 
             float size = b.species.wingspan * b.scale;
             if ( size <= 0 ) continue;
             float seen = cam == null ? 1 : size / ( Mathf.Max( .01f , Vector3.Distance( eye , b.DrawnPosition ) ) * lens ) * detail;
             if ( seen < farSize ) continue;
+            seen = LivingBirds.BirdManager.Seen( seen );                // the bird manager can ask for one level of detail
             if ( dt > 0 ) { b.Follow( dt , b.drawnAt < Time.frameCount - 1 ); b.drawnAt = Time.frameCount; }
             if ( BirdCrystals.look != CrystalLook.Off && BirdCrystals.Take( b , seen , dt ) ) continue;       // the same bird , made of crystals
             if ( FeatherBirds.Take( b , seen , dt ) ) continue;         // made of separate feathers , like yours

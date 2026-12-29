@@ -90,12 +90,28 @@ public class TerrainPaintToolWindow : EditorWindow
         previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdMap2",
     };
 
+    // birds that aren't there until the game switches their area on ( BirdManager.Activate ). Named under the brush
+    static readonly MapDef BirdAreas1 = new MapDef
+    {
+        fileName = "BirdAreas1", kernel = "PaintFood",
+        brushes = new[] { "Area 1", "Area 2", "Area 3", "Area 4" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdAreas1",
+    };
+
+    static readonly MapDef BirdAreas2 = new MapDef
+    {
+        fileName = "BirdAreas2", kernel = "PaintFood",
+        brushes = new[] { "Area 5", "Area 6", "Area 7", "Area 8" },
+        previewMaterialGUID = "d3bf4db904dc4b148b7113fdaefa2e07", shownBrushes = 4, islandDataField = "birdAreas2",
+    };
+
     static readonly PainterDef[] Painters =
     {
         new PainterDef { label = "Wind", maps = new[] { WindMap } },
         new PainterDef { label = "Biome", maps = new[] { BiomeMap1, BiomeMap2 } },
         new PainterDef { label = "Food", maps = new[] { FoodMap } },
         new PainterDef { label = "Birds", maps = new[] { BirdMap1, BirdMap2 } },
+        new PainterDef { label = "Bird Areas", maps = new[] { BirdAreas1, BirdAreas2 } },
     };
 
     const string ComputePath = "Assets/Resources/Shaders/Compute/PaintTerrainTool.compute";
@@ -186,13 +202,13 @@ public class TerrainPaintToolWindow : EditorWindow
         GetWindow<TerrainPaintToolWindow>("Terrain Painter").Show();
     }
 
-    // straight to one bird's brush
+    // straight to one bird's brush , or one area's ( 8 to 15 )
     public static void OpenBirds(int birdBrush)
     {
         var w = GetWindow<TerrainPaintToolWindow>("Terrain Painter");
         w.MaybeSave();
-        w.painterIndex = System.Array.FindIndex(Painters, p => p.label == "Birds");
-        w.brush = Mathf.Clamp(birdBrush, 0, 7);
+        w.painterIndex = System.Array.FindIndex(Painters, p => p.label == (birdBrush >= 8 ? "Bird Areas" : "Birds"));
+        w.brush = Mathf.Clamp(birdBrush % 8, 0, 7);
         w.painting = true;
         w.Show();
     }
@@ -419,7 +435,20 @@ public class TerrainPaintToolWindow : EditorWindow
             LivingBirds.PaintedBirdsEditor.BrushNames(brushNames); // "Birds 1" becomes "Starling" and so on
         }
 
+        bool areas = layers[0].def == BirdAreas1;
+
+        if (areas)
+        {
+            LivingBirds.BirdAreasGUI.BrushNames(brushNames);
+        }
+
         brush = EditorGUILayout.Popup("Brush", brush, brushNames.ToArray());
+
+        if (areas)
+        {
+            LivingBirds.BirdAreasGUI.UnderTheBrush(brush);
+        }
+
         paintSize = EditorGUILayout.Slider("Size", paintSize, 1, 1000);
         paintOpacity = EditorGUILayout.Slider("Opacity", paintOpacity, 0, 1);
         EditorGUILayout.LabelField("Strength", paintStrength > 0 ? "+1" : "-1 ( C held )");
@@ -1000,7 +1029,7 @@ public class TerrainPaintToolWindow : EditorWindow
         AssetDatabase.ImportAsset(exr);
 
         // the game reads the paint on the CPU , and a new map's import settings don't allow that yet
-        if (def.islandDataField.StartsWith("birdMap") && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
+        if (def.islandDataField.StartsWith("bird") && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
         {
             importer.isReadable = true;
             importer.sRGBTexture = false;

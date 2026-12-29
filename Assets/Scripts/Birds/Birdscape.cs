@@ -443,6 +443,7 @@ public class Birdscape : MonoBehaviour
         LivingBird best = null;
         float      close = .35f;
         foreach ( LivingBird b in all ) {
+            if ( b.body.hidden ) continue;
             Vector3 v = cam.WorldToViewportPoint( b.mind.pos );
             if ( v.z < 0f || v.z > 120f ) continue;
             float d = new Vector2( ( v.x - .5f ) * cam.aspect , v.y - .5f ).magnitude + v.z * .001f;

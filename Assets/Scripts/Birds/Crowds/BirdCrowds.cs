@@ -54,6 +54,117 @@ public class BirdCrowds : MonoBehaviour
     public static int Living => it != null ? it.livingNow : 0;
     public static int Drawn  => it != null && it.drawer != null ? it.drawer.Drawn : 0;
 
+    static string Name( LivingBirdSO b ) => b != null ? b.kind.name : null;
+    public static string KindOf( CrowdFlock f ) => Name( Bird( f ) );
+    public static bool Has( CrowdFlock f ) => it != null && it.flocks.Contains( f );
+
+    // Bird n of a flock that isn't living , where it was drawn or would be.
+    public static bool Bird( CrowdFlock f , int n , out CrowdBird b )
+    {
+        b = new CrowdBird();
+        if ( it == null || it.land == null || n < 0 || n >= f.count ) return false;
+        if ( f.near != null && !f.near.fresh ) { b = f.near.drawn[n]; return true; }
+        f.Work( it.land , it.roof );
+        b = CrowdMath.Bird( f.frame , n , it.land , out _ );
+        return true;
+    }
+
+    // ── Some to look at ──────────────────────────────────────────────────────────────────────────
+    // For the bird manager's window: this many of one kind , round here , wherever the paint is. Gone when you stop playing.
+    struct Guest { public PaintedBirds.Row row; public Vector3 at; public int number; }
+    readonly List<Guest> guests = new List<Guest>() , coming = new List<Guest>();
+    static int guestsSoFar;
+
+    public static bool IsGuest( PaintedBirds.Row r ) => it != null && r != null && it.guests.Exists( g => g.row == r );
+    public static bool AnyGuests => it != null && it.guests.Count > 0;
+
+    public static void PutOut( LivingBirdSO bird , int howMany , Vector3 at )
+    {
+        Wake();
+        if ( it == null || bird == null || howMany <= 0 ) return;
+        it.coming.Add( new Guest { row = new PaintedBirds.Row { bird = bird , howMany = howMany , paintedOn = PaintedOn.Everywhere } , at = at , number = ++guestsSoFar } );
+    }
+
+    public static void TakeBack()
+    {
+        if ( it == null ) return;
+        it.coming.Clear();
+        for ( int k = it.flocks.Count - 1; k >= 0; k-- ) if ( IsGuest( it.flocks[k].owner as PaintedBirds.Row ) ) { it.Release( it.flocks[k] ); it.flocks.RemoveAt( k ); }
+        it.guests.Clear();
+    }
+
+    // As if you'd painted a round patch there , big enough for them.
+    void Seat( Guest g )
+    {
+        const int N = CrowdPaint.N;
+        Vector3 size = new Vector3( land.cellX * ( land.n - 1 ) , 0f , land.cellZ * ( land.n - 1 ) );
+        BirdKind k = g.row.bird.kind;
+        float round = Mathf.Clamp( Mathf.Sqrt( g.row.howMany ) * ( 1.5f + k.wingspan ) , 12f , size.x * .5f );
+        var paint = new float[N * N];
+        int ci = Mathf.Clamp( Mathf.FloorToInt( ( g.at.x - land.origin.x ) / size.x * N ) , 0 , N - 1 ) , cj = Mathf.Clamp( Mathf.FloorToInt( ( g.at.z - land.origin.z ) / size.z * N ) , 0 , N - 1 );
+        int ri = Mathf.CeilToInt( round / size.x * N ) , rj = Mathf.CeilToInt( round / size.z * N );
+        for ( int j = Mathf.Max( 0 , cj - rj ); j <= Mathf.Min( N - 1 , cj + rj ); j++ ) for ( int i = Mathf.Max( 0 , ci - ri ); i <= Mathf.Min( N - 1 , ci + ri ); i++ ) {
+            float x = land.origin.x + ( i + .5f ) / N * size.x - g.at.x , z = land.origin.z + ( j + .5f ) / N * size.z - g.at.z;
+            if ( x * x + z * z < round * round ) paint[j * N + i] = 1f;
+        }
+        paint[cj * N + ci] = 1f;
+        guests.Add( g );
+        foreach ( CrowdFlock f in CrowdPaint.Flocks( paint , k , CrowdWays.Of( k , g.row.bird.body , 0 ) , g.row.howMany , (uint)g.number * 7919u + 5u , land , water , land.origin , size ) ) {
+            f.owner = g.row;
+            flocks.Add( f );
+        }
+    }
+
+    // ── Painted areas that switch on and off ( BirdManager ) ─────────────────────────────────────
+    readonly HashSet<PaintedBirds.Row> here = new HashSet<PaintedBirds.Row>();      // whose flocks have been made
+
+    static bool Allowed( PaintedBirds p , PaintedBirds.Row r ) => BirdManager.Allows( r.paintedOn , p.gameObject.scene );
+
+    // One kind a frame , and only those: nobody else on the island is disturbed.
+    void Areas( PaintedBirds p )
+    {
+        for ( int i = 0; i < p.birds.Count; i++ ) {
+            PaintedBirds.Row r = p.birds[i];
+            bool on = Allowed( p , r );
+            if ( on == here.Contains( r ) ) continue;
+            if ( on ) {
+                here.Add( r );
+                p.Where( out Terrain t , out IslandData island );
+                // whoever was on the way out turns round and is made again
+                for ( int k = flocks.Count - 1; k >= 0; k-- ) if ( flocks[k].owner == r ) { Release( flocks[k] ); flocks.RemoveAt( k ); }
+                List<CrowdFlock> come = p.Flocks( r , (uint)i + 1u , land , water , island != null ? island.transform.position : t.transform.position , t.terrainData.size );
+                if ( come.Count == 0 && r.bird != null ) Debug.LogWarning( "[Birds] \"" + PaintedBirds.PaintName( r.paintedOn ) + "\" is on , but no " + r.bird.kind.name + " came: nothing is painted there , or How Many is 0." , p );
+                foreach ( CrowdFlock f in come ) f.Arrive( OutThere( f ) , f.Seed01( 3 ) * 4f );
+                flocks.AddRange( come );
+            } else {
+                here.Remove( r );
+                foreach ( CrowdFlock f in flocks ) if ( f.owner == r && f.leavesAt > 1e8f ) {
+                    if ( f.living != null ) { f.near = spare.Count > 0 ? spare.Pop() : new CrowdNear(); f.living.End( f.near ); f.living = null; }
+                    Release( f );
+                    f.Leave( OutThere( f ) );
+                }
+            }
+            return;
+        }
+    }
+
+    // Over the far side of where they live , seen from you , so they come into view instead of over your shoulder.
+    Vector3 OutThere( CrowdFlock f )
+    {
+        Vector3 d = f.home - you.pos; d.y = 0f;
+        float   a = ( f.Seed01( 1 ) - .5f ) * 1.6f + ( you.here && d.sqrMagnitude > 1f ? Mathf.Atan2( d.x , d.z ) : f.Seed01( 2 ) * 6.2831853f );
+        float   r = Mathf.Clamp( f.ways.speed * 9f , 70f , 260f );
+        return new Vector3( Mathf.Sin( a ) * r , 25f + r * .15f , Mathf.Cos( a ) * r );
+    }
+
+    // How far you are from a flock. A bird you're following with the bird manager wakes its flock too , and isn't scared by it.
+    float Away( CrowdFlock f )
+    {
+        float d = you.here ? ( f.middle - you.pos ).magnitude : 1e9f;
+        if ( BirdWatch.Wakes( out Vector3 at ) ) d = Mathf.Min( d , ( f.middle - at ).magnitude );
+        return d < 1e8f ? d - f.radius : 9999f;
+    }
+
     private void OnDestroy()
     {
         foreach ( CrowdFlock f in flocks ) f.living?.End( null );
@@ -76,13 +187,17 @@ public class BirdCrowds : MonoBehaviour
             yield return ReadLand( t );
             paintToo = true;
         }
+        if ( paintToo ) { guests.Clear(); here.Clear(); }
         for ( int k = flocks.Count - 1; k >= 0; k-- ) if ( paintToo || flocks[k].path != null ) { Release( flocks[k] ); flocks.RemoveAt( k ); }
 
         if ( paintToo && p != null && t != null ) {
             Vector3 size = t.terrainData.size , from = i != null ? i.transform.position : t.transform.position;
             uint n = 0;
             foreach ( PaintedBirds.Row r in p.birds.ToArray() ) {
-                flocks.AddRange( p.Flocks( r , ++n , land , water , from , size ) );
+                n++;
+                if ( !Allowed( p , r ) ) continue;          // in an area that's off
+                here.Add( r );
+                flocks.AddRange( p.Flocks( r , n , land , water , from , size ) );
                 yield return null;          // one kind a frame , so an island doesn't stop to fill up with birds
             }
         }
@@ -140,6 +255,10 @@ public class BirdCrowds : MonoBehaviour
         }
         FindYou( dt );
         if ( land == null ) return;
+        if ( !busy ) {
+            if ( p != null && p.version == paintVersion && ground != null && ground == madeFor ) Areas( p );
+            if ( coming.Count > 0 ) { Seat( coming[0] ); coming.RemoveAt( 0 ); }
+        }
 
         rays.Finish();
         int   mostNear = p != null ? p.mostNear : 400;
@@ -150,19 +269,20 @@ public class BirdCrowds : MonoBehaviour
         // how far you are from each. Cheap: nothing is worked out for a flock that's out of reach and out of sight
         tick++;
         close.Clear();
+        for ( int i = flocks.Count - 1; i >= 0; i-- ) if ( flocks[i].Gone ) flocks.RemoveAt( i );
         foreach ( CrowdFlock f in flocks ) {
             f.clock += dt * ( f.near != null ? f.near.pace : f.living != null ? .5f : 1f );
             bool real = f.near != null || f.living != null;
             if ( !real ) f.Roughly();
-            f.away = you.here ? ( f.middle - you.pos ).magnitude - f.radius : 9999f;
-            if ( real || f.away < Notice( f ) ) close.Add( f );
+            f.away = Away( f );
+            if ( real || ( f.away < Notice( f ) && !f.Hidden ) ) close.Add( f );
             else if ( f.count < f.born ) Regrow( f , dt , p );
         }
         close.Sort( ByAway );
         if ( tick % 30 == 0 ) flocks.Sort( ByAway );        // so that if there are too many to draw , it's the furthest that go
 
         realNow = livingNow = 0;
-        int mostLiving = p != null ? p.mostWithWants : 0;
+        int mostLiving = p != null ? p.mostWithWants : guests.Count > 0 ? 80 : 0;
         foreach ( CrowdFlock f in close ) if ( f.living != null ) { livingNow += f.count; realNow += f.count; }
         bool canBite = Time.time - lastBite > .45f;        // one at a time , so flying through a flock isn't forty birds at once
         foreach ( CrowdFlock f in close ) {
@@ -170,7 +290,7 @@ public class BirdCrowds : MonoBehaviour
             if ( f.living != null ) {
                 // back when you've left the place it belongs , wherever its birds have got to: some will follow you for miles
                 f.Work( land , roof );
-                float gone = ( f.middle - you.pos ).magnitude - f.radius;
+                float gone = Away( f );
                 bool  calm = f.living.Look();
                 f.living.age += dt;
                 if ( f.living.age > 4f && ( calm ? gone > notice * 1.3f : gone > notice * 2f ) || f.count == 0 ) {
@@ -183,7 +303,7 @@ public class BirdCrowds : MonoBehaviour
             if ( f.near == null ) {
                 if ( f.away > notice || f.count == 0 ) { Regrow( f , dt , p ); continue; }
                 f.Work( land , roof );                      // now properly
-                f.away = ( f.middle - you.pos ).magnitude - f.radius;
+                f.away = Away( f );
                 if ( f.away > notice || realNow + f.count > mostNear ) continue;
                 f.near = spare.Count > 0 ? spare.Pop() : new CrowdNear();
                 f.near.Begin( f );
@@ -210,9 +330,11 @@ public class BirdCrowds : MonoBehaviour
         if ( drawer == null || !drawer.Works || cam == null ) return;
         int left = p != null ? p.mostDrawn : 60000;
         drawer.Begin( cam );
+        bool filtering = BirdManager.Filtering;
         foreach ( CrowdFlock f in flocks ) {
             BirdSpeciesSO body = Body( f );
             if ( body == null || f.living != null ) continue;      // Birdscape draws the living ones
+            if ( filtering && !BirdManager.Shows( KindOf( f ) ) ) continue;
             if ( f.near != null ) { drawer.Near( body , f.near.drawn , f.count ); continue; }
             if ( left <= 0 ) continue;
             float d = ( f.middle - eye ).magnitude - f.radius;

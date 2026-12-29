@@ -56,6 +56,7 @@ public class CrowdLiving
             l.mind  = m;
             l.body  = go.AddComponent<BirdBody>();
             l.grown = 1f;
+            l.painted = true;
             s.all.Add( l );
             birds.Add( l );
         }

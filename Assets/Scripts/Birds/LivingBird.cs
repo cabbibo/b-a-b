@@ -14,6 +14,7 @@ public class LivingBird : MonoBehaviour
     [System.NonSerialized] public float waited;     // time since it last thought
     [System.NonSerialized] public float grown;      // 0 just arrived .. 1
     [System.NonSerialized] public bool  toldHome;
+    [System.NonSerialized] public bool  painted;    // out of a painted flock that's close to you , and goes back to it
     [System.NonSerialized] public BirdRespawn keeper;       // the place it comes back to , if it has one
 
     BirdLanding landing;                            // each kind's own way down , onto a branch , running it off on the ground , or skiing on the water

@@ -49,6 +49,7 @@ public class WingedHome : MonoBehaviour
     BeeHive   hive;
     MantaPod  pod;
     BeeSwarm  swarm;
+    readonly List<GameObject> props = new List<GameObject>();      // the nests and flowers it made
 
     public WingedKind Kind => lives == Lives.Bats ? WingedKind.Bat : lives == Lives.CliffSwallows ? WingedKind.Swallow : lives == Lives.FlyingFish ? WingedKind.Fish
                             : lives == Lives.MantaRays ? WingedKind.Manta : WingedKind.Bee;
@@ -62,6 +63,10 @@ public class WingedHome : MonoBehaviour
         back = GetComponent<BirdRespawn>();
         uint s     = (uint)Mathf.Max( 1 , seed ) * 977u;
         int  first = w.all.Count;
+        // switched off and on again: it starts afresh , so not a second set of nests
+        foreach ( GameObject g in props ) if ( g != null ) Destroy( g );
+        props.Clear();
+        int kids = transform.childCount;
         switch ( lives ) {
             case Lives.Bats:          Bats( s );     break;
             case Lives.CliffSwallows: Swallows( s ); break;
@@ -71,6 +76,7 @@ public class WingedHome : MonoBehaviour
             case Lives.BeeSwarm:      Swarm( s );    break;
         }
         for ( int i = first; i < w.all.Count; i++ ) mine.Add( w.all[i] );
+        for ( int i = kids; i < transform.childCount; i++ ) props.Add( transform.GetChild( i ).gameObject );
     }
 
     // What the whole group does , before each of them does anything.

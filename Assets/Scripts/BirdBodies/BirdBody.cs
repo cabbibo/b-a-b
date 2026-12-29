@@ -14,6 +14,9 @@ public partial class BirdBody : MonoBehaviour
     [Tooltip( "On top of the species' own wingspan. For young birds , or fading one in." )]
     public float scale = 1;
 
+    // Carries on , but isn't drawn: the bird manager is showing other kinds.
+    [System.NonSerialized] public bool hidden;
+
     // Something to watch while perched. Null = look about.
     [System.NonSerialized] public Transform watch;
 

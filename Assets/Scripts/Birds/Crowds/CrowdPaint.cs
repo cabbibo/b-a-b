@@ -3,11 +3,12 @@ using UnityEngine;
 
 namespace LivingBirds
 {
-// Which painted channel a bird lives in. Birds 1 to 8 are the Birds tab of the Terrain Painter ,
-// the rest are the ones you've already painted.
+// Which painted channel a bird lives in. Birds 1 to 8 are the Birds tab of the Terrain Painter , Area 1 to 8 the Bird Areas
+// tab: those can be switched on and off ( BirdManager ). The rest are the ones you've already painted.
 public enum PaintedOn
 {
     Birds1 , Birds2 , Birds3 , Birds4 , Birds5 , Birds6 , Birds7 , Birds8 ,
+    Area1 , Area2 , Area3 , Area4 , Area5 , Area6 , Area7 , Area8 ,
     FoodButterflies = 16 , FoodSmallBirds , FoodBigBirds , FoodLizardsWater ,
     Biome1 = 32 , Biome2 , Biome3 , Biome4 , Biome5 , Biome6 , Biome7 , Biome8 ,
     Everywhere = 64

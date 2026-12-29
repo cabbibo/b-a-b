@@ -16,7 +16,7 @@ public static class PaintedBirdsTest
 {
     const string FROM = "Assets/Scenes/USEFUL_SCENES/new birds test.unity";
     const string TO   = "Assets/Scenes/USEFUL_SCENES/painted birds test.unity";
-    const int    N    = 1024;       // the painter's size
+    internal const int N = 1024;       // the painter's size
 
     [MenuItem( "Bird Island/Birds/Open painted birds test" )]
     static void Open()
@@ -88,9 +88,9 @@ public static class PaintedBirdsTest
         Curve( "Geese crossing the sky" , across , false , Of( "Goose" ) , 31 , 2 );
     }
 
-    static void Curve( string name , List<Vector3> points , bool round , LivingBirdSO bird , int howMany , int flocks )
+    internal static GameObject Curve( string name , List<Vector3> points , bool round , LivingBirdSO bird , int howMany , int flocks )
     {
-        if ( bird == null ) return;
+        if ( bird == null ) return null;
         var go = new GameObject( name );
         var c  = go.AddComponent<SplineContainer>();
         c.Spline.Clear();
@@ -99,10 +99,11 @@ public static class PaintedBirdsTest
         BirdRoute r = go.AddComponent<BirdRoute>();
         r.bird = bird; r.howMany = howMany; r.flocks = flocks;
         r.Bake();
+        return go;
     }
 
     // The same two files the Terrain Painter saves , so you can carry on painting from here.
-    static Texture2D Write( string name , float[] data )
+    internal static Texture2D Write( string name , float[] data )
     {
         string dna = Application.dataPath + "/StreamingAssets/Terrain/" + name + ".dna" , exr = "Assets/Terrains/Data/" + name + ".exr";
         Directory.CreateDirectory( Path.GetDirectoryName( dna ) );

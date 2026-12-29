@@ -43,6 +43,9 @@ public class IslandData : MonoBehaviour
     // where birds live ( Bird Island > Terrain Painter > Birds ) , read by PaintedBirds
     public Texture2D birdMap1;
     public Texture2D birdMap2;
+    // areas of birds that switch on and off ( Terrain Painter > Bird Areas , BirdManager )
+    public Texture2D birdAreas1;
+    public Texture2D birdAreas2;
 
 
     public Vector3 size;

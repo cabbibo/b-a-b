@@ -41,6 +41,9 @@ public class WingedThings : MonoBehaviour
     float   askAgain , lastCatch = -9f , lastTouch = -99f;
     Vector3 standInWas;
 
+    public static IReadOnlyList<WingedHome> Homes => one != null ? one.homes : (IReadOnlyList<WingedHome>)System.Array.Empty<WingedHome>();
+    public static bool IsAwake( WingedHome h ) { Camera cam = Camera.main; return one != null && one.Awake( h , cam != null ? cam.transform.position : one.wild.you ); }
+
     public static void Join( WingedHome h )
     {
         if ( !Application.isPlaying ) return;
@@ -120,10 +123,11 @@ public class WingedThings : MonoBehaviour
         foreach ( WingedHome h in homes ) {
             if ( !Awake( h , eye ) ) continue;
             WingedKind k = h.Kind;
+            bool show = !BirdManager.Filtering || BirdManager.Shows( WingedHost.KindOf( h ) );
             foreach ( Winged w in h.mine ) {
                 if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( !Back( h , w , t -= dt ) ) { away[w] = t; continue; } away.Remove( w ); }
                 if ( w.Hidden() ) continue;
-                draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
+                if ( show ) draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
                 if ( wild.youAreHere ) Meet( h , w );
             }
         }

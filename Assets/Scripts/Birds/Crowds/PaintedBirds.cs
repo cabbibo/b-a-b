@@ -63,6 +63,7 @@ public class PaintedBirds : MonoBehaviour
     private void OnEnable()   { It = this; version = ++changes; BirdCrowds.Wake(); }
     private void OnDisable()  { if ( It == this ) It = null; }
     private void OnValidate() { version = ++changes; }
+    public void Changed()     { version = ++changes; }      // when code has changed the list
 
     // The island the paint belongs to. The painter lays its map out from the island's own position.
     public bool Where( out Terrain t , out IslandData i )
@@ -79,10 +80,23 @@ public class PaintedBirds : MonoBehaviour
         if ( i == null ) return null;
         if ( n < 4 )  return i.birdMap1;
         if ( n < 8 )  return i.birdMap2;
+        if ( n < 12 ) return i.birdAreas1;
+        if ( n < 16 ) return i.birdAreas2;
         if ( n < 32 ) return i.foodMap;
         if ( n < 36 ) return i.biomeMap1;
         if ( n < 40 ) return i.biomeMap2;
         return null;
+    }
+
+    // What it's called in the painter , or the name you gave the area.
+    public static string PaintName( PaintedOn on )
+    {
+        int n = (int)on;
+        if ( n < 8 ) return "Birds " + ( n + 1 );
+        if ( !BirdArea.IsArea( on ) ) return on.ToString();
+        BirdManager m = BirdManager.Here;
+        BirdArea    a = m != null ? m.areas.Find( q => q.paint == on ) : null;
+        return a != null ? a.name : "Area " + ( n - 7 );
     }
 
     // One channel of paint at CrowdPaint.N a side. A smaller copy of the texture is read when it has one.

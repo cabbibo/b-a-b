@@ -83,6 +83,46 @@ public class CrowdFlock
     public bool       runs = true;  // from you
     public object     owner;        // the row or the route it came from
 
+    // ── Coming and going , when a painted area is switched on or off. Also a formula of its clock.
+    // Flocks fly in from out there and join their round. Birds that keep to themselves grow where they are.
+    public float   arrivesAt = -1e9f , leavesAt = 1e9f;
+    public Vector3 outThere;                    // which way they come from and go to , and how far
+    const float TAKES = 11f;
+
+    public bool Hidden  => clock < arrivesAt + ( ways.shape == CrowdShape.Loose ? 2f : TAKES ) || clock > leavesAt;     // not to be chased or eaten yet
+    public bool Gone    => clock > leavesAt + TAKES;
+
+    public void Arrive( Vector3 from , float wait )
+    {
+        outThere = from;
+        if ( rests != null && rests.Length > 0 && ways.rest > 0f && ways.shape != CrowdShape.Loose ) {
+            // begin in the air: just after the start of one of its rounds
+            float whole = ways.up + ways.rest;
+            clock = ( Mathf.Floor( seed * 13f ) + 1f - seed * 13f ) * whole + .5f;
+        }
+        arrivesAt = clock + wait;
+    }
+
+    public void Leave( Vector3 to ) { outThere = to; leavesAt = clock; }
+
+    // how much of the bird you see , 0..1
+    float Shown( float t )
+    {
+        float into = t - arrivesAt , off = t - leavesAt;
+        if ( into > TAKES && off < 0f ) return 1f;
+        return ways.shape == CrowdShape.Loose ? CrowdMath.Smooth( into / 2.5f ) * ( 1f - CrowdMath.Smooth( off / 2.5f ) )
+                                              : CrowdMath.Smooth( into / 1.2f ) * ( 1f - CrowdMath.Smooth( ( off - TAKES + 1.5f ) / 1.4f ) );
+    }
+
+    // how far out it still is , or already
+    float Out( float t )
+    {
+        float into = t - arrivesAt , off = t - leavesAt;
+        if ( into > TAKES && off < 0f ) return 0f;
+        float a = 1f - CrowdMath.Smooth( into / TAKES ) , b = CrowdMath.Smooth( off / TAKES );
+        return Mathf.Max( a * a , b );
+    }
+
     public CrowdFrame   frame;
     public Vector3      middle;     // rough middle and size , for distances and what's in view
     public float        radius;
@@ -101,6 +141,8 @@ public class CrowdFlock
         if ( path != null )                         { middle = path.Middle; radius = path.Radius + ways.gap * 3f; }
         else if ( ways.shape == CrowdShape.Loose )  { middle = home;        radius = patch + ways.roams + ways.high; }
         else                                        { middle = home;        radius = ways.roams * 1.9f + frame.length + ways.high * 2f; }
+        float o = path == null ? Out( clock ) : 0f;
+        if ( o > 0f && ways.shape != CrowdShape.Loose ) radius += outThere.magnitude * o;
     }
 
     // Its way round , as if it never came down. s = seconds spent flying so far.
@@ -124,6 +166,12 @@ public class CrowdFlock
             Vector3 over = at + new Vector3( Mathf.Sin( s ) * ring , 0f , Mathf.Cos( s ) * ring );
             over.y = roof.At( over.x , over.z ) + Mathf.Lerp( ways.high * .6f , ways.clear * 1.2f + ways.gap * .5f , low );
             p = Vector3.Lerp( p , over , low );
+        }
+        float o = Out( t );
+        if ( o > 0f ) {
+            p += outThere * o;
+            float over = roof.At( p.x , p.z ) + ways.high * .6f - p.y;          // over the hills on the way , down to its own height at the end
+            if ( over > 0f ) p.y += over * CrowdMath.Smooth( o / .05f );
         }
         return p;
     }
@@ -194,7 +242,7 @@ public class CrowdFlock
         frame.glide  = ways.glide;
         frame.clear  = ways.clear;
         frame.length = ways.Length( born );
-        frame.show   = 1f;
+        frame.show   = Shown( clock );
         frame.turn   = 0f;
 
         if ( ways.shape == CrowdShape.Loose && path == null ) {
