@@ -420,6 +420,12 @@ public class TerrainPaintToolWindow : EditorWindow
 
         showPreview = EditorGUILayout.Toggle("Show Values", showPreview);
 
+        if (layers[0].def == WindMap && GUILayout.Button("Wind up in the air ( Wind Layers )"))
+        {
+            painting = false;
+            WindLayersWindow.Open();
+        }
+
         EditorGUILayout.Space();
 
         // every brush of every map this painter owns

@@ -1,0 +1,3 @@
+# LFS uploads are blocked where these were edited , so these two are in plain git
+wrenTutorialIsland.asset -filter -diff -merge text
+wrenTutorialSequence.asset -filter -diff -merge text

@@ -17,6 +17,13 @@ public class BindWindPaintInfo : Binder
         toBind.BindBuffer( "_WindZones" , WindZonesBuffer );
         toBind.BindInt( "_WindZoneCount" , () => WrenUtils.WindZone.all.Count );
 
+        // and the layers of wind up in the air
+        toBind.BindInt( "_WindLayerCount" , () => WindLayers.GPUCount( Layers ) );
+        toBind.BindBuffer( "_WindLayers" , () => WindLayers.GPULayers( Layers ) );
+        toBind.BindBuffer( "_WindLayerCells" , () => WindLayers.GPUCells( Layers ) );
+        toBind.BindVector4( "_WindLayersMap" , () => WindLayers.GPUMap( Layers ) );
+        toBind.BindVector4( "_WindLayersGround" , () => WindLayers.GPUGround( Layers ) );
+
         // emission : so they don't all spawn at once at the start ( Flow2 )
         toBind.BindInt( "_UseEmission" , () => useEmission ? 1 : 0 );
         toBind.BindInt( "_EmitStart" , () => emitStart );
@@ -25,6 +32,8 @@ public class BindWindPaintInfo : Binder
         toBind.BindFloat( "_WindGrip" , () => windGrip );
         toBind.BindFloat( "_OutOfWindLife" , () => outOfWindLife );
     }
+
+    static WindLayers Layers => WrenUtils.God.islandData != null ? WrenUtils.God.islandData.windLayers : null;
 
     [Tooltip( "How fast they take on the wind , and lose it after ( 1 = instantly : they stop dead leaving it )" )]
     [Range( .001f , 1 )] public float windGrip = .05f;

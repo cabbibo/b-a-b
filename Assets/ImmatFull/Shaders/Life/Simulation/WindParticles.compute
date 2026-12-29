@@ -22,6 +22,7 @@ int _VertBuffer_COUNT;
 #include "../../Chunks/hash.cginc"
 #include "../../Chunks/curlNoise.cginc"
 #include "../../Chunks/ParticleAxisHelpers.cginc"
+#include "Assets/Resources/Shaders/Chunks/WindLayers.cginc"
 
 
 Texture2D<float4> _HeightMap;
@@ -35,7 +36,7 @@ float3            _MapOffset;
 
 float2 getUV( float3 pos )
 {
-    return ( pos.xz + _MapOffset.xz ) / _MapSize.xz;
+    return ( pos.xz - _MapOffset.xz ) / _MapSize.xz; // ( same as God.UVInMap )
 }
 
 float3 terrainPos( float3 pos )
@@ -90,7 +91,7 @@ float3 getWindPower( float3 pos )
 
     float4 windVal = _WindMap.SampleLevel( sampler_WindMap , uv , 1 );
 
-    return windVal.xyz + zones;
+    return mixWindLayers( pos , windVal.xyz * windMapEdge( uv , _MapSize ) , pos.y - terrainHeight( pos ) ) + zones;
 }
 
 float _Time;

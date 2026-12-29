@@ -1,3 +1,100 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:3fa34a4f4f3fdc4f5133e6cd578110dbd6b34f8885ad06b0e06b891ac416d7a1
-size 2517
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17fea41517010a24a9f4a4d5004983f0, type: 3}
+  m_Name: wrenTutorialIsland
+  m_EditorClassIdentifier: 
+  swapLR: 0
+  invert: 0
+  lockX: 0
+  lockY: 0
+  reduceFlapOnStaminaStart: 0
+  reduceFlapOnStaminaMax: 0
+  maxAngleForY: 0.7
+  maxAngleForYMax: 0.9
+  maxAngleForYMaxReduction: 1
+  gravityForce: 14
+  slowestTwistAngle: 30
+  fastestTwistAngle: 30
+  slowestBendAngle: 22.5
+  fastestBendAngle: 22.5
+  twistLerpSpeed: 0.8
+  bendLerpSpeed: 0.8
+  slowestAmountToSide: 0.5
+  fastestAmountToSide: 0.1
+  twistForceVal: 2
+  allFeathersMaxSpeed: 35
+  noFeathersMaxSpeed: 2
+  maxSpeed: 2
+  maxSpeedDamper: 0.005
+  baseSpeed: 2
+  baseSpeedDamper: 0.0005
+  closeForwardBoostVal: 80
+  thrustForceMultiplier: 0.5
+  strafeVal: 10
+  straightLiftForce: 11
+  velMatchMultiplier: -2
+  tuckAddToGravityVal: 1
+  tuckReduceLiftVal: 0.9
+  tuckedAngularDrag: 1
+  untuckedAngularDrag: 4
+  tuckedDrag: 0
+  untuckedDrag: 0
+  tuckLerpSpeed: 0.26
+  forwardExtraBoostOnTuck: 3
+  tuckDampeningReduction: 0.8
+  tuckReduceUpdraftVal: 0.8
+  horizonRightingForceVal: 1
+  rightingForce: -2
+  rightingDependentOnNotTouchingVal: 0
+  maxUpAngle: 0.9
+  maxUpAngleForceRightingMultiplier: 10
+  pushingBackThrustForceCorrector: 0
+  closestHeight: 0
+  furthestHeight: 40
+  closestForce: 2
+  furthestForce: 0
+  groundForceTweenVal: 0.2
+  windAmountToTheSide: 2
+  groundPower: 3
+  groundOut: 0.3
+  groundDampening: 0.98
+  rotateTowardsTargetOnGround: 1
+  groundUpForce: 4
+  groundUpVal: 3
+  flapToSide: 0.2
+  flapPowerUp: 30
+  flapPowerForward: 60
+  bumperForce: 3
+  bumperTorqueForce: -300
+  takeOffForwardForce: 40
+  takeOffUpForce: 40
+  carryingForceMultiplier: 1
+  carryingDragMultiplier: 0
+  paintedWindForceMultiplier: 2.5
+  skimForceUp: 50
+  skimForceForward: 50
+  skimImpulseMulitplier: 1
+  boostMultiplier: 1000
+  oceanForceMultiplier: 10
+  oceanVelocityForceMaxHeight: 50
+  oceanVelocityForceMultiplier: 0
+  oceanMomentumForceMaxHeight: 50
+  oceanMomentumForceMultiplier: 0
+  oceanNormalForceMaxHeight: 100
+  oceanNormalForceMultiplier: 11
+  oceanNormalFlattener: 1
+  oceanBoyancyForceMaxHeight: 3
+  oceanBoyancyForceMultiplier: 5
+  waveLiftForceMaxHeight: 10
+  waveLiftForceMultiplier: 0
+  oceanToFlatOnExit: 0.3
+  velocityReductionOnEnterWater: 0.3

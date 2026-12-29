@@ -9,7 +9,7 @@ using WrenUtils;
     and swing round to the way the wind's blowing there
 
     It's the box grid from Wind.cs / windGrid.compute , but the wind it looks up is all of it :
-    painted wind + wind zones + wind tunnels + the lift off the ground
+    painted wind ( the ground's and the layers' ) + wind zones + wind tunnels + the lift off the ground
 
     WrenInterfaceUtils.OnPing starts it . Costs nothing when there's no ping going .
 
@@ -142,6 +142,8 @@ public class WindPing : MonoBehaviour
         compute.SetFloat( "_Painted" , paintedWind && onIsland && God.islandData.windMap != null ? 1 : 0 );
         compute.SetFloat( "_GroundLift" , groundLift ? God.wren.physics.closestForce * forceToWind : 0 );
         compute.SetFloat( "_FurthestHeight" , God.wren.physics.furthestHeight );
+
+        WindLayers.Bind( compute , 0 , paintedWind && onIsland ? God.islandData.windLayers : null );
 
         FillZones();
         compute.SetBuffer( 0 , "_TunnelPoints" , tunnelPointBuffer );

@@ -7,7 +7,7 @@
     every cell of a box round the bird looks up when the ring gets to it . If that was just now it works out
     the wind there and adds itself to _Arrows , so only the arrows that are showing get drawn
 
-    wind = painted wind + wind zones + wind tunnels + the lift off the ground
+    wind = painted wind ( on the ground and the layers in the air ) + wind zones + wind tunnels + the lift off the ground
     ( all in painted wind units : 1 = a push of 10 )
 
 */
@@ -23,6 +23,9 @@ struct Arrow
 };
 
 AppendStructuredBuffer<Arrow> _Arrows;
+
+
+#include "../Chunks/WindLayers.cginc"
 
 
 // THE RING
@@ -200,7 +203,8 @@ float3 getWind( float3 pos )
         float2 uv = getUV( pos );
         if ( uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1 )
         {
-            w += _WindMap.SampleLevel( sampler_WindMap , uv , 0 ).xyz * _Painted;
+            float3 painted = _WindMap.SampleLevel( sampler_WindMap , uv , 0 ).xyz * _Painted * windMapEdge( uv , _MapSize );
+            w += mixWindLayers( pos , painted , groundHeight( pos.xz ) );
             w += groundLift( pos );
         }
     }
