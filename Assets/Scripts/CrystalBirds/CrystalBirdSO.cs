@@ -1,0 +1,323 @@
+using UnityEngine;
+
+namespace CrystalBirds
+{
+// What a bird can do. Each of these came from one bird or another , and works on any of them.
+public enum Landing
+{
+    Plainly , Struts , Hops , Bounces , Skids , Rolls , SkisOnWater , FloatsDown , SpinsLikeASeed ,
+    HangsOnTheWind , DropsFolded , DivesAndBrakes , Tumbles , OnItsPoint , OpensLikeALily , LikeACrystal ,
+    AsStandingStones
+}
+public enum Walk { Plainly , Struts , Waddles , Hops , Bounds , RunsInBursts , Shuffles , Skates , Twirls , RollsOver }
+public enum TakeOff { Plainly , SpringsUp , TakesARun , RisesStraight , TwirlsUp , BurstsUp , LeapsLow , Somersaults }
+public enum Eat { Pecks , Stabs , ProbesDeep , TipsUp , Sweeps , Stamps , Hammers , Rocks , ThrowsItsHeadBack , ShadesIt }
+public enum Fright { Flees , Freezes , PuffsUp , BurstsAway , Runs , PlaysDead , DivesLow , RollsAway }
+public enum Show { Plainly , OpensEverything , FansItsTail , Bows , Sways , Twirls , Ripples , Flutters , StretchesUp }
+public enum Home { Ground , Water }
+public enum Gait { Walks , Hops }
+public enum Drawn { Plain , LeadLines , PenLines , Hatched }
+
+// Where a feather goes when the wing is put away. Beside the upright bird , not flat over its back.
+[System.Serializable]
+public class Shut
+{
+    [Range( -90f , 95f )] [Tooltip( "Which way it points once it is put away. 90 is straight back , below 0 is forward" )] public float angle = 0f;
+    [Range( -45f , 70f )] [Tooltip( "Tip up or down" )] public float slope = 0f;
+    [Range( 0f , 90f )] [Tooltip( "0 lies flat , 90 stands on edge along the body" )] public float onEdge = 0f;
+    [Range( 0f , 1f )] [Tooltip( "0 goes in first , 1 last" )] public float late = 0f;
+    [Range( -10f , 10f )] [Tooltip( "How much it sinks and lifts as the bird breathes" )] public float give = 0f;
+    [Range( -20f , 45f )] [Tooltip( "Up and over the others on its way in" )] public float over = 0f;
+    [Tooltip( "So that the left wing is never quite the right one" )] public Vector2 otherSide;
+    [Tooltip( "Goes round this way , not to pass through the body" )] public Vector3 aside;
+    [Tooltip( "For one that hangs from an arm: where on it , once shut" )] public Vector3 at;
+}
+
+// One feather: one whole crystal. A few of them can be the arm that carries the others.
+[System.Serializable]
+public class Feather
+{
+    [Range( .1f , 4f )] public float length = 1f;
+    [Range( -90f , 120f )] [Tooltip( "Where it points with the wing open. 0 is straight out , 90 straight back" )] public float angle = 0f;
+    [Tooltip( "Its corner on the front edge. x: how far along , y: how far out , both as parts of its length" )] public Vector2 front;
+    [Tooltip( "Its corner on the back edge" )] public Vector2 back;
+    [Range( .01f , .4f )] public float thick = 0f;
+    public Color color;
+    [Tooltip( "On the left wing , if that is another color. Clear: the same" )] public Color colorLeft;
+    [Tooltip( "Where it starts: out , up , forward" )] public Vector3 root;
+    [Range( -60f , 60f )] [Tooltip( "Tips this whole feather up or down" )] public float turn = 0f;
+    [Range( 0f , 1f )] [Tooltip( "0 is the front one of the wing , 1 the last" )] public float order = 0f;
+    [Range( 0f , 1f )] [Tooltip( "When the beat gets to it. 0 is last , 1 first" )] public float ripple = 0f;
+    [Range( 0f , 1f )] [Tooltip( "How much grows on it at the higher levels" )] public float ornate = .5f;
+    [Tooltip( "So that the left wing is never quite the right one" )] public Vector2 otherSide;
+    [Tooltip( "Which feather of this wing carries it. -1: the body does" )] public int hangsFrom = -1;
+    [Tooltip( "Where on that one: aside , up , along" )] public Vector3 hangsAt;
+    [Range( -180f , 180f )] [Tooltip( "Turned this much from the one that carries it" )] public float hangsAngle = 0f;
+    [Range( 0f , 1f )] [Tooltip( "0 at its root , 1 at its tip" )] public float hangsAlong = 0f;
+    [Range( 0f , 2f )] [Tooltip( "How much it fans open and shut on the way" )] public float hangsSpread = 1f;
+    [Tooltip( "Where it starts once the wing is shut" )] public Vector3 sits;
+    [Tooltip( "On: elbow back , wrist forward , on edge down the side. Off: laid back as in Old Fold" )] public bool foldsLikeAnArm = true;
+    public Shut shut = new Shut();
+    [Tooltip( "Angle , slope , roll , breath" )] public Vector4 oldFold;
+}
+
+// One wing and how it beats. The left one is its mirror , except where something says otherwise.
+[System.Serializable]
+public class Wing
+{
+    [Range( -90f , 120f )] [Tooltip( "Angle of the front feather , open" )] public float from = 0f;
+    [Range( -90f , 120f )] [Tooltip( "Angle of the last one , open" )] public float to = 0f;
+    [Range( -28f , 44f )] [Tooltip( "Holds its wings high or low" )] public float held = 9f;
+    [Range( -16f , 34f )] [Tooltip( "Tips droop" )] public float droop = 5f;
+    [Range( 0f , 82f )] [Tooltip( "How deep it beats , in degrees" )] public float deep = 40f;
+    [Range( 0f , .6f )] [Tooltip( "How late the beat gets to the last feather" )] public float ripple = .12f;
+    [Range( 0f , 1f )] [Tooltip( "For a second pair: how far behind the first it beats" )] public float behind = 0f;
+    [Range( 0f , 58f )] [Tooltip( "Twists into the stroke" )] public float twist = 15f;
+    [Range( 0f , 85f )] [Tooltip( "Turns its feathers to let the air through going up" )] public float opens = 26f;
+    [Range( 0f , 62f )] [Tooltip( "Draws the wing in going up" )] public float drawsIn = 20f;
+    [Range( 0f , 62f )] [Tooltip( "Bends at the wrist going up" )] public float wrist = 20f;
+    [Range( 0f , 30f )] [Tooltip( "Gives under its own weight" )] public float bends = 7f;
+    [Range( 8f , 50f )] [Tooltip( "How fast the front feather follows" )] public float stiffFront = 23f;
+    [Range( 8f , 50f )] [Tooltip( "How fast the last one does" )] public float stiffBack = 28f;
+    [Range( .12f , 1.2f )] [Tooltip( "How soon a feather is still. Low rings on" )] public float settles = .56f;
+    [Range( 0f , .03f )] [Tooltip( "How much a turn pulls on them" )] public float sags = .005f;
+    [Range( 0f , 60f )] [Tooltip( "Up and over the body on the way shut" )] public float over = 0f;
+    [Tooltip( "The one that carries others first" )] public Feather[] feathers = new Feather[0];
+}
+
+[System.Serializable]
+public class TailFeather
+{
+    [Range( .1f , 5f )] public float length = 1f;
+    [Range( -60f , 60f )] [Tooltip( "0 is straight back" )] public float angle = 0f;
+    [Tooltip( "Its corner on the right. x: how far along , y: how far out" )] public Vector2 front;
+    [Tooltip( "And on the left" )] public Vector2 back;
+    [Range( .01f , .4f )] public float thick = 0f;
+    public Color color;
+    [Tooltip( "From where the body ends" )] public Vector3 at;
+    [Range( 0f , 1f )] [Tooltip( "How much grows on it at the higher levels" )] public float ornate = .5f;
+}
+
+[System.Serializable]
+public class TrailStone
+{
+    [Tooltip( "How far behind the bird its middle is" )] public float along = 0f;
+    public float length = 1f;
+    [Range( .01f , .5f )] public float wide = .1f;
+    [Range( .05f , .95f )] [Tooltip( "Where along it" )] public float widest = 0f;
+    public float thick = 0f;
+    public Color color;
+    [Range( 0f , 1f )] public float ornate = .3f;
+}
+
+// A tail that goes where the bird has been , each crystal of it on its own.
+[System.Serializable]
+public class Trail
+{
+    [Range( 0f , 12f )] [Tooltip( "0: it has none" )] public float length = 0f;
+    [Tooltip( "Where on the body it starts" )] public Vector3 from;
+    [Range( 4 , 40 )] [Tooltip( "How many points the road it flew is kept in" )] public int points = 26;
+    [Range( 0f , .5f )] public float stiff = .045f;
+    [Range( 0f , 4f )] [Tooltip( "How much it sinks when it flies slowly" )] public float heavy = 1.7f;
+    [Range( 0f , 2f )] public float sways = .5f;
+    [Range( 0f , 1f )] [Tooltip( "How much of it lies out behind it" )] public float onTheGround = .72f;
+    [Range( 0f , 2f )] [Tooltip( "How tight it curls up once it is down" )] public float curls = 1f;
+    [Range( 0f , .5f )] [Tooltip( "Two of them , this far out from the middle. 0: one" )] public float two = 0f;
+    [Range( 0f , .4f )] [Tooltip( "How far those two drift apart" )] public float apart = 0f;
+    public TrailStone[] stones = new TrailStone[0];
+}
+
+// A piece of the neck. The last one is the head , and a bird without a neck has just that one.
+[System.Serializable]
+public class NeckStone
+{
+    public float length = .4f;
+    [Tooltip( "Its corner on the right. x: how far along , y: how far out" )] public Vector2 front;
+    [Tooltip( "And on the left" )] public Vector2 back;
+    public float thick = .1f;
+    [Tooltip( "Air before it" )] public float gap = .08f;
+    public Color color;
+    [Range( 0f , 1f )] public float ornate = .3f;
+    [Range( -30f , 90f )] [Tooltip( "How steep it stands on the ground" )] public float standing = 20f;
+    [Range( -90f , 30f )] [Tooltip( "And when the bird bows to eat" )] public float bowed = -50f;
+    [Range( -40f , 40f )] [Tooltip( "And in the air" )] public float flying = 0f;
+    [Range( 0f , 8f )] public float sways = 2.2f;
+}
+
+[System.Serializable]
+public class Body
+{
+    [Range( .3f , 5f )] public float length = 1.4f;
+    [Tooltip( "Its corner on the right. x: how far along , y: how far out" )] public Vector2 front;
+    [Tooltip( "And on the left" )] public Vector2 back;
+    public float thick = .3f;
+    public Color color;
+    public Vector3 at;
+    [Range( 0f , 1f )] [Tooltip( "Where along it the bird is balanced" )] public float balance = .5f;
+    [Range( 0f , 1f )] [Tooltip( "How much grows on it at the higher levels" )] public float ornate = .4f;
+}
+
+[System.Serializable]
+public class Feet
+{
+    [Tooltip( "Off: it stands just the same , on feet nobody sees" )] public bool show = true;
+    [Range( 0f , .6f )] [Tooltip( "Half of how far apart" )] public float apart = .15f;
+    public float hipUp = -.12f;
+    public float hipForward = -.24f;
+    [Range( .1f , 3f )] public float length = .5f;
+    [Range( .01f , .4f )] public float wide = .18f;
+    [Tooltip( "Long legs , that trail behind in the air" )] public bool longLegs = false;
+    [Range( 0f , 1f )] [Tooltip( "How low those trail" )] public float trailLow = .06f;
+    [Range( 0f , .5f )] [Tooltip( "How deep it wades" )] public float dips = 0f;
+    public Color color;
+}
+
+// How the wingbeat is danced.
+[System.Serializable]
+public class Beat
+{
+    [Range( .3f , 5f )] [Tooltip( "How fast it beats" )] public float perSecond = 1.35f;
+    [Tooltip( "Beats come in phrases: how quick each one of a phrase is , 1 is even" )] public float[] phrase = new float[]{ 1f };
+    [Tooltip( "How big each one is. Build to the last" )] public float[] strong = new float[]{ 1f };
+    [Tooltip( "How long it hangs at the top of each" )] public float[] hangs = new float[]{ 1f };
+    [Range( 0f , .3f )] [Tooltip( "The left wing this much after the right" )] public float otherWing = 0f;
+    [Range( 0f , 1f )] [Tooltip( "0 glides whenever it can , 1 beats all the time" )] public float glides = .45f;
+    [Range( 0f , 1.1f )] [Tooltip( "No two beats alike" )] public float uneven = .24f;
+}
+
+// Flight is worked out from forces , each wing by itself. These say how strong , and how the bird steers.
+[System.Serializable]
+public class Flight
+{
+    [Range( 2.6f , 17f )] public float speed = 7.4f;
+    [Range( .35f , 2f )] [Tooltip( "Low is heavy , high is light and quick" )] public float quick = 1f;
+    [Range( .4f , 2.8f )] [Tooltip( "Push in each beat" )] public float push = 1.15f;
+    [Range( 90f , 1300f )] [Tooltip( "How hard it can roll" )] public float rollPower = 470f;
+    [Range( 1.6f , 13f )] [Tooltip( "How soon a roll stops" )] public float rollStops = 5.4f;
+    [Range( .7f , 9f )] [Tooltip( "How soon the nose follows a turn" )] public float noseFollows = 3.2f;
+    [Range( 0f , 3.6f )] [Tooltip( "How much the wind throws it" )] public float wind = 1.15f;
+    [Range( .3f , 2.8f )] public float turnsTight = 1.1f;
+    [Range( 0f , 1.4f )] public float rollsOutEarly = .4f;
+    [Range( .35f , 2.6f )] [Tooltip( "How hard it corrects" )] public float corrects = 1.1f;
+    [Range( .01f , .42f )] [Tooltip( "Seconds" )] public float noticesAfter = .13f;
+    [Range( 0f , 15f )] [Tooltip( "Wobbles smaller than this don't bother it" )] public float letsGo = 2.6f;
+    [Range( 0f , 14f )] public float wobbles = 2.8f;
+    [Range( 0f , 2f )] [Tooltip( "Tucks the inner wing" )] public float tucksInTurns = .85f;
+    [Range( 0f , 2.4f )] public float steersWithTail = .95f;
+    [Range( 1.2f , 9f )] [Tooltip( "How high it likes to be" )] public float height = 3.6f;
+    [Range( .1f , 2.2f )] [Tooltip( "How keen it is to climb" )] public float climbs = .8f;
+    [Range( .6f , 6.5f )] public float fastestUp = 2.3f;
+    [Range( .6f , 7f )] public float fastestDown = 2.2f;
+    [Range( .7f , 6f )] public float holdsHeight = 2.6f;
+    [Range( .15f , 1.2f )] [Tooltip( "How steeply it comes in to land" )] public float glideSlope = .4f;
+    [Range( 0f , 4.5f )] [Tooltip( "Wanders off its line" )] public float drifts = .9f;
+}
+
+[System.Serializable]
+public class Ground
+{
+    [Range( -14f , 64f )] [Tooltip( "0 lies low , 60 stands up" )] public float stands = 31f;
+    [Range( .2f , 3f )] [Tooltip( "How high its middle is held" )] public float height = .74f;
+    [Range( 4f , 26f )] [Tooltip( "Low is springy , high is firm" )] public float springy = 10.5f;
+    [Range( 1.8f , 13f )] [Tooltip( "Low rocks from foot to foot" )] public float steady = 4.6f;
+    [Range( 0f , 15f )] [Tooltip( "Shifts its weight" )] public float shifts = 3.4f;
+    [Range( .2f , 2.8f )] public float walksFast = 1f;
+    [Range( 1.2f , 8f )] [Tooltip( "How hard it pushes off" )] public float jumps = 3f;
+    [Range( 0f , .42f )] [Tooltip( "Before it does" )] public float crouches = .2f;
+    [Range( 0f , .1f )] [Tooltip( "How deep that has to be before it goes" )] public float ready = .03f;
+    [Tooltip( "Needs a few steps before it lifts" )] public bool looksRun = false;
+    [Range( 0f , 3.2f )] [Tooltip( "To eat" )] public float bows = 1.4f;
+    [Range( .1f , 1.1f )] [Tooltip( "Seconds" )] public float peck = .32f;
+    [Range( 0f , 3f )] [Tooltip( "When it looks" )] public float rearsUp = 1f;
+    [Range( .2f , 6f )] [Tooltip( "How fast" )] public float breathes = 1.5f;
+    [Range( -30f , 48f )] public float tailUp = 0f;
+    [Range( 0f , 2.4f )] public float tailOpen = .7f;
+    public bool walksIntoWater = false;
+    [Tooltip( "May touch the ground with its wings" )] public bool wingsBrushIt = false;
+}
+
+// Seven drives , all of them on at once and always drifting. There is no state to be in.
+[System.Serializable]
+public class Mind
+{
+    [Range( 0f , 1f )] [Tooltip( "How strong each of these is by itself. All of them run at once , always" )] public float hungry = .2f;
+    [Range( 0f , 1f )] public float scared = .2f;
+    [Range( 0f , 1f )] public float curious = .2f;
+    [Range( 0f , 1f )] public float tired = .2f;
+    [Range( 0f , 1f )] public float lonely = .2f;
+    [Range( 0f , 1f )] public float playful = .2f;
+    [Range( 0f , 1f )] public float restless = .2f;
+    [Range( 0f , 1.5f )] public float nerves = .9f;
+    [Range( 0f , 2.8f )] [Tooltip( "How far they swing" )] public float moods = 1f;
+    [Range( 0f , 3f )] public float jumpy = 1f;
+    [Range( 0f , 3f )] [Tooltip( "Second thoughts" )] public float doubts = 1f;
+    [Range( .2f , 4.5f )] public float takesItsTime = 1f;
+    [Range( 0f , 3f )] [Tooltip( "Wants to see new things" )] public float nosy = 1f;
+    [Range( 0f , 3f )] [Tooltip( "Wants company" )] public float sociable = 1f;
+    [Range( 0f , 1.9f )] [Tooltip( "Catches moods from others" )] public float catches = .6f;
+    [Range( 0f , 3f )] public float preens = 1f;
+    [Range( 1.2f , 13f )] [Tooltip( "How near you can get" )] public float fleesWithin = 5f;
+    [Range( 1.4f , 10f )] [Tooltip( "Space it keeps from others" )] public float keepsApart = 4f;
+    [Range( 0 , 40 )] [Tooltip( "How many fly with it" )] public int together = 2;
+    [Tooltip( "Seconds" )] public float hungryAfter = 150f;
+    [Range( .03f , 1f )] [Tooltip( "How much one peck fills it" )] public float mealFills = .36f;
+    [Tooltip( "Seconds" )] public float tiredAfter = 55f;
+    [Tooltip( "Seconds" )] public float rests = 28f;
+    [Tooltip( "Seconds" )] public float staysUp = 30f;
+    [Tooltip( "Seconds" )] public float staysDown = 32f;
+}
+
+// Leans on whichever landing and walk it has.
+[System.Serializable]
+public class Touch
+{
+    [Range( .55f , 1.6f )] [Tooltip( "How fast it comes in" )] public float comesInFast = 1f;
+    [Range( .45f , 2.2f )] [Tooltip( "How steeply it comes down" )] public float comesDownSteep = 1f;
+    [Range( .45f , 2f )] [Tooltip( "How early it brakes" )] public float brakesEarly = 1f;
+    [Range( .2f , 2.4f )] [Tooltip( "How heavily it lands" )] public float landsHeavy = 1f;
+    [Range( .15f , 2.6f )] [Tooltip( "How long its wings stay open" )] public float wingsStayOpen = 1f;
+    [Range( .5f , 1.8f )] [Tooltip( "How big its steps are" )] public float steps = 1f;
+    [Range( .5f , 2f )] [Tooltip( "How quick its feet are" )] public float quickFeet = 1f;
+    [Range( .34f , 3f )] [Tooltip( "How many steps before it stops" )] public float stepsInARow = 1f;
+    [Range( 0f , 3f )] [Tooltip( "How long it stops" )] public float pauses = 1f;
+}
+
+// One crystal bird. Everything that makes one kind different from another is in here , and every kind is made of the same things ,
+// so any two can be crossed: give the heron another one's landing , mind or wings.
+// Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
+// The 84 from that page are in Resources/DesignConfigs/CrystalBirds once you've made them: Bird Island > Birds > Make the crystal birds.
+[CreateAssetMenu( menuName = "Bird Island/Crystal bird" , fileName = "New crystal bird" )]
+public class CrystalBirdSO : ScriptableObject
+{
+    [Header( "What it does. Any of these works on any body" )]
+    public Landing landing;
+    public Walk walk;
+    public TakeOff takeOff;
+    public Eat eats;
+    public Fright fright;
+    [Tooltip( "What it does to be looked at" )] public Show shows;
+    public Home home;
+    [Tooltip( "When it walks plainly" )] public Gait gait;
+    [Tooltip( "How it does those , 1 is as it was made" )] public Touch touch = new Touch();
+
+    [Header( "What it is made of. One crystal each , never bending" )]
+    public Body body = new Body();
+    [Tooltip( "The last one is its head" )] public NeckStone[] neck = new NeckStone[0];
+    [Tooltip( "The right one: the left is its mirror" )] public Wing[] wings = new Wing[0];
+    public TailFeather[] tail = new TailFeather[0];
+    [Tooltip( "A tail that follows the road it flew" )] public Trail trail = new Trail();
+    public Feet feet = new Feet();
+    [Tooltip( "What grows on it at the higher levels: second , third , fourth" )] public Color[] ornaments = new Color[0];
+    [Tooltip( "Which way those grow" )] public int seed = 1;
+    public Drawn drawn;
+    public Color lines;
+    [Tooltip( "Half of how wide it is , wings open" )] public float halfWide = 2f;
+    [Tooltip( "Half of how long" )] public float halfLong = 2f;
+
+    [Header( "How it moves" )]
+    public Beat beat = new Beat();
+    public Flight flight = new Flight();
+    public Ground ground = new Ground();
+    public Mind mind = new Mind();
+}
+}
