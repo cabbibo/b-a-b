@@ -287,6 +287,44 @@ public class Touch
     [Range( 0f , 3f )] [Tooltip( "How long it stops" )] public float pauses = 1f;
 }
 
+// The third and fourth level. First the wing fills with feathers between the big ones , then rows of small ones lie over their roots , each row shorter than the one it lies on.
+[System.Serializable]
+public class MoreFeathers
+{
+    [Range( 0f , 2.2f )] [Tooltip( "How many feathers fill the wing between the big ones. 0: none" )] public float fills = 1f;
+    [Range( .3f , 1.15f )] [Tooltip( "How long those are , as a part of the big ones beside them" )] public float fillsLong = .7f;
+    [Range( .35f , 1.9f )] public float fillsWide = .92f;
+    [Range( 1 , 6 )] [Tooltip( "How many lie side by side over the root of each big one" )] public int across = 3;
+    [Range( 0 , 4 )] [Tooltip( "How many shorter rows lie on that one" )] public int rows = 2;
+    [Range( .2f , .82f )] [Tooltip( "How far down the big one the first row comes" )] public float reach = .46f;
+    [Range( .38f , .95f )] [Tooltip( "Each row is this much of the one it lies on" )] public float shorter = .66f;
+    [Range( .08f , .34f )] [Tooltip( "Slim or broad , as a part of its length" )] public float wide = .17f;
+    [Range( 0f , 46f )] [Tooltip( "In degrees" )] public float splay = 13f;
+    [Range( 0f , 1f )] [Tooltip( "0 is the color of what it lies on" )] public float lighter = .5f;
+    [Range( 0 , 6 )] [Tooltip( "Rows down the back" )] public int back = 4;
+}
+
+[System.Serializable]
+public class Eye
+{
+    [Range( 0f , .6f )] [Tooltip( "0: it has none. As a part of the feather it is on" )] public float length = 0f;
+    [Range( .2f , .9f )] [Tooltip( "How far along that feather" )] public float at = .6f;
+    [Range( .08f , .5f )] public float wide = .2f;
+    [Range( 0f , 1f )] [Tooltip( "Only on feathers whose size comes after this , from 0 , the smallest , to 1" )] public float onLongerThan = .3f;
+    [Range( 0 , 9 )] public int lashes = 3;
+    [Range( 0f , 120f )] public float lashesOpen = 36f;
+    [Range( 0f , 1f )] public float lashesLong = .6f;
+    [Tooltip( "Rim , ring , heart , glint" )] public Color[] colors = new Color[0];
+}
+
+[System.Serializable]
+public class LastDrop
+{
+    [Range( 0f , .4f )] [Tooltip( "0: it has none" )] public float length = 0f;
+    [Range( 1 , 5 )] public int links = 2;
+    public Color color;
+}
+
 // One crystal bird. Everything that makes one kind different from another is in here , and every kind is made of the same things ,
 // so any two can be crossed: give the heron another one's landing , mind or wings.
 // Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
@@ -315,6 +353,10 @@ public class CrystalBirdSO : ScriptableObject
     public Feet feet = new Feet();
     [Tooltip( "What grows on it at the higher levels: second , third , fourth" )] public Color[] ornaments = new Color[0];
     [Tooltip( "Which way those grow" )] public int seed = 1;
+    [Tooltip( "The third and fourth level: more feathers between the big ones , and rows of small ones over where those start" )]
+    public MoreFeathers feathers = new MoreFeathers();
+    [Tooltip( "One like a peacock's , on the biggest feathers , from the third level on" )] public Eye eye = new Eye();
+    [Tooltip( "What hangs from the tips at the fourth level" )] public LastDrop lastDrop = new LastDrop();
     public Drawn drawn;
     public Color lines;
     [Tooltip( "Half of how wide it is , wings open" )] public float halfWide = 2f;
