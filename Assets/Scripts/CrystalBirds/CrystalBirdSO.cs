@@ -14,6 +14,11 @@ public enum TakeOff { Plainly , SpringsUp , TakesARun , RisesStraight , TwirlsUp
 public enum Eat { Pecks , Stabs , ProbesDeep , TipsUp , Sweeps , Stamps , Hammers , Rocks , ThrowsItsHeadBack , ShadesIt }
 public enum Fright { Flees , Freezes , PuffsUp , BurstsAway , Runs , PlaysDead , DivesLow , RollsAway }
 public enum Show { Plainly , OpensEverything , FansItsTail , Bows , Sways , Twirls , Ripples , Flutters , StretchesUp }
+public enum Flock
+{
+    Loosely , InAV , InALine , SideBySide , StackedHigh , AsOneSheet , InPairs , WindingRound , InARing ,
+    Swirling , InACloud , ScatteredWide
+}
 public enum Home { Ground , Water }
 public enum Gait { Walks , Hops }
 public enum Drawn { Plain , LeadLines , PenLines , Hatched }
@@ -296,6 +301,7 @@ public class CrystalBirdSO : ScriptableObject
     public Eat eats;
     public Fright fright;
     [Tooltip( "What it does to be looked at" )] public Show shows;
+    [Tooltip( "The shape they keep when several fly together" )] public Flock flocks;
     public Home home;
     [Tooltip( "When it walks plainly" )] public Gait gait;
     [Tooltip( "How it does those , 1 is as it was made" )] public Touch touch = new Touch();
