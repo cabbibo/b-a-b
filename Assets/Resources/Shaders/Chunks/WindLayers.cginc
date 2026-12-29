@@ -28,7 +28,7 @@ int    _WindLayerCount;
 float4 _WindLayersMap;    // xy : the island's corner , zw : its size
 float4 _WindLayersGround; // x : how high the ground wind goes , y : how far over the highest layer , z : the sea
 
-static const float windLayersMelt    = 25;
+static const float windLayersMelt    = 60;
 static const float windLayersMapEdge = 60;
 
 
@@ -71,8 +71,7 @@ float3 mixWindLayers( float3 pos , float3 groundWind , float groundHeight )
     float  y  = groundHeight + up;
 
     float3 wind    = 0;
-    float  all_    = 0; // how much of each layer there'd be
-    float  some    = 0; // and how much there is , without the ones inside the ground
+    float  total   = 0;
     float  closest = 0; // 0 on the ground , 1 at the next layer up
     float  top     = 0;
 
@@ -80,31 +79,22 @@ float3 mixWindLayers( float3 pos , float3 groundWind , float groundHeight )
     {
         WindLayerData l = _WindLayers[ i ];
 
-        float inAir = windEase( ( l.height - groundHeight ) / windLayersMelt );
-        float over  = y - l.height;
-        float next  = over > 0 ? l.up : l.down;
-        float w     = next > 0 ? 1 - windEase( abs( over ) / next ) : 1;
+        float over = y - l.height;
+        float next = over > 0 ? l.up : l.down;
+        float w    = next > 0 ? 1 - windEase( abs( over ) / next ) : 1;
 
-        all_ += w;
-        top   = l.height;
+        float off = l.height - groundHeight;
+        if ( off > 0 ) { closest = max( closest , windEase( off / windLayersMelt ) * saturate( up / off ) ); }
 
-        if ( inAir > 0 )
-        {
-            closest = max( closest , inAir * saturate( up / ( l.height - groundHeight ) ) );
-            w      *= inAir;
-            some   += w;
-            if ( w > 0 ) { wind += sampleWindLayer( l , uv ) * w * l.strength; }
-        }
+        total += w;
+        top    = l.height;
+        if ( w > 0 ) { wind += sampleWindLayer( l , uv ) * w * l.strength; }
     }
 
     float ground = 1 - windEase( max( closest , up / max( _WindLayersGround.x , .001 ) ) );
 
-    if ( some > 0 )
-    {
-        wind *= windEase( 4 * some / all_ ) / some;
-        wind *= 1 - windEase( ( y - top ) / max( _WindLayersGround.y , .001 ) );
-        wind *= ( 1 - ground ) * windMapEdge( uv , _WindLayersMap.zzw );
-    }
+    wind *= ( 1 - windEase( ( y - top ) / max( _WindLayersGround.y , .001 ) ) ) / total;
+    wind *= ( 1 - ground ) * windMapEdge( uv , _WindLayersMap.zzw );
 
     return groundWind * ground + wind;
 }

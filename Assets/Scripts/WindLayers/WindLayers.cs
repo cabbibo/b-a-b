@@ -15,7 +15,7 @@ using UnityEngine;
         under the lowest       that one's wind ( once the ground's let go )
         over the highest       that one's wind , fading out over Fade Above
 
-    A layer that runs into a mountain melts into the ground wind there , so there's never an edge to fly through.
+    Where a layer runs into a mountain the ground wind takes over , bit by bit , so there's never an edge to fly through.
     With no layers on it's just the ground wind , at any height , like it always was.
 
     The bird , the ping's arrows , the wind particles and the weather all get it from here
@@ -35,7 +35,7 @@ public class WindLayers : MonoBehaviour
     public float push = 2.5f;
 
 
-    const float melt    = 25; // a layer closer to the ground than this starts turning into the ground wind
+    const float melt    = 60; // a layer closer to the ground than this starts letting the ground wind through
     const float thinnest = 10; // two layers closer together than this still take this long to swap
     const float mapEdge = 60; // the wind dies down over this much at the island's edge
 
@@ -218,34 +218,28 @@ public class WindLayers : MonoBehaviour
         float y  = groundHeight + up;
 
         Vector3 wind    = Vector3.zero;
-        float   all     = 0; // how much of each layer there'd be
-        float   some    = 0; // and how much there is , without the ones inside the ground
+        float   all     = 0;
         float   closest = 0; // 0 on the ground , 1 at the next layer up
 
         for ( int i = 0; i < Count; i++ ) {
             var d = data[i];
 
-            float inAir = Ease( ( d.height - groundHeight ) / melt );
-            float over  = y - d.height;
-            float w     = over > 0
+            float over = y - d.height;
+            float w    = over > 0
                 ? ( d.up > 0 ? 1 - Ease( over / d.up ) : 1 )
                 : ( d.down > 0 ? 1 - Ease( -over / d.down ) : 1 );
 
-            all += w;
-            if ( inAir <= 0 ) continue;
+            float off = d.height - groundHeight;
+            if ( off > 0 ) closest = Mathf.Max( closest , Ease( off / melt ) * Mathf.Clamp01( up / off ) );
 
-            closest = Mathf.Max( closest , inAir * Mathf.Clamp01( up / ( d.height - groundHeight ) ) );
-            w      *= inAir;
-            some   += w;
+            all += w;
             if ( w > 0 && used[i] != null && used[i].map != null ) wind += used[i].map.Sample( u , v ) * ( w * d.strength );
         }
 
         ground = 1 - Ease( Mathf.Max( closest , up / Mathf.Max( groundReach , .001f ) ) );
-        if ( some <= 0 ) return Vector3.zero;
 
         float top = data[Count - 1].height;
-        wind *= Ease( 4 * some / all ) / some;
-        wind *= 1 - Ease( ( y - top ) / Mathf.Max( fadeAbove , .001f ) );
+        wind *= ( 1 - Ease( ( y - top ) / Mathf.Max( fadeAbove , .001f ) ) ) / all;
         return wind * ( ( 1 - ground ) * Edge( new Vector2( u , v ) , size ) );
     }
 
