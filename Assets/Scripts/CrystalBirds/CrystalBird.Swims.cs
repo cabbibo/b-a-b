@@ -220,14 +220,22 @@ public partial class CrystalBird
     }
 
     // the tail of one that is made stone by stone: whatever points back , behind the middle , swings about its own root
+    double[][] tailWas; int[] tailLinks = new int[0];
     void TailInTheWater()
     {
         Water Z = wat; if ( Z == null ) return;
         double k = Z.tk = Z.tk + ( ( sub ? 1 : 0 ) - Z.tk ) * Ease( sub ? 9 : 5 ); if ( k < .01 ) return;
         V3 w = Add( R.y * ( -Z.ty * RAD * k ) , R.x , -Z.tp * RAD * k ) , f = R.z;
-        for ( int i = 0; i < held1.Length; i++ ) {
-            Held s = held1[i]; if ( fig.all[i].side != 0 ) continue; double z = Dot( s.p2 - p , f ) / Long1 , back = -Dot( s.d2 , f ); if ( back < .3 || z > -.12 ) continue;
-            V3 a = w * Sm( .3 , .7 , back ); s.d2 = CrystalFigure.Spin( a , s.d2 ); s.u2 = CrystalFigure.Spin( a , s.u2 );
+        if ( tailWas == null || tailWas.Length != 60 ) tailWas = new double[60][];
+        for ( int i = tailWas.Length - 1; i > 0; i-- ) tailWas[i] = tailWas[i - 1];
+        tailWas[0] = new[] { Z.ty , Z.tp }; if ( tailLinks.Length != held1.Length ) tailLinks = new int[held1.Length]; for ( int i = 0; i < tailLinks.Length; i++ ) tailLinks[i] = -1;
+        foreach ( int i in fig.order ) {
+            Held s = held1[i]; CrystalFigure.One e = fig.all[i]; if ( !s.on || e.side != 0 ) continue; Held P = e.on >= 0 && !e.by && tailLinks[e.on] >= 0 ? held1[e.on] : null;
+            if ( P != null ) s.p2 = P.p2 + Frame( P.d2 , P.u2 ) * new V3( e.at.x , e.at.y , e.at.z * fig.all[e.on].L * fig.so.longer );
+            double z = Dot( s.p2 - p , f ) / Long1 , back = -Dot( s.d2 , f ); if ( P == null && ( back < .3 || z > -.12 ) ) continue;
+            // one made of many goes like a rope: each does what the one before it did a moment ago , and a little more of it
+            int m = tailLinks[i] = P != null ? tailLinks[e.on] + 1 : 0 , n = Math.Min( 59 , m * 7 ); while ( tailWas[n] == null ) n--; double g = 1 + .3 * m;
+            V3 a = ( m > 0 ? Add( R.y * ( -tailWas[n][0] * RAD * k * g ) , R.x , -tailWas[n][1] * RAD * k * g ) : w ) * ( P != null ? 1 : Sm( .3 , .7 , back ) ); s.d2 = CrystalFigure.Spin( a , s.d2 ); s.u2 = CrystalFigure.Spin( a , s.u2 );
         }
     }
 

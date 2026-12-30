@@ -176,7 +176,7 @@ public partial class CrystalBird
             V3 at = r1.looks ? r1.hp : r1.p2 , d = r1.looks ? r1.hd : r1.d2 , u1 = r1.looks ? r1.hu : r1.u2; double L = e.L * g * kL * kh , W = e.W * g * kW * kh , T1 = e.H * kH * kh;
             at = Add( at , d , ( 1 - g ) * .5 * e.L ); at.y += rz;
             O.Add( new Piece { cut = e.so.cut , p = at , d = d , u = u1 , L = L , W = W , H = T1 * g , c = e.so.color } );
-            if ( shown <= 1 ) continue;
+            if ( shown <= 1 || r1.looks && e.W < .04 ) continue;          // a beak stays one stone
             V3 x = Nrm( Cross( u1 , d ) );
             if ( L > .62 ) foreach ( CrystalFigure.Fan z in CrystalFigure.FAN ) {
                 double grown = Sm( 0 , 1 , shown - ( z.tier - 1 ) ); if ( grown < .02 || !F.Grows( z , L ) ) continue;
