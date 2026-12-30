@@ -26,7 +26,11 @@ public class CrystalFlock
     // Where all this is in the real world , for those that go off down the hill: where 0 is , how big a meter of theirs is , the land and the way down it. And you , wherever you are
     public UnityEngine.Vector3 at , youAt;
     public double size = 1 , youFast;
-    public bool   youHere;
+    public bool   youHere , caged;
+    public UnityEngine.Vector3 youGo;       // how you go
+    public System.Func<UnityEngine.Vector3 , bool> inside;     // where they may go and hunt. Empty: anywhere
+    public bool   preyHere;                 // for those that hunt birds: one of another flock
+    public UnityEngine.Vector3 preyAt , preyGo;
     public LivingBirds.BirdLand  hill;
     public LivingBirds.BirdSlope slope;
 

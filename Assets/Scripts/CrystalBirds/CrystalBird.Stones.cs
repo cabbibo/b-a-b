@@ -81,7 +81,7 @@ public partial class CrystalBird
     // the ground is felt before it is met: a stroke that would go into it goes along it
     V3 Feel( V3 D , double y , double L )
     {
-        if ( p.y >= 4 || Swims( q ) ) return D;
+        if ( p.y >= 4 || Swims( q ) || diving ) return D;
         double g = q.ground.wingsBrushIt && down ? .05 : .35 , lw_ = LowBy( D ) * L , h0 = y + D.y * L - ( g < .1 ? .03 : .10 ) - lw_;
         if ( h0 >= g ) return D;
         double m = h0 < -g ? 0 : ( h0 + g ) * ( h0 + g ) / ( 4 * g ) , t = Cl( D.y + ( m - h0 ) / L , -.95 , .95 ) , l = Hyp( D.x , D.z ) , c = Sqrt( 1 - t * t ); if ( l == 0 ) l = 1;
@@ -317,12 +317,12 @@ public partial class CrystalBird
             if ( on ) w = new V3( 0 , -1.6 , 0 );
             else { double f = t.sways * u1; w = Add( new V3( 0 , fall , 0 ) , rt , f * Sin( clock * 1.15 - u1 * 4.4 + e * .55 ) + e * t.apart * sp * .5 * ( 1 - .7 * u1 ) ); w.y += f * .45 * Sin( clock * .83 - u1 * 3.6 + 1 + e * .8 ); }
             if ( gd > .001 ) { V3 g = Ring_( i * l , e ) - P[i]; double m = g.Length; if ( m == 0 ) m = 1; w = Mix( w , g * ( Min( m * 1.5 , 1.7 ) / m ) , gd ); }
-            V[i] = Mix( V[i] , w , ev ); P[i] = Add( P[i] , V[i] , H ); double fl_ = .07 + Under( P[i] ); if ( P[i].y < fl_ ) { P[i].y = fl_; if ( V[i].y < 0 ) V[i].y = 0; }
+            V[i] = Mix( V[i] , w , ev ); P[i] = Add( P[i] , V[i] , H ); double fl_ = .07 + Bottom + Under( P[i] ); if ( P[i].y < fl_ ) { P[i].y = fl_; if ( V[i].y < 0 ) V[i].y = 0; }
         }
         for ( int i = 1; i <= N; i++ ) {
             V3 a = P[i - 1];
             if ( i > 1 ) P[i] = Mix( P[i] , a + ( a - P[i - 2] ) , ( on ? .02 * ( 1 - gd ) : t.stiff == 0 ? .045 : t.stiff ) * ( 1 - .6 * i / N ) );
-            V3 d = P[i] - a; double m = d.Length; if ( m == 0 ) m = 1; P[i] = Add( a , d , l / m ); double fl_ = .07 + Under( P[i] ); if ( P[i].y < fl_ ) P[i].y = fl_;
+            V3 d = P[i] - a; double m = d.Length; if ( m == 0 ) m = 1; P[i] = Add( a , d , l / m ); double fl_ = .07 + Bottom + Under( P[i] ); if ( P[i].y < fl_ ) P[i].y = fl_;
         }
     }
     // at rest it runs out behind and curls up there , open , on the side it came from
@@ -334,7 +334,7 @@ public partial class CrystalBird
             for ( int j = 0; j < 60; j++ ) { double s1 = ( j + .5 ) * h1; a += h1 * Sm( 1.2 , 2.4 , s1 * k0 ) * Mix( 1 / 1.05 , 1 / .52 , Cl( ( s1 * k0 - 1.6 ) / 4 ) ) * k0 * t.curls; x1 += Sin( a ) * h1; y1 += Cos( a ) * h1; curl[j + 1] = new V3( x1 , y1 , 0 ); }
         }
         double k = Cl( s / t.length ) * 60; int i = (int)Min( 59 , Floor( k ) ); double f = k - i , x = Mix( curl[i].x , curl[i + 1].x , f ) * side + e * t.two , y = Mix( curl[i].y , curl[i + 1].y , f ) + t.onTheGround , h = sitYaw * RAD + PI - side * .22 , r1 = Max( .07 , lift * .8 * ( 1 - s / 1.1 ) );
-        V3 at = new V3( p.x + Sin( h ) * y + Cos( h ) * x , r1 , p.z + Cos( h ) * y - Sin( h ) * x ); at.y += Low( at ); return at;
+        V3 at = new V3( p.x + Sin( h ) * y + Cos( h ) * x , r1 , p.z + Cos( h ) * y - Sin( h ) * x ); at.y += Low( at ) + Bottom; return at;
     }
     V3 Along( double s , int e )
     {

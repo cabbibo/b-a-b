@@ -28,7 +28,7 @@ public partial class CrystalBird
     public static bool Swims( CrystalBirdSO q ) { return q.swims != Swim.StaysOnTop; }
     bool Dives { get { return S.wet && Swims( q ) && WaterHome; } }
     // the ground , for whatever hangs from it. For one that goes in there is none
-    double Under( V3 at ) { return Swims( q ) ? -1e3 : Low( at ); }
+    double Under( V3 at ) { return Swims( q ) || diving ? -1e3 : Low( at ); }
     Fly  flies { get { return out1 ?? q.flies; } }
 
     double Wishing( Water Z , int i , double tau ) { double[] o = Z.o; o[i] += -o[i] * H / tau + Sqrt( 2 * H / tau ) * ( rnd.Next() + rnd.Next() + rnd.Next() - 1.5 ) * 2; return o[i]; }

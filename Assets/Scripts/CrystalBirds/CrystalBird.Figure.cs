@@ -92,7 +92,7 @@ public partial class CrystalBird
     {
         posing = false; like = Landing.Plainly; ps = 0;
         CrystalFigure F = fig; Figure f = F.so; double al1 = ac.Length , ka = al1 > 45 ? 45 / al1 : 1;
-        Signs(); Remember();
+        if ( lent ) SignsOfOthers(); else Signs(); Remember();
         bool fol = f.follows > 0 && !down; double[] when = fol ? F.air : F.down;
         for ( int i = 0; i < when.Length; i++ ) Ago( when[i] , fol , then[i] );
         double windy = down ? .12 : .35 + .65 * s0 / T.speed , nv = T.nerves * ( 1 + 1.2 * mind.x[1] ) , kL = f.longer , kX = f.further;

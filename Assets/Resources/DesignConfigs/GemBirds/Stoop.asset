@@ -716,3 +716,8 @@ MonoBehaviour:
     stopsOnTheWay: 0.25
     holdsToPath: 0.7
     pathEnds: 0
+  hunts: 2
+  hunting:
+    every: 26
+    from: 8
+    hangs: 0

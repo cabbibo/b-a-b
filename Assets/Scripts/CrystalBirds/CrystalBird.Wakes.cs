@@ -108,7 +108,7 @@ public partial class CrystalBird
         if ( S.hill == null || !Downhill( q ) ) { down = true; p.y = lift; before = p; AtRest( true ); return; }
         hop = new Hop_ { at = to , v = Vector3.up * (float)( 3.5 + 1.5 * rnd.Next() ) , air = true , n = 9 }; p.y = lift; before = p; down = false; heard = true; tight = 0;
     }
-    void Fresh1() { gone = false; sled = null; hop = null; sub = false; tree = null; wakeIn = -1; lying = 0; v = gv = V3.zero; vy = yy = 0; s0 = sl = 0; phi = pp = qq = r = 0; th = q.ground.stands; m1(); }
+    void Fresh1() { gone = false; sled = null; hop = null; sub = false; tree = null; errand = Errand.None; homeward = ledYou = false; breath = 1; wakeIn = -1; lying = 0; v = gv = V3.zero; vy = yy = 0; s0 = sl = 0; phi = pp = qq = r = 0; th = q.ground.stands; m1(); }
     void m1() { mind.go = 0; mind.shock = 0; mind.x[1] = Min( mind.x[1] , .3 ); mind.spot = null; mind.set = 0; flyFor = 0; ask = Ask.None; asks = false; stay = 2; sits = 0; posing = false; home1 = false; aloftFor = 0; }
 
     void Dust( int n , double hard )
@@ -142,6 +142,7 @@ public partial class CrystalBird
     }
 
 
+    bool diving { get { return errand == Errand.Plunges || errand == Errand.Under; } }
     void Place( Vector3 at , Vector3 vel , bool belly )
     {
         double size = S.size , ground = Max( S.hill.Ground( at.x , at.z ) , S.hill.water ); floorWas = floor; floor = air = top = under = ground; aloft = 0;

@@ -121,6 +121,8 @@ public class CrystalBirdGarden : MonoBehaviour
     [Header( "When it happens" )]
     [Tooltip( "You caught one. Says which kind and where." )]
     public CaughtOne onCatch = new CaughtOne();
+    [Tooltip( "You chased one until it was out of breath , and followed it home." )]
+    public CaughtOne onFollowHome = new CaughtOne();
     [Serializable] public class CaughtOne : UnityEngine.Events.UnityEvent<CrystalBirdSO , Vector3> { }
     [NonSerialized] public Transform standIn;       // you , when there's no wren
 
@@ -310,6 +312,7 @@ public class CrystalBirdGarden : MonoBehaviour
         if ( downhill ) at = TopOf( Slope( at ) , at , place != null && place.homeIsHere || paint != null );
         Home h = MoveIn( kind , at , wet , luck , howMany ); h.off = off; if ( downhill ) h.top = at;
         h.garden = this; h.place = place; h.roamer = r; h.now = at;
+        if ( paint != null ) h.flock.inside = p => paint( p.x - corner.x , p.z - corner.z ) > 0;
         if ( place != null ) Measure( h , place );
         h.me = new Neighbor { x = r.p.x , z = r.p.z , hx = r.home.x , hz = r.home.z , r = kind.around.homeSize , mine = kind.around.territorial };
         for ( int i = 1; i < h.flock.birds.Count; i++ ) { double a = i * 2.4; h.flock.birds[i].strays = new V3( Sin( a ) , 0 , Cos( a ) ) * ( ( 1 - kind.around.travelsTogether ) * Min( 60 , kind.around.homeSize ) / size * ( .3 + .7 * dice.Next() ) ); }
@@ -507,7 +510,7 @@ public class CrystalBirdGarden : MonoBehaviour
     Home MoveIn( CrystalBirdSO kind , Vector3 at , bool wet , int luck , int howMany = 0 )
     {
         CrystalFlock S = new CrystalFlock( luck ) { wet = wet , at = at , size = size };
-        if ( CrystalBird.Downhill( kind ) ) { S.hill = Hill(); S.slope = Slope( at ); }
+        S.hill = Hill(); if ( CrystalBird.Downhill( kind ) ) S.slope = Slope( at );
         Home h = new Home { kind = kind , at = at , wet = wet , flock = S };
         S.bed = Bed( h ); S.depth = p => Depth( h , p );
         S.planted = t => t.floor = Stands( h , t.c ) + CrystalTree.AT[(int)t.k].low * size;
@@ -536,7 +539,7 @@ public class CrystalBirdGarden : MonoBehaviour
     void Under( Home h , CrystalBird b )
     {
         if ( h.caged && !( b.down && b.Perched ) ) Inside( h , b );
-        if ( b.OnItsWay ) return;                   // it knows where the ground is
+        if ( b.OnItsWay || b.Busy ) return;                   // it knows where the ground is
         if ( b.AtSea ) { Afloat( h , b ); return; }
         Below( h , b );
         if ( h.roamer != null ) Aloft( h , b );
@@ -705,7 +708,7 @@ public class CrystalBirdGarden : MonoBehaviour
         }
 
         // told to slide down to the sea now , or not any more: somebody has to look at the hill
-        foreach ( Home h in homes ) if ( CrystalBird.Downhill( h.kind ) != ( h.flock.hill != null ) ) { if ( h.place != null ) Refill( h.place ); else stale = true; break; }
+        foreach ( Home h in homes ) if ( CrystalBird.Downhill( h.kind ) != ( h.flock.slope != null ) ) { if ( h.place != null ) Refill( h.place ); else stale = true; break; }
 
         // told to land on water now , or not any more: it moves house
         for ( int i = 0; i < homes.Count; i++ ) if ( homes[i].roamer == null && CrystalBird.Wet( homes[i].kind ) != homes[i].wet ) {
@@ -722,7 +725,7 @@ public class CrystalBirdGarden : MonoBehaviour
             h.awake = d < reachNow && h.broken == null && ( h.paint == null || painted == null || BirdManager.Allows( h.paint.paintedOn , painted.gameObject.scene ) ) && ( h.place == null || h.place.homeArea == PaintedOn.Everywhere || BirdManager.Allows( h.place.homeArea , h.place.gameObject.scene ) );
             h.close = d < near;
             h.steps = h.awake && h.flock.birds.Count > 0 ? n : 0;
-            h.flock.at = h.at; h.flock.size = size; h.flock.youHere = here; h.flock.youAt = you; if ( Time.deltaTime > 0f ) h.flock.youFast += ( Math.Min( 60 , go.magnitude ) - h.flock.youFast ) * Math.Min( 1 , Time.deltaTime * 6 );
+            h.flock.at = h.at; h.flock.size = size; h.flock.youHere = here; h.flock.youAt = you; h.flock.youGo = Vector3.ClampMagnitude( go , 60f ); h.flock.caged = h.caged; if ( Time.deltaTime > 0f ) h.flock.youFast += ( Math.Min( 60 , go.magnitude ) - h.flock.youFast ) * Math.Min( 1 , Time.deltaTime * 6 );
             if ( h.away.Count > 0 ) Returns( h , here , you , cam );
             h.flock.wind = wind; h.flock.bed = Bed( h );
             if ( !h.awake ) continue;
@@ -742,6 +745,8 @@ public class CrystalBirdGarden : MonoBehaviour
             catch ( Exception e ) { h.broken = e.ToString(); }
         } );
         foreach ( Home h in homes ) if ( h.awake ) Leavers( h , here , you , cam );
+        Falcons();
+        foreach ( Home h in homes ) if ( h.awake ) foreach ( CrystalBird b in h.flock.birds ) if ( b.ledYou ) { b.ledYou = false; Gives( h.kind.chase.crystalsAtHome , h.kind.caught , Where( h , b ) ); onFollowHome.Invoke( h.kind , Where( h , b ) ); }
         if ( here ) Catch( you );
         foreach ( Home h in homes ) if ( h.broken != null && h.awake ) { h.awake = false; Debug.LogError( "[Crystal birds] " + h.kind.name + " stopped: " + h.broken , h.kind ); }
     }
@@ -794,13 +799,48 @@ public class CrystalBirdGarden : MonoBehaviour
             }
         }
     }
+    static void Gives( int crystals , Caught c , Vector3 at ) { if ( crystals > 0 && God.instance != null && God.wren != null ) God.wren.shards.CollectShards( crystals , c.crystalType , at ); }
+
+    // ── Those that hunt the others. Who they are after , and what the others think of it
+    readonly Dictionary<Home , CrystalBird> after = new Dictionary<Home , CrystalBird>(); readonly Dictionary<Home , Home> afterOf = new Dictionary<Home , Home>(); float pickAgain;
+    void Falcons()
+    {
+        bool pick = Time.time > pickAgain; if ( pick ) pickAgain = Time.time + 1.5f;
+        foreach ( Home h in homes ) {
+            if ( h.kind.hunts != Hunts.HuntsBirds ) { h.flock.preyHere = false; continue; }
+            CrystalBird b; Home o; bool busy = false; foreach ( CrystalBird f in h.flock.birds ) busy |= f.Busy;
+            bool any = after.TryGetValue( h , out b ) & afterOf.TryGetValue( h , out o ) && o.awake && !b.down && !b.gone && o.flock.birds.Contains( b ) && ( h.flock.inside == null || h.flock.inside( Where( o , b ) ) );
+            if ( h.awake && ( !any || pick && !busy ) ) {
+                // the flock with the most in it that is near , and one out of that
+                any = false; float best = 0f; Vector3 me = h.now;
+                foreach ( Home e in homes ) {
+                    if ( e == h || !e.awake || e.caged || e.wet && CrystalBird.Swims( e.kind ) || e.kind.hunts == Hunts.HuntsBirds || e.kind.halfWide * e.kind.halfLong > h.kind.halfWide * h.kind.halfLong * 1.7 || e.flock.birds.Count == 0 ) continue;
+                    CrystalBird one = e.flock.birds[(int)( UnityEngine.Random.value * .999f * e.flock.birds.Count )]; if ( one.down || one.gone ) continue;
+                    Vector3 w1 = Where( e , one ); float d = ( w1 - me ).magnitude; if ( d > 260f || h.flock.inside != null && !h.flock.inside( w1 ) ) continue;
+                    float k = ( 1f + .25f * e.flock.birds.Count ) * ( .5f + UnityEngine.Random.value ) / ( 1f + d / 130f ); if ( k > best ) { best = k; b = one; o = e; any = true; }
+                }
+                if ( any ) { after[h] = b; afterOf[h] = o; }
+            }
+            h.flock.preyHere = any && !h.caged; if ( !any ) continue;
+            h.flock.preyAt = Where( o , b ); h.flock.preyGo = b.Busy ? b.Heading : ( b.v * size ).ToUnity;
+            // it comes down through them , and they open like a hand
+            foreach ( CrystalBird f in h.flock.birds ) if ( f.Stooping ) {
+                Vector3 at = Where( h , f );
+                foreach ( Home e in homes ) if ( e != h && e.awake && ( e.now - at ).sqrMagnitude < 3600f ) foreach ( CrystalBird s in e.flock.birds ) {
+                    Vector3 d = Where( e , s ) - at; if ( d.sqrMagnitude > 170f || s.mind.shock > .9 ) continue;
+                    s.mind.shock = Math.Max( s.mind.shock , 1.25 ); s.mind.from = s.p - ( new V3( d ) * ( 1 / size ) ).OnGround; s.mind.hasFrom = true;
+                }
+            }
+        }
+    }
     void Take( Home h , CrystalBird b , Vector3 p )
     {
         Caught c = h.kind.caught;
         if ( God.instance != null ) {
             if ( God.particleSystems != null ) { ParticleSystem ps = God.particleSystems.Get( GodParticleType.Eat ); if ( ps != null ) { ps.transform.position = p; ps.Play(); } }
             if ( God.audio != null && God.sounds != null ) God.audio.Play( God.sounds.eatClip );
-            if ( God.wren != null ) { if ( c.fullness > 0f ) God.wren.stats.FullnessAdd( c.fullness ); if ( c.crystals > 0 ) God.wren.shards.CollectShards( c.crystals , c.crystalType , p ); }
+            if ( God.wren != null && c.fullness > 0f ) God.wren.stats.FullnessAdd( c.fullness );
+            Gives( c.crystals , c , p );
         }
         // it comes apart into what it was made of
         double floor = Floor( p.x , p.z ); var d = new Chance( seed + h.drops.Count + 7 );
@@ -824,8 +864,10 @@ public class CrystalBirdGarden : MonoBehaviour
         double speed = q.flight.speed * size * ( 1 + ( q.around.travelSpeed - 1 ) * r.going ) * ( S.bed > 0 ? Max( .3 , q.water.swimSpeed ) : 1 ) , left = 0 , fear = 0 , up = 0;
         if ( h.awake ) {
             V3 m = V3.zero; double k = 1.0 / Math.Max( 1 , S.birds.Count );
-            foreach ( CrystalBird b in S.birds ) { m = Add( m , b.p , k ); fear += b.mind.x[CrystalMind.SCARED] * k; up += b.aloft * k; }
-            if ( S.birds.Count > 0 ) h.middle = m;
+            int with = 0; foreach ( CrystalBird b in S.birds ) if ( !b.Busy ) with++;          // one that is off after something doesn't take the others along
+            if ( with > 0 ) k = 1.0 / with;
+            foreach ( CrystalBird b in S.birds ) if ( with == 0 || !b.Busy ) { m = Add( m , b.p , k ); fear += b.mind.x[CrystalMind.SCARED] * k; up += b.aloft * k; }
+            if ( with > 0 ) h.middle = m;
         }
         else if ( h.top == null ) {
             // nobody looks: they go on , only simpler

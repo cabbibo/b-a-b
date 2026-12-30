@@ -101,7 +101,7 @@ public partial class CrystalBird : ISeen
         before = p;
         bool fresh = Again(); if ( fresh ) tree = null;
         floorWas = floor;
-        if ( !Perched ) { pk.x = 0; tree = null; raised = 0; Moment(); return; }
+        if ( !Perched || Busy ) { pk.x = 0; tree = null; raised = 0; Moment(); return; }
         GoesToIt( fresh );
         S.hush++; Moment(); S.hush--;               // no rings on the ground: it isn't on the ground
         HasIt();
@@ -113,7 +113,8 @@ public partial class CrystalBird : ISeen
         mind.Drives( S ); mind.Attend( S );
         V3 was = v;
         Waits();
-        if ( OnItsWay ) GoesDown(); else if ( down ) OnTheGround(); else InTheAir();
+        if ( !OnItsWay && !Busy ) Errands();
+        if ( Busy ) Errand_(); else if ( OnItsWay ) GoesDown(); else if ( down ) OnTheGround(); else InTheAir();
         ac = Mix( ac , ( v - was ) * ( 1 / H ) , Ease( 26 ) );
         HoldUp();
         StonesStep();

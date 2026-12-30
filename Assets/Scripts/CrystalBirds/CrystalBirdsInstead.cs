@@ -50,7 +50,7 @@ public class CrystalBirdsInstead : MonoBehaviour
     {
         var go = new GameObject( "The crystal birds that live here" ); go.SetActive( false ); go.transform.SetParent( b.transform , false );
         CrystalBirdsInstead me = go.AddComponent<CrystalBirdsInstead>(); me.scape = b;
-        // the older ones that swim make room. Bats , swallows and bees stay: they have a cave , nests and a hive to look after
+        // the older ones that swim make room. Bats , swallows and bees stay: they have a cave , nests and a hive to look after , and get crystal bodies there ( CrystalBodies )
         foreach ( WingedHome w in FindObjectsOfType<WingedHome>() ) {
             if ( w.gameObject.scene != b.gameObject.scene || w.Kind != WingedKind.Fish && w.Kind != WingedKind.Manta ) continue;
             CrystalBirdSO kind = Called( w.Kind == WingedKind.Fish ? "Flying fish" : "Manta" ); if ( kind == null ) continue;
@@ -64,7 +64,17 @@ public class CrystalBirdsInstead : MonoBehaviour
     {
         CrystalBirdSO kind = For( old );
         if ( kind == null ) { Debug.LogWarning( "[Crystal birds] no crystal bird for " + old.name + ". Choose one on its asset." , old ); return; }
-        Put( old.name , kind , howMany , at );
+        Put( old.name , AsTheyEat( old , kind ) , howMany , at );
+    }
+    // If the older one falls on fish , or on other birds , so does whoever takes its place. The asset itself stays as you made it
+    static readonly Dictionary<string , CrystalBirdSO> hungry = new Dictionary<string , CrystalBirdSO>();
+    static CrystalBirdSO AsTheyEat( LivingBirdSO old , CrystalBirdSO kind )
+    {
+        Hunts how = ( old.kind.eats & LivingBirds.Food.DiveForFish ) != 0 ? Hunts.Fishes : ( old.kind.eats & LivingBirds.Food.HuntBirds ) != 0 ? Hunts.HuntsBirds : kind.hunts;
+        if ( kind.hunts == how ) return kind;
+        CrystalBirdSO copy; string key = kind.name + how;
+        if ( !hungry.TryGetValue( key , out copy ) || copy == null ) { hungry[key] = copy = Instantiate( kind ); copy.name = kind.name; copy.hideFlags = HideFlags.DontSave; copy.hunts = how; }
+        return copy;
     }
     void Put( string name , CrystalBirdSO kind , int howMany , Vector3 at )
     {

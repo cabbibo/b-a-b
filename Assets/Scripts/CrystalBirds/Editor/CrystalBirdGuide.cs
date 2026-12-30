@@ -137,13 +137,18 @@ public class CrystalBirdGuide : EditorWindow
         if ( Part( 0 , "What it does" ) ) {
             One( "flies" , "Flies" ); One( "landing" , "Lands" ); One( "walk" , "Walks" ); One( "takeOff" , "Takes off" ); One( "sits" , "Sits" );
             if ( CrystalTree.Off( bird.sits ) ) One( "holdsOn" , "Holds on" );
-            One( "flocks" , "In a flock" ); One( "swims" , "In the water" ); One( "eats" , "Eats" ); One( "fright" , "When it's scared" ); One( "shows" , "Shows off" );
+            One( "flocks" , "In a flock" ); One( "swims" , "In the water" ); One( "eats" , "Eats" ); One( "hunts" , "Hunts" );
+            if ( bird.hunts != Hunts.WhatIsThere ) One( "hunting.every" , "Every so many seconds" );
+            if ( bird.hunts == Hunts.Fishes ) { One( "hunting.from" , "Falls from , meters" ); One( "hunting.hangs" , "Hangs there first" ); }
+            One( "fright" , "When it's scared" ); One( "shows" , "Shows off" );
         }
         if ( Part( 5 , "When you come close" ) ) {
             One( "wakes" , "It" );
             if ( bird.wakes != Wakes.ByItself ) { One( "waking.within" , "When you're this near" ); One( "waking.others" , "And the ones beside it" ); }
             if ( CrystalBird.Downhill( bird ) ) { One( "waking.pops" , "Pops up this hard" ); One( "waking.bounce" , "Bouncy" ); }
-            One( "upWhen" , "Awake" ); One( "caught.canBe" , "You can catch it" );
+            One( "upWhen" , "Awake" ); One( "chase.runs" , "Runs when you chase it" );
+            if ( bird.chase.runs ) { One( "chase.within" , "When you're this close" ); One( "chase.breath" , "Out of breath after , seconds" ); One( "chase.pace" , "As fast as you" ); One( "chase.jinks" , "Slips away" ); One( "chase.crystalsAtHome" , "Crystals for following it home" ); }
+            One( "caught.canBe" , "You can catch it" );
             if ( bird.caught.canBe ) { One( "caught.crystals" , "Crystals for that" ); One( "caught.backAfter" , "Back after , seconds" ); }
         }
         if ( Part( 1 , "Its shape" ) ) {
@@ -245,7 +250,7 @@ public class CrystalBirdGuide : EditorWindow
     // ── Other birds ──────────────────────────────────────────────────────────────────────────────
     void Others()
     {
-        Step( "Thousands at once , like starlings and geese. Painted the same way." , "Painted birds" , () => Menu( "Paint birds on this island" ) , Still );
+        Step( "Thousands at once , like starlings and geese. Painted the same way , and they fly as crystal birds too. Who , on the thing you made , brings back the older ones." , "Painted birds" , () => Menu( "Paint birds on this island" ) , Still );
         Step( "A few that live in the land. They come out as crystal birds. Who , on the thing you made , brings back the older ones." , "Living birds" , () => Menu( "Put living birds in this scene" ) , Still );
         Step( "A new one of those: pick one in the Project window , then Make another like this." , "Show me them" , () => {
             List<LivingBirdSO> l = LivingBirdsMenu.All(); if ( l.Count == 0 ) return;
