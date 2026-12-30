@@ -96,12 +96,7 @@ public class CrystalBirdPlace : MonoBehaviour
     void Start()
     {
         Say();
-        if ( FindObjectOfType<CrystalBirdGarden>() != null ) return;
-        // nobody to look after them yet
-        var go = new GameObject( "Crystal birds ( made by itself )" ); go.SetActive( false );
-        go.transform.position = transform.position;
-        go.AddComponent<CrystalBirdGarden>().onlyPlaces = true;
-        go.SetActive( true );
+        CrystalBirdGarden.For( this , null );
     }
 
     void OnDrawGizmos()

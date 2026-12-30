@@ -6,7 +6,7 @@ namespace CrystalBirds
 // Goes on the object that holds the cages , like MetaPreyController does in "BirdPrefabWorkspace": the same corner and the same key ( F3 ) ,
 // for the crystal birds. How many there are , what they are up to , what it costs , and a line for each cage.
 //
-// ] and [ put the next or the one before in the cage in front of you , out of all the kinds the garden knows.
+// ] and [ put the next or the one before in the cage in front of you , out of all the kinds there are.
 public class CrystalBirdCages : MonoBehaviour
 {
     public CrystalBirdGarden garden;
@@ -60,13 +60,15 @@ public class CrystalBirdCages : MonoBehaviour
         }
         return to;
     }
+    List<CrystalBirdSO> known;
     void Next( int by )
     {
-        CrystalBirdPlace p = InFront(); if ( p == null || garden.kinds.Count == 0 ) return;
-        int n = garden.kinds.Count , i = garden.kinds.IndexOf( p.kind );
+        CrystalBirdPlace p = InFront(); if ( p == null ) return;
+        if ( known == null ) { known = new List<CrystalBirdSO>( garden.kinds ); foreach ( CrystalBirdSO q in Resources.LoadAll<CrystalBirdSO>( "DesignConfigs/GemBirds" ) ) if ( !known.Contains( q ) ) known.Add( q ); }      // and the ones you made
+        int n = known.Count , i = known.IndexOf( p.kind );
         for ( int k = 0; k < n; k++ ) {
             i = ( i + by + n ) % n;
-            CrystalBirdSO q = garden.kinds[i];
+            CrystalBirdSO q = known[i];
             if ( q != null && q != p.kind && garden.Suits( q , p ) ) { p.Change( q ); return; }
         }
     }

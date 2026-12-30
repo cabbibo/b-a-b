@@ -31,6 +31,22 @@ public class PaintedBirds : MonoBehaviour
 
     public List<Row> birds = new List<Row>();
 
+    // Crystal birds live in the paint too. Every one of them is alive all the time it's near you , so it's tens or a few hundred
+    // of them on an island , where the ones above can be thousands.
+    [Serializable]
+    public class Crystals
+    {
+        public CrystalBirds.CrystalBirdSO bird;
+        [Tooltip( "Which paint it lives in. It makes its homes in there , and wanders , makes rounds or migrates inside it , the way its asset says." )]
+        public PaintedOn paintedOn = PaintedOn.Birds1;
+        [Tooltip( "On the whole island." )]
+        public int howMany = 40;
+        [Tooltip( "Birds in a flock. 0 = what this kind likes." )]
+        public int together = 0;
+    }
+
+    public List<Crystals> crystals = new List<Crystals>();
+
     [Header( "One limit for the island" )]
     [Tooltip( "Birds that can be near you and real at once. The nearest flocks get in first. This is what costs the CPU." )]
     [Range( 0 , 1500 )] public int mostNear = 400;
@@ -61,6 +77,7 @@ public class PaintedBirds : MonoBehaviour
     static int changes;
 
     private void OnEnable()   { It = this; version = ++changes; BirdCrowds.Wake(); }
+    private void Start()      { if ( crystals.Count > 0 && Where( out Terrain t , out _ ) ) CrystalBirds.CrystalBirdGarden.For( this , t ); }      // somebody has to look after those
     private void OnDisable()  { if ( It == this ) It = null; }
     private void OnValidate() { version = ++changes; }
     public void Changed()     { version = ++changes; }      // when code has changed the list
