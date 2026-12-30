@@ -330,12 +330,15 @@ public class BirdCrowds : MonoBehaviour
         if ( drawer == null || !drawer.Works || cam == null ) return;
         int left = p != null ? p.mostDrawn : 60000;
         drawer.Begin( cam );
-        bool filtering = BirdManager.Filtering;
+        bool filtering = BirdManager.Filtering , gems = Crystal( p );
         foreach ( CrowdFlock f in flocks ) {
             BirdSpeciesSO body = Body( f );
-            if ( body == null || f.living != null ) continue;      // Birdscape draws the living ones
+            if ( body == null ) continue;
+            CrystalBirds.CrystalBirdSO gem = gems ? CrystalBirds.CrystalBirdsInstead.For( Bird( f ) ) : null;
+            if ( f.living != null ) { f.living.Wear( gem != null ); if ( gem == null ) continue; }      // Birdscape draws the living ones , unless they are crystal
             if ( filtering && !BirdManager.Shows( KindOf( f ) ) ) continue;
-            if ( f.near != null ) { drawer.Near( body , f.near.drawn , f.count ); continue; }
+            if ( f.living != null ) { drawer.Near( body , gem , f.living.Drawn( out int many ) , many ); continue; }
+            if ( f.near != null ) { drawer.Near( body , gem , f.near.drawn , f.count ); continue; }
             if ( left <= 0 ) continue;
             float d = ( f.middle - eye ).magnitude - f.radius;
             if ( d > farthest || !drawer.Sees( f.middle , f.radius ) ) continue;
@@ -345,11 +348,14 @@ public class BirdCrowds : MonoBehaviour
             else f.frame.time = f.clock;
             if ( !drawer.Sees( f.seenAt , f.seenSize ) ) continue;
             int before = drawer.Drawn;
-            drawer.Far( body , f , left );
+            drawer.Far( body , gem , f , left );
             left -= drawer.Drawn - before;
         }
         drawer.End();
     }
+
+    // Crystal birds , or the older ones. Where there's a Birdscape it says , so B switches these too
+    bool Crystal( PaintedBirds p ) => ( scape != null && scape.isActiveAndEnabled ? scape.who : p != null ? p.who : Birdscape.Who.TheNewCrystalBirds ) == Birdscape.Who.TheNewCrystalBirds;
 
     // You're noticed well before they'd mind you
     static float Notice( CrowdFlock f ) => f.mind.nerve * 1.6f + 45f;

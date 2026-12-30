@@ -265,7 +265,7 @@ public class Birdscape : MonoBehaviour
         }
         if ( New != null ) New.gameObject.SetActive( !old );
         if ( old && !older ) { older = true; foreach ( Living l in birds ) Release( l , l.howMany ); }
-        foreach ( LivingBird b in all ) b.gameObject.SetActive( old );
+        foreach ( LivingBird b in all ) b.gameObject.SetActive( old || b.painted );          // the painted flocks have both
     }
     // lets the older ones choose their places the way they always do , and gives those to the new ones
     void WhereItLives( Living l )
@@ -357,7 +357,8 @@ public class Birdscape : MonoBehaviour
         Larder.Step( Land.youAreHere ? Land.you : eye );
 
         if ( who != lives ) MoveIn();
-        if ( who == Who.TheNewCrystalBirds ) { New.Step(); return; }
+        bool crystal = who == Who.TheNewCrystalBirds;
+        if ( crystal ) { New.Step(); if ( !all.Exists( b => b.painted ) ) return; }
 
         // the real waves , for whoever floats on them. The winged things read the same map
         if ( OceanRenderer.Instance != null ) {
@@ -367,6 +368,7 @@ public class Birdscape : MonoBehaviour
 
         for ( int i = all.Count - 1; i >= 0; i-- ) {
             LivingBird b = all[i];
+            if ( crystal && !b.painted ) continue;
             b.waited += dt;
             b.grown   = Mathf.Min( 1f , b.grown + dt * 1.5f );
             // near birds move every frame , far ones about 12 times a second. They cover the same ground either way

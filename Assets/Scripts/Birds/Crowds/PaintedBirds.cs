@@ -29,6 +29,9 @@ public class PaintedBirds : MonoBehaviour
         public bool wantsThings = true;
     }
 
+    [Tooltip( "New: crystal birds. Each of these flies as the crystal bird that behaves most like it ( or the one under Crystal on its asset ). Older: the painted ones. With a Birdscape in the scene , that one says." )]
+    public Birdscape.Who who = Birdscape.Who.TheNewCrystalBirds;
+
     public List<Row> birds = new List<Row>();
 
     // Crystal birds live in the paint too. Every one of them is alive all the time it's near you , so it's tens or a few hundred

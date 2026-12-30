@@ -9,7 +9,7 @@ namespace LivingBirds
 //
 // WASD or arrows or the left stick to steer , it always flies forward. Hold Space ( or the bottom face button ) to creep.
 // T ( or the top face button ) makes everybody near you take off. C ( or the left face button ) gives them more crystals , and round again.
-// B ( or the left shoulder ) goes from the new crystal birds to the older ones and back. With the older ones out , C goes from painted to light crystals to heavy ones.
+// B ( or the left shoulder ) goes from the new crystal birds to the older ones and back , the painted flocks , bats , swallows and bees too. With the older ones out , C goes from painted to light crystals to heavy ones.
 public class BirdTestCamera : MonoBehaviour
 {
     public Birdscape birds;

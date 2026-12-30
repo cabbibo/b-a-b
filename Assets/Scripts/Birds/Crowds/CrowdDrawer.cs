@@ -21,15 +21,20 @@ public class CrowdDrawer
     {
         public BirdSpeciesSO species;
         public BirdShape     shape;
+        public CrystalBirds.CrystalBirdSO     gem;         // the crystal bird they are now , or none
+        public CrystalBirds.CrystalCrowdShape stones;
         public Material      full , far;
         public RenderTexture stamp;
         public int           version = -1;
         public readonly List<uint>[]      bunches = new List<uint>[LEVELS];        // flock , first , count , size
         public readonly List<CrowdBird>[] near    = new List<CrowdBird>[LEVELS];
-        public bool Good => shape != null;
+        public bool Good => shape != null || gem != null;
+        public Mesh Level( int i ) => stones != null ? stones.levels[i] : shape.levels[i];
+        public int  Levels => stones != null ? stones.levels.Length : shape.levels.Length;
     }
 
-    readonly Dictionary<BirdSpeciesSO , Kind> kinds = new Dictionary<BirdSpeciesSO , Kind>();
+    readonly Dictionary<BirdSpeciesSO , Kind> kinds = new Dictionary<BirdSpeciesSO , Kind>() , gems = new Dictionary<BirdSpeciesSO , Kind>();        // as they were , and as crystals
+    readonly List<Kind> everybody = new List<Kind>();
     readonly List<CrowdFrame> frames = new List<CrowdFrame>();
     readonly List<uint>       all    = new List<uint>();
     readonly List<CrowdBird>  close  = new List<CrowdBird>();
@@ -39,13 +44,13 @@ public class CrowdDrawer
     int           kernel , rideKernel;
     ComputeBuffer land , frameBuf , bunchBuf , farBuf , nearBuf;
     Mesh          farMesh;
-    Shader        fullShader , farShader , stampShader;
+    Shader        fullShader , farShader , stampShader , gemShader , gemStamp;
     readonly Plane[] view = new Plane[6];
 
     public int  Drawn    { get; private set; }
     public bool Works    { get; private set; }
 
-    static readonly int _Placed = Shader.PropertyToID( "_Placed" ) , _First = Shader.PropertyToID( "_First" );
+    static readonly int _Placed = Shader.PropertyToID( "_Placed" ) , _First = Shader.PropertyToID( "_First" ) , _GemPose = Shader.PropertyToID( "_GemPose" ) , _GemMany = Shader.PropertyToID( "_GemMany" );
 
     public CrowdDrawer( CrowdLand l )
     {
@@ -53,6 +58,8 @@ public class CrowdDrawer
         fullShader  = Resources.Load<Shader>( "Shaders/BirdCrowd/BirdCrowd" );
         farShader   = Resources.Load<Shader>( "Shaders/BirdCrowd/BirdFar" );
         stampShader = Resources.Load<Shader>( "Shaders/BirdCrowd/BirdStamp" );
+        gemShader   = Resources.Load<Shader>( "Shaders/BirdCrowd/GemCrowd" );
+        gemStamp    = Resources.Load<Shader>( "Shaders/BirdCrowd/GemStamp" );
         Works = SystemInfo.supportsComputeShaders && place != null && fullShader != null && farShader != null && stampShader != null;
         if ( !Works ) { Debug.LogWarning( "[BirdCrowds] the flock shaders are missing , or this machine can't run them. Only near birds will show." ); return; }
         kernel = place.FindKernel( "Place" );
@@ -96,13 +103,14 @@ public class CrowdDrawer
     public void Destroy()
     {
         foreach ( ComputeBuffer b in new[] { land , frameBuf , bunchBuf , farBuf , nearBuf } ) b?.Release();
-        foreach ( Kind k in kinds.Values ) {
+        foreach ( Kind k in everybody ) {
             k.shape?.Destroy();
+            k.stones?.Destroy();
             if ( k.full != null )  UnityEngine.Object.Destroy( k.full );
             if ( k.far != null )   UnityEngine.Object.Destroy( k.far );
             if ( k.stamp != null ) k.stamp.Release();
         }
-        kinds.Clear();
+        kinds.Clear(); gems.Clear(); everybody.Clear();
         if ( farMesh != null ) UnityEngine.Object.Destroy( farMesh );
     }
 
@@ -114,7 +122,7 @@ public class CrowdDrawer
     {
         frames.Clear(); all.Clear(); close.Clear();
         Drawn = 0;
-        foreach ( Kind k in kinds.Values ) for ( int i = 0; i < LEVELS; i++ ) { k.bunches[i].Clear(); k.near[i].Clear(); }
+        foreach ( Kind k in everybody ) for ( int i = 0; i < LEVELS; i++ ) { k.bunches[i].Clear(); k.near[i].Clear(); }
         eye    = cam.transform.position;
         lens   = 2f * Mathf.Tan( cam.fieldOfView * .5f * Mathf.Deg2Rad );
         detail = Mathf.Lerp( .35f , 1f , PerfController.detail );
@@ -128,9 +136,9 @@ public class CrowdDrawer
     }
 
     // A whole flock , placed on the graphics card. Its frame has to be worked out already.
-    public void Far( BirdSpeciesSO species , CrowdFlock f , int most )
+    public void Far( BirdSpeciesSO species , CrystalBirds.CrystalBirdSO gem , CrowdFlock f , int most )
     {
-        Kind k = Get( species );
+        Kind k = Get( species , gem );
         if ( k == null || !k.Good || f.count == 0 || f.frame.show <= .01f ) return;
         float d    = Mathf.Max( 1f , ( f.seenAt - eye ).magnitude - f.seenSize * .5f );
         float seen = f.ways.size * f.frame.show / ( d * lens );
@@ -144,7 +152,7 @@ public class CrowdDrawer
         if ( n <= 0 ) return;
         seen  = BirdManager.Seen( seen * detail , n );
         int level = seen > LEVEL[0] ? 0 : seen > LEVEL[1] ? 1 : seen > LEVEL[2] ? 2 : FAR;
-        if ( level < FAR ) level = Mathf.Min( level , k.shape.levels.Length - 1 );
+        if ( level < FAR ) level = Mathf.Min( level , k.Levels - 1 );
 
         uint me = (uint)frames.Count , size = (uint)BitConverter.SingleToInt32Bits( grow );
         frames.Add( f.frame );
@@ -154,15 +162,15 @@ public class CrowdDrawer
     }
 
     // Birds that are on the CPU.
-    public void Near( BirdSpeciesSO species , CrowdBird[] birds , int count )
+    public void Near( BirdSpeciesSO species , CrystalBirds.CrystalBirdSO gem , CrowdBird[] birds , int count )
     {
-        Kind k = Get( species );
+        Kind k = Get( species , gem );
         if ( k == null || !k.Good ) return;
         for ( int i = 0; i < count; i++ ) {
             float d    = Mathf.Max( .1f , ( birds[i].pos - eye ).magnitude );
             float seen = BirdManager.Seen( birds[i].size / ( d * lens ) * detail );
             int level  = seen > LEVEL[0] ? 0 : seen > LEVEL[1] ? 1 : seen > LEVEL[2] ? 2 : FAR;
-            if ( level < FAR ) level = Mathf.Min( level , k.shape.levels.Length - 1 );
+            if ( level < FAR ) level = Mathf.Min( level , k.Levels - 1 );
             k.near[level].Add( birds[i] );
         }
         Drawn += count;
@@ -173,7 +181,7 @@ public class CrowdDrawer
         if ( !Works ) return;
 
         // far: one compute dispatch for everybody
-        foreach ( Kind k in kinds.Values ) for ( int i = 0; i < LEVELS; i++ ) all.AddRange( k.bunches[i] );
+        foreach ( Kind k in everybody ) for ( int i = 0; i < LEVELS; i++ ) all.AddRange( k.bunches[i] );
         int bunches = all.Count / 4;
         if ( bunches > 0 ) {
             Fit( ref frameBuf , frames.Count , CrowdFrame.STRIDE );
@@ -187,11 +195,11 @@ public class CrowdDrawer
             place.Dispatch( kernel , bunches , 1 , 1 );
             Ride( farBuf , bunches * BUNCH );
         }
-        foreach ( Kind k in kinds.Values ) for ( int i = 0; i < LEVELS; i++ ) close.AddRange( k.near[i] );
+        foreach ( Kind k in everybody ) for ( int i = 0; i < LEVELS; i++ ) close.AddRange( k.near[i] );
         if ( close.Count > 0 ) { Fit( ref nearBuf , close.Count , CrowdBird.STRIDE ); nearBuf.SetData( close ); Ride( nearBuf , close.Count ); }
 
         int farAt = 0 , nearAt = 0;
-        foreach ( Kind k in kinds.Values ) for ( int i = 0; i < LEVELS; i++ ) {
+        foreach ( Kind k in everybody ) for ( int i = 0; i < LEVELS; i++ ) {
             int b = k.bunches[i].Count / 4 * BUNCH , n = k.near[i].Count;
             if ( b > 0 ) Draw( k , i , farBuf , farAt , b , false );
             if ( n > 0 ) Draw( k , i , nearBuf , nearAt , n , i < 2 );
@@ -211,7 +219,8 @@ public class CrowdDrawer
             return;
         }
         ShadowCastingMode cast = shadow ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
-        for ( int sub = 0; sub < 2; sub++ ) Graphics.DrawMeshInstancedProcedural( k.shape.levels[level] , sub , k.full , everywhere , count , block , cast , true , 0 , null , LightProbeUsage.Off );
+        if ( k.stones != null ) { block.SetBuffer( _GemPose , k.stones.Poses( level ) ); block.SetInt( _GemMany , k.stones.Many( level ) ); }
+        for ( int sub = 0; sub < ( k.stones != null ? 1 : 2 ); sub++ ) Graphics.DrawMeshInstancedProcedural( k.Level( level ) , sub , k.full , everywhere , count , block , cast , true , 0 , null , LightProbeUsage.Off );
     }
 
     static void Fit( ref ComputeBuffer b , int count , int stride )
@@ -222,20 +231,26 @@ public class CrowdDrawer
     }
 
     // ── kinds ────────────────────────────────────────────────────────────────────────────────────
-    Kind Get( BirdSpeciesSO s )
+    Kind Get( BirdSpeciesSO s , CrystalBirds.CrystalBirdSO gem )
     {
         if ( s == null || !Works ) return null;
-        if ( !kinds.TryGetValue( s , out Kind k ) ) {
-            k = kinds[s] = new Kind { species = s , shape = BirdShape.Load( s ) };
+        if ( gemShader == null || gemStamp == null ) gem = null;
+        var into = gem != null ? gems : kinds;
+        if ( !into.TryGetValue( s , out Kind k ) ) {
+            k = into[s] = new Kind { species = s , gem = gem , shape = gem != null ? null : BirdShape.Load( s ) };
+            everybody.Add( k );
             for ( int i = 0; i < LEVELS; i++ ) { k.bunches[i] = new List<uint>(); k.near[i] = new List<CrowdBird>(); }
             if ( !k.Good ) { Debug.LogWarning( "[BirdCrowds] " + s.name + " needs a shape ( or My Mesh )." , s ); return k; }
-            k.full = new Material( fullShader );
+            k.full = new Material( gem != null ? gemShader : fullShader );
             k.far  = new Material( farShader );
         }
+        // the crystal bird was changed , or it is another one now
+        if ( gem != null && ( k.gem != gem || k.stones == null || k.stones.version != gem.changed ) ) { k.stones?.Destroy(); k.gem = gem; k.stones = new CrystalBirds.CrystalCrowdShape( gem ); k.version = -1; }
         if ( k.Good && ( k.version != s.version || !k.stamp.IsCreated() ) ) {
             k.version = s.version;
-            s.Apply( k.full );
             s.Apply( k.far );
+            if ( gem != null ) { k.full.SetColor( "_Ink" , gem.lines ); k.full.SetFloat( "_Drawn" , (int)gem.drawn ); Stamp( k ); return k; }
+            s.Apply( k.full );
             Vector3 stand = s.StandOffset( s.standing.upright );
             k.full.SetVector( "_CrowdStand" , new Vector4( stand.y , stand.z , s.standing.upright * Mathf.Deg2Rad , s.flap.lift ) );
             Stamp( k );
@@ -247,15 +262,16 @@ public class CrowdDrawer
     void Stamp( Kind k )
     {
         if ( k.stamp == null ) k.stamp = new RenderTexture( 256 , 128 , 16 , RenderTextureFormat.ARGBHalf ) { useMipMap = true , autoGenerateMips = false , filterMode = FilterMode.Trilinear , wrapMode = TextureWrapMode.Clamp , name = k.species.name + " from afar" };
-        var m = new Material( stampShader );
-        k.species.Apply( m );
+        var m = new Material( k.stones != null ? gemStamp : stampShader );
+        if ( k.stones != null ) { m.SetBuffer( _GemPose , k.stones.Poses( 1 ) ); m.SetInt( _GemMany , k.stones.Many( 1 ) ); m.SetColor( "_Ink" , k.gem.lines ); m.SetFloat( "_Squeeze" , k.stones.squeeze ); }
+        else k.species.Apply( m );
         var c = new CommandBuffer { name = "Bird stamp" };
         c.SetRenderTarget( k.stamp );
         c.ClearRenderTarget( true , true , Color.clear );
-        Mesh mesh = k.shape.levels[Mathf.Min( 1 , k.shape.levels.Length - 1 )];
+        Mesh mesh = k.Level( Mathf.Min( 1 , k.Levels - 1 ) );
         for ( int side = 0; side < 2; side++ ) {
             c.SetGlobalFloat( "_Side" , side );
-            for ( int sub = 0; sub < 2; sub++ ) c.DrawMesh( mesh , Matrix4x4.identity , m , sub , 0 );
+            for ( int sub = 0; sub < mesh.subMeshCount; sub++ ) c.DrawMesh( mesh , Matrix4x4.identity , m , sub , 0 );
         }
         c.GenerateMips( k.stamp );
         Graphics.ExecuteCommandBuffer( c );

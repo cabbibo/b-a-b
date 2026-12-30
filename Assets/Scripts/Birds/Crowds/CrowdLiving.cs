@@ -77,6 +77,23 @@ public class CrowdLiving
         return calm;
     }
 
+    // Whole minds , crystal bodies: the body still works out how it lands , sits and beats , and the flock's crystals do that
+    CrowdBird[] worn = new CrowdBird[0];
+    public void Wear( bool crystal ) { foreach ( LivingBird b in birds ) if ( b != null && b.body.hidden != crystal ) b.body.hidden = crystal; }
+    public CrowdBird[] Drawn( out int count )
+    {
+        if ( worn.Length < birds.Count ) worn = new CrowdBird[birds.Count + 8];
+        count = 0;
+        foreach ( LivingBird b in birds ) {
+            if ( b == null || b.mind.gone ) continue;
+            BirdBody d = b.body; Vector4 beat = d.beat; float sit = d.body.z;
+            if ( beat.y + sit + beat.x == 0f && d.DrawnPosition == Vector3.zero ) continue;         // not once drawn yet
+            worn[count++] = new CrowdBird { pos = Vector3.Lerp( d.DrawnPosition , b.mind.pos , sit ) , size = b.mind.kind.wingspan * Mathf.SmoothStep( 0f , 1f , b.grown ) , facing = d.DrawnRotation * Vector3.forward ,
+                                            phase = beat.x , amp = beat.y * ( 1f - beat.z ) , sit = Mathf.Max( sit , beat.z * .55f ) , bank = d.Pose.bank * Mathf.Deg2Rad / 1.05f , seed = d.body.y };
+        }
+        return worn;
+    }
+
     // Hand them back , each from where it is.
     public void End( CrowdNear to )
     {
