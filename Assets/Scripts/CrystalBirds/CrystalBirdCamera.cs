@@ -9,7 +9,7 @@ namespace CrystalBirds
 // Flying round: WASD , the arrows or the left stick. Space or the bottom face button: slow. Shift: fast.
 // Watching one: N and B , or the shoulder buttons , go from kind to kind. The mouse with a button held , or the right stick , goes round it , the wheel closer. Esc or Q: flying round again.
 // G: they stop living close together , and each goes where it likes , all over the island. G again: back.
-// While you watch: F fly the way it flies , L land , K walk , E eat , P show off , R startle it , T everybody up. 1 to 4: how many crystals , 0: by distance.
+// While you watch: F fly the way it flies , L land , K walk , E eat , P show off , R startle it , J out of the water , T everybody up. 1 to 4: how many crystals , 0: by distance.
 public class CrystalBirdCamera : MonoBehaviour
 {
     public CrystalBirdGarden garden;
@@ -20,6 +20,7 @@ public class CrystalBirdCamera : MonoBehaviour
 
     Camera  cam;
     float   yaw , pitch , now , round = 35f , up = 14f , away = 3.2f , quiet;
+    float   under;                                  // 1: the eye is under the water
     int     which = -1;
     Vector3 at;
     GUIStyle keys;
@@ -51,7 +52,12 @@ public class CrystalBirdCamera : MonoBehaviour
         sea.transform.position   = new Vector3( garden.transform.position.x , garden.water , garden.transform.position.z );
         sea.transform.localScale = Vector3.one * 400f;
         Renderer r = sea.GetComponent<Renderer>();
-        r.material.color    = new Color( .10f , .42f , .46f );
+        // you can see into it
+        Material m = r.material; m.color = new Color( .10f , .42f , .46f , .62f );
+        m.SetFloat( "_Mode" , 2f ); m.SetInt( "_SrcBlend" , (int)UnityEngine.Rendering.BlendMode.SrcAlpha ); m.SetInt( "_DstBlend" , (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha ); m.SetInt( "_ZWrite" , 0 ); m.EnableKeyword( "_ALPHABLEND_ON" ); m.renderQueue = 3000;
+        // and out of it
+        var roof = Instantiate( sea , sea.transform.position , Quaternion.Euler( 180f , 0f , 0f ) ); roof.name = "Sea from below ( standing in )"; roof.transform.localScale = sea.transform.localScale;
+        roof.GetComponent<Renderer>().material.color = new Color( .62f , .86f , .90f , .55f ); roof.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         if ( startWatching ) Watch( 0 );
@@ -83,8 +89,23 @@ public class CrystalBirdCamera : MonoBehaviour
         if ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) )
             foreach ( CrystalBirdGarden.Home h in garden.homes ) if ( h.awake ) foreach ( CrystalBird b in h.flock.birds ) if ( b.down ) b.GoUp();
 
-        if ( which >= 0 && which < garden.homes.Count ) Look( garden.homes[which] , dt ); else Roam( dt );
+        if ( which >= 0 && which < garden.homes.Count ) Look( garden.homes[which] , dt ); else { under = 0f; Roam( dt ); }
+        Water( cam.transform.position.y < garden.water );
     }
+
+    // everything further off is more and more the color of the water
+    bool wet , fog; Color fogs; float thick; FogMode how; CameraClearFlags clear; Color back;
+    void Water( bool on )
+    {
+        if ( on == wet ) return;
+        wet = on;
+        if ( on ) {
+            fog = RenderSettings.fog; fogs = RenderSettings.fogColor; thick = RenderSettings.fogDensity; how = RenderSettings.fogMode; clear = cam.clearFlags; back = cam.backgroundColor;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .034f / Mathf.Max( .2f , garden.size ); RenderSettings.fogColor = cam.backgroundColor = new Color( .13f , .42f , .52f ); cam.clearFlags = CameraClearFlags.SolidColor;
+        }
+        else { RenderSettings.fog = fog; RenderSettings.fogColor = fogs; RenderSettings.fogDensity = thick; RenderSettings.fogMode = how; cam.clearFlags = clear; cam.backgroundColor = back; }
+    }
+    private void OnDisable() { if ( cam != null && wet ) Water( false ); }
 
     void Look( CrystalBirdGarden.Home h , float dt )
     {
@@ -95,6 +116,7 @@ public class CrystalBirdCamera : MonoBehaviour
         if ( Input.GetKeyDown( KeyCode.E ) ) b.Peck();
         if ( Input.GetKeyDown( KeyCode.P ) ) b.ShowOff();
         if ( Input.GetKeyDown( KeyCode.R ) ) b.Startle();
+        if ( Input.GetKeyDown( KeyCode.J ) ) b.Leap();
 
         bool held = Input.GetMouseButton( 0 ) || Input.GetMouseButton( 1 );
         if ( held ) { round += Input.GetAxis( "Mouse X" ) * 4f; up = Mathf.Clamp( up - Input.GetAxis( "Mouse Y" ) * 3f , -8f , 80f ); quiet = 0f; }
@@ -108,7 +130,10 @@ public class CrystalBirdCamera : MonoBehaviour
         if ( ( at - p ).sqrMagnitude > 400f ) at = p;
         Quaternion q = Quaternion.Euler( up , round , 0f );
         Vector3    c = at - q * Vector3.forward * away;
-        c.y = Mathf.Max( c.y , Ground( c ) + .25f );
+        // it goes under with the ones that swim , and comes up a moment before they do
+        under = Mathf.MoveTowards( under , b.sub && b.leaps < 2 ? 1f : 0f , dt * 2.4f );
+        float above = Mathf.Max( c.y , Ground( c ) + .25f ) , below = Mathf.Max( Mathf.Min( c.y , garden.water - .35f ) , (float)garden.Land( c.x , c.z ) + .25f );
+        c.y = under > 0f ? Mathf.Lerp( above , below , Mathf.SmoothStep( 0f , 1f , under ) ) : above;
         cam.transform.SetPositionAndRotation( c , Quaternion.LookRotation( at - c , Vector3.up ) );
     }
     float Ground( Vector3 p ) { return Mathf.Max( garden.water , (float)garden.Land( p.x , p.z ) ); }
@@ -131,7 +156,7 @@ public class CrystalBirdCamera : MonoBehaviour
     {
         if ( cam == null || Event.current.type != EventType.Repaint ) return;
         if ( keys == null ) keys = new GUIStyle( GUI.skin.label ) { fontSize = 13 };
-        string s = which >= 0 ? ( which + 1 ) + " of " + garden.homes.Count + "     N , B  next , before     F fly   L land   K walk   E eat   P show off   R startle     1 to 4  crystals , 0 by distance     G  let them go where they like     Q  fly round"
+        string s = which >= 0 ? ( which + 1 ) + " of " + garden.homes.Count + "     N , B  next , before     F fly   L land   K walk   E eat   P show off   R startle   J leap     1 to 4  crystals , 0 by distance     G  let them go where they like     Q  fly round"
                               : "N  watch them one by one     T  everybody up     Space slow , Shift fast     1 to 4  crystals , 0 by distance     G  let them go where they like";
         GUI.Label( new Rect( 14f , Screen.height - 28f , 1200f , 22f ) , s , keys );
     }
