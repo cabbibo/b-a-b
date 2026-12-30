@@ -25,6 +25,57 @@ public class Waterfall : MonoBehaviour
     public bool recreating;
     public List<Vector3> waterfallTopPoints;
 
+    // one for each top point, set with its handles in the scene view. All 0 : how it would be by itself
+    [HideInInspector] public List<float> topAngles = new List<float>();   // degrees turned from the way it would start
+    [HideInInspector] public List<float> topPushes = new List<float>();   // added to the speed it would start with
+    [HideInInspector] public List<float> startWidths = new List<float>(); // meters added to its width at the top
+    [HideInInspector] public List<float> endWidths = new List<float>();   // and at the bottom, blends from one to the other
+    [HideInInspector] public List<float> bounceLifts = new List<float>(); // meters off of the ground it bounces
+
+    [HideInInspector] public List<float> topGroups = new List<float>();   // which of the groups it's in , from 1 ( 0 : none )
+
+    List<float>[] TopSettings => new[] { topAngles, topPushes, startWidths, endWidths, bounceLifts, topGroups };
+
+
+    [Header( "Until Water" )]
+    [Tooltip( "Strands run downhill til they hit something that's water ( Water Layers , or tagged WaterArea , triggers too ) , or get down to this object's height. Off : they go towards this object , and stop at its height" )]
+    public bool untilWater = false;
+    public LayerMask waterLayers = 1 << 4;
+
+    // One object with lots of waterfalls on it : the strands aren't ours , each group gets made as its own waterfall
+    // in an object under this one , at its center , so it has its own collider , LODs and mist ( WaterfallGroups )
+    [HideInInspector] public bool many = false;
+    [HideInInspector] public List<Waterfall> groups = new List<Waterfall>();
+    [HideInInspector] public Waterfall ungrouped; // the strands that aren't in one yet
+    [HideInInspector] public Waterfall manager;   // for a group : the one it's from. All of its points and settings come from there
+
+    public int TopGroup(int i) => Mathf.RoundToInt(Setting(topGroups, i));
+
+    // what the strands go by , groups use the main one's so they don't change by being grouped
+    Transform Main => manager != null ? manager.transform : transform;
+
+
+    [Header( "Look" )]
+    [Tooltip( "Drops that flow down it and melt together , bending what's behind them , instead of the mesh" )]
+    public bool useParticles = false;
+    public WaterfallBlobs.Settings particles = new WaterfallBlobs.Settings();
+
+    [Header( "Blend ( strands going down the same chute become one , Regenerate to see it )" )]
+    [Tooltip( "Strands that come this close together ( in meters ) on the way down join. 0 : they never do" )]
+    [Min( 0 )] public float blendDistance = 0;
+    [Tooltip( "How much of a strand's width the one it joins gets wider by" )]
+    [Range( 0 , 1 )] public float blendWiden = .3f;
+
+    [Header( "Dig Into Terrain ( the button , this is for how )" )]
+    [Tooltip( "How far under the water the ground gets dug, in meters" )]
+    [Min( 0 )] public float digDepth = 2;
+    [Tooltip( "How wide the banks are on each side, in meters. Smaller : steeper" )]
+    [Min( 0 )] public float digBankWidth = 8;
+
+    // made by the blend, for each strand : which one it joins ( -1 : none ), and how much wider others made it by its end
+    [HideInInspector] public List<int> joins = new List<int>();
+    [HideInInspector] public List<float> joinedWidths = new List<float>();
+
 
     public Vector3 maxTopPoint;
 
@@ -75,6 +126,10 @@ public class Waterfall : MonoBehaviour
         [Range( 0 , 1 )] public float coverWhenFewer = 1;
         [Tooltip( "The most they grow , however few are left" )]
         [Range( 1 , 10 )] public float maxSizeScale = 3;
+        [Tooltip( "How much it goes by how hard the water lands and how much of it there is. 1 : soft hits barely make any , and thin water makes small ones. 0 : every point the same" )]
+        [Range( 0 , 1 )] public float splash = 1;
+        [Tooltip( "How far it gets thrown the way the water was going" )]
+        [Range( 0 , 1 )] public float thrown = .2f;
 
         public void TakeFrom( EmitFromPoints e )
         {
@@ -94,11 +149,15 @@ public class Waterfall : MonoBehaviour
             e.fadeWidth          = fadeWidth;
             e.coverWhenFewer     = coverWhenFewer;
             e.maxSizeScale       = maxSizeScale;
+            e.splashAmount       = splash;
+            e.throwAmount        = thrown;
         }
     }
 
     [Header( "Mist" )]
-    public MistSettings bounceMist = new MistSettings { maxCount = 10 };
+    [Tooltip( "Water landing this fast ( meters a second , straight into what it hits ) makes the most mist. Lower : more from small drops. Regenerate after" )]
+    [Min( .1f )] public float hardestHit = 15;
+    public MistSettings bounceMist = new MistSettings { maxCount = 40 };
     public MistSettings topMist    = new MistSettings { maxCount = 100 };
     public MistSettings bottomMist = new MistSettings { maxCount = 1000 };
 
@@ -161,9 +220,15 @@ public class Waterfall : MonoBehaviour
     public void OnEnable()
     {
         ApplyMistSettings();
+        WaterfallBlobs.Add( this );
         //RegenerateMesh();
 
        
+    }
+
+    void OnDisable()
+    {
+        WaterfallBlobs.Remove( this );
     }
 
     public void ResetPoints(){
@@ -174,22 +239,28 @@ public class Waterfall : MonoBehaviour
             finalTopVels = new List<Vector3>();
             finalBottomPoints = new List<Vector4>();
             finalBottomVels = new List<Vector3>();
+            bounceAcross = new List<Vector3>();
+            finalTopAcross = new List<Vector3>();
+            finalBottomAcross = new List<Vector3>();
+            bounceSplash = new List<Vector4>();
+            finalTopSplash = new List<Vector4>();
+            finalBottomSplash = new List<Vector4>();
     }
 
     public void RegeneratePoints(){
         if (bouncePointEmitter && bouncePoints != null)
         {
-            bouncePointEmitter.SetPoints(bouncePoints.ToArray(), bounceVels.ToArray());
+            bouncePointEmitter.SetPoints(bouncePoints.ToArray(), bounceVels.ToArray(), bounceAcross.ToArray(), bounceSplash.ToArray());
         }
 
         if( waterfallTopEmitter){
             
-            waterfallTopEmitter.SetPoints(finalTopPoints.ToArray(), finalTopVels.ToArray());
+            waterfallTopEmitter.SetPoints(finalTopPoints.ToArray(), finalTopVels.ToArray(), finalTopAcross.ToArray(), finalTopSplash.ToArray());
         }
 
         if( waterfallBottomEmitter){
                 
-            waterfallBottomEmitter.SetPoints(finalBottomPoints.ToArray(), finalBottomVels.ToArray());
+            waterfallBottomEmitter.SetPoints(finalBottomPoints.ToArray(), finalBottomVels.ToArray(), finalBottomAcross.ToArray(), finalBottomSplash.ToArray());
         }
     }
 
@@ -272,6 +343,31 @@ public class Waterfall : MonoBehaviour
 
 
 
+    // Where the water really starts : the top points, evened out if they should be
+    // in a copy, otherwise verticalOffset gets added again every time we regenerate
+    public List<Vector3> StartPoints()
+    {
+        maxTopPoint = new Vector3(0, -10000, 0);
+
+        foreach (var p in waterfallTopPoints)
+        {
+            if (p.y > maxTopPoint.y)
+            {
+                maxTopPoint = p;
+            }
+        }
+
+        List<Vector3> topPoints = new List<Vector3>(waterfallTopPoints);
+
+        for (int i = 0; i < topPoints.Count && evenTop; i++)
+        {
+            topPoints[i] = new Vector3(topPoints[i].x, maxTopPoint.y + verticalOffset, topPoints[i].z);
+        }
+
+        return topPoints;
+    }
+
+
     public List<List<Vector3>> Paths;
     public void RegenerateMesh()
     {
@@ -284,36 +380,11 @@ public class Waterfall : MonoBehaviour
         countWidth = waterfallTopPoints.Count;
 
 
-        maxTopPoint = new Vector3(0, -10000, 0);
-
-        for (int i = 0; i < countWidth; i++)
-        {
-            if (waterfallTopPoints[i].y > maxTopPoint.y)
-            {
-                maxTopPoint = waterfallTopPoints[i];
-            }
-
-        }
-
-        // evened out in a copy, otherwise verticalOffset gets added again every time we regenerate
-        List<Vector3> topPoints = new List<Vector3>(waterfallTopPoints);
-
-        if (evenTop)
-        {
-
-            for (int i = 0; i < topPoints.Count; i++)
-            {
-
-                topPoints[i] = new Vector3(topPoints[i].x, maxTopPoint.y + verticalOffset, topPoints[i].z);
-            }
-        }
-
         Mesh mesh;
 
         //if (individualStrands)
         //{
-            ResetPoints();
-            GetPaths(topPoints);
+            TraceAll();
             mesh = GenerateIndividualStrandsMesh();
             RegeneratePoints();
 
@@ -605,17 +676,9 @@ public class Waterfall : MonoBehaviour
             for (int j = 0; j < Paths[i].Count; j++)
             {
 
-                fWidth = widthCurve.Evaluate((float)j / (float)Paths[i].Count) * widthMultiplier;
+                fWidth = TracedWidth(i, j);
 
-                Vector3 left;
-                
-                // = Vector3.cross((Paths[i][j] - Paths[i][j + 1]).normalized, Vector3.up).normalized;
-                if( j ==  0){
-                    left = Vector3.Cross((Paths[i][j] - Paths[i][j + 1]).normalized, Vector3.up).normalized;
-                }else{
-                    
-                    left  = Vector3.Cross((Paths[i][j-1] - Paths[i][j]).normalized, Vector3.up).normalized;
-                }
+                Vector3 left = StrandSide(Paths[i], j);
 
                 Vector3 localLeft = transform.InverseTransformDirection(left);
 
@@ -625,11 +688,11 @@ public class Waterfall : MonoBehaviour
                 points[totalPoints + j * 2 + 0] = transform.InverseTransformPoint(Paths[i][j] - (left * .5f) * fWidth);
                 points[totalPoints + j * 2 + 1] = transform.InverseTransformPoint(Paths[i][j] + (left * .5f) * fWidth);
 
-                uvs[totalPoints + j * 2 + 0] = new Vector2(0, (float)j / (float)Paths[i].Count);
-                uvs[totalPoints + j * 2 + 1] = new Vector2(1, (float)j / (float)Paths[i].Count);
+                uvs[totalPoints + j * 2 + 0] = new Vector2(0, (float)j / (float)tracedCounts[i]);
+                uvs[totalPoints + j * 2 + 1] = new Vector2(1, (float)j / (float)tracedCounts[i]);
 
-                colors[totalPoints + j * 2 + 0] = new Color((float)i / (float)Paths.Count, (float)j / (float)Paths[i].Count, 0, 1);
-                colors[totalPoints + j * 2 + 1] = new Color((float)i / (float)Paths.Count, (float)j / (float)Paths[i].Count, 0, 1);
+                colors[totalPoints + j * 2 + 0] = new Color((float)i / (float)Paths.Count, (float)j / (float)tracedCounts[i], 0, 1);
+                colors[totalPoints + j * 2 + 1] = new Color((float)i / (float)Paths.Count, (float)j / (float)tracedCounts[i], 0, 1);
 
                 normals[totalPoints + j * 2 + 0] = transform.InverseTransformDirection(normal);
                 normals[totalPoints + j * 2 + 1] = transform.InverseTransformDirection(normal);
@@ -707,27 +770,448 @@ public class Waterfall : MonoBehaviour
     public List<Vector4> finalBottomPoints;
     public List<Vector3> finalBottomVels;
 
+    // from one side of its strand to the other at each of those points, so the mist comes off of all of its width
+    [HideInInspector] public List<Vector3> bounceAcross = new List<Vector3>();
+    [HideInInspector] public List<Vector3> finalTopAcross = new List<Vector3>();
+    [HideInInspector] public List<Vector3> finalBottomAcross = new List<Vector3>();
+
+    // and how it splashes ( see Splash )
+    [HideInInspector] public List<Vector4> bounceSplash = new List<Vector4>();
+    [HideInInspector] public List<Vector4> finalTopSplash = new List<Vector4>();
+    [HideInInspector] public List<Vector4> finalBottomSplash = new List<Vector4>();
+
+    // while generating : which point of its path each bounce is
+    List<int> bounceAts;
+    List<Vector3> bounceNormals; // and what it landed on
+
+    // while generating : how many points each strand had before joining another ( its uvs and widths still go by that ),
+    // and who joined it at which point, making it how much wider
+    int[] tracedCounts;
+    List<(int at, float width)>[] joined;
+
     void GetPaths(List<Vector3> topPoints)
     {
 
         Paths = new List<List<Vector3>>();
         bouncePoints = new List<Vector4>();
         bounceVels = new List<Vector3>();
+        bounceAts = new List<int>();
+        bounceNormals = new List<Vector3>();
 
-        for (int i = 0; i < topPoints.Count; i++)
+        int count = topPoints.Count;
+        tracedCounts = new int[count];
+        joined = new List<(int, float)>[count];
+
+        // where each strand's mist ended up in the lists ( one without a bottom has -1 )
+        int[] bounceEnds = new int[count];
+        int[] bottoms = new int[count];
+
+        for (int i = 0; i < count; i++)
         {
-            Paths.Add(TracePath(topPoints[i], true));
+            int bottomsBefore = finalBottomPoints.Count;
+            Paths.Add(TraceStrand(i, topPoints[i], true));
+
+            tracedCounts[i] = Paths[i].Count;
+            joined[i] = new List<(int, float)>();
+            bounceEnds[i] = bouncePoints.Count;
+            bottoms[i] = finalBottomPoints.Count > bottomsBefore ? bottomsBefore : -1;
         }
 
+        BlendPaths(topPoints);
+        DropJoinedBounces(bounceEnds);
+        SpreadMist(bottoms);
+    }
+
+    // Everything about the mist's points that comes from the strands : how wide they are there ( the same as the mesh ) ,
+    // and how hard the water lands on them
+    void SpreadMist(int[] bottoms)
+    {
+        bounceAcross = new List<Vector3>();
+        finalTopAcross = new List<Vector3>();
+        finalBottomAcross = new List<Vector3>();
+        bounceSplash = new List<Vector4>();
+        finalTopSplash = new List<Vector4>();
+        finalBottomSplash = new List<Vector4>();
+
+        var bottomPoints = new List<Vector4>();
+        var bottomVels = new List<Vector3>();
+
+        float widest = .01f;
+
+        for (int i = 0; i < Paths.Count; i++)
+        {
+            for (int j = 0; j < Paths[i].Count; j++) widest = Mathf.Max(widest, TracedWidth(i, j));
+        }
+
+        int b = 0;
+
+        for (int i = 0; i < Paths.Count; i++)
+        {
+            var path = Paths[i];
+            float speed = 1; // meters a second , a strand's already moving a bit when it goes over
+
+            // nothing lands at the top , so it's always all of it there ( a thin one's are just smaller )
+            Vector4 top = new Vector4(0, 0, 0, 1);
+            finalTopAcross.Add(Across(i, 0));
+            finalTopSplash.Add(top);
+
+            // each strand's bounces start with its top ( the only one at point 0 )
+            bounceAcross.Add(Across(i, 0));
+            bounceSplash.Add(top);
+            b++;
+
+            for (int j = 1; j < path.Count; j++)
+            {
+                // faster the further it falls , for real ( and slower going up )
+                speed = Mathf.Sqrt(Mathf.Max(1, speed * speed + 2 * 9.81f * (path[j - 1].y - path[j].y)));
+
+                Vector3 into = (path[j] - path[j - 1]).normalized * speed;
+
+                while (b < bounceAts.Count && bounceAts[b] == j)
+                {
+                    bounceAcross.Add(Across(i, j));
+                    bounceSplash.Add(Splash(into, bounceNormals[b], Flow(i, j, widest), out float after));
+                    speed = after;
+                    b++;
+                }
+
+                // only one splash for all the ones that joined : where the one they're in ends
+                if (j == path.Count - 1 && joins[i] < 0 && bottoms[i] >= 0)
+                {
+                    bottomPoints.Add(finalBottomPoints[bottoms[i]]);
+                    bottomVels.Add(finalBottomVels[bottoms[i]]);
+                    finalBottomAcross.Add(Across(i, j));
+                    finalBottomSplash.Add(Splash(into, Vector3.up, Flow(i, j, widest), out _));
+                }
+            }
+        }
+
+        finalBottomPoints = bottomPoints;
+        finalBottomVels = bottomVels;
+    }
+
+    // Water landing on something : what goes straight into it splashes , the rest keeps sliding along it.
+    // xyz : the way the splash gets thrown , meters a second.  w : how much of it there is , 0 - 1
+    Vector4 Splash(Vector3 into, Vector3 normal, float flow, out float after)
+    {
+        float hard = Mathf.Max(0, -Vector3.Dot(into, normal));
+        Vector3 along = into + normal * hard;
+        after = along.magnitude * .8f;
+
+        Vector3 thrown = along * .5f + normal * hard * .35f;
+        float much = Mathf.Clamp(Mathf.Sqrt(hard / Mathf.Max(hardestHit, .1f)) * flow, .04f, 1);
+        return new Vector4(thrown.x, thrown.y, thrown.z, much);
+    }
+
+    // How much water there is in strand i at point j , next to the most there is anywhere
+    float Flow(int i, int j, float widest)
+    {
+        // ( a strand that starts out at no width still makes a bit , just tiny )
+        return Mathf.Max(Mathf.Sqrt(TracedWidth(i, j) / widest), .2f);
+    }
+
+    // From one side of strand i to the other at point j ( past its end : its end )
+    Vector3 Across(int i, int j)
+    {
+        j = Mathf.Min(j, Paths[i].Count - 1);
+        return StrandSide(Paths[i], j) * TracedWidth(i, j);
+    }
+
+    // Just the Paths, without making the mesh ( regenerate after, this clears the mist's points )
+    public void TraceAll()
+    {
+        ResetPoints();
+        GetPaths(StartPoints());
+    }
+
+    // How wide strand i of Paths is at point j, with what joined it
+    public float TracedWidth(int i, int j)
+    {
+        return StrandWidth(i, j, tracedCounts[i]) + JoinedWidth(i, j);
+    }
+
+    // Strands that get close to another one on the way down end there, and make that one wider from there on
+    void BlendPaths(List<Vector3> topPoints)
+    {
+        int count = Paths.Count;
+        joins = new List<int>();
+        joinedWidths = new List<float>();
+        for (int i = 0; i < count; i++) joins.Add(-1);
+
+        // from the middle outwards, so the sides flow into the middle
+        var order = new List<int>(joins.Count);
+        for (int i = 0; i < count; i++) order.Add(i);
+        order.Sort((a, b) =>
+        {
+            int c = Mathf.Abs(2 * a - (count - 1)).CompareTo(Mathf.Abs(2 * b - (count - 1)));
+            return c != 0 ? c : a.CompareTo(b);
+        });
+
+        var joinedAt = new int[count];
+
+        for (int n = 1; n < count && blendDistance > 0; n++)
+        {
+            int i = order[n];
+
+            if (FindJoin(i, order, n, topPoints, out int point, out int into, out int intoPoint))
+            {
+                joins[i] = into;
+                joinedAt[i] = intoPoint;
+
+                Paths[i].RemoveRange(point + 1, Paths[i].Count - point - 1);
+                Paths[i].Add(Paths[into][intoPoint]);
+            }
+        }
+
+        // the last ones to join first, so what flowed into those gets passed on
+        for (int n = count - 1; n >= 0; n--)
+        {
+            int i = order[n];
+
+            if (joins[i] >= 0)
+            {
+                int end = Paths[i].Count - 1;
+                float width = StrandWidth(i, end, tracedCounts[i]) + JoinedWidth(i, end);
+                joined[joins[i]].Add((joinedAt[i], width * blendWiden));
+            }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            joinedWidths.Add(JoinedWidth(i, Paths[i].Count - 1));
+        }
+    }
+
+    // The first spot strand i is close enough to one of the ones before it in the order
+    bool FindJoin(int i, List<int> order, int before, List<Vector3> topPoints, out int point, out int into, out int intoPoint)
+    {
+        var path = Paths[i];
+        into = intoPoint = -1;
+
+        for (point = 1; point < path.Count - 1; point++)
+        {
+            Vector3 p = path[point];
+            float nearest = float.MaxValue;
+
+            for (int n = 0; n < before; n++)
+            {
+                int k = order[n];
+
+                // they have to actually come together, not just start out next to each other
+                float close = Mathf.Min(blendDistance, Vector3.Distance(topPoints[i], topPoints[k]) * .5f);
+                var other = Paths[k];
+
+                for (int m = 1; m < other.Count; m++)
+                {
+                    Vector3 a = other[m - 1];
+                    Vector3 along = other[m] - a;
+                    Vector3 toP = p - a;
+
+                    // too far up or down for it to be this part
+                    if (toP.y > close || toP.y < -Mathf.Abs(along.y) - close)
+                    {
+                        continue;
+                    }
+
+                    float t = Mathf.Clamp01(Vector3.Dot(toP, along) / Mathf.Max(along.sqrMagnitude, .0001f));
+                    float d = Vector3.Distance(toP, along * t);
+
+                    // ( only onto somewhere further down )
+                    if (d < close && d < nearest && other[m].y <= p.y)
+                    {
+                        nearest = d;
+                        into = k;
+                        intoPoint = m;
+                    }
+                }
+            }
+
+            if (into >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // How much wider the ones that joined strand i make it at point j, growing in over a few points
+    float JoinedWidth(int i, int j)
+    {
+        const float growPoints = 5;
+        float width = 0;
+
+        foreach (var (at, added) in joined[i])
+        {
+            width += added * Mathf.SmoothStep(0, 1, (j - at + 1) / growPoints);
+        }
+
+        return width;
+    }
+
+    // A strand that joined another one doesn't bounce anymore after that
+    void DropJoinedBounces(int[] bounceEnds)
+    {
+        for (int i = Paths.Count - 1; i >= 0; i--)
+        {
+            if (joins[i] < 0)
+            {
+                continue;
+            }
+
+            int first = i > 0 ? bounceEnds[i - 1] : 0;
+            float joinedY = Paths[i][Paths[i].Count - 1].y;
+
+            // ( the first one's its top )
+            for (int b = bounceEnds[i] - 1; b > first; b--)
+            {
+                if (bouncePoints[b].y < joinedY)
+                {
+                    bouncePoints.RemoveAt(b);
+                    bounceVels.RemoveAt(b);
+                    bounceAts.RemoveAt(b);
+                    bounceNormals.RemoveAt(b);
+                }
+            }
+
+        }
+    }
+
+    // The strand that strand i ends up in, itself if it doesn't join any
+    public int EndStrand(int i)
+    {
+        // ( the count's just in case they're from before points were added )
+        for (int n = 0; n < joins.Count && i < joins.Count && joins[i] >= 0; n++)
+        {
+            i = joins[i];
+        }
+
+        return i;
     }
 
 
-    // One strand, from its top point down the terrain to the water level ( our height )
+    public float TopAngle(int i) => Setting(topAngles, i);
+    public float TopPush(int i) => Setting(topPushes, i);
+    public float BounceLift(int i) => Setting(bounceLifts, i);
+
+    static float Setting(List<float> list, int i)
+    {
+        return list != null && i < list.Count ? list[i] : 0;
+    }
+
+    // Makes sure every top point has all of its settings, call before changing them
+    public void MatchTopSettings()
+    {
+        topAngles ??= new List<float>();
+        topPushes ??= new List<float>();
+        startWidths ??= new List<float>();
+        endWidths ??= new List<float>();
+        bounceLifts ??= new List<float>();
+        topGroups ??= new List<float>();
+
+        int amount = waterfallTopPoints.Count;
+
+        foreach (var list in TopSettings)
+        {
+            while (list.Count < amount) list.Add(0);
+            if (list.Count > amount) list.RemoveRange(amount, list.Count - amount);
+        }
+    }
+
+    // How wide strand i is at point j of the count on its path, in meters
+    public float StrandWidth(int i, int j, int count)
+    {
+        float width = widthCurve.Evaluate((float)j / (float)count) * widthMultiplier;
+        float added = Mathf.Lerp(Setting(startWidths, i), Setting(endWidths, i), (float)j / (float)Mathf.Max(count - 1, 1));
+
+        // ( not touched if there's nothing added, so falls without any stay exactly the same )
+        return added != 0 ? Mathf.Max(0, width + added) : width;
+    }
+
+    // Which way a strand's width goes at point j
+    public static Vector3 StrandSide(List<Vector3> path, int j)
+    {
+        int from = Mathf.Max(j - 1, 0);
+        return Vector3.Cross((path[from] - path[from + 1]).normalized, Vector3.up).normalized;
+    }
+
+    // TracePath with all of top point i's settings
+    public List<Vector3> TraceStrand(int i, Vector3 topPoint, bool record)
+    {
+        return TracePath(topPoint, record, TopAngle(i), TopPush(i), BounceLift(i));
+    }
+
+    // How a strand sets off from its top point : towards our center and / or our forward, turned by angle,
+    // and faster or slower by push ( along our forward if it wouldn't have any speed itself )
+    public Vector3 StartVelocity(Vector3 topPoint, float angle, float push)
+    {
+        Vector3 v = Towards(topPoint) * towardsCenterVelocity;
+        v += Main.forward * forwardVelocity;
+
+        if (push != 0)
+        {
+            float speed = v.magnitude;
+            v = (speed > .0001f ? v / speed : Main.forward) * Mathf.Max(0, speed + push);
+        }
+
+        return Quaternion.AngleAxis(angle, Vector3.up) * v;
+    }
+
+
+    // The way the water wants to go from here , flat : downhill , or to our center
+    Vector3 Towards(Vector3 p)
+    {
+        if (!untilWater)
+        {
+            Vector3 towardsCenter = Main.position - p;
+            return new Vector3(towardsCenter.x, 0, towardsCenter.z).normalized;
+        }
+
+        float around = Mathf.Max(stepSize, 3);
+        Vector3 downhill = new Vector3(
+            GroundHeight(p + Vector3.left * around, p.y) - GroundHeight(p + Vector3.right * around, p.y), 0,
+            GroundHeight(p + Vector3.back * around, p.y) - GroundHeight(p + Vector3.forward * around, p.y));
+
+        return downhill.magnitude > .01f ? downhill.normalized : Vector3.zero;
+    }
+
+    float GroundHeight(Vector3 p, float otherwise)
+    {
+        return Physics.Raycast(p + Vector3.up * maxDistance * 2, Vector3.down, out RaycastHit hit, maxDistance * 10, LayerMask.GetMask("Terrain")) ? hit.point.y : otherwise;
+    }
+
+    // The first water on the way from one point to the next
+    bool HitsWater(Vector3 from, Vector3 to, out Vector3 at)
+    {
+        float nearest = float.MaxValue;
+        at = to;
+
+        foreach (var hit in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), ~0, QueryTriggerInteraction.Collide))
+        {
+            bool water = (waterLayers & (1 << hit.collider.gameObject.layer)) != 0 || hit.collider.tag == "WaterArea";
+
+            // ( not a waterfall that's on that layer )
+            if (water && hit.distance < nearest && hit.collider.GetComponentInParent<Waterfall>() == null)
+            {
+                nearest = hit.distance;
+                at = hit.point;
+            }
+        }
+
+        return nearest < float.MaxValue;
+    }
+
+    // if the last one traced got to water
+    [System.NonSerialized] public bool reachedWater;
+
+
+    // One strand, from its top point down the terrain to the water level ( our height ) , or til it hits water
     // record : also save its bounces etc. for the emitters ( off for just previewing it in the editor )
-    public List<Vector3> TracePath(Vector3 topPoint, bool record)
+    public List<Vector3> TracePath(Vector3 topPoint, bool record, float angle = 0, float push = 0, float lift = 0)
     {
 
-            waterLevel = transform.position.y;
+            waterLevel = Main.position.y;
+            reachedWater = false;
 
             List<Vector3> path = new List<Vector3>();
             path.Add(topPoint);
@@ -736,22 +1220,23 @@ public class Waterfall : MonoBehaviour
             bool canDo = true;
             float downVel = 0;
 
-            Vector3 towardsCenter = transform.position - topPoint;
-            towardsCenter = new Vector3(towardsCenter.x, 0, towardsCenter.z);
-
-            velocity = towardsCenter.normalized * towardsCenterVelocity;
-            velocity += transform.forward * forwardVelocity;
+            velocity = StartVelocity(topPoint, angle, push);
 
             if (record)
             {
                 bouncePoints.Add(new Vector4(topPoint.x, topPoint.y, topPoint.z, velocity.magnitude));
                 bounceVels.Add(velocity);
+                bounceAts.Add(0);
+                bounceNormals.Add(Vector3.up);
 
                 finalTopPoints.Add(new Vector4(topPoint.x, topPoint.y, topPoint.z, velocity.magnitude));
                 finalTopVels.Add(velocity);
             }
 
-            while (canDo == true && path.Count < maxPathCount)
+            // til water it goes as far as it has to ( but there does have to be some end to it )
+            int most = untilWater ? Mathf.Max(maxPathCount, 1000) : maxPathCount;
+
+            while (canDo == true && path.Count < most)
             {
                 Vector3 lastPoint = path[path.Count - 1];
 
@@ -766,29 +1251,34 @@ public class Waterfall : MonoBehaviour
                 if (Physics.Raycast(nextPoint + Vector3.up * maxDistance * 2, Vector3.down, out hit, maxDistance * 10, layer_mask))
                 {
 
-                    if (hit.point.y > nextPoint.y)
+                    // after its first bounce it stays this far off of the ground ( but not where the ground's under
+                    // the water, or it would never get down to it )
+                    Vector3 lifted = Vector3.up * (hit.point.y > waterLevel ? lift : 0);
+                    float floor = hit.point.y + (numberBounces > 0 ? lifted.y : 0);
+
+                    if (floor > nextPoint.y)
                     {
 
                         velocity = Vector3.Reflect(velocity, hit.normal);
 
-                        towardsCenter = transform.position - hit.point;
-                        towardsCenter = new Vector3(towardsCenter.x, 0, towardsCenter.z);
-                        velocity += towardsCenter.normalized * forwardVelocity * forwardForceOnBounce;
+                        velocity += Towards(hit.point) * (untilWater ? Mathf.Max(forwardVelocity, towardsCenterVelocity) : forwardVelocity) * forwardForceOnBounce;
                         velocity *= dampenOnBounce;
                         velocity += Vector3.up * downVelocity;
 
-                        nextPoint = hit.point + Vector3.up * upAmount;// new Vector3(nextPoint.x, hit.point.y, nextPoint.z);
+                        nextPoint = hit.point + lifted + Vector3.up * upAmount;// new Vector3(nextPoint.x, hit.point.y, nextPoint.z);
 
                         if (record)
                         {
-                            bouncePoints.Add(new Vector4(hit.point.x, hit.point.y, hit.point.z, velocity.magnitude));
+                            bouncePoints.Add(new Vector4(hit.point.x, hit.point.y + lifted.y, hit.point.z, velocity.magnitude));
                             bounceVels.Add(velocity);
+                            bounceAts.Add(path.Count);
+                            bounceNormals.Add(hit.normal);
                         }
 
                         // downVel = -downVel * .01f;
                         numberBounces++;
 
-                        if (numberBounces > maxBounces)
+                        if (numberBounces > maxBounces && !untilWater)
                         {
                             canDo = false;
                         }
@@ -802,15 +1292,27 @@ public class Waterfall : MonoBehaviour
                         canDo = false;
                     }*/
                 }
-                else
+                else if (!untilWater)
                 {
                     canDo = false;
                 }
 
 
-                if (nextPoint.y < waterLevel)
+                if (untilWater && HitsWater(lastPoint, nextPoint, out Vector3 water))
+                {
+                    nextPoint = water;
+                    canDo = false;
+                    reachedWater = true;
+                }
+                else if (nextPoint.y < waterLevel)
                 {
                     nextPoint = new Vector3(nextPoint.x, waterLevel, nextPoint.z);
+                    canDo = false;
+                    reachedWater = true;
+                }
+                else if (untilWater && (path.Count == most - 1 || (path.Count > 20 && Vector3.Distance(nextPoint, path[path.Count - 16]) < stepSize * 2)))
+                {
+                    // stuck in a dip , it'd only go back and forth
                     canDo = false;
                 }
 
@@ -818,6 +1320,8 @@ public class Waterfall : MonoBehaviour
                 {
                     bouncePoints.Add(new Vector4(nextPoint.x, nextPoint.y, nextPoint.z, velocity.magnitude));
                     bounceVels.Add(velocity);
+                    bounceAts.Add(path.Count);
+                    bounceNormals.Add(Vector3.up);
 
                     finalBottomPoints.Add(new Vector4(nextPoint.x, nextPoint.y, nextPoint.z, velocity.magnitude));
                     finalBottomVels.Add(velocity);
@@ -839,6 +1343,7 @@ public class Waterfall : MonoBehaviour
 
         recreating = true;
         waterfallTopPoints = new List<Vector3>();
+        foreach (var list in TopSettings) list?.Clear();
         maxTopPoint = new Vector3(0, -10000, 0);
 
     }
@@ -877,13 +1382,12 @@ public class Waterfall : MonoBehaviour
         God.audio.Play(exitWaterfallClip);
     }
 
-    // Adds a top point next to the ones it's closest to, so the strands stay in order along the edge
-    public void AddTopPoint(Vector3 p)
+    // Adds a top point next to the ones it's closest to, so the strands stay in order along the edge. Returns where it went
+    public int AddTopPoint(Vector3 p)
     {
         if (waterfallTopPoints.Count < 2)
         {
-            waterfallTopPoints.Add(p);
-            return;
+            return InsertTopPoint(waterfallTopPoints.Count, p);
         }
 
         int last = waterfallTopPoints.Count - 1;
@@ -910,7 +1414,41 @@ public class Waterfall : MonoBehaviour
             best = last + 1;
         }
 
-        waterfallTopPoints.Insert(best, p);
+        return InsertTopPoint(best, p);
+    }
+
+    // with settings halfway between the ones on either side of it
+    int InsertTopPoint(int at, Vector3 p)
+    {
+        MatchTopSettings();
+
+        int last = waterfallTopPoints.Count - 1;
+        int before = Mathf.Max(at - 1, 0);
+        int after = Mathf.Min(at, last);
+
+        foreach (var list in TopSettings)
+        {
+            float between = last < 0 ? 0
+                : list == topGroups ? (list[before] == list[after] ? list[before] : 0)
+                : list == topAngles ? Mathf.LerpAngle(list[before], list[after], .5f)
+                : (list[before] + list[after]) * .5f;
+
+            list.Insert(at, between);
+        }
+
+        waterfallTopPoints.Insert(at, p);
+        return at;
+    }
+
+    public void RemoveTopPoint(int i)
+    {
+        MatchTopSettings();
+        waterfallTopPoints.RemoveAt(i);
+
+        foreach (var list in TopSettings)
+        {
+            list.RemoveAt(i);
+        }
     }
 
 

@@ -397,6 +397,13 @@ public class QuillGPURenderer : MonoBehaviour
         cull.Dispatch(kTail, Mathf.Max(1, (limit + 255) / 256), 1, 1);
     }
 
+#if UNITY_EDITOR
+    // for the Scene view : clicking on it + its outline ( Editor/QuillGPUSelection )
+    public bool CanDraw => mesh != null && cull != null && bake != null;
+    public void PickTriangles(Camera cam) => Dispatch(cam);
+    public void DrawWith(CommandBuffer cmd, Material with, int pass, MaterialPropertyBlock block = null) => cmd.DrawMesh(mesh, transform.localToWorldMatrix, with, slot, pass, block);
+#endif
+
     // the GPU's counts , a frame or two late : stats , and how many indices the mesh should draw
     readonly Dictionary<Camera, int> needed = new();
 

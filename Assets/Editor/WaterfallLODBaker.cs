@@ -23,11 +23,20 @@ public static class WaterfallLODBaker
 
     public static bool IsBaked( Waterfall fall )
     {
+        if ( fall.many ) {
+            return WaterfallGroups.Parts( fall ).Any( IsBaked );
+        }
+
         return fall.lodRenderers != null && fall.lodRenderers.Any( r => r != null );
     }
 
     public static string Describe( Waterfall fall )
     {
+        if ( fall.many ) {
+            var parts = WaterfallGroups.Parts( fall ).ToList();
+            return $"{parts.Count( IsBaked )} of {parts.Count} waterfalls baked";
+        }
+
         var filters = fall.lodRenderers.Where( r => r != null ).Select( r => r.GetComponent<MeshFilter>() );
         var tris = new[] { fall.GetComponent<MeshFilter>() }.Concat( filters )
             .Select( f => f.sharedMesh != null ? f.sharedMesh.GetIndexCount( 0 ) / 3 : 0 );
@@ -38,13 +47,17 @@ public static class WaterfallLODBaker
     [MenuItem( "Bird Island/Bake Waterfall LODs In Open Scenes" )]
     static void BakeAll()
     {
-        var falls = Object.FindObjectsOfType<Waterfall>();
+        var falls = Object.FindObjectsOfType<Waterfall>().Where( f => !f.many ).ToArray();
         int baked = falls.Count( Bake );
         Debug.Log( $"[Waterfall LODs] Baked {baked} of {falls.Length} waterfalls" );
     }
 
     public static bool Bake( Waterfall fall )
     {
+        if ( fall.many ) {
+            return WaterfallGroups.Parts( fall ).ToList().Count( Bake ) > 0;
+        }
+
         var mesh = fall.GetComponent<MeshFilter>().sharedMesh;
         var strands = mesh != null ? FindStrands( mesh ) : null;
 
@@ -62,7 +75,7 @@ public static class WaterfallLODBaker
 
         for ( int i = 0; i < fall.lods.Length; i++ ) {
             var lod = fall.lods[i];
-            var lodMesh = Simplify( mesh , strands , fall.transform.localToWorldMatrix , lod.maxError , Mathf.Max( 1 , lod.everyNthStrand ) );
+            var lodMesh = Simplify( mesh , strands , fall , lod.maxError , Mathf.Max( 1 , lod.everyNthStrand ) );
             lodMesh.name = $"{fall.name} LOD{i + 1}";
 
             var go = new GameObject( "LOD" + ( i + 1 ) );
@@ -98,6 +111,11 @@ public static class WaterfallLODBaker
 
     public static void Remove( Waterfall fall )
     {
+        if ( fall.many ) {
+            foreach (var part in WaterfallGroups.Parts( fall ).ToList()) Remove( part );
+            return;
+        }
+
         Undo.RecordObject( fall , undoName );
 
         if ( fall.lodRenderers != null ) {
@@ -153,8 +171,9 @@ public static class WaterfallLODBaker
         return strands;
     }
 
-    static Mesh Simplify( Mesh mesh , List<Strand> strands , Matrix4x4 toWorld , float maxError , int everyNth )
+    static Mesh Simplify( Mesh mesh , List<Strand> strands , Waterfall fall , float maxError , int everyNth )
     {
+        var toWorld = fall.transform.localToWorldMatrix;
         var vertices = mesh.vertices;
         var normals = mesh.normals;
         var tangents = mesh.tangents;
@@ -166,7 +185,15 @@ public static class WaterfallLODBaker
         var newVertices = new List<Vector3>();
         var triangles = new List<int>();
 
-        for ( int s = 0; s < strands.Count; s += everyNth ) {
+        for ( int s = 0; s < strands.Count; s++ ) {
+            // one that others flow into always stays , they'd end in mid air without it
+            bool joined = fall.joins != null && fall.joins.Contains( s );
+
+            if ( !joined && s % everyNth != 0 ) {
+                continue;
+            }
+
+            int widen = joined ? 1 : everyNth;
             var strand = strands[s];
             var centers = new Vector3[strand.count];
 
@@ -192,8 +219,8 @@ public static class WaterfallLODBaker
 
                 kept.Add( v );
                 kept.Add( v + 1 );
-                newVertices.Add( center + ( vertices[v] - center ) * everyNth );
-                newVertices.Add( center + ( vertices[v + 1] - center ) * everyNth );
+                newVertices.Add( center + ( vertices[v] - center ) * widen );
+                newVertices.Add( center + ( vertices[v + 1] - center ) * widen );
 
                 if ( !isFirst ) {
                     triangles.AddRange( new[] { n - 2 , n - 1 , n + 1 , n - 2 , n + 1 , n } );

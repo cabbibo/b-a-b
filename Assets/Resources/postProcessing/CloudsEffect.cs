@@ -78,6 +78,12 @@ public sealed class CloudsEffect : PostProcessEffectSettings
     [Tooltip( "How thick they are ( per metre ). Higher = more solid" )]
     public FloatParameter Density = new() { value = .02f };
 
+    [Range( 0f , 1f ) , Tooltip( "How much they shade everything that receives the sun's shadows . 0 = not at all" )]
+    public FloatParameter GroundShadow = new() { value = 0f };
+
+    [Tooltip( "Metres from the camera the clouds cast shadows ( on the ground and in the fog ) . Closer = sharper edges" )]
+    public FloatParameter ShadowDistance = new() { value = 1500f };
+
     public ColorParameter SunTint = new() { value = Color.white };
 
     public FloatParameter SunIntensity = new() { value = 1f };
@@ -235,6 +241,10 @@ public sealed class CloudsEffectRenderer : PostProcessEffectRenderer<CloudsEffec
             lastSunSearch = Time.frameCount;
             sun = FindSun();
         }
+
+        // ( from the next frame : the sun's shadows are drawn before this )
+        CloudShadows.Set( sun , settings.ShadowDistance.value );
+        if ( settings.GroundShadow.value > 0 ) CloudShadows.Want( context.camera , settings.GroundShadow.value );
 
         var sheet = context.propertySheets.Get( Shader.Find( "PostProcessing/Clouds" ) );
         var p     = sheet.properties;

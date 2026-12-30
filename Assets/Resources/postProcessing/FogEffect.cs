@@ -47,6 +47,10 @@ public sealed class FogEffect : PostProcessEffectSettings
     public ColorParameter _FogColorFar     = new() { value = Color.white };
     public ColorParameter _FogColorDistant = new() { value = Color.white };
 
+    [Range( 0f , 1f )]
+    [Tooltip( "How much the clouds ( the Clouds effect ) shade the fog : light coming down through the gaps . 0 = not at all" )]
+    public FloatParameter _CloudShadow = new() { value = 0f };
+
     // Only use if the blend value is greater than 1
     public override bool IsEnabledAndSupported( PostProcessRenderContext context )
     {
@@ -107,6 +111,9 @@ public sealed class FogEffectRenderer : PostProcessEffectRenderer<FogEffect>
         sheet.properties.SetColor( "_FogColorDistant" , settings._FogColorDistant );
         sheet.properties.SetFloat( "_OceanHeight" , settings._OceanHeight );
         sheet.properties.SetFloat( "_LightColorImportance" , settings._LightColorImportance );
+
+        if ( settings._CloudShadow > 0 ) CloudShadows.Want( context.camera );
+        sheet.properties.SetFloat( "_FogCloudShadow" , CloudShadows.Amount( context.camera , settings._CloudShadow ) );
 
         context.command.BlitFullscreenTriangle( context.source , context.destination , sheet , 0 );
     }

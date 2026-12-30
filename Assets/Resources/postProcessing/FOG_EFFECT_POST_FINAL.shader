@@ -125,6 +125,9 @@
     // #include "Assets/Resources/Shaders/Chunks/snoise.cginc"
     //#include "Assets/Resources/Shaders/Chunks/noise.cginc"
 
+    #include "Assets/Resources/postProcessing/CloudShadow.cginc"
+    float _FogCloudShadow; // how much the clouds shade the fog , 0 = none
+
     struct AttributesDefault
     {
         float3 vertex : POSITION;
@@ -240,6 +243,7 @@
             fixed4 cascadeWeights = GET_CASCADE_WEIGHTS( p.xyz , 0 );
 
             float sVal     = unity_sampleShadowmap( GET_SHADOW_COORDINATES( float4(p.xyz, 1) , cascadeWeights ) );
+            sVal *= CloudSun( p , _FogCloudShadow ); // the clouds' too , so going in and out of theirs counts for the light to dark as well
             float fogValue = sVal; //clamp( 1/(pow( d, _FogHeightPower) * _FogHeightMultiplier),0,1000) * lerp(_FogDensityAtNear, _FogDensityAtFar, ni);
 
 

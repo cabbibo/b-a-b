@@ -81,6 +81,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
 
       StructuredBuffer<float4> _Points;
       StructuredBuffer<float3> _Vels;
+      #include "WaterfallMist.cginc"
 
         //A simple input struct for our pixel shader step containing a position.
       struct varyings {
@@ -110,26 +111,16 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         // has to come from this instead : same particle, same id, however many are being drawn
         int stableID = fullBase * _MaxCountMultiplier + countID;
 
-        float offset = hash((float)fullBase + countID) * 3;
-
-
-
-        float cycleTime = 1.5 + offset;
-
-        float timeInCycle = (_Time.y + offset * cycleTime) % cycleTime;
-        timeInCycle = timeInCycle / cycleTime;
+        MistPuff puff = GetMistPuff( stableID , fullBase , 1.5 , 3 );
+        float timeInCycle = puff.t;
 
         float fadeUpAndDown = min( timeInCycle * 2, 2 - timeInCycle*2);
 
-        float3 physicalOffset = float3(
-          hash((float)fullBase + countID + 1) * 2 - 1,
-          hash((float)fullBase + countID + 2) * 2 - 1,
-          hash((float)fullBase + countID + 3) * 2 - 1
-        );
+        float3 physicalOffset = puff.aside;
 
 
         // the newest copies are still growing in
-        float lastCountFadeMultiplier = saturate((_VisibleCopies - countID) / _FadeCopies);
+        float lastCountFadeMultiplier = saturate((_VisibleCopies * puff.much - countID) / _FadeCopies);
         
             if( fullBase < _Count ){
 
@@ -142,11 +133,13 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 if( _IsBottom ){
                   v = reflect(v, float3(0,1,0));
                 }
-                float size =  _Size   * fadeUpAndDown * lastCountFadeMultiplier  * (hash((float)stableID) + sin(p.x)* sin(p.x)) * _SizeScale;
-                float offset = hash((float)stableID);
+                float widest = MistSize( _Size , fullBase );
+                float smaller = lerp( .4 , 1 , widest / _Size ); // ( small ones don't go as far )
+                float size =  widest   * fadeUpAndDown * lastCountFadeMultiplier  * (puff.random.x * puff.random.x * 1.5 + .5 * puff.much) * _SizeScale;
+                float offset = puff.random.y;
 
 
-                float3 finalVelocity = _BaseVelocity + v * _VelocityMultiplier + physicalOffset * _VelocityRandomness;
+                float3 finalVelocity = (_BaseVelocity + v * _VelocityMultiplier + physicalOffset * _VelocityRandomness) * puff.force * smaller + puff.thrown;
 
 
                 // Right and up of camera ( view not project ) matrix
@@ -158,7 +151,9 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 //float3 basePos = p.xyz  +  f * (size+_Size* p.w)+ physicalOffset * size * .3- float3(0,timeInCycle * timeInCycle,0) *5 
                 //+ (v+ 3*physicalOffset) * timeInCycle * timeInCycle* 3;
 
-                float3 basePos = p.xyz  +  f * (size+_Size) + physicalOffset * size * .3- float3(0,timeInCycle * timeInCycle,0) *5 ;
+                float3 from = p.xyz + puff.from;
+
+                float3 basePos = from  +  f * (size+widest) + physicalOffset * size * .3- float3(0,timeInCycle * timeInCycle,0) *5 ;
 
                 basePos += (finalVelocity+ 3*physicalOffset + float3(0,-10*offset,0)* timeInCycle) * timeInCycle * timeInCycle* 3 ;
 
@@ -199,7 +194,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
               
                float3 fPos = basePos + extra * size;//*  _VertBuffer[base].debug.y;//saturate(dT * .1);
 
-                float2 fUV = rotateUV(uv,hash((float)stableID) * 6.28 + fadeUpAndDown, float2(.5,.5));
+                float2 fUV = rotateUV(uv,puff.random.z * 6.28 + fadeUpAndDown, float2(.5,.5));
                 o.uv = uv;
 
                   int spriteSize = int(_SpriteSize);

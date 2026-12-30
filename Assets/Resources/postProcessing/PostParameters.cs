@@ -123,6 +123,9 @@ public class PostParameters : ScriptableObject
 
     public float fogLightColorImportance = 1;
 
+    [Tooltip( "How much the clouds ( the Clouds section ) shade the fog : light coming down through the gaps . 0 = not at all" )]
+    [UnityEngine.Range( 0 , 1 )] public float fogCloudShadow = 0;
+
     [Section( "Depth Of Field" , nameof( depthOfField ) , typeof( DepthOfField ) )]
     public float depthOfFieldAperture = 1;
 
@@ -605,6 +608,12 @@ public class PostParameters : ScriptableObject
     [Tooltip( "Metres a second" )]
     public Vector3 cloudsWind = new Vector3( 8 , 0 , 3 );
 
+    [Tooltip( "How much the clouds shade everything that receives the sun's shadows . 0 = not at all" )]
+    [UnityEngine.Range( 0 , 1 )] public float cloudsGroundShadow = 0;
+
+    [Tooltip( "Metres from the camera the clouds cast shadows ( on the ground and in the fog ) . Closer = sharper edges" )]
+    public float cloudsShadowDistance = 1500;
+
     [Tooltip( "A second , low , flat layer : fog banks to fly over and through" )]
     public bool cloudsFogLayer = false;
 
@@ -934,6 +943,7 @@ public class PostParameters : ScriptableObject
         fogEffect_Reference._OceanHeight.value = fogOceanHeight;
 
         fogEffect_Reference._LightColorImportance.value = fogLightColorImportance;
+        fogEffect_Reference._CloudShadow.Override( fogCloudShadow ); // ( newer than the profiles , so not ticked in them )
 
 
         lensDistortion_Reference.intensity.value = lensDistortionIntensity;
@@ -1116,6 +1126,8 @@ public class PostParameters : ScriptableObject
             clouds_Reference.ClearAir.value = cloudsClearAir;
             clouds_Reference.Tiers.value = cloudsTiers;
             clouds_Reference.Fill.value = cloudsFill;
+            clouds_Reference.GroundShadow.Override( cloudsGroundShadow ); // ( newer than the profiles , so not ticked in them )
+            clouds_Reference.ShadowDistance.Override( cloudsShadowDistance );
             clouds_Reference.FogLayer.value = cloudsFogLayer;
             clouds_Reference.FogBottom.value = cloudsFogBottom;
             clouds_Reference.FogTop.value = cloudsFogTop;
@@ -1384,6 +1396,8 @@ public class PostParameters : ScriptableObject
         p.cloudsClearAir = cloudsClearAir;
         p.cloudsTiers = cloudsTiers;
         p.cloudsFill = cloudsFill;
+        p.cloudsGroundShadow = cloudsGroundShadow;
+        p.cloudsShadowDistance = cloudsShadowDistance;
         p.cloudsFogLayer = cloudsFogLayer;
         p.cloudsFogBottom = cloudsFogBottom;
         p.cloudsFogTop = cloudsFogTop;
@@ -1476,6 +1490,7 @@ public class PostParameters : ScriptableObject
         p.fogDensityNear = fogDensityNear;
         p.fogDensityFar = fogDensityFar;
         p.fogLightColorImportance = fogLightColorImportance;
+        p.fogCloudShadow = fogCloudShadow;
 
 
         p.depthOfFieldAperture = depthOfFieldAperture;

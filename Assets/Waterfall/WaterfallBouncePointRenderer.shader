@@ -77,6 +77,7 @@ float2 rotateUV(float2 uv, float rotation, float mid)
 
       StructuredBuffer<float4> _Points;
       StructuredBuffer<float3> _Vels;
+      #include "WaterfallMist.cginc"
 
       float _Speed;
 
@@ -108,25 +109,16 @@ float2 rotateUV(float2 uv, float rotation, float mid)
         // has to come from this instead : same particle, same id, however many are being drawn
         int stableID = fullBase * _MaxCountMultiplier + countID;
 
-        float offset = hash((float)fullBase + countID);
-
-
-        float cycleTime = _Speed + offset;
-
-        float timeInCycle = (_Time.y + offset * cycleTime) % cycleTime;
-        timeInCycle = timeInCycle / cycleTime;
+        MistPuff puff = GetMistPuff( stableID , fullBase , _Speed , 1 );
+        float timeInCycle = puff.t;
 
         float fadeUpAndDown = min( timeInCycle * 2, 2 - timeInCycle*2);
 
-        float3 physicalOffset = float3(
-          hash((float)fullBase + countID + 1) * 2 - 1,
-          hash((float)fullBase + countID + 2) * 2 - 1,
-          hash((float)fullBase + countID + 3) * 2 - 1
-        );
+        float3 physicalOffset = puff.aside;
 
 
         // the newest copies are still growing in
-        float lastCountFadeMultiplier = saturate((_VisibleCopies - countID) / _FadeCopies);
+        float lastCountFadeMultiplier = saturate((_VisibleCopies * puff.much - countID) / _FadeCopies);
         
             if( fullBase < _Count ){
 
@@ -135,8 +127,8 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 float4 p = _Points[fullBase];
                 float3 v = _Vels[fullBase];
 
-                float size =  _Size  * p.w * fadeUpAndDown * lastCountFadeMultiplier * _SizeScale;
-                float offset = hash((float)stableID);
+                float widest = MistSize( _Size , fullBase ); // meters
+                float size =  widest * (.4 + puff.random.x * puff.random.x + .4 * puff.much) * fadeUpAndDown * lastCountFadeMultiplier * _SizeScale;
 
 
                 // Right and up of camera ( view not project ) matrix
@@ -145,8 +137,10 @@ float2 rotateUV(float2 uv, float rotation, float mid)
                 float3 f = UNITY_MATRIX_V[2].xyz;
 
               //  
-                float3 basePos = p.xyz  +  f * (size+_Size* p.w)+ physicalOffset * size * .3- float3(0,timeInCycle * timeInCycle,0) *5 
-                + _VelocityMultiplier *(v+ 3*physicalOffset) * timeInCycle * timeInCycle* 3;
+                float3 from = p.xyz + puff.from;
+
+                float3 basePos = from  +  f * (size+widest)+ physicalOffset * size * .3- float3(0,timeInCycle * timeInCycle,0) *5 
+                + (_VelocityMultiplier *(min( 1 , 12 / max( length( v ) , .01 ) ) * v+ 3*physicalOffset) * puff.force + puff.thrown) * timeInCycle * timeInCycle* 3;
                 float3 extra = 0;
 
                 float3 p1 = -l -u;
