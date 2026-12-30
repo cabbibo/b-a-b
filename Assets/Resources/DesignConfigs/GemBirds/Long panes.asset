@@ -20,6 +20,7 @@ MonoBehaviour:
   fright: 3
   shows: 3
   flocks: 9
+  flockRoom: 1
   sits: 0
   holdsOn: 3
   gait: 1
