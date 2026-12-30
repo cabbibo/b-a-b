@@ -8,7 +8,7 @@ namespace CrystalBirds
 //
 // Flying round: WASD , the arrows or the left stick. Space or the bottom face button: slow. Shift: fast.
 // Watching one: N and B , or the shoulder buttons , go from kind to kind. The mouse with a button held , or the right stick , goes round it , the wheel closer. Esc or Q: flying round again.
-// G: they stop living close together , and each goes where it likes , all over the island. G again: back.
+// G: they stop living close together , or in their cages , and each goes where it likes , all over the island. G again: back.
 // While you watch: F fly the way it flies , L land , K walk , E eat , P show off , R startle it , J out of the water , T everybody up. 1 to 4: how many crystals , 0: by distance.
 public class CrystalBirdCamera : MonoBehaviour
 {
@@ -45,7 +45,9 @@ public class CrystalBirdCamera : MonoBehaviour
         }
         cam.transform.SetPositionAndRotation( transform.position , transform.rotation );
 
-        // a flat sea , since the real one lives in BaseScene
+        if ( startWatching ) Watch( 0 );
+        if ( Crest.OceanRenderer.Instance != null ) yield break;        // there is a sea here
+        // a flat one , then
         var sea = GameObject.CreatePrimitive( PrimitiveType.Plane );
         sea.name = "Sea ( standing in )";
         Destroy( sea.GetComponent<Collider>() );
@@ -59,8 +61,6 @@ public class CrystalBirdCamera : MonoBehaviour
         var roof = Instantiate( sea , sea.transform.position , Quaternion.Euler( 180f , 0f , 0f ) ); roof.name = "Sea from below ( standing in )"; roof.transform.localScale = sea.transform.localScale;
         roof.GetComponent<Renderer>().material.color = new Color( .62f , .86f , .90f , .55f ); roof.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-        if ( startWatching ) Watch( 0 );
     }
 
     void Watch( int i )

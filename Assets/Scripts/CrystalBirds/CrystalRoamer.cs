@@ -20,6 +20,7 @@ public class CrystalRoamer
     readonly Func<double> rnd;
     readonly bool wet;                                      // it can only live on water
     readonly Func<double , double , double> allow , homeArea;  // how much it may be there , 0 to 1 , and how much of that is home
+    public Func<double , double , bool> within;             // in a cage: is that inside. Whatever is outside isn't there for it
     public readonly List<LandThing> own = new List<LandThing>();                // things only this flock knows about
 
     // what the world tells it
@@ -139,7 +140,7 @@ public class CrystalRoamer
         P.Clear(); double top = -1e9;
         for ( int k = 0; k < many; k++ ) {
             double a = rnd() * TAU , d = reach * Sqrt( rnd() ) , X = x + Cos( a ) * d , Z = z + Sin( a ) * d;
-            if ( !land.Inside( X , Z ) ) continue;
+            if ( !land.Inside( X , Z ) || within != null && !within( X , Z ) ) continue;
             double s = Like( land.At( X , Z ) );
             if ( s < -50 ) continue;
             double g = May( X , Z , roams <= Roams.Wanders ); if ( g < .02 ) continue; s += g - 1;
@@ -211,6 +212,8 @@ public class CrystalRoamer
         laps++; area = to; stay = Long(); Drop(); moveIn = 0; spot = way.Count > 0 ? way[0].p : to;
     }
     void Drop() { doing = -1; thing = null; found = false; whose = null; }
+    // begin somewhere along the path , 0 to 1 , so that a second flock isn't on top of the first
+    public void From( double u ) { if ( road == null ) return; along = u * ( road.Count - 1 ); spot = area = road[(int)along]; }
     // go there now , whatever it was going to do
     public void Go( Point to ) { Head( to ); }
 
@@ -220,6 +223,7 @@ public class CrystalRoamer
         Want w = wants[k]; LandThing b = null; double s = 1e9 , leash = roams == Roams.StaysPut ? Max( around.homeSize * 2 , 30 ) : 1e9; Neighbor of = null;
         Action<double , double , double , Neighbor> one = ( x , z , r , o ) => {
             double d = Hyp( x - p.x , z - p.z );
+            if ( within != null && !within( x , z ) ) return;
             if ( d > w.seesFrom + r || Hyp( x - area.x , z - area.z ) > leash + r ) return;
             double e = d * ( .75 + .5 * rnd() ) + ( hasLast && Hyp( x - last.x , z - last.z ) < 6 ? 60 : 0 );
             if ( e < s ) { s = e; b = new LandThing { x = x , z = z , r = r , what = w.what }; of = o; }

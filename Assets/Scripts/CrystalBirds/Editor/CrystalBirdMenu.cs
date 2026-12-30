@@ -10,12 +10,13 @@ namespace CrystalBirds
 // Bird Island > Birds > Open crystal birds: the scene with all of them in it.
 // Bird Island > Birds > Put crystal birds in this scene: the same birds , on any land.
 // Bird Island > Birds > Put a flock of crystal birds here: one flock where you are looking , with a home , places and a path you can give it.
+// Bird Island > Birds > Put a cage of crystal birds here: a box with 33 of them in it , like the ones in "crystal birds". Drop another bird on its Kind.
 // Bird Island > Birds > Tell crystal birds what is here: a river , a forest , ruins , a nest , anything the land can't say itself.
 // Bird Island > Birds > Bring back missing crystal birds: every bird from the Gemstone birds page is one asset. The ones you threw away come back as they were , yours stay as you left them.
 [InitializeOnLoad]
 public static class CrystalBirdMenu
 {
-    const string FOLDER = "Assets/Resources/DesignConfigs/GemBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt" , SCENE = "Assets/Scenes/USEFUL_SCENES/crystal birds.unity";
+    const string FOLDER = "Assets/Resources/DesignConfigs/GemBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt" , SCENE = "Assets/Scenes/USEFUL_SCENES/crystal birds.unity" , CAGE = "Assets/Prefabs/Activities/Area Crystal Birds.prefab";
 
     [System.Serializable] class Called { public string name = ""; }
 
@@ -65,7 +66,20 @@ public static class CrystalBirdMenu
         Selection.activeObject = go;
     }
 
-    [MenuItem( "Bird Island/Birds/Tell crystal birds what is here" , false , 42 )]
+    [MenuItem( "Bird Island/Birds/Put a cage of crystal birds here" , false , 42 )]
+    static void PutCage()
+    {
+        var cage = AssetDatabase.LoadAssetAtPath<GameObject>( CAGE );
+        if ( cage == null ) { Debug.LogWarning( "Crystal birds: " + CAGE + " isn't there." ); return; }
+        var kind = Selection.activeObject as CrystalBirdSO;
+        var go = (GameObject)PrefabUtility.InstantiatePrefab( cage );
+        go.transform.position = Here();
+        if ( kind != null ) go.GetComponent<CrystalBirdPlace>().Change( kind );
+        Undo.RegisterCreatedObjectUndo( go , "A cage of crystal birds" );
+        Selection.activeObject = go;
+    }
+
+    [MenuItem( "Bird Island/Birds/Tell crystal birds what is here" , false , 43 )]
     static void PutMark()
     {
         var go = new GameObject( "What is here" );
