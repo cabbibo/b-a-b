@@ -33,7 +33,7 @@ public class Visitor : Spot { public double v , t , trust; }           // you
 public enum Gaze { Far , Ahead , Food , You , Fright , Mate , Bright , Self , Sleep , Away , Spot }
 
 // what a bird would like the air to do for it , this moment
-public class Want
+public class Urge
 {
     public double psi , alt , sp , vy , bank , land , D = 99 , nose , firm = 1;
     public double? br , vt;
@@ -107,7 +107,7 @@ public class CrystalMind
         alone = Cl( alone + ( near < 7 ? -dt / 6 : near < 14 ? 0 : dt / 24 ) );
 
         // what is around it
-        for ( int i = 0; i < 7; i++ ) st[i] = 0;
+        for ( int i = 0; i < 7; i++ ) st[i] = S.lean[i];
         if ( you != null ) {
             double yd = ( b.p - you.p ).Flat , reach = T.nerve * ( 1 - .45 * x[0] ) * ( 1 - .35 * you.trust ) , c = Cl( you.v / 9 );
             st[1] += 1.1 * Sm( reach * ( .7 + .9 * c ) , reach * .18 , yd );
@@ -197,14 +197,14 @@ public class CrystalMind
     }
 
     // ── in the air: one push made of all of them
-    public Want Steer( CrystalFlock S )
+    public Urge Steer( CrystalFlock S )
     {
         air += H; down = 0;
         psi += ( n[6 , 0] * 26 + n[6 , 1] * 22 ) * H * T.drift;
-        V3 home = S.home , hd = home - b.p; double hr = hd.Flat;
+        V3 home = S.home + b.strays , hd = home - b.p; double hr = hd.Flat;
         V3 V = Fwd( psi ) * ( .25 + 1.0 * w[6] );
         double alt = T.height * ( .75 + .35 * n[6 , 2] + .5 * x[6] ) , sp = T.speed * ( .86 + .18 * x[6] + .10 * n[6 , 1] ) , bank = 36 + 18 * x[5];
-        if ( hr > 15 ) { V = V + ( hd * ( 1 / hr ) ) * ( Sm( 15 , 27 , hr ) * 1.6 ); if ( hr > 20 ) psi += Wrap( YawTo( hd ) - psi ) * Ease( .8 ); }
+        if ( hr > 15 ) { V = V + ( hd * ( 1 / hr ) ) * ( Sm( 15 , 27 , hr ) * ( 1.6 + 1.2 * S.going ) ); if ( hr > 20 ) psi += Wrap( YawTo( hd ) - psi ) * Ease( .8 ); }
 
         // away from what frightened it
         Visitor you = S.you;
@@ -231,7 +231,8 @@ public class CrystalMind
             if ( mate != null && !mate.down && x[5] > .35 ) { V3 e = ( Add( mate.p , mate.v , .35 ) - b.p ).OnGround; double m = e.Flat; if ( m == 0 ) m = 1; V = Add( V , e * ( 1 / m ) , 1.5 * w[5] * Sm( 1.2 , 4 , m ) ); sp *= 1 + .18 * x[5]; }
         }
         // round what it wants a better look at
-        Spot th = you != null && x[1] < .5 ? (Spot)you : S.bright;
+        if ( S.going > 0 ) sp *= 1 + ( S.fast - 1 ) * S.going;
+        Spot th = you != null && x[1] < .5 ? (Spot)you : S.round ?? S.bright;
         if ( th != null && x[2] > .2 ) {
             V3 d = ( th.p - b.p ).OnGround; double l = d.Flat; if ( l == 0 ) l = 1;
             double R = 3.6 + 2.5 * x[1];
@@ -249,8 +250,9 @@ public class CrystalMind
         alt *= 1 - .35 * w[3]; sp *= 1 - .16 * x[3];
 
         // coming down is a lean that grows , with doubt in it
-        double want = 1.15 * x[3] + ( fd != null ? 1.05 * x[0] : 0 ) + .35 * x[2] * ( th != null ? 1 : 0 ) + .10 - 1.35 * x[1] - .62 * x[6] - .42 * x[5] - .25 * x[4] * ( many > 0 ? 1 : 0 );
+        double want = 1.15 * x[3] + ( fd != null ? 1.05 * x[0] : 0 ) + .35 * x[2] * ( th != null ? 1 : 0 ) + .10 - 1.35 * x[1] - .62 * x[6] - .42 * x[5] - .25 * x[4] * ( many > 0 ? 1 : 0 ) + S.settle - 1.6 * S.going;
         set = Cl( set + ( want * .42 * Sm( 2.5 , 7 , air ) - .13 * set ) * H + .20 * T.doubt * T.nerves * ( sure ? .45 : 1 ) * Sqrt( H ) * G() + ( sure ? .12 * H : 0 ) , 0 , 1 );
+        if ( b.aloft > ( spot == null ? 2 : 6 ) ) { set = Min( set , .40 ); spot = null; }          // first down to where the others fly , then down to the ground
         sure = spot != null && set > .5;
         if ( x[1] > .62 ) set *= 1 - 3.5 * H;
         if ( spot == null && set > .42 ) spot = Place( S , fd , th );
@@ -271,7 +273,7 @@ public class CrystalMind
             sp  = Mix( sp , Min( sp , 2.0 + D * 1.05 ) , land );
         }
         if ( T.nerves < 1 ) { if ( !hasSv ) { sv = V; hasSv = true; } sv = Mix( sv , V , Ease( Mix( .42 / ( 1 - T.nerves ) , 40 , land ) ) ); V = sv; }
-        return new Want { psi = V.Length > .05 ? YawTo( V ) : b.head , alt = alt , sp = sp , vy = vy , bank = bank , land = land , D = D };
+        return new Urge { psi = V.Length > .05 ? YawTo( V ) : b.head , alt = alt , sp = sp , vy = vy , bank = bank , land = land , D = D };
     }
 
     Spot Place( CrystalFlock S , Crumbs fd , Spot th )
@@ -281,8 +283,8 @@ public class CrystalMind
         else if ( mate != null && mate.down && u < .4 + x[4] ) c = mate.p + Fwd( r.Next() * 360 ) * ( T.room * ( 1 + .5 * r.Next() ) );
         else if ( th != null && x[2] > .4 ) c = th.p + Fwd( r.Next() * 360 ) * ( 2.4 + 1.2 * r.Next() );
         else c = b.p + Fwd( b.head + ( r.Next() - .5 ) * 80 ) * ( b.s0 * 1.6 + 5 * r.Next() );
-        V3 h = c - S.home; double l = h.Flat;
-        if ( l > 20 ) c = S.home + h * ( 20 / l );
+        V3 e0 = S.home + b.strays , h = c - e0; double l = h.Flat;
+        if ( l > 20 ) c = e0 + h * ( 20 / l );
         foreach ( CrystalBird a in S.birds ) if ( a != b && a.down ) { V3 d = ( c - a.p ).OnGround; double m = d.Flat; if ( m == 0 ) m = .1; if ( m < T.room ) c = Add( c , d * ( 1 / m ) , T.room - m ); }
         if ( S.better != null ) c = S.better( c );
         return new Spot { p = c.OnGround };
@@ -298,7 +300,7 @@ public class CrystalMind
         foreach ( CrystalBird a in S.birds ) if ( a != b ) { all++; if ( !a.down ) up++; }
         double fly = all > 0 ? (double)up / all : 0;
         Crumbs fd = Food( S ); double fdD = fd != null ? ( fd.p - b.p ).Flat : 99;
-        double want = 1.45 * x[1] + .85 * x[6] + .55 * x[5] + .55 * x[4] * fly + .45 * x[0] * Sm( 3.5 , 8 , fdD ) - .95 * x[3] - .65 * x[0] * Sm( 3 , 1 , fdD ) - .20;
+        double want = 1.45 * x[1] + .85 * x[6] + .55 * x[5] + .55 * x[4] * fly + .45 * x[0] * Sm( 3.5 , 8 , fdD ) - .95 * x[3] - .65 * x[0] * Sm( 3 , 1 , fdD ) - .20 + 1.5 * S.going - .4 * S.settle;
         go = Cl( go + ( want * .42 - .17 * go ) * H + .26 * T.doubt * T.nerves * Sqrt( H ) * G() , 0 , 1.02 );
         if ( x[1] > .72 ) go += ( x[1] - .6 ) * 10 * H * T.jumpy;
         if ( down < 1.2 ) go = Min( go * ( 1 - 2 * H ) , .8 );

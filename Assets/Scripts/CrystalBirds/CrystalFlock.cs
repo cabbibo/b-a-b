@@ -15,6 +15,11 @@ public class CrystalFlock
     public bool    wet;
     public double  clock , wind = .75 , keepUp;
 
+    // What the part above the mood wants of them ( CrystalRoamer ). All of it 0: they live round their home and that is that
+    public readonly double[] lean = new double[7];      // on each of the seven moods
+    public double going , fast = 1 , settle;            // on their way , 0 to 1 , and how much quicker then. settle: above 0 they would like to sit down here
+    public Spot   round;                                // what they go round
+
     public class Gust { public double t , k; public V3 d , o; public bool set; }
     public readonly List<Gust> gusts = new List<Gust>();
 
@@ -84,6 +89,13 @@ public class CrystalFlock
         else if ( brightIn > 0 && ( brightIn -= H ) <= 0 ) { brightIn = 14 + 22 * chance.Next(); bright = new Bright { p = somewhere() }; Ring( bright.p , 1 , 1 ); }
         for ( int i = 0; i < birds.Count; i++ ) { if ( under != null ) under( birds[i] ); birds[i].Tick(); }
         Tend();
+    }
+
+    // they moved on: what there was to eat stays behind
+    public void Leave( double far )
+    {
+        foreach ( Crumbs f in food ) if ( ( f.p - home ).Flat > far ) { bool near = false; foreach ( CrystalBird b in birds ) near |= ( b.p - f.p ).Flat < 8; if ( !near ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; } }
+        if ( bright != null && ( bright.p - home ).Flat > far ) bright = null;
     }
 
     // a push from outside: which way , how hard

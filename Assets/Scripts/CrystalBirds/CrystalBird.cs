@@ -40,6 +40,8 @@ public partial class CrystalBird : ISeen
     // The ground isn't flat. How much higher it is somewhere than right under the bird: the slope there , and 0 while it flies high
     public double slopeX , slopeZ;
     public double floor , air;                      // how high the ground under it is in the real world , and what that was smoothed out to while it flies. Only whoever draws them cares
+    public double aloft , top , under , rises; public int branch = -1; public bool coming;                    // how much higher than that it lives up there , and how steeply it goes there , in degrees
+    public V3     strays;                           // its own bit away from where the flock is going
     public V3     before;                           // where it was one step ago
     public bool   careful = true;                   // its feathers mind each other. That is most of the work , and nobody sees it from far away
     double Low( V3 at ) { return slopeX * ( at.x - p.x ) + slopeZ * ( at.z - p.z ); }
@@ -89,6 +91,9 @@ public partial class CrystalBird : ISeen
 
     double Noise( double i ) { double t = clock * .9 + luck * 50; return .55 * Sin( t * .83 + i * 2.1 ) + .35 * Sin( t * 1.71 + i * 5.3 ) + .22 * Sin( t * 3.37 + i * 1.3 ); }
 
+    // the land under it is another one now
+    public void Elsewhere() { tree = null; floor = air = top = 0; }
+
     // one sixtieth of a second
     public void Tick()
     {
@@ -128,7 +133,7 @@ public partial class CrystalBird : ISeen
         hy.x = hx; hy.To( y ); hp.To( Cl( gp , -78 , 60 ) );
         double hm = 560 * T.quick * T.nerves;
         if ( Abs( hy.x - hx ) > hm * H ) { hy.x = hx + Sign( hy.x - hx ) * hm * H; hy.v = Cl( hy.v , -hm , hm ); }
-        yaw = head + ( down ? 0 : Cl( -sl * 2 , -10 , 10 ) ); pitch = th; roll = phi + shk * 7;
+        yaw = head + ( down ? 0 : Cl( -sl * 2 , -10 , 10 ) ); pitch = th + rises; roll = phi + shk * 7;
         yaw += tip[0]; pitch += tip[1] + flip; roll += tip[2] + over;
         R = Rot( yaw , pitch , roll );
         o = Add( p , Right() , down ? phi * .006 : 0 );

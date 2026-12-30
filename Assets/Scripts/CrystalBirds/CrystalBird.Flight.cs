@@ -14,7 +14,7 @@ public partial class CrystalBird
     bool   bout = true;                                          // beating , or letting itself sink
     double up;                                                   // just off the ground
     int    way2;
-    Want   want;
+    Urge   want;
 
     struct Felt { public double phi , pp , vy , s , head; }
     readonly List<Felt> past = new List<Felt>();
@@ -59,7 +59,7 @@ public partial class CrystalBird
     {
         const double h = H;
         Flight M = q.flight;
-        Want W = mind.Steer( S );
+        Urge W = mind.Steer( S );
         Come( W );
         want = W;
         double s = Max( .6 , s0 ) , arm = q.halfWide * .55 , hh = p.y - lift;
@@ -148,8 +148,9 @@ public partial class CrystalBird
         foreach ( Spring f in fl ) f.To( 0 );
         op.To( 0 ); al.To( Cl( x[1] * .7 + x[2] * .4 ) ); cr.To( 0 ); sq.To( 0 );
 
+        if ( aloft > .3 && p.y < lift + .6 ) { p.y += ( lift + .6 - p.y ) * Ease( 6 ); vy = Max( vy , .4 ); }      // that isn't the ground yet: the air holds it
         // the ground comes up
-        if ( p.y <= lift + .02 && vy <= .6 ) {
+        if ( p.y <= lift + .02 && vy <= .6 && !( aloft > .3 ) ) {
             if ( up == 0 ) Touch();
             else if ( p.y < lift ) { p.y = lift; double was2 = vy; vy = Max( 0 , -vy * .35 ) + .25; if ( was2 < -.4 && S.wet ) S.Ring( p , 1.1 , 1 ); }
         }
@@ -161,7 +162,7 @@ public partial class CrystalBird
     // In a turn the shape bends round with the road , the way a skein does , and none of them has to swing across the sky to keep up
     V3 at2 , at3; bool hasAt2 , hasAt3; int round;
     double along; double? lone;                     // how much it wants to be with them , this moment. It goes along , lets go , does its own thing for a while , and catches up
-    void Join( Want W )
+    void Join( Urge W )
     {
         CrystalBird a = S.birds[0];
         if ( !CrystalFlock.Shaped( q.flocks ) ) return;

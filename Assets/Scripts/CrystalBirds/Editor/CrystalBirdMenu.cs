@@ -9,6 +9,8 @@ namespace CrystalBirds
 {
 // Bird Island > Birds > Open crystal birds: the scene with all of them in it.
 // Bird Island > Birds > Put crystal birds in this scene: the same birds , on any land.
+// Bird Island > Birds > Put a flock of crystal birds here: one flock where you are looking , with a home , places and a path you can give it.
+// Bird Island > Birds > Tell crystal birds what is here: a river , a forest , ruins , a nest , anything the land can't say itself.
 // Bird Island > Birds > Bring back missing crystal birds: every bird from the Gemstone birds page is one asset. The ones you threw away come back as they were , yours stay as you left them.
 [InitializeOnLoad]
 public static class CrystalBirdMenu
@@ -47,6 +49,43 @@ public static class CrystalBirdMenu
         g.kinds = All();
         Undo.RegisterCreatedObjectUndo( go , "Crystal birds" );
         Selection.activeObject = go;
+    }
+
+    [MenuItem( "Bird Island/Birds/Put a flock of crystal birds here" , false , 41 )]
+    static void PutFlock()
+    {
+        // the bird you have selected , or the first one
+        CrystalBirdSO kind = Selection.activeObject as CrystalBirdSO;
+        if ( kind == null ) kind = All().FirstOrDefault();
+        var go = new GameObject( "Crystal birds: " + ( kind != null ? kind.name : "none yet" ) );
+        go.transform.position = Here();
+        CrystalBirdPlace p = go.AddComponent<CrystalBirdPlace>();
+        p.kind = kind; p.homeIsHere = true;
+        Undo.RegisterCreatedObjectUndo( go , "A flock of crystal birds" );
+        Selection.activeObject = go;
+    }
+
+    [MenuItem( "Bird Island/Birds/Tell crystal birds what is here" , false , 42 )]
+    static void PutMark()
+    {
+        var go = new GameObject( "What is here" );
+        go.transform.position = Here();
+        go.AddComponent<CrystalBirdMark>();
+        Undo.RegisterCreatedObjectUndo( go , "What is here" );
+        Selection.activeObject = go;
+    }
+
+    // on the land , in the middle of what you're looking at
+    static Vector3 Here()
+    {
+        SceneView v = SceneView.lastActiveSceneView;
+        if ( v == null ) return Vector3.zero;
+        RaycastHit hit;
+        if ( v.camera != null && Physics.Raycast( v.camera.transform.position , v.camera.transform.forward , out hit , 5000f ) ) return hit.point;
+        Vector3 p = v.pivot;
+        Terrain t = Terrain.activeTerrain;
+        if ( t != null ) p.y = t.transform.position.y + t.SampleHeight( p );
+        return p;
     }
 
     // in the order of the page , and then the ones you made

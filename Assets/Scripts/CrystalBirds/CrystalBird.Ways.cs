@@ -246,7 +246,7 @@ public partial class CrystalBird
         return 0;
     }
 
-    void Come( Want W )
+    void Come( Urge W )
     {
         Join( W );
         if ( flyFor > 0 && ask == Ask.None ) W.alt = Max( W.alt , lift + 1.9 );

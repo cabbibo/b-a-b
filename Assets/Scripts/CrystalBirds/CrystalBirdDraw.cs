@@ -117,7 +117,7 @@ public class CrystalBirdDraw
     public void Bird( CrystalBird b , Vector3 at , float size , double back , float shown , bool close )
     {
         V3     off   = ( b.before - b.p ) * back;
-        double lift0 = b.floor;
+        double lift0 = b.floor + b.aloft;
         CrystalKind k = b.kind;
         Color  ink   = k.so.lines;
         float  style = (int)k.so.drawn;

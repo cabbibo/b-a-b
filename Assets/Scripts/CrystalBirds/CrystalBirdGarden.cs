@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using LivingBirds;
 using OceanRenderer = Crest.OceanRenderer;    // only this: Crest has a Range of its own , and [Range] would mean either
 using UnityEngine;
 using WrenUtils;
@@ -43,6 +44,18 @@ public class CrystalBirdGarden : MonoBehaviour
     [Tooltip( "How gusty it is." )]
     public float wind = .75f;
 
+    [Header( "How they live" )]
+    [Tooltip( "Off: they all live close together round this object , to look at them. On: each kind goes where it likes on the whole island , looks for what it wants , and wanders , makes rounds or migrates , the way its asset says." )]
+    public bool goWhereTheyLike = false;
+    [Tooltip( "Only the flocks that have a Crystal Bird Place in the scene. Kinds is left out." )]
+    public bool onlyPlaces = false;
+    [Range( 0f , 1f )]
+    [Tooltip( "The game's own rain counts too." )]
+    public float rain = 0f;
+    [Range( 0f , 1f )]
+    [Tooltip( "The game's own night counts too. The faithful ones go home for it." )]
+    public float night = 0f;
+
     [Header( "How many crystals" )]
     [Tooltip( "By distance: the closer , the more of them. Any of the others is for all birds , wherever they are." )]
     public Crystals detail = Crystals.ByDistance;
@@ -72,6 +85,19 @@ public class CrystalBirdGarden : MonoBehaviour
         public readonly List<float> shown = new List<float>();              // for each bird: how many crystals , 1 to 4 , on its way there
         public readonly List<Ringed> rings = new List<Ringed>();
         public readonly List<Dropped> drops = new List<Dropped>();
+
+        // the part above the mood. Without it they stay round their home
+        public CrystalBirdGarden garden;
+        public CrystalBirdPlace  place;
+        public CrystalRoamer     roamer;
+        public Neighbor          me;
+        public Vector3[]         perches = new Vector3[0];
+        public double            high;              // how high over the land they live , this moment , in meters more than they would by themselves
+        public Vector3           now;               // where they are
+        internal V3              middle;
+        internal LandThing       at_;
+        internal float           since;
+        public Vector3 Now( float size ) { return roamer != null ? now : at; }
     }
     public struct Ringed  { public V3 p; public float r , t , T; public double floor; }
     public struct Dropped { public V3 p , v; public float t; public double floor; }
@@ -118,21 +144,139 @@ public class CrystalBirdGarden : MonoBehaviour
 
     double Steep( double x , double z , double s ) { return Hyp( Land( x + s , z ) - Land( x - s , z ) , Land( x , z + s ) - Land( x , z - s ) ) / ( 2 * s ); }
 
+    // ── What the land has to offer ──────────────────────────────────────────────────────────────
+    public CrystalLand land;
+    Vector3 corner;                                 // of the land , at the height of the sea
+    IslandData island;
+
+    public Vector3 World( CrystalRoamer.Point p ) { float x = corner.x + (float)p.x , z = corner.z + (float)p.z; return new Vector3( x , (float)Floor( x , z ) , z ); }
+    CrystalRoamer.Point Down( Vector3 v ) { return new CrystalRoamer.Point( v.x - corner.x , v.z - corner.z , Max( 0 , v.y - Floor( v.x , v.z ) ) ); }
+
+    // looks at all of it once: the hills , the water , the trees , what you painted and what you marked
+    void ReadIsland()
+    {
+        const int N = CrystalLand.N;
+        double wide = heights != null ? Math.Max( ground.x , ground.z ) : reach * 2;
+        corner = heights != null ? new Vector3( origin.x , water , origin.z ) : new Vector3( transform.position.x - reach , water , transform.position.z - reach );
+        double[] y = new double[N * N]; double c = wide / N;
+        for ( int j = 0; j < N; j++ ) for ( int i = 0; i < N; i++ ) {
+            double x = corner.x + ( i + .5 ) * c , z = corner.z + ( j + .5 ) * c;
+            bool off = heights != null && ( x > origin.x + ground.x || z > origin.z + ground.z );
+            double s = 0; for ( int k = 0; k < 4; k++ ) s += Land( x + ( k % 2 - .5 ) * c * .5 , z + ( k / 2 - .5 ) * c * .5 );
+            y[j * N + i] = off ? -30 : heights == null ? 5 : s / 4 - water;
+        }
+        var marks = new List<LandMark>();
+        foreach ( CrystalBirdMark m in FindObjectsOfType<CrystalBirdMark>() ) marks.Add( new LandMark { what = m.what , x = m.transform.position.x - corner.x , z = m.transform.position.z - corner.z , r = m.radius } );
+        foreach ( PerchPoint  p in FindObjectsOfType<PerchPoint>()  ) marks.Add( new LandMark { what = MarkOf.Perch , x = p.transform.position.x - corner.x , z = p.transform.position.z - corner.z , r = 1 } );
+        foreach ( UpdraftZone u in FindObjectsOfType<UpdraftZone>() ) marks.Add( new LandMark { what = MarkOf.RisingAir , x = u.transform.position.x - corner.x , z = u.transform.position.z - corner.z , r = u.radius } );
+        island = null; foreach ( IslandData i in FindObjectsOfType<IslandData>() ) if ( island == null || i.terrain == terrain && terrain != null ) island = i;
+        if ( terrain != null ) {
+            // where three of the terrain's trees stand in one square there is a forest
+            int[] many = new int[N * N];
+            foreach ( TreeInstance t in terrain.terrainData.treeInstances ) { int i = (int)( t.position.x * ground.x / c ) , j = (int)( t.position.z * ground.z / c ); if ( i >= 0 && j >= 0 && i < N && j < N ) many[j * N + i]++; }
+            Spread( many.Length , k => many[k] >= 3 ? 1f : 0f , N , c , MarkOf.Forest , marks , 7 );
+        }
+        if ( island != null && terrain != null ) {
+            Painted( island.birdFoodMap , 0 , MarkOf.Food , marks ); Painted( island.birdFoodMap , 1 , MarkOf.Flowers , marks ); Painted( island.birdFoodMap , 2 , MarkOf.Food , marks ); Painted( island.birdFoodMap , 3 , MarkOf.Food , marks );
+            Plants.PaintedPlants plants = FindObjectOfType<Plants.PaintedPlants>();
+            if ( plants != null ) foreach ( Plants.PaintedPlants.Row w in plants.plants )
+                if ( w.plant != null && ( w.plant.feeds == Plants.PlantFood.Nectar || w.plant.name.ToLowerInvariant().Contains( "flower" ) ) ) Painted( w.brush < 4 ? island.plantMap1 : island.plantMap2 , w.brush % 4 , MarkOf.Flowers , marks );
+        }
+        land = new CrystalLand( y , wide , marks );
+    }
+    void Painted( Texture2D map , int channel , MarkOf what , List<LandMark> marks )
+    {
+        if ( map == null || !map.isReadable ) return;
+        const int N = 48; float[] p = PaintedBirds.Read( map , channel ); int m = CrowdPaint.N;
+        Vector3 off = island.transform.position - corner; double cx = ground.x / N , cz = ground.z / N;
+        for ( int j = 0 , k = 0; j < N; j++ ) for ( int i = 0; i < N; i++ ) {
+            float most = 0f; for ( int b = j * m / N; b < ( j + 1 ) * m / N; b++ ) for ( int a = i * m / N; a < ( i + 1 ) * m / N; a++ ) most = Mathf.Max( most , p[b * m + a] );
+            if ( most > .15f ) marks.Add( new LandMark { what = what , x = off.x + ( i + .5 ) * cx , z = off.z + ( j + .5 ) * cz , r = cx * .75 , quiet = k++ % 4 != 0 } );
+        }
+    }
+    static void Spread( int n , Func<int , float> on , int N , double c , MarkOf what , List<LandMark> marks , int every )
+    {
+        for ( int k = 0 , q = 0; k < n; k++ ) if ( on( k ) > 0f ) marks.Add( new LandMark { what = what , x = ( k % N + .5 ) * c , z = ( k / N + .5 ) * c , r = c * .8 , quiet = q++ % every != 0 } );
+    }
+    // how much paint there is at a spot of the land
+    Func<double , double , double> Paint( PaintedOn on )
+    {
+        if ( on == PaintedOn.Everywhere || terrain == null ) return null;
+        int channel; Texture2D map = PaintedBirds.Map( island , on , out channel );
+        if ( map == null || !map.isReadable ) { Debug.LogWarning( "[Crystal birds] " + PaintedBirds.PaintName( on ) + ( map == null ? " isn't painted on this island." : " needs Read/Write ticked in its import settings." ) , this ); return null; }
+        float[] p = PaintedBirds.Read( map , channel ); int m = CrowdPaint.N; Vector3 off = island.transform.position - corner; Vector3 g = ground;
+        return ( x , z ) => { int i = (int)Math.Floor( ( x - off.x ) / g.x * m ) , j = (int)Math.Floor( ( z - off.z ) / g.z * m ); return i < 0 || j < 0 || i >= m || j >= m ? 0 : p[j * m + i]; };
+    }
+
+    // a flock that finds its own way
+    Home Free( CrystalBirdSO kind , CrystalBirdPlace place , int luck , int howMany )
+    {
+        bool wet = CrystalBird.Wet( kind ); Chance dice = new Chance( luck );
+        var known = new List<Neighbor>(); foreach ( Home o in homes ) if ( o.me != null ) known.Add( o.me );
+        Func<double , double , double> homeArea = null , allow = null; CrystalRoamer.Point? start = null;
+        List<CrystalRoamer.Point> places = null , path = null; List<LandThing> own = null; Roams roams = kind.around.roams;
+        if ( place != null ) {
+            roams = place.Way; homeArea = Paint( place.homeArea );
+            if ( place.homeIsHere ) start = Down( place.transform.position );
+            var no = new List<Func<double , double , double>>(); foreach ( PaintedOn a in place.avoids ) { var f = a == PaintedOn.Everywhere ? null : Paint( a ); if ( f != null ) no.Add( f ); }
+            if ( no.Count > 0 ) allow = ( x , z ) => { double g = 1; foreach ( var f in no ) g *= 1 - Cl( f( x , z ) * 1.4 ); return g; };
+            foreach ( Transform t in place.places ) if ( t != null ) ( places ?? ( places = new List<CrystalRoamer.Point>() ) ).Add( Down( t.position ) );
+            if ( place.path != null ) {
+                if ( place.path.bakedPoints == null || place.path.bakedPoints.Length < 2 ) place.path.FullBake();
+                Vector3[] b = place.path.bakedPoints; if ( b != null && b.Length > 1 ) { path = new List<CrystalRoamer.Point>(); int every = Math.Max( 1 , b.Length / 400 ); for ( int i = 0; i < b.Length; i += every ) path.Add( Down( b[i] ) ); }
+            }
+            foreach ( Transform t in place.perches ) if ( t != null ) ( own ?? ( own = new List<LandThing>() ) ).Add( new LandThing { what = Thing.APerch , x = t.position.x - corner.x , z = t.position.z - corner.z , r = 1 } );
+        }
+        CrystalRoamer r = new CrystalRoamer( land , kind , roams , dice.Next , wet , start , allow , places , path , known , homeArea , own );
+        if ( r.nowhere ) {
+            if ( place == null ) return null;       // this island has no place for it
+            Debug.LogWarning( "[Crystal birds] " + kind.name + " finds no place to live in what is painted for it , so it lives here." , place );
+            r = new CrystalRoamer( land , kind , roams , dice.Next , wet , Down( place.transform.position ) , allow , places , path , known , homeArea , own );
+        }
+        Vector3 at = World( r.p );
+        Home h = MoveIn( kind , at , wet , luck , howMany );
+        h.garden = this; h.place = place; h.roamer = r; h.now = at;
+        h.me = new Neighbor { x = r.p.x , z = r.p.z , hx = r.home.x , hz = r.home.z , r = kind.around.homeSize , mine = kind.around.territorial };
+        for ( int i = 1; i < h.flock.birds.Count; i++ ) { double a = i * 2.4; h.flock.birds[i].strays = new V3( Sin( a ) , 0 , Cos( a ) ) * ( ( 1 - kind.around.travelsTogether ) * Min( 60 , kind.around.homeSize ) / size * ( .3 + .7 * dice.Next() ) ); }
+        if ( place != null ) place.home = h;
+        homes.Add( h );
+        return h;
+    }
+    public void Send( Home h , Vector3 to ) { if ( h.roamer != null ) h.roamer.Go( Down( to ) ); }
+
+    static bool stale;
+    public static void Again() { stale = true; }    // the flocks in the scene are not the same ones any more
+
     // ── Homes ───────────────────────────────────────────────────────────────────────────────────
     // looks over the land and gives everybody a place: dry and flat , or open water. The first ones live nearest to this object
     public void Settle()
     {
         homes.Clear();
+        stale = false;
         _flat = transform.position.y;
         ReadLand();
+        land = null;
+        var flocks = new List<CrystalBirdPlace>(); foreach ( CrystalBirdPlace p in CrystalBirdPlace.All ) if ( p != null && p.kind != null ) flocks.Add( p );
+        lived = goWhereTheyLike; alone = onlyPlaces;
         was = new List<CrystalBirdSO>( kinds );
         List<CrystalBirdSO> who = kinds.FindAll( k => k != null );
-        if ( who.Count == 0 ) who.AddRange( Resources.LoadAll<CrystalBirdSO>( "DesignConfigs/GemBirds" ) );
-        if ( who.Count == 0 ) { Debug.LogWarning( "[Crystal birds] nobody lives here: Kinds is empty and there are none in Resources/DesignConfigs/GemBirds." , this ); return; }
+        if ( onlyPlaces || who.Count == 0 && flocks.Count > 0 ) who.Clear();
+        else if ( who.Count == 0 ) who.AddRange( Resources.LoadAll<CrystalBirdSO>( "DesignConfigs/GemBirds" ) );
+        if ( who.Count == 0 && flocks.Count == 0 ) { if ( onlyPlaces ) return; Debug.LogWarning( "[Crystal birds] nobody lives here: Kinds is empty and there are none in Resources/DesignConfigs/GemBirds." , this ); return; }
+
+        System.Random dice = new System.Random( seed );
+        if ( goWhereTheyLike || flocks.Count > 0 ) ReadIsland();
+        foreach ( CrystalBirdPlace p in flocks ) Free( p.kind , p , dice.Next( 1 , 100000 ) , p.howMany );
+        if ( goWhereTheyLike ) {
+            var none = new List<string>();
+            foreach ( CrystalBirdSO k in who ) if ( Free( k , null , dice.Next( 1 , 100000 ) , 0 ) == null ) none.Add( k.name );
+            if ( none.Count > 0 ) Debug.Log( "[Crystal birds] no place on this island for " + string.Join( " , " , none ) + ". They need open water." , this );
+        }
+        foreach ( Home h in homes ) { h.roamer.others.Clear(); foreach ( Home o in homes ) if ( o != h ) h.roamer.others.Add( o.me ); }
+        if ( goWhereTheyLike ) return;
 
         List<Vector3> dry = Spots( false ) , wet = Spots( true );
         var taken = new List<Vector3>();
-        System.Random dice = new System.Random( seed );
         for ( int i = 0; i < who.Count; i++ ) {
             bool swims = CrystalBird.Wet( who[i] );
             Vector3 at = Free( swims ? wet : dry , taken );
@@ -179,7 +323,7 @@ public class CrystalBirdGarden : MonoBehaviour
         return at;
     }
 
-    Home MoveIn( CrystalBirdSO kind , Vector3 at , bool wet , int luck )
+    Home MoveIn( CrystalBirdSO kind , Vector3 at , bool wet , int luck , int howMany = 0 )
     {
         CrystalFlock S = new CrystalFlock( luck ) { wet = wet };
         Home h = new Home { kind = kind , at = at , wet = wet , flock = S };
@@ -192,7 +336,7 @@ public class CrystalBirdGarden : MonoBehaviour
         S.onRing = ( p , r , T ) => { if ( h.close && h.rings.Count < 24 ) h.rings.Add( new Ringed { p = p , r = (float)r , T = (float)T , floor = Floor( h.at.x + p.x * size , h.at.z + p.z * size ) } ); };
         S.onDrop = ( p , v ) => { if ( h.close && h.drops.Count < 60 ) h.drops.Add( new Dropped { p = p , v = v , floor = Floor( h.at.x + p.x * size , h.at.z + p.z * size ) } ); };
         S.Furnish();
-        int n = CrystalFlock.Shaped( kind.flocks ) ? inAFlock : 1 + kind.mind.together;
+        int n = howMany > 0 ? howMany : CrystalFlock.Shaped( kind.flocks ) ? inAFlock : 1 + kind.mind.together;
         for ( int i = 0; i < n; i++ ) {
             double a = ( i * 137 + 40 ) * RAD , far1 = i == 0 ? 0 : 3.4 + .9 * i; bool down = i % 3 != 2 && !CrystalFlock.Shaped( kind.flocks );
             V3 p = new V3( far1 * Cos( a ) , down ? 0 : 5 + .4 * i , far1 * Sin( a ) );
@@ -205,9 +349,29 @@ public class CrystalBirdGarden : MonoBehaviour
     // ── What the real ground is like. The birds only know a flat one , so it is lifted under each of them to where the land is. These three run on other threads
     void Under( Home h , CrystalBird b )
     {
+        Below( h , b );
+        if ( h.roamer != null ) Aloft( h , b );
+    }
+    void Below( Home h , CrystalBird b )
+    {
         if ( b.Perched ) { InATree( h , b ); return; }
         double s = size , x = h.at.x + b.p.x * s , z = h.at.z + b.p.z * s , is_ = Floor( x , z ) , up = b.p.y - b.lift;
+        // one of the branches you gave them: it picks one nobody has , aims for it , and the last bit is the branch's
         if ( b.floor == 0 && b.air == 0 ) b.floor = b.air = is_;
+        if ( b.branch >= 0 && ( b.branch >= h.perches.Length || !b.down && b.mind.set < .3 ) ) b.branch = -1;
+        if ( b.branch < 0 && h.perches.Length > 0 && !b.down && b.mind.spot != null ) b.branch = Branch( h , b );
+        if ( b.branch >= 0 ) {
+            Vector3 w = h.perches[b.branch]; V3 at = new V3( ( w.x - h.at.x ) / s , 0 , ( w.z - h.at.z ) / s ) , d = ( at - b.p ).OnGround; double l = d.Flat;
+            if ( b.mind.spot != null ) b.mind.spot.p = at;
+            if ( b.down && l > 2.5 ) { b.branch = -1; b.mind.go = Max( b.mind.go , .9 ); }
+            else {
+                double pull = b.down ? Ease( 7 ) : Ease( 3 ) * Sm( 3.5 , .8 , b.p.y - b.lift ) * Sm( 7 , 3 , l );
+                b.p = Add( b.p , d , Min( pull , l > 0 ? 5 * H / l : 0 ) );
+                double near1 = b.down ? 1 : Sm( 14 , 3 , l );
+                b.floor += ( Mix( is_ , Max( is_ , w.y ) , near1 ) - b.floor ) * Ease( b.down ? 12 : 5 ); b.air = b.floor; b.slopeX = b.slopeZ = 0; return;
+            }
+        }
+        if ( b.down && h.perches.Length > 0 && b.floor > is_ + .3 ) { b.floor = Max( is_ , b.floor - 6 * H ); b.air = b.floor; return; }
         if ( b.down ) b.floor = b.air = is_;
         else {
             // in the air it follows the land softly , and looks ahead for what is coming up
@@ -219,6 +383,35 @@ public class CrystalBirdGarden : MonoBehaviour
         double k = Sm( 4 , 1.4 , up ) , e = Max( .3 , s * 1.3 );
         b.slopeX = k > 0 ? Cl( ( Floor( x + e , z ) - Floor( x - e , z ) ) / ( 2 * e ) , -1.2 , 1.2 ) * k : 0;
         b.slopeZ = k > 0 ? Cl( ( Floor( x , z + e ) - Floor( x , z - e ) ) / ( 2 * e ) , -1.2 , 1.2 ) * k : 0;
+    }
+    // How high it lives. It flies the way it always does , and all of that happens further up. It sees a hill coming and starts to climb in time.
+    // To land it comes down first , and no faster than it could
+    void Aloft( Home h , CrystalBird b )
+    {
+        b.coming = b.mind.set > ( b.coming ? .10 : .30 );        // once it starts down it means it
+        double x = h.at.x + b.p.x * size , z = h.at.z + b.p.z * size , ground = Floor( x , z ) , f = b.Perched || b.branch >= 0 || b.coming ? b.floor : ground , was = b.top;
+        if ( b.down ) { b.aloft = Max( 0 , b.aloft - 3 * H ); b.top = b.floor + b.aloft; b.under = b.floor; b.rises -= b.rises * Ease( 3 ); return; }
+        if ( b.top == 0 ) { was = b.top = f + h.high * ( h.awake ? 0 : 1 ); b.under = b.floor; }
+        bool lands = b.coming;
+        double up = Max( 1.5 , b.q.flight.fastestUp ) * size , dn = Max( 2 , b.q.flight.fastestDown ) * size + Min( 12 , Max( 0 , b.aloft ) * .30 ) , to = lands ? f : Max( f , b.air ) + h.high , v = Cl( ( to - b.top ) * .8 , -dn , up );
+        double s = Max( 2 , b.s0 ) * size , fx = Sin( b.head * RAD ) , fz = Cos( b.head * RAD );
+        for ( int k = 1; k < ( lands ? 2 : 7 ); k++ ) { double t = k * .7 , need = ( Floor( x + fx * s * t , z + fz * s * t ) + ( lands ? -.5 : 1.5 ) - b.top ) / t; if ( need > v ) v = Min( need , 26 ); }
+        double lo = Max( ground - b.top , Min( ( f - b.top ) * Ease( 5 ) , 16 * H ) );        // onto a branch , or up a bank , it eases
+        double with = lands ? Sm( 9 , 3 , b.aloft ) : 0;        // low down it goes with the land under it , the way it always lands
+        b.top += Mix( Max( v * H , lo ) , b.floor - b.under + ( b.aloft > 0 ? Max( -b.aloft , -dn * H ) : Min( -b.aloft , up * H ) ) , with ); b.under = b.floor; if ( b.top < ground ) b.top = ground; b.aloft = b.top - b.floor;
+        b.rises += ( Cl( Math.Atan2( ( b.top - was ) / H , s ) / RAD * .6 , -28 , 34 ) - b.rises ) * Ease( 2 );
+    }
+    // is there one of your branches right here , and how high is it
+    int Branch( Home h , CrystalBird b )
+    {
+        int to = -1; double best = 26; V3 p = b.mind.spot.p;
+        for ( int i = 0; i < h.perches.Length; i++ ) {
+            Vector3 w = h.perches[i]; if ( w.y < -999f ) continue;
+            double d = ( new V3( ( w.x - h.at.x ) / size , 0 , ( w.z - h.at.z ) / size ) - p ).Flat; if ( d >= best ) continue;
+            bool taken = false; foreach ( CrystalBird o in h.flock.birds ) taken |= o != b && o.branch == i;
+            if ( !taken ) { best = d; to = i; }
+        }
+        return to;
     }
     // a tree stands a little higher where the hill rises next to it , so what hangs from it isn't in the hill
     double Stands( Home h , V3 c ) { double at = Floor( h.at.x + c.x * size , h.at.z + c.z * size ); return at + .8 * ( Around( h , c , 1.5 , true ) - at ); }
@@ -235,8 +428,8 @@ public class CrystalBirdGarden : MonoBehaviour
         if ( !b.down ) for ( int i = 1; i < 4; i++ ) to = Max( to , Floor( x + b.v.x * s * .3 * i , z + b.v.z * s * .3 * i ) );
         if ( b.floor == 0 && b.air == 0 ) { b.air = to; b.floor = to + low; }
         b.air += ( to - b.air ) * Ease( to > b.air ? 3.4 : 1.3 );
-        double near1 = b.tree == null ? 0 : b.down ? 1 : Sm( 11 , 3 , ( b.tree.c - b.p ).Flat );
-        b.floor += ( Mix( b.air + low , b.tree != null ? b.tree.floor : 0 , near1 ) - b.floor ) * Ease( b.down ? 12 : 7 );
+        double near1 = b.tree == null ? 0 : ( b.tree.c - b.p ).Flat; near1 = b.tree == null ? 0 : b.down && near1 < 3.2 ? 1 : Sm( 11 , 3 , near1 );
+        double up = ( Mix( b.air + low , b.tree != null ? b.tree.floor : 0 , near1 ) - b.floor ) * Ease( b.down ? 12 : 7 ); b.floor += b.down ? Cl( up , -8 * H , 8 * H ) : up;
         // and never into a hill that rises faster than that
         if ( !b.down ) b.floor = Max( b.floor , Floor( x , z ) + low - .6 * ( low + Max( 0 , b.p.y - b.lift ) * s ) );
         b.slopeX = b.slopeZ = 0;
@@ -260,11 +453,12 @@ public class CrystalBirdGarden : MonoBehaviour
     void OnDisable() { if ( draw != null ) draw.Dispose(); draw = null; }
 
     // where a bird is in the world
-    public Vector3 Where( Home h , CrystalBird b ) { V3 p = b.p + ( b.before - b.p ) * ( 1 - late / H ); return new Vector3( h.at.x + (float)( p.x * size ) , (float)( b.floor + ( p.y + b.raised ) * size ) , h.at.z + (float)( p.z * size ) ); }
+    public Vector3 Where( Home h , CrystalBird b ) { V3 p = b.p + ( b.before - b.p ) * ( 1 - late / H ); return new Vector3( h.at.x + (float)( p.x * size ) , (float)( b.floor + b.aloft + ( p.y + b.raised ) * size ) , h.at.z + (float)( p.z * size ) ); }
 
+    bool lived , alone;
     void Update()
     {
-        if ( kinds.Count != was.Count || !Same() ) Settle();
+        if ( stale || kinds.Count != was.Count || !Same() || lived != goWhereTheyLike || alone != onlyPlaces ) Settle();
         Camera cam = Camera.main;
         Vector3 eye = cam != null ? cam.transform.position : transform.position;
 
@@ -282,7 +476,7 @@ public class CrystalBirdGarden : MonoBehaviour
         }
 
         // told to land on water now , or not any more: it moves house
-        for ( int i = 0; i < homes.Count; i++ ) if ( CrystalBird.Wet( homes[i].kind ) != homes[i].wet ) {
+        for ( int i = 0; i < homes.Count; i++ ) if ( homes[i].roamer == null && CrystalBird.Wet( homes[i].kind ) != homes[i].wet ) {
             Home h = homes[i]; var others = new List<Vector3>();
             foreach ( Home o in homes ) if ( o != h ) others.Add( o.at );
             homes[i] = MoveIn( h.kind , Free( Spots( !h.wet ) , others ) , !h.wet , seed + 97 * i );
@@ -290,8 +484,9 @@ public class CrystalBirdGarden : MonoBehaviour
 
         foreach ( Home h in homes ) {
             CrystalKind.Of( h.kind );               // made again here if you changed something , not on all the threads at once
-            float d = ( h.at - eye ).magnitude;
-            h.awake = d < far && h.broken == null;
+            if ( h.roamer != null ) Live( h , here , you );
+            float d = ( h.Now( size ) - eye ).magnitude;
+            h.awake = d < far && h.broken == null && ( h.place == null || h.place.homeArea == PaintedOn.Everywhere || BirdManager.Allows( h.place.homeArea , h.place.gameObject.scene ) );
             h.close = d < near;
             h.steps = h.awake ? n : 0;
             h.flock.wind = wind;
@@ -312,6 +507,60 @@ public class CrystalBirdGarden : MonoBehaviour
             catch ( Exception e ) { h.broken = e.ToString(); }
         } );
         foreach ( Home h in homes ) if ( h.broken != null && h.awake ) { h.awake = false; Debug.LogError( "[Crystal birds] " + h.kind.name + " stopped: " + h.broken , h.kind ); }
+    }
+    // ── The part above the mood , once a frame
+    static double RainNow() { return God.instance != null && God.weatherManager != null ? God.weatherManager.Rain : 0; }
+    static double NightNow() { Light sun = God.instance != null && God.weatherManager != null && God.weatherManager.sunManager != null ? God.weatherManager.sunManager.sun : null; return sun != null ? Sm( -.02 , .12 , sun.transform.forward.y ) : 0; }
+    void Live( Home h , bool here , Vector3 you )
+    {
+        CrystalFlock S = h.flock; CrystalRoamer r = h.roamer; CrystalBirdSO q = h.kind; double dt = Min( Time.deltaTime , .25f );
+        // changed while it runs
+        r.likes = q.likes; r.wants = q.lookingFor; r.around = q.around;
+        if ( h.place != null ) { if ( h.perches.Length != h.place.perches.Length ) h.perches = new Vector3[h.place.perches.Length]; for ( int i = 0; i < h.perches.Length; i++ ) h.perches[i] = h.place.perches[i] != null ? h.place.perches[i].position : Vector3.down * 9999f; }
+
+        double speed = q.flight.speed * size * ( 1 + ( q.around.travelSpeed - 1 ) * r.going ) , left = 0 , fear = 0 , up = 0;
+        if ( h.awake ) {
+            V3 m = V3.zero; double k = 1.0 / S.birds.Count;
+            foreach ( CrystalBird b in S.birds ) { m = Add( m , b.p , k ); fear += b.mind.x[CrystalMind.SCARED] * k; up += b.aloft * k; }
+            h.middle = m;
+        }
+        else {
+            // nobody looks: they go on , only simpler
+            Vector3 to = World( r.spot ) , c = h.at + new Vector3( (float)( h.middle.x * size ) , 0f , (float)( h.middle.z * size ) ); to.y = c.y = 0f;
+            Vector3 d = Vector3.MoveTowards( c , to , (float)( speed * .8 * dt ) ) - c; d.y = 0f;
+            if ( d.sqrMagnitude > 0f ) {
+                h.at += d; h.at.y = (float)Floor( h.at.x , h.at.z ); S.trees.Clear(); S.bright = null;
+                foreach ( CrystalBird b in S.birds ) { b.Elsewhere(); if ( !b.down ) { b.aloft = h.high; } }
+            }
+        }
+        foreach ( Crumbs f in S.food ) left += Max( 0 , f.left ) / 1.2 / Math.Max( 1 , S.food.Count );
+        Vector3 now = h.at + new Vector3( (float)( h.middle.x * size ) , 0f , (float)( h.middle.z * size ) );
+        now.y = (float)( Floor( now.x , now.z ) + ( h.awake ? up : h.high ) ); h.now = now;
+        r.youAreHere = here; r.you = Down( you ); r.rainy = Max( rain , RainNow() ); r.night = Max( night , NightNow() ); r.food = left; r.scare = Max( r.scare * Math.Exp( -dt / 3 ) , fear );
+        r.Step( dt , new CrystalRoamer.Point( now.x - corner.x , now.z - corner.z ) , speed );
+        h.me.x = now.x - corner.x; h.me.z = now.z - corner.z;
+        h.high = Max( 0 , r.high - q.flight.height * size );
+
+        // where they are drawn to: never so far ahead that they lose each other
+        V3 want = new V3( ( corner.x + r.spot.x - h.at.x ) / size , 0 , ( corner.z + r.spot.z - h.at.z ) / size ) , go = ( want - h.middle ).OnGround; double far1 = go.Flat , lead = 26 + 10 * r.going;
+        S.home = far1 > lead ? Add( h.middle.OnGround , go , lead / far1 ) : want;
+        S.going = r.going; S.fast = q.around.travelSpeed;
+        if ( ( h.since += (float)dt ) > 1f ) { h.since = 0f; if ( r.going < .6 ) S.Leave( 36 ); }
+
+        // what they came for leans on what they feel. What they do about it is up to them
+        for ( int i = 0; i < 7; i++ ) S.lean[i] = 0;
+        S.settle = 0; S.round = null;
+        V3 at = r.thing != null ? new V3( ( corner.x + r.thing.x - h.at.x ) / size , 0 , ( corner.z + r.thing.z - h.at.z ) / size ) : V3.zero;
+        switch ( r.Act ) {
+            case WhenFound.EatsIt:       S.lean[CrystalMind.HUNGRY] += .55; S.settle = .45; if ( h.at_ != r.thing ) for ( int i = 0; i < S.food.Count; i++ ) { S.food[i].p = Add( at , Fwd( i * 137 ) , i * 1.6 ); S.food[i].left = 1.2; S.food[i].wait = 0; } break;
+            case WhenFound.SitsOnIt:     S.lean[CrystalMind.TIRED] += .22; S.lean[CrystalMind.RESTLESS] -= .30; S.settle = .85; break;
+            case WhenFound.CirclesIt:    S.lean[CrystalMind.CURIOUS] += .50; S.settle = -.7; S.round = new Spot { p = at }; break;
+            case WhenFound.CollectsIt:   S.lean[CrystalMind.CURIOUS] += .35; S.settle = .55; break;
+            case WhenFound.HidesInIt:    S.lean[CrystalMind.TIRED] += .32; S.lean[CrystalMind.RESTLESS] -= .40; S.lean[CrystalMind.PLAYFUL] -= .30; S.settle = .85; break;
+            case WhenFound.PlaysWithIt:  S.lean[CrystalMind.PLAYFUL] += .55; S.lean[CrystalMind.LONELY] += .15; break;
+        }
+        h.at_ = r.Act != null ? r.thing : null;
+        S.lean[CrystalMind.RESTLESS] += .45 * r.going + .30 * r.rainy * q.likes.rain; S.lean[CrystalMind.TIRED] += .28 * r.night * ( 1 - r.going ) - .15 * r.going; if ( q.likes.rain > 0 ) S.lean[CrystalMind.PLAYFUL] += .35 * r.rainy * q.likes.rain;
     }
     // asked once a second , because looking for it is slow when it isn't there
     bool  game;
@@ -334,7 +583,8 @@ public class CrystalBirdGarden : MonoBehaviour
     {
         CrystalFlock S = h.flock;
         V3 p = new V3( ( you.x - h.at.x ) / size , ( you.y - h.at.y ) / size - CrystalTree.AT[(int)h.kind.sits].low , ( you.z - h.at.z ) / size );
-        if ( !here || p.Length > 27 ) { S.you = null; return; }
+        if ( h.roamer != null ) p.y = ( you.y - h.now.y ) / size;
+        if ( !here || ( p - S.home.OnGround ).Length > 27 ) { S.you = null; return; }
         if ( S.you == null ) S.you = new Visitor();
         float dt = Time.deltaTime;
         S.you.p = p; S.you.v = Math.Min( 9 , go.magnitude / size * .5 ); S.you.t += dt;
@@ -403,7 +653,7 @@ public class CrystalBirdGarden : MonoBehaviour
         if ( cam == null ) return;
         middle = null; middleBird = null;
         float close = .3f;
-        foreach ( Home h in homes ) if ( h.awake && ( h.at - cam.transform.position ).sqrMagnitude < 90f * 90f )
+        foreach ( Home h in homes ) if ( h.awake && ( h.Now( size ) - cam.transform.position ).sqrMagnitude < 90f * 90f )
             foreach ( CrystalBird b in h.flock.birds ) {
                 Vector3 v = cam.WorldToViewportPoint( Where( h , b ) );
                 if ( v.z < 0f || v.z > 80f ) continue;
@@ -420,6 +670,7 @@ public class CrystalBirdGarden : MonoBehaviour
         float   x = s.x + 60f , y = Screen.height - s.y - 60f;
         GUI.Label( new Rect( x , y , 420f , 30f ) , q.name , big );
         GUI.Label( new Rect( x , y + 27f , 520f , 20f ) , "flies: " + Words( q.flies ) + "   lands: " + Words( q.landing ) + ( CrystalTree.Off( q.sits ) ? "   sits: " + Words( q.sits ) + " , " + Words( q.holdsOn ) : "   walks: " + Words( q.walk ) ) , small );
+        if ( middle.roamer != null ) { GUI.Label( new Rect( x , y + 45f , 520f , 20f ) , middle.roamer.Says() , small ); y += 17f; }
         for ( int i = 0; i < 7; i++ ) {
             GUI.Label( new Rect( x , y + 47f + i * 15f , 70f , 20f ) , CrystalMind.names[i] , small );
             GUI.DrawTexture( new Rect( x + 68f , y + 54f + i * 15f , 90f * (float)middleBird.mind.x[i] , 5f ) , Texture2D.whiteTexture );
@@ -440,7 +691,7 @@ public class CrystalBirdGarden : MonoBehaviour
     {
         Gizmos.color = new Color( 1f , .8f , .4f , .6f );
         Gizmos.DrawWireSphere( transform.position , reach );
-        foreach ( Home h in homes ) { Gizmos.color = h.wet ? new Color( .3f , .7f , 1f ) : new Color( 1f , .7f , .3f ); Gizmos.DrawWireSphere( h.at , 20f * size ); }
+        foreach ( Home h in homes ) { Gizmos.color = h.wet ? new Color( .3f , .7f , 1f ) : new Color( 1f , .7f , .3f ); Gizmos.DrawWireSphere( h.Now( size ) , 20f * size ); }
     }
 }
 }

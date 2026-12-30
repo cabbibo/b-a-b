@@ -78,7 +78,7 @@ public partial class CrystalBird
     }
 
     // ── before the body moves
-    void AskSmall( Want W , Turn_ Z , double a , double G , double far , double back )
+    void AskSmall( Urge W , Turn_ Z , double a , double G , double far , double back )
     {
         double L = lift , V = T.speed; double[] x = mind.x;
         switch ( q.flies ) {

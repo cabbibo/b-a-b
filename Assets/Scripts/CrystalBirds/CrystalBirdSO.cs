@@ -36,6 +36,11 @@ public enum When
 }
 public enum Gait { Walks , Hops }
 public enum Drawn { Plain , LeadLines , PenLines , Hatched }
+public enum Thing { Food , Water , APerch , ANest , Flowers , Company , Shelter , RisingAir , ShinyThings , You }
+public enum WhenFound { EatsIt , SitsOnIt , CirclesIt , CollectsIt , HidesInIt , PlaysWithIt }
+public enum Roams { StaysPut , Wanders , MakesRounds , Migrates , FollowsAPath , FollowsYou }
+public enum LeavesWhen { TimeIsUp , FoodRunsOut , WeatherTurns , ItGetsScared , TaskIsDone }
+public enum PathEnds { Loops , BackAndForth , Once }
 
 // Where a feather goes when the wing is put away. Beside the upright bird , not flat over its back.
 [System.Serializable]
@@ -418,6 +423,55 @@ public class Figure
     public FigureStone[] stones = new FigureStone[0];
 }
 
+[System.Serializable]
+public class Likes
+{
+    [Tooltip( "Lowest and highest over the ground , in meters" )] public Vector2 aboveGround = new Vector2( 4f , 20f );
+    [Tooltip( "How far up the island: 0 is the shore , 1 the highest peak" )] public Vector2 islandHeight = new Vector2( 0f , 1f );
+    [Range( -1f , 1f )] [Tooltip( "-1 valleys , 1 ridges" )] public float valleysToRidges = 0f;
+    [Range( -1f , 1f )] public float forests = 0f;
+    [Range( -1f , 1f )] [Tooltip( "Rivers and lakes" )] public float rivers = 0f;
+    [Range( -1f , 1f )] public float openSea = 0f;
+    [Range( -1f , 1f )] public float cliffs = 0f;
+    [Range( -1f , 1f )] public float flowers = 0f;
+    [Range( -1f , 1f )] public float openFields = 0f;
+    [Range( -1f , 1f )] public float ruins = 0f;
+    [Range( -1f , 1f )] [Tooltip( "-1 calm air , 1 strong wind" )] public float shelterToWind = 0f;
+    [Range( -1f , 1f )] public float nearYou = 0f;
+    [Range( -1f , 1f )] [Tooltip( "-1 hides from it , 1 comes out for it" )] public float rain = 0f;
+    [Range( 0f , 1f )] [Tooltip( "0 settles anywhere , 1 only in the perfect spot" )] public float picky = .5f;
+}
+
+// One thing it looks for.
+[System.Serializable]
+public class Want
+{
+    public Thing what;
+    [Range( 0f , 1f )] public float howMuch = .6f;
+    [Tooltip( "From how far it knows about one , in meters" )] public float seesFrom = 60f;
+    public WhenFound whenFound;
+    [Tooltip( "Shortest and longest , in seconds" )] public Vector2 staysFor = new Vector2( 12f , 35f );
+    [Tooltip( "How long it is content after that , in seconds" )] public float againAfter = 120f;
+}
+
+[System.Serializable]
+public class Around
+{
+    public Roams roams;
+    [Tooltip( "How wide its home is , in meters" )] public float homeSize = 40f;
+    [Range( 0f , 1f )] [Tooltip( "0 never comes back , 1 always sleeps at home" )] public float faithful = .4f;
+    [Range( 0f , 1f )] [Tooltip( "0 shares , 1 keeps the others off" )] public float territorial = .1f;
+    [Range( 1 , 12 )] [Tooltip( "Between how many places it goes" )] public int placesItKnows = 4;
+    [Tooltip( "Shortest and longest , in minutes" )] public Vector2 staysInAPlace = new Vector2( 2f , 6f );
+    public LeavesWhen leavesWhen;
+    [Range( 0f , 1f )] [Tooltip( "0 every one for itself , 1 the whole flock at once" )] public float travelsTogether = .8f;
+    [Tooltip( "Lowest and highest on the way , in meters" )] public Vector2 travelHeight = new Vector2( 10f , 40f );
+    [Range( .5f , 2f )] [Tooltip( "Times its own speed" )] public float travelSpeed = 1f;
+    [Range( 0f , 1f )] public float stopsOnTheWay = .25f;
+    [Range( 0f , 1f )] [Tooltip( "0 loosely , 1 exactly" )] public float holdsToPath = .7f;
+    public PathEnds pathEnds;
+}
+
 // One crystal bird. Everything that makes one kind different from another is in here , and every kind is made of the same things ,
 // so any two can be crossed: give the heron another one's landing , mind or wings.
 // Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
@@ -466,6 +520,11 @@ public class CrystalBirdSO : ScriptableObject
     public Flight flight = new Flight();
     public Ground ground = new Ground();
     public Mind mind = new Mind();
+
+    [Header( "How it lives. One of the scene's own things can say otherwise: Crystal Bird Place" )]
+    [Tooltip( "Where it likes to be. From -1 to 1: -1 avoids it , 0 doesn't care , 1 loves it" )] public Likes likes = new Likes();
+    [Tooltip( "What it is looking for" )] public Want[] lookingFor = new Want[0];
+    [Tooltip( "How it gets around" )] public Around around = new Around();
 
     // every bird of this kind looks at this , and makes itself again when you change something , also while the game runs
     [System.NonSerialized] public int changed;

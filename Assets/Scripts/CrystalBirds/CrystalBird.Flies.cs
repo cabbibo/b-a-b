@@ -35,7 +35,7 @@ public partial class CrystalBird
     class Off { public double x , y; }
     Off aside;                                      // flown to one side of where it was flying anyway
 
-    void TurnTo( Want W , double psi , double k ) { W.psi += Wrap( psi - W.psi ) * Cl( k ); }
+    void TurnTo( Urge W , double psi , double k ) { W.psi += Wrap( psi - W.psi ) * Cl( k ); }
     void Shut( double to , double k ) { for ( int i = 0; i < 2; i++ ) fl[i].Pin( to * ( 1 - .03 * i ) , k ); }
     void Kick( double k ) { fl[0].v = k; fl[1].v = k; }
     void Shift( double x , double y )
@@ -48,7 +48,7 @@ public partial class CrystalBird
     void Next( Turn_ Z , double cycle , double uneven = .28 ) { Z.t = 0; Z.st = 0; Z.n++; Z.T = cycle / often * ( 1 - uneven / 2 + uneven * rnd.Next() ) * ( Z.n % 3 == 0 ? 1.35 : 1 ); }
 
     // ── before the body moves: what it asks for
-    void AskOfTheAir( Want W )
+    void AskOfTheAir( Urge W )
     {
         Fly k = q.flies; CrystalMind m = mind; double[] x = m.x; Flight A = q.flight; Air_ B = AIR[(int)k];
         bool free = Free( k );

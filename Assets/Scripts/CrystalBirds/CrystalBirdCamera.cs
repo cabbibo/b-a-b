@@ -8,6 +8,7 @@ namespace CrystalBirds
 //
 // Flying round: WASD , the arrows or the left stick. Space or the bottom face button: slow. Shift: fast.
 // Watching one: N and B , or the shoulder buttons , go from kind to kind. The mouse with a button held , or the right stick , goes round it , the wheel closer. Esc or Q: flying round again.
+// G: they stop living close together , and each goes where it likes , all over the island. G again: back.
 // While you watch: F fly the way it flies , L land , K walk , E eat , P show off , R startle it , T everybody up. 1 to 4: how many crystals , 0: by distance.
 public class CrystalBirdCamera : MonoBehaviour
 {
@@ -78,6 +79,7 @@ public class CrystalBirdCamera : MonoBehaviour
         if ( Input.GetKeyDown( KeyCode.B ) || Input.GetKeyDown( KeyCode.JoystickButton4 ) ) Watch( which < 0 ? garden.homes.Count - 1 : which - 1 );
         if ( which >= 0 && ( Input.GetKeyDown( KeyCode.Escape ) || Input.GetKeyDown( KeyCode.Q ) || Input.GetKeyDown( KeyCode.JoystickButton1 ) ) ) Let();
         for ( int k = 0; k < 5; k++ ) if ( Input.GetKeyDown( KeyCode.Alpha0 + k ) ) garden.detail = (CrystalBirdGarden.Crystals)k;
+        if ( Input.GetKeyDown( KeyCode.G ) ) { garden.goWhereTheyLike = !garden.goWhereTheyLike; garden.Settle(); if ( which >= 0 ) Watch( which ); }
         if ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) )
             foreach ( CrystalBirdGarden.Home h in garden.homes ) if ( h.awake ) foreach ( CrystalBird b in h.flock.birds ) if ( b.down ) b.GoUp();
 
@@ -129,8 +131,8 @@ public class CrystalBirdCamera : MonoBehaviour
     {
         if ( cam == null || Event.current.type != EventType.Repaint ) return;
         if ( keys == null ) keys = new GUIStyle( GUI.skin.label ) { fontSize = 13 };
-        string s = which >= 0 ? ( which + 1 ) + " of " + garden.homes.Count + "     N , B  next , before     F fly   L land   K walk   E eat   P show off   R startle     1 to 4  crystals , 0 by distance     Q  fly round"
-                              : "N  watch them one by one     T  everybody up     Space slow , Shift fast     1 to 4  crystals , 0 by distance";
+        string s = which >= 0 ? ( which + 1 ) + " of " + garden.homes.Count + "     N , B  next , before     F fly   L land   K walk   E eat   P show off   R startle     1 to 4  crystals , 0 by distance     G  let them go where they like     Q  fly round"
+                              : "N  watch them one by one     T  everybody up     Space slow , Shift fast     1 to 4  crystals , 0 by distance     G  let them go where they like";
         GUI.Label( new Rect( 14f , Screen.height - 28f , 1200f , 22f ) , s , keys );
     }
 }
