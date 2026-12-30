@@ -648,3 +648,45 @@ MonoBehaviour:
     rests: 28
     staysUp: 50
     staysDown: 20
+  likes:
+    aboveGround: {x: 1, y: 6}
+    islandHeight: {x: 0, y: 0.2}
+    valleysToRidges: 0
+    forests: 0
+    rivers: 0.8
+    openSea: 0.5
+    cliffs: 0
+    flowers: 0
+    openFields: 0
+    ruins: 0
+    shelterToWind: 0.4
+    nearYou: 0.3
+    rain: 0
+    picky: 0.3
+  lookingFor:
+  - what: 5
+    howMuch: 0.7
+    seesFrom: 150
+    whenFound: 5
+    staysFor: {x: 15, y: 40}
+    againAfter: 140
+  - what: 0
+    howMuch: 0.6
+    seesFrom: 45
+    whenFound: 0
+    staysFor: {x: 12, y: 35}
+    againAfter: 60
+  around:
+    roams: 2
+    homeSize: 70
+    faithful: 0.4
+    territorial: 0.1
+    placesItKnows: 5
+    staysInAPlace: {x: 2, y: 6}
+    leavesWhen: 0
+    travelsTogether: 0.8
+    travelHeight: {x: 1, y: 5}
+    travelSpeed: 1.2
+    stopsOnTheWay: 0.25
+    holdsToPath: 0.7
+    pathEnds: 0
