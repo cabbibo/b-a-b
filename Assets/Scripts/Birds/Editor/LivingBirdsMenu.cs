@@ -184,7 +184,7 @@ public class BirdscapeEditor : Editor
             SceneView.RepaintAll();
         }
         if ( !string.IsNullOrEmpty( found ) ) EditorGUILayout.HelpBox( found , MessageType.None );
-        if ( Application.isPlaying && b.Land != null ) { EditorGUILayout.HelpBox( b.all.Count + " birds" , MessageType.None ); Repaint(); }
+        if ( Application.isPlaying && b.Land != null ) { EditorGUILayout.HelpBox( ( b.who == Birdscape.Who.TheOlderBirds || b.New == null || b.New.garden == null ? b.all.Count + " birds" : b.New.garden.homes.Sum( h => h.Many ) + " crystal birds" ) , MessageType.None ); Repaint(); }
     }
 
     static bool Feeds( BirdLand land , BirdKind k )

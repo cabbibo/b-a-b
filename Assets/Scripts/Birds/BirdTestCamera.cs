@@ -8,7 +8,8 @@ namespace LivingBirds
 // is there and this switches itself off.
 //
 // WASD or arrows or the left stick to steer , it always flies forward. Hold Space ( or the bottom face button ) to creep.
-// T ( or the top face button ) makes everybody near you take off. C ( or the left face button ) goes from painted to light crystals to heavy ones.
+// T ( or the top face button ) makes everybody near you take off. C ( or the left face button ) gives them more crystals , and round again.
+// B ( or the left shoulder ) goes from the new crystal birds to the older ones and back. With the older ones out , C goes from painted to light crystals to heavy ones.
 public class BirdTestCamera : MonoBehaviour
 {
     public Birdscape birds;
@@ -69,7 +70,11 @@ public class BirdTestCamera : MonoBehaviour
         float x  = Mathf.Clamp( Input.GetAxis( "Horizontal" ) , -1f , 1f );
         float y  = Mathf.Clamp( Input.GetAxis( "Vertical" ) , -1f , 1f );
         if ( birds.Land != null && ( Input.GetKeyDown( KeyCode.T ) || Input.GetKeyDown( KeyCode.JoystickButton3 ) ) ) { birds.TakeOff( 90f ); WingedThings.TakeOff( 90f ); }
-        if ( Input.GetKeyDown( KeyCode.C ) || Input.GetKeyDown( KeyCode.JoystickButton2 ) ) birds.crystals = (CrystalLook)( ( (int)birds.crystals + 1 ) % 3 );
+        if ( Input.GetKeyDown( KeyCode.C ) || Input.GetKeyDown( KeyCode.JoystickButton2 ) ) {
+            if ( birds.who == Birdscape.Who.TheOlderBirds ) birds.crystals = (CrystalLook)( ( (int)birds.crystals + 1 ) % 3 );
+            else if ( birds.New != null && birds.New.garden != null ) birds.New.garden.detail = (CrystalBirds.CrystalBirdGarden.Crystals)( ( (int)birds.New.garden.detail + 1 ) % 5 );
+        }
+        if ( Input.GetKeyDown( KeyCode.B ) || Input.GetKeyDown( KeyCode.JoystickButton4 ) ) birds.who = birds.who == Birdscape.Who.TheOlderBirds ? Birdscape.Who.TheNewCrystalBirds : Birdscape.Who.TheOlderBirds;
         bool  slow = Input.GetKey( KeyCode.Space ) || Input.GetKey( KeyCode.JoystickButton0 );
 
         yaw  += x * dt * 78f;

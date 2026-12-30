@@ -14,6 +14,9 @@ public class LivingBirdSO : ScriptableObject
 
     public BirdKind kind = new BirdKind();
 
+    [Tooltip( "The crystal bird that lives in its place. Empty = the one that behaves most like it." )]
+    public CrystalBirds.CrystalBirdSO crystal;
+
     [Header( "What you get" )]
     [Tooltip( "Crystals for catching it." )]
     public int crystals = 50;

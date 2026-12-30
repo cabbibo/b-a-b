@@ -25,7 +25,11 @@ public class Birdscape : MonoBehaviour
         public Transform around;
     }
 
+    public enum Who { TheNewCrystalBirds , TheOlderBirds }
+
     [Header( "Who lives here" )]
+    [Tooltip( "New: crystal birds , as many and in the same places as the ones in this list. Older: the ones in this list themselves. You can switch while it runs ( B in the test scene )." )]
+    public Who who = Who.TheNewCrystalBirds;
     public List<Living> birds = new List<Living>();
 
     [Header( "The land" )]
@@ -244,7 +248,41 @@ public class Birdscape : MonoBehaviour
         dice = new Dice( (uint)Mathf.Max( 1 , seed ) * 7u + 4u );
         if ( testGarden ) BirdGardenView.Build( Garden , transform , solid );
         FindTrunks();
-        foreach ( Living l in birds ) Release( l , l.howMany );
+        MoveIn();
+    }
+
+    // ── The new ones or the older ones. Whoever isn't here is only put away , so you can go back and forth
+    public CrystalBirds.CrystalBirdsInstead New { get; private set; }
+    bool older;                         // they have been let out
+    Who  lives;
+    void MoveIn()
+    {
+        lives = who;
+        bool old = who == Who.TheOlderBirds;
+        if ( !old && New == null ) {
+            New = CrystalBirds.CrystalBirdsInstead.In( this );
+            foreach ( Living l in birds ) WhereItLives( l );
+        }
+        if ( New != null ) New.gameObject.SetActive( !old );
+        if ( old && !older ) { older = true; foreach ( Living l in birds ) Release( l , l.howMany ); }
+        foreach ( LivingBird b in all ) b.gameObject.SetActive( old );
+    }
+    // lets the older ones choose their places the way they always do , and gives those to the new ones
+    void WhereItLives( Living l )
+    {
+        if ( l.bird == null || l.howMany <= 0 ) return;
+        int first = Land.birds.Count , flocks = Land.flocks.Count;
+        BirdGarden.Release( Land , l.bird.kind , l.howMany , l.around != null ? l.around.position : Garden.heart , l.around != null ? 25f : reach * .3f , new Dice( (uint)( seed * 31 + birds.IndexOf( l ) + 1 ) ) );
+        List<BirdMind> mine = Land.birds.GetRange( first , Land.birds.Count - first );
+        for ( int i = 0; i < mine.Count; ) {
+            // a flock together , and loners by threes
+            int n = 1; while ( i + n < mine.Count && ( mine[i].flock != null ? mine[i + n].flock == mine[i].flock : n < 3 ) ) n++;
+            if ( mine[i].flock == null && mine.Count - i - n == 1 ) n++;
+            New.Add( l.bird , n , mine[i].home );
+            i += n;
+        }
+        foreach ( BirdMind m in mine ) Land.Remove( m );
+        Land.flocks.RemoveRange( flocks , Land.flocks.Count - flocks );
     }
 
     // Drop some birds in. Call this from anywhere to add more while playing.
@@ -318,6 +356,9 @@ public class Birdscape : MonoBehaviour
         Vector3 eye = cam != null ? cam.transform.position : Land.you;
         Larder.Step( Land.youAreHere ? Land.you : eye );
 
+        if ( who != lives ) MoveIn();
+        if ( who == Who.TheNewCrystalBirds ) { New.Step(); return; }
+
         // the real waves , for whoever floats on them. The winged things read the same map
         if ( OceanRenderer.Instance != null ) {
             CrestSea.Shared.AskOnce( Land.youAreHere ? Land.you + Land.yourVelocity * .3f : eye , Land.water , dt );
@@ -361,6 +402,7 @@ public class Birdscape : MonoBehaviour
     // Also on this component's menu ( the three dots ) while playing.
     public void TakeOff( float within )
     {
+        if ( who == Who.TheNewCrystalBirds ) { if ( New != null && New.garden != null ) New.garden.TakeOff( Land.you , within ); return; }
         foreach ( LivingBird b in all )
             if ( ( b.mind.pos - Land.you ).magnitude < within ) b.mind.GoUp();
     }
@@ -456,7 +498,7 @@ public class Birdscape : MonoBehaviour
 
     private void OnGUI()
     {
-        if ( !showWants || Land == null || Event.current.type != EventType.Repaint ) return;
+        if ( !showWants || Land == null || who == Who.TheNewCrystalBirds || Event.current.type != EventType.Repaint ) return;
         Camera cam = Camera.main;
         if ( cam == null ) return;
 
