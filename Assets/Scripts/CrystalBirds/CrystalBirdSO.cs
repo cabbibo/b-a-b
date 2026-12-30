@@ -3,6 +3,12 @@ using UnityEngine;
 namespace CrystalBirds
 {
 // What a bird can do. Each of these came from one bird or another , and works on any of them.
+public enum Fly
+{
+    Plainly , Soars , RowsDeep , Bounds , ClapsAndCoasts , Surges , BanksHard , Weaves , WindsLikeARibbon ,
+    SwingsLikeAPendulum , Sways , Flits , SkimsLow , HangsOnTheWind , Pulses , HangsUpright , RearsUp ,
+    ClimbsAndDives , RollsOver , Cartwheels , Tumbles , ShutsAndSpins , ComesApart
+}
 public enum Landing
 {
     Plainly , Struts , Hops , Bounces , Skids , Rolls , SkisOnWater , FloatsDown , SpinsLikeASeed ,
@@ -194,6 +200,11 @@ public class Beat
 [System.Serializable]
 public class Flight
 {
+    [Range( .2f , 1.8f )] [Tooltip( "How far it takes its way of flying" )] public float flyBig = 1f;
+    [Range( .3f , 2.4f )] [Tooltip( "How soon it does it again" )] public float flyOften = 1f;
+    [Range( 0f , 4f )] [Tooltip( "Seconds. 0: for as long as it needs" )] public float beatsFor = 0f;
+    [Range( 0f , 4f )] [Tooltip( "Seconds , before it beats again" )] public float glidesFor = 0f;
+    [Range( 0f , 1f )] [Tooltip( "How far its wings close while it glides" )] public float shutsBetween = 0f;
     [Range( 2.6f , 17f )] public float speed = 7.4f;
     [Range( .35f , 2f )] [Tooltip( "Low is heavy , high is light and quick" )] public float quick = 1f;
     [Range( .4f , 2.8f )] [Tooltip( "Push in each beat" )] public float push = 1.15f;
@@ -328,11 +339,12 @@ public class LastDrop
 // One crystal bird. Everything that makes one kind different from another is in here , and every kind is made of the same things ,
 // so any two can be crossed: give the heron another one's landing , mind or wings.
 // Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
-// The 84 from that page are in Resources/DesignConfigs/CrystalBirds once you've made them: Bird Island > Birds > Make the crystal birds.
+// The 84 from that page are in Resources/DesignConfigs/GemBirds.
 [CreateAssetMenu( menuName = "Bird Island/Crystal bird" , fileName = "New crystal bird" )]
 public class CrystalBirdSO : ScriptableObject
 {
     [Header( "What it does. Any of these works on any body" )]
+    [Tooltip( "What it does on its way through the air" )] public Fly flies;
     public Landing landing;
     public Walk walk;
     public TakeOff takeOff;
@@ -367,5 +379,9 @@ public class CrystalBirdSO : ScriptableObject
     public Flight flight = new Flight();
     public Ground ground = new Ground();
     public Mind mind = new Mind();
+
+    // every bird of this kind looks at this , and makes itself again when you change something , also while the game runs
+    [System.NonSerialized] public int changed;
+    void OnValidate() { changed++; }
 }
 }

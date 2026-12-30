@@ -1,17 +1,65 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace CrystalBirds
 {
-// Bird Island > Birds > Make the crystal birds: every bird from the Gemstone birds page , each as one asset.
+// Bird Island > Birds > Open crystal birds: the scene with all of them in it.
+// Bird Island > Birds > Put crystal birds in this scene: the same birds , on any land.
+// Bird Island > Birds > Bring back missing crystal birds: every bird from the Gemstone birds page is one asset. The ones you threw away come back as they were , yours stay as you left them.
+[InitializeOnLoad]
 public static class CrystalBirdMenu
 {
-    const string FOLDER = "Assets/Resources/DesignConfigs/CrystalBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt";
+    const string FOLDER = "Assets/Resources/DesignConfigs/GemBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt" , SCENE = "Assets/Scenes/USEFUL_SCENES/crystal birds.unity";
 
     [System.Serializable] class Called { public string name = ""; }
 
-    [MenuItem( "Bird Island/Birds/Make the crystal birds" , false , 40 )]
+    // The toolbar's "Open Scene" can only play scenes that are ticked in Build Settings , so tick this one , once
+    static CrystalBirdMenu() { EditorApplication.delayCall += Tick; }
+    static void Tick()
+    {
+        if ( Application.isPlaying || !File.Exists( SCENE ) || EditorBuildSettings.scenes.Any( s => s.path == SCENE ) ) return;
+        EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append( new EditorBuildSettingsScene( SCENE , true ) ).ToArray();
+        Debug.Log( "[Crystal birds] added \"crystal birds\" to Build Settings , so it can be played with the wren." );
+    }
+
+    [MenuItem( "Bird Island/Birds/Open crystal birds" , false , -18 )]
+    static void OpenScene()
+    {
+        if ( Application.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) return;
+        EditorSceneManager.OpenScene( SCENE );
+    }
+
+    [MenuItem( "Bird Island/Birds/Put crystal birds in this scene" , false , 39 )]
+    static void PutHere()
+    {
+        var go = new GameObject( "Crystal birds" );
+        CrystalBirdGarden g = go.AddComponent<CrystalBirdGarden>();
+        Terrain t = Terrain.activeTerrain;
+        if ( t != null ) {
+            go.transform.position = t.transform.position + Vector3.Scale( t.terrainData.size , new Vector3( .5f , 0f , .5f ) );
+            g.terrain = t;
+            g.reach   = Mathf.Min( 330f , t.terrainData.size.x * .5f );
+        }
+        g.kinds = All();
+        Undo.RegisterCreatedObjectUndo( go , "Crystal birds" );
+        Selection.activeObject = go;
+    }
+
+    // in the order of the page , and then the ones you made
+    public static List<CrystalBirdSO> All()
+    {
+        List<string> order = File.Exists( LIST ) ? File.ReadAllLines( LIST ).Where( l => l.Trim().Length > 0 ).Select( l => JsonUtility.FromJson<Called>( l ).name ).ToList() : new List<string>();
+        // an older menu put them in another folder: of two with the same name , the one in here
+        return AssetDatabase.FindAssets( "t:CrystalBirdSO" ).Select( id => AssetDatabase.GUIDToAssetPath( id ) ).OrderBy( p => p.StartsWith( FOLDER ) ? 0 : 1 ).Select( p => AssetDatabase.LoadAssetAtPath<CrystalBirdSO>( p ) ).Where( b => b != null )
+            .GroupBy( b => b.name ).Select( g => g.First() )
+            .OrderBy( b => order.IndexOf( b.name ) < 0 ? 9999 : order.IndexOf( b.name ) ).ThenBy( b => b.name ).ToList();
+    }
+
+    [MenuItem( "Bird Island/Birds/Bring back missing crystal birds" , false , 40 )]
     static void MakeAll()
     {
         Directory.CreateDirectory( FOLDER );
@@ -34,6 +82,23 @@ public static class CrystalBirdMenu
         Debug.Log( "Crystal birds: made " + made + " , in " + FOLDER );
         EditorUtility.FocusProjectWindow();
         Selection.activeObject = AssetDatabase.LoadAssetAtPath<Object>( FOLDER );
+    }
+}
+
+[CustomEditor( typeof( CrystalBirdGarden ) )]
+public class CrystalBirdGardenEditor : Editor
+{
+    int _all;
+    void OnEnable() { _all = CrystalBirdMenu.All().Count; }
+
+    public override void OnInspectorGUI()
+    {
+        CrystalBirdGarden g = (CrystalBirdGarden)target;
+        EditorGUILayout.HelpBox( "Open one of the kinds and change anything: the ones that are flying change with it. Changes to an asset stay when you stop playing." , MessageType.None );
+        DrawDefaultInspector();
+        GUILayout.Space( 6 );
+        if ( GUILayout.Button( "Everybody there is ( " + _all + " kinds )" ) ) { Undo.RecordObject( g , "Everybody" ); g.kinds = CrystalBirdMenu.All(); EditorUtility.SetDirty( g ); }
+        if ( Application.isPlaying && GUILayout.Button( "Settle again" ) ) g.Settle();
     }
 }
 
