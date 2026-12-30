@@ -33,6 +33,7 @@ public partial class CrystalBird
         apartBy = new V3[kind.pairs.Length]; near_ = new bool[kind.pairs.Length];
         neck = null; lineR = lineL = null; curl = null;
         hang = null;
+        ShapeOfAFigure(); sag = new double[0][]; loose1 = loose2 = null;
     }
 
     double LowBy( V3 d ) { return slopeX * d.x + slopeZ * d.z; }
@@ -110,7 +111,7 @@ public partial class CrystalBird
     }
 
     // where it hangs from: a place on the arm's edge , wherever the arm is now
-    V3 Seat( int i ) { return From( i , SeatPlain( i ) ); }
+    V3 SeatOf( int i ) { return From( i , SeatPlain( i ) ); }
     V3 SeatPlain( int i )
     {
         Stone s = kind.stones[i]; FeatherK f = s.f; Now h = B[s.host]; V3 c = f.hangsAt; M3 M = Frame( h.d , h.u );
@@ -123,6 +124,7 @@ public partial class CrystalBird
     void StonesStep()
     {
         CrystalKind K = kind;
+        if ( K.figure != null ) { FigureStep(); hang = null; return; }
         Petals();
         for ( int i = 0; i < 2; i++ ) { double x = fl[i].x; if ( x > .93 && !wasShut[i] ) { wasShut[i] = true; shutAt[i] = clock; } else if ( x < .6 ) wasShut[i] = false; }
         double al_ = ac.Length , pull = al_ > 45 ? 45 / al_ : 1 , pR = Beat_( 1 ) , pL = Beat_( -1 );
@@ -158,6 +160,7 @@ public partial class CrystalBird
             }
             b.was = b.d; b.hasWas = true;
         }
+        DrapeStones();
         if ( level > 1 ) Swing(); else hang = null;
     }
 
@@ -178,7 +181,7 @@ public partial class CrystalBird
                     break; }
                 case Part.Wing: {
                     Node n = node[i]; FeatherK f = s.f; b.d = n.d; b.u = n.u; double K = Cl( n.K );
-                    if ( f.on >= 0 ) b.o = Seat( i );
+                    if ( f.on >= 0 ) b.o = SeatOf( i );
                     else { double k = f.shut ? Sm( 0 , 1 , K ) : K , m = f.shut ? Sin( PI * K ) : 0; b.o = At3( s.side * ( Mix( f.root.x , f.sits.x , k ) + f.bump.x * m ) , Mix( f.root.y , f.sits.y , k ) + f.bump.y * m , Mix( f.root.z , f.sits.z , k ) + f.bump.z * m ); }
                     break; }
                 case Part.Tail: {
@@ -245,7 +248,7 @@ public partial class CrystalBird
     {
         CrystalKind K = kind; int n = B.Length; double back = 1 - Ease( 2.6 );
         for ( int i = 0; i < n; i++ ) { bare[i] = B[i].d; if ( K.free[i] ) { nudge[i] = nudge[i] * back; Give( i ); } }
-        if ( !careful ) { for ( int i = 0; i < n; i++ ) if ( K.stones[i].host >= 0 ) B[i].o = Seat( i ); KeepUp(); return; }
+        if ( !careful ) { for ( int i = 0; i < n; i++ ) if ( K.stones[i].host >= 0 ) B[i].o = SeatOf( i ); KeepUp(); return; }
         for ( int it = 0; it < 3; it++ ) {
             for ( int i = 0; i < n; i++ ) { aim[i] = V3.zero; aimed[i] = false; }
             for ( int z = 0; z < K.pairs.Length; z++ ) {
@@ -268,7 +271,7 @@ public partial class CrystalBird
                 if ( fa_ ) Lean( pi , ta , bn , x ); if ( fb ) Lean( pj , tb , bn , -x );
             }
             for ( int i = 0; i < n; i++ ) if ( K.free[i] && aimed[i] ) { double l = aim[i].Length; nudge[i] = Add( nudge[i] , aim[i] , l > .12 ? .12 / l * .34 : .34 ); Give( i ); }
-            for ( int i = 0; i < n; i++ ) if ( K.stones[i].host >= 0 ) B[i].o = Seat( i );
+            for ( int i = 0; i < n; i++ ) if ( K.stones[i].host >= 0 ) B[i].o = SeatOf( i );
         }
         KeepUp();
     }

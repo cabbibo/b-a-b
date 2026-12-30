@@ -183,6 +183,8 @@ public class CrystalBirdGarden : MonoBehaviour
     {
         CrystalFlock S = new CrystalFlock( luck ) { wet = wet };
         Home h = new Home { kind = kind , at = at , wet = wet , flock = S };
+        S.planted = t => t.floor = Stands( h , t.c ) + CrystalTree.AT[(int)t.k].low * size;
+        S.digs = c => .4 + Min( 5 , ( Stands( h , c ) - Around( h , c , 3 , false ) ) / size );
         S.under  = b => Under( h , b );
         S.better = p => Better( h , p );
         Func<V3> any = S.somewhere;
@@ -203,6 +205,7 @@ public class CrystalBirdGarden : MonoBehaviour
     // ── What the real ground is like. The birds only know a flat one , so it is lifted under each of them to where the land is. These three run on other threads
     void Under( Home h , CrystalBird b )
     {
+        if ( b.Perched ) { InATree( h , b ); return; }
         double s = size , x = h.at.x + b.p.x * s , z = h.at.z + b.p.z * s , is_ = Floor( x , z ) , up = b.p.y - b.lift;
         if ( b.floor == 0 && b.air == 0 ) b.floor = b.air = is_;
         if ( b.down ) b.floor = b.air = is_;
@@ -216,6 +219,27 @@ public class CrystalBirdGarden : MonoBehaviour
         double k = Sm( 4 , 1.4 , up ) , e = Max( .3 , s * 1.3 );
         b.slopeX = k > 0 ? Cl( ( Floor( x + e , z ) - Floor( x - e , z ) ) / ( 2 * e ) , -1.2 , 1.2 ) * k : 0;
         b.slopeZ = k > 0 ? Cl( ( Floor( x , z + e ) - Floor( x , z - e ) ) / ( 2 * e ) , -1.2 , 1.2 ) * k : 0;
+    }
+    // a tree stands a little higher where the hill rises next to it , so what hangs from it isn't in the hill
+    double Stands( Home h , V3 c ) { double at = Floor( h.at.x + c.x * size , h.at.z + c.z * size ); return at + .8 * ( Around( h , c , 1.5 , true ) - at ); }
+    double Around( Home h , V3 c , double r , bool high )
+    {
+        double to = Floor( h.at.x + c.x * size , h.at.z + c.z * size );
+        for ( int i = 0; i < 12; i++ ) { double a = i * Math.PI / 6 , y = Floor( h.at.x + ( c.x + Math.Cos( a ) * r ) * size , h.at.z + ( c.z + Math.Sin( a ) * r ) * size ); to = high ? Max( to , y ) : Min( to , y ); }
+        return to;
+    }
+    // one that comes down in a tree thinks the ground is higher , by as much as it takes to get there. Near the tree it goes by how high the land is under that
+    void InATree( Home h , CrystalBird b )
+    {
+        double s = size , x = h.at.x + b.p.x * s , z = h.at.z + b.p.z * s , low = CrystalTree.AT[(int)b.q.sits].low * s , to = Floor( x , z );
+        if ( !b.down ) for ( int i = 1; i < 4; i++ ) to = Max( to , Floor( x + b.v.x * s * .3 * i , z + b.v.z * s * .3 * i ) );
+        if ( b.floor == 0 && b.air == 0 ) { b.air = to; b.floor = to + low; }
+        b.air += ( to - b.air ) * Ease( to > b.air ? 3.4 : 1.3 );
+        double near1 = b.tree == null ? 0 : b.down ? 1 : Sm( 11 , 3 , ( b.tree.c - b.p ).Flat );
+        b.floor += ( Mix( b.air + low , b.tree != null ? b.tree.floor : 0 , near1 ) - b.floor ) * Ease( b.down ? 12 : 7 );
+        // and never into a hill that rises faster than that
+        if ( !b.down ) b.floor = Max( b.floor , Floor( x , z ) + low - .6 * ( low + Max( 0 , b.p.y - b.lift ) * s ) );
+        b.slopeX = b.slopeZ = 0;
     }
     bool Good( Home h , V3 p )
     {
@@ -236,7 +260,7 @@ public class CrystalBirdGarden : MonoBehaviour
     void OnDisable() { if ( draw != null ) draw.Dispose(); draw = null; }
 
     // where a bird is in the world
-    public Vector3 Where( Home h , CrystalBird b ) { V3 p = b.p + ( b.before - b.p ) * ( 1 - late / H ); return new Vector3( h.at.x + (float)( p.x * size ) , (float)( b.floor + p.y * size ) , h.at.z + (float)( p.z * size ) ); }
+    public Vector3 Where( Home h , CrystalBird b ) { V3 p = b.p + ( b.before - b.p ) * ( 1 - late / H ); return new Vector3( h.at.x + (float)( p.x * size ) , (float)( b.floor + ( p.y + b.raised ) * size ) , h.at.z + (float)( p.z * size ) ); }
 
     void Update()
     {
@@ -309,7 +333,7 @@ public class CrystalBirdGarden : MonoBehaviour
     void You( Home h , bool here , Vector3 you , Vector3 go )
     {
         CrystalFlock S = h.flock;
-        V3 p = new V3( ( you.x - h.at.x ) / size , ( you.y - h.at.y ) / size , ( you.z - h.at.z ) / size );
+        V3 p = new V3( ( you.x - h.at.x ) / size , ( you.y - h.at.y ) / size - CrystalTree.AT[(int)h.kind.sits].low , ( you.z - h.at.z ) / size );
         if ( !here || p.Length > 27 ) { S.you = null; return; }
         if ( S.you == null ) S.you = new Visitor();
         float dt = Time.deltaTime;
@@ -332,6 +356,8 @@ public class CrystalBirdGarden : MonoBehaviour
                 if ( cam != null && !InView( Where( h , b ) , (float)Max( b.q.halfWide , b.q.halfLong + b.q.trail.length ) * size + ( h.close ? 6f : 1f ) ) ) continue;
                 draw.Bird( b , h.at , size , back , h.shown[i] , h.close );
             }
+            foreach ( CrystalTree t in h.flock.trees )
+                if ( cam == null || InView( new Vector3( h.at.x + (float)t.c.x * size , (float)t.floor + size * 2f , h.at.z + (float)t.c.z * size ) , 8f * size ) ) draw.Tree( t , h.at , size , h.kind.lines , (int)h.kind.drawn , h.close );
             Color foam = h.wet ? new Color( .96f , .99f , 1f ) : new Color( .97f , .93f , .82f ) , ink = h.kind.lines;
             for ( int i = h.rings.Count - 1; i >= 0; i-- ) {
                 Ringed r = h.rings[i]; r.t += dt; h.rings[i] = r;
@@ -353,9 +379,12 @@ public class CrystalBirdGarden : MonoBehaviour
     // what there is to eat , and the something new
     void Things( Home h , Color ink )
     {
-        foreach ( Crumbs f in h.flock.food ) for ( int j = 0; j < 5; j++ ) {
+        for ( int i = 0; i < h.flock.food.Count; i++ ) for ( int j = 0; j < 5; j++ ) {
+            Crumbs f = h.flock.food[i]; CrystalBird b1 = i < h.flock.birds.Count ? h.flock.birds[i] : null;
             if ( f.left <= j * .22 ) continue;
-            float a = j * 2.4f , r = .16f + .13f * j; Vector3 p = Out( h , f.p + new V3( r * Mathf.Cos( a ) , 0 , r * Mathf.Sin( a ) ) );
+            // whoever sits on a branch has its own up there. Hanging ones don't come down for any
+            bool tree = CrystalTree.Off( h.kind.sits ); if ( tree && ( h.kind.sits != Perch.OnABranch || b1 == null || !b1.down || b1.tree == null || j > 1 ) ) continue;
+            float a = j * 2.4f , r = tree ? .05f * j : .16f + .13f * j; Vector3 p = Out( h , f.p + new V3( r * Mathf.Cos( a ) , 0 , r * Mathf.Sin( a ) ) ); if ( tree ) p.y = (float)b1.tree.floor;
             draw.Chip( p + Vector3.up * .02f * size , new Vector3( Mathf.Cos( j * 2.4f ) , .5f , Mathf.Sin( j * 2.4f ) ) , Vector3.up , .26f * size , new Color( .91f , .635f , .227f ) , ink );
         }
         Bright b = h.flock.bright;
@@ -390,7 +419,7 @@ public class CrystalBirdGarden : MonoBehaviour
         Vector3 s = cam.WorldToScreenPoint( Where( middle , middleBird ) );
         float   x = s.x + 60f , y = Screen.height - s.y - 60f;
         GUI.Label( new Rect( x , y , 420f , 30f ) , q.name , big );
-        GUI.Label( new Rect( x , y + 27f , 520f , 20f ) , "flies: " + Words( q.flies ) + "   lands: " + Words( q.landing ) + "   walks: " + Words( q.walk ) , small );
+        GUI.Label( new Rect( x , y + 27f , 520f , 20f ) , "flies: " + Words( q.flies ) + "   lands: " + Words( q.landing ) + ( CrystalTree.Off( q.sits ) ? "   sits: " + Words( q.sits ) + " , " + Words( q.holdsOn ) : "   walks: " + Words( q.walk ) ) , small );
         for ( int i = 0; i < 7; i++ ) {
             GUI.Label( new Rect( x , y + 47f + i * 15f , 70f , 20f ) , CrystalMind.names[i] , small );
             GUI.DrawTexture( new Rect( x + 68f , y + 54f + i * 15f , 90f * (float)middleBird.mind.x[i] , 5f ) , Texture2D.whiteTexture );

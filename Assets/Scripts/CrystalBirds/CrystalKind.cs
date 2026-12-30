@@ -110,6 +110,8 @@ public class CrystalKind
     public bool[] free , firm;                      // which of them give way , and which only when they must
     public Petal[] lily , cluster , standing;
     public double tailWide;
+    public readonly CrystalFigure figure;           // a bird made stone by stone. Then it has none of the above
+    public readonly Seat          seat;             // how it holds on to where it sits
 
     static readonly Dictionary<CrystalBirdSO , CrystalKind> _all = new Dictionary<CrystalBirdSO , CrystalKind>();
     int _version;
@@ -124,6 +126,13 @@ public class CrystalKind
     CrystalKind( CrystalBirdSO b )
     {
         so = b; _version = b.changed;
+        if ( b.figure.stones.Length > 0 ) figure = new CrystalFigure( b );
+        seat = new Seat( b , figure , CrystalTree.Off( b.sits ) ? b.sits : CrystalBird.OnWater( b ) ? Perch.OnTheWater : Perch.OnTheGround );
+        if ( figure != null ) {
+            wings = new WingK[0]; wingAt = new int[0]; pairs = new Vector2Int[0]; free = firm = new bool[0]; lily = cluster = standing = new Petal[0];
+            for ( int l = 1; l <= 4; l++ ) count[l] = figure.all.Sum( e => 1 + ( e.L > .62 ? CrystalFigure.FAN.Count( f => f.tier <= l && figure.Grows( f , e.L ) ) : 0 ) );
+            return;
+        }
         wings = b.wings.Select( Read ).ToArray();
 
         Body m = b.body;

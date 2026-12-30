@@ -7,7 +7,8 @@ public enum Fly
 {
     Plainly , Soars , RowsDeep , Bounds , ClapsAndCoasts , Surges , BanksHard , Weaves , WindsLikeARibbon ,
     SwingsLikeAPendulum , Sways , Flits , SkimsLow , HangsOnTheWind , Pulses , HangsUpright , RearsUp ,
-    ClimbsAndDives , RollsOver , Cartwheels , Tumbles , ShutsAndSpins , ComesApart
+    ClimbsAndDives , RollsOver , Cartwheels , Tumbles , ShutsAndSpins , ComesApart , FluttersAllNerves ,
+    HoversAndDarts , CirclesALight , JinksLikeABat , CutsLongCurves , LeapsAndGlides , RollsLikeAManta
 }
 public enum Landing
 {
@@ -25,7 +26,14 @@ public enum Flock
     Loosely , InAV , InALine , SideBySide , StackedHigh , AsOneSheet , InPairs , WindingRound , InARing ,
     Swirling , InACloud , ScatteredWide
 }
-public enum Home { Ground , Water }
+public enum Perch { OnTheGround , OnTheWater , OnABranch , UnderABranch , OnATrunk , UnderARoof }
+public enum Hold { ByItsFeet , ByItsRoot , ByItsTop , FlatAgainstIt }
+public enum Cutting { Blunt , Slim , Kite , Diamond , Long , Petal , Point , Triangle , Wedge , Drop , Bar , Gem , Head }
+public enum When
+{
+    WingsUp , WingsDown , QuickInTheBeat , Braking , NotShutYet , RoundOnce , RoundOnceLater , RoundTwice ,
+    RoundTwiceLater , Walking , Stepping , SteppingLater
+}
 public enum Gait { Walks , Hops }
 public enum Drawn { Plain , LeadLines , PenLines , Hatched }
 
@@ -336,10 +344,84 @@ public class LastDrop
     public Color color;
 }
 
+// Where a stone is and which way it lies , seen from the bird: x is out to the side , y up , z forward.
+[System.Serializable]
+public class FigurePlace
+{
+    [Tooltip( "Its root" )] public Vector3 at;
+    [Tooltip( "Which way it points" )] public Vector3 points = new Vector3( 0f , 0f , 1f );
+    [Tooltip( "Which way its top looks" )] public Vector3 top = new Vector3( 0f , 1f , 0f );
+}
+
+// One thing that moves a stone. Several can at once , each as much as it is going on.
+[System.Serializable]
+public class FigureMove
+{
+    public When when;
+    [Tooltip( "Turns about this , by its length" )] public Vector3 turn;
+    [Tooltip( "And its root goes this far" )] public Vector3 shift;
+}
+
+// One hard crystal of a figure.
+[System.Serializable]
+public class FigureStone
+{
+    public Cutting cut;
+    public Color color;
+    [Range( .02f , 6f )] public float length = 1f;
+    [Range( .01f , 4f )] public float wide = .2f;
+    [Range( .01f , 2f )] public float thick = .1f;
+    [Range( 0f , 1f )] [Tooltip( "It does everything this many seconds after the body" )] public float late = 0f;
+    [Range( -1 , 1 )] [Tooltip( "1 right , -1 left , 0 the middle" )] public int side = 0;
+    [Tooltip( "It looks round" )] public bool head = false;
+    [Range( 0f , .5f )] [Tooltip( "Comes and goes like a flame" )] public float glows = 0f;
+    [Tooltip( "Where it is in the air , wings half way" )] public FigurePlace flying = new FigurePlace();
+    [Tooltip( "And when the bird sits" )] public FigurePlace resting = new FigurePlace();
+    [Tooltip( "Between those two it goes round by here" )] public Vector3 wayAt;
+    public Vector3 wayPoints;
+    public Vector3 wayTop;
+    [Tooltip( "What else moves it , and how far" )] public FigureMove[] moves = new FigureMove[0];
+    [Tooltip( "Which stone carries it. -1: the body does" )] public int hangsFrom = -1;
+    [Tooltip( "Where on that one: aside , up , along" )] public Vector3 hangsAt;
+    [Tooltip( "It hangs by its tip" )] public bool byItsTip = false;
+}
+
+// A bird made stone by stone: lantern , palm tree , pinecone , moth , manta. Every one of them flies with the same mind , weight and wind as the others.
+// Only this list says what it looks like in the air , how it folds and what it sits like.
+[System.Serializable]
+public class Figure
+{
+    [Tooltip( "What it was made to sit on. Anywhere else it is turned to fit" )] public Perch restsLike;
+    [Range( -180f , 180f )] [Tooltip( "How it leans when it sits: nose up" )] public float pitch = 0f;
+    [Range( -180f , 180f )] public float roll = 0f;
+    [Range( 0f , 3f )] [Tooltip( "How far from the middle of a trunk it holds on. 0: worked out" )] public float offTheTrunk = 0f;
+    [Range( 0f , 3f )] [Tooltip( "How late the outer ones are. Low is stiff , high is soft" )] public float late = 1f;
+    [Range( 0f , 9f )] [Tooltip( "Over 0: its stones follow the road the first one flew , this fast" )] public float follows = 0f;
+    [Range( 2f , 20f )] public float shutsFast = 9f;
+    [Range( .2f , 1.2f )] [Tooltip( "Low: past it and back" )] public float shutsSoftly = .5f;
+    [Range( 0f , 1.2f )] [Tooltip( "How far it closes in the air when its wings do" )] public float closes = .55f;
+    [Range( 0f , 2f )] [Tooltip( "How far a beat takes them" )] public float beats = .9f;
+    [Range( 2f , 20f )] [Tooltip( "How fast it goes from the way it flies to the way it sits" )] public float turnsFast = 9f;
+    [Range( .2f , 1.2f )] public float turnsSoftly = .55f;
+    [Range( 0f , 1f )] [Tooltip( "How much of the way it sits it already has while it runs" )] public float walksShut = .12f;
+    [Range( .3f , 3f )] [Tooltip( "How fast a stone follows" )] public float firm = 1f;
+    [Range( .1f , 1.2f )] [Tooltip( "Low rings on" )] public float rings = .44f;
+    [Range( 0f , 150f )] [Tooltip( "How far its head turns" )] public float looks = 78f;
+    [Range( 0f , 1f )] [Tooltip( "Opens and shuts its wings when it sits , the way a butterfly does" )] public float opensAtRest = 0f;
+    [Range( .05f , 3f )] [Tooltip( "Times a second" )] public float opensEvery = .4f;
+    [Range( 0f , 3f )] public float flame = 1f;
+    [Range( .4f , 2f )] public float longer = 1f;
+    [Range( .4f , 2.5f )] public float wider = 1f;
+    [Range( .4f , 2.5f )] public float thicker = 1f;
+    [Range( .5f , 1.8f )] [Tooltip( "How far out they start" )] public float further = 1f;
+    [Range( .4f , 2f )] public float headSize = 1f;
+    public FigureStone[] stones = new FigureStone[0];
+}
+
 // One crystal bird. Everything that makes one kind different from another is in here , and every kind is made of the same things ,
 // so any two can be crossed: give the heron another one's landing , mind or wings.
 // Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
-// The 84 from that page are in Resources/DesignConfigs/GemBirds.
+// The 96 from that page are in Resources/DesignConfigs/GemBirds.
 [CreateAssetMenu( menuName = "Bird Island/Crystal bird" , fileName = "New crystal bird" )]
 public class CrystalBirdSO : ScriptableObject
 {
@@ -352,11 +434,15 @@ public class CrystalBirdSO : ScriptableObject
     public Fright fright;
     [Tooltip( "What it does to be looked at" )] public Show shows;
     [Tooltip( "The shape they keep when several fly together" )] public Flock flocks;
-    public Home home;
+    [Tooltip( "Where it comes down. Branches , trunks and roofs are crystal and grow when it needs one" )] public Perch sits;
+    [Tooltip( "Hanging under a branch: a bird hangs by its feet , a palm tree grows down from its root , a lantern hangs by its top , a moth lies flat against it" )]
+    public Hold holdsOn;
     [Tooltip( "When it walks plainly" )] public Gait gait;
     [Tooltip( "How it does those , 1 is as it was made" )] public Touch touch = new Touch();
 
     [Header( "What it is made of. One crystal each , never bending" )]
+    [Tooltip( "Made stone by stone: each one has a place in the air and one at rest. When there are stones in here , the neck , wings , tail and trail below are left out" )]
+    public Figure figure = new Figure();
     public Body body = new Body();
     [Tooltip( "The last one is its head" )] public NeckStone[] neck = new NeckStone[0];
     [Tooltip( "The right one: the left is its mirror" )] public Wing[] wings = new Wing[0];

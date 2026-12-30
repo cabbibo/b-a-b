@@ -5,7 +5,8 @@ using static CrystalBirds.CM;
 
 namespace CrystalBirds
 {
-// Draws every crystal of every bird: one mesh of 24 points , a few hundred at a time. What is thrown up when they land is crystals too.
+// Draws every crystal of every bird , a few hundred at a time: one mesh of 24 points for the feathers , and one for each way a stone can be cut.
+// The trees they sit in are drawn here too , and what is thrown up when they land.
 public class CrystalBirdDraw
 {
     const int MOST = 400;
@@ -18,9 +19,11 @@ public class CrystalBirdDraw
         public int count;
     }
 
-    readonly List<Batch> near = new List<Batch>() , far = new List<Batch>();        // the near ones have shadows
-    int nears , fars;
-    Mesh     mesh;
+    const int KINDS = 14;                           // 0: feathers. Then the cuts
+    readonly List<Batch>[] near = new List<Batch>[KINDS] , far = new List<Batch>[KINDS];        // the near ones have shadows
+    readonly int[] nears = new int[KINDS] , fars = new int[KINDS];
+    readonly Mesh[] meshes = new Mesh[KINDS];
+    readonly List<Piece> pieces = new List<Piece>( 256 );
     Material paper;
     readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
     public int drawn;                               // how many crystals the last time
@@ -33,14 +36,17 @@ public class CrystalBirdDraw
         Mesh m = new Mesh { name = "One crystal" , hideFlags = HideFlags.DontSave };
         m.vertices = v;
         m.SetUVs( 0 , b );
+        m.SetUVs( 1 , new List<Vector2>( new Vector2[24] ) );       // 0: the corners come with each one
         m.SetTriangles( t , 0 );
         m.bounds = new Bounds( new Vector3( 0f , 0f , .5f ) , Vector3.one * 1.6f );
         return m;
     }
 
+    public CrystalBirdDraw() { for ( int i = 0; i < KINDS; i++ ) { near[i] = new List<Batch>(); far[i] = new List<Batch>(); } }
+
     public bool Ready()
     {
-        if ( mesh == null ) mesh = Make();
+        for ( int i = 0; i < KINDS; i++ ) if ( meshes[i] == null ) meshes[i] = i == 0 ? Make() : CrystalCuts.Make( (Cutting)( i - 1 ) );
         if ( paper == null ) {
             Shader s = Resources.Load<Shader>( "Shaders/GemBirds/GemBird" );        // from Resources , so builds keep it
             if ( s == null ) return false;
@@ -51,17 +57,17 @@ public class CrystalBirdDraw
 
     public void Dispose()
     {
-        if ( mesh != null )  Object.Destroy( mesh );
+        foreach ( Mesh m in meshes ) if ( m != null ) Object.Destroy( m );
         if ( paper != null ) Object.Destroy( paper );
     }
 
-    public void Begin() { for ( int i = 0; i < near.Count; i++ ) near[i].count = 0; for ( int i = 0; i < far.Count; i++ ) far[i].count = 0; nears = fars = 0; drawn = 0; }
+    public void Begin() { for ( int k = 0; k < KINDS; k++ ) { foreach ( Batch b in near[k] ) b.count = 0; foreach ( Batch b in far[k] ) b.count = 0; nears[k] = fars[k] = 0; } drawn = 0; }
 
-    Batch Room( bool close )
+    Batch Room( bool close , int k )
     {
-        List<Batch> l = close ? near : far;
-        int i = close ? nears : fars;
-        if ( i < l.Count && l[i].count == MOST ) { i++; if ( close ) nears++; else fars++; }
+        List<Batch> l = ( close ? near : far )[k];
+        int i = ( close ? nears : fars )[k];
+        if ( i < l.Count && l[i].count == MOST ) { i++; ( close ? nears : fars )[k]++; }
         if ( i >= l.Count ) l.Add( new Batch() );
         return l[i];
     }
@@ -69,7 +75,7 @@ public class CrystalBirdDraw
     // o: its root in the world , d and u: which way it points and which way is its top , s: how long it is there
     void Put( bool close , float ox , float oy , float oz , V3 x , V3 u , V3 d , float s , Cut c , Color color , Color ink , float style )
     {
-        Batch b = Room( close );
+        Batch b = Room( close , 0 );
         int i = b.count++;
         Matrix4x4 m = new Matrix4x4();
         m.m00 = (float)x.x * s; m.m01 = (float)u.x * s; m.m02 = (float)d.x * s; m.m03 = ox;
@@ -83,6 +89,30 @@ public class CrystalBirdDraw
         drawn++;
     }
 
+    // one of any cut. size: how big its little world is
+    void Put( bool close , float ox , float oy , float oz , ref Piece s , float size , Color ink , float style )
+    {
+        if ( s.L <= 0 ) return;
+        Batch b = Room( close , 1 + (int)s.cut );
+        int i = b.count++;
+        V3 x = Nrm( Cross( s.u , s.d ) ) , u = Cross( s.d , x ); double w = s.W * size , h = s.H * size , l = s.L * size;
+        Matrix4x4 m = new Matrix4x4();
+        m.m00 = (float)( x.x * w ); m.m01 = (float)( u.x * h ); m.m02 = (float)( s.d.x * l ); m.m03 = ox;
+        m.m10 = (float)( x.y * w ); m.m11 = (float)( u.y * h ); m.m12 = (float)( s.d.y * l ); m.m13 = oy;
+        m.m20 = (float)( x.z * w ); m.m21 = (float)( u.z * h ); m.m22 = (float)( s.d.z * l ); m.m23 = oz;
+        m.m33 = 1f;
+        b.at[i]    = m;
+        b.paint[i] = new Vector4( s.c.r , s.c.g , s.c.b , 0f );
+        b.line[i]  = new Vector4( ink.r , ink.g , ink.b , style + ( s.fine ? .5f : 0f ) );
+        drawn++;
+    }
+
+    // floor: how high the ground of its birds is there
+    public void Tree( CrystalTree t , Vector3 at , float size , Color ink , float style , bool close )
+    {
+        foreach ( CrystalTree.Limb x in t.limbs ) { Piece s = x.s; Put( close , at.x + (float)( s.p.x * size ) , (float)( t.floor + s.p.y * size ) , at.z + (float)( s.p.z * size ) , ref s , size , ink , style ); }
+    }
+
     // at: where the middle of its little world is , size: how big that is , back: how much of the last step to take back , so that it moves smoothly at any frame rate. shown: how many crystals , 1 to 4 , the next ones growing in
     public void Bird( CrystalBird b , Vector3 at , float size , double back , float shown , bool close )
     {
@@ -94,6 +124,11 @@ public class CrystalBirdDraw
         for ( int i = 0; i < b.B.Length; i++ ) {
             CrystalBird.Now n = b.B[i]; Cut c = k.stones[i].cut; V3 o = n.o + off;
             Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , Cross( n.u , n.d ) , n.u , n.d , (float)c.L * size , c , k.stones[i].color , ink , style );
+        }
+        if ( k.figure != null ) {
+            pieces.Clear(); b.Pieces( pieces , shown );
+            for ( int i = 0; i < pieces.Count; i++ ) { Piece s = pieces[i]; V3 o = s.p + off; Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , ref s , size , ink , style ); }
+            return;
         }
         CrystalBird.Hanging h = b.hang;
         if ( h == null || shown <= 1f ) return;
@@ -126,12 +161,12 @@ public class CrystalBirdDraw
 
     public void Draw( int layer )
     {
-        for ( int k = 0; k < 2; k++ ) foreach ( Batch b in k == 0 ? near : far ) {
+        for ( int j = 0; j < KINDS; j++ ) for ( int k = 0; k < 2; k++ ) foreach ( Batch b in ( k == 0 ? near : far )[j] ) {
             if ( b.count == 0 ) continue;
             block.SetVectorArray( SHAPE , b.shape );
             block.SetVectorArray( PAINT , b.paint );
             block.SetVectorArray( LINE , b.line );
-            Graphics.DrawMeshInstanced( mesh , 0 , paper , b.at , b.count , block , k == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off , true , layer );
+            Graphics.DrawMeshInstanced( meshes[j] , 0 , paper , b.at , b.count , block , k == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off , true , layer );
         }
     }
 }

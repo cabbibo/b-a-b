@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace CrystalBirds
 {
-// A crystal bird as one still mesh , to see what the numbers make: gliding with its wings open , or standing with them put away.
-// It only draws the few crystals that are the bird. It doesn't fly: that part comes when the favorites go in.
+// A crystal bird as one still mesh , for the picture under its numbers: gliding with its wings open , or down , with them put away.
+// A bird made stone by stone sits on what it likes to sit on there: its branch , its trunk , its roof.
 public static class CrystalBirdMesh
 {
     // where one feather is
@@ -66,9 +66,48 @@ public static class CrystalBirdMesh
     // a place given against a feather: aside , up , along
     static Vector3 On( Held h , Vector3 v , float side ) { return h.at + Vector3.Cross( h.up , h.along ) * ( v.x * side ) + h.up * v.y + h.along * v.z; }
 
+    // a stone of any cut , where it really is
+    static void Any( Pile p , Piece s )
+    {
+        if ( s.L <= 0 ) return;
+        var at = new List<Vector3>(); var no = new List<Vector3>(); CrystalCuts.Sides( s.cut , at , no );
+        V3 x = CM.Nrm( CM.Cross( s.u , s.d ) ) , y = CM.Cross( s.d , x );
+        System.Func<Vector3 , Vector3> to = v => new Vector3( (float)( x.x * v.x * s.W + y.x * v.y * s.H + s.d.x * v.z * s.L ) , (float)( x.y * v.x * s.W + y.y * v.y * s.H + s.d.y * v.z * s.L ) , (float)( x.z * v.x * s.W + y.z * v.y * s.H + s.d.z * v.z * s.L ) );
+        Vector3 o = new Vector3( (float)s.p.x , (float)s.p.y , (float)s.p.z ) , middle = to( new Vector3( 0f , 0f , .5f ) );
+        for ( int i = 0; i < at.Count; i += 3 ) Face( p , o , Vector3.right , Vector3.up , Vector3.forward , to( at[i] ) , to( at[i + 1] ) , to( at[i + 2] ) , middle , s.c );
+    }
+
+    static void Figure( Pile p , CrystalBirdSO bird , bool sits )
+    {
+        if ( !sits ) {
+            foreach ( CrystalFigure.One e in CrystalKind.Of( bird ).figure.all ) Any( p , new Piece { p = e.p , d = e.d , u = e.u , L = e.L * bird.figure.longer , W = e.W * bird.figure.wider , H = e.H * bird.figure.thicker , cut = e.so.cut , c = e.so.color } );
+            return;
+        }
+        CrystalFlock flock = new CrystalFlock( 7 ) { wet = CrystalBird.Wet( bird ) }; CrystalBird b = flock.Add( bird , V3.zero , 0 , true , 7 );
+        for ( int i = 0; i < 40; i++ ) flock.Step();
+        var all = new List<Piece>(); b.Pieces( all , 1 );
+        V3 off = new V3( -b.p.x , 0 , -b.p.z );
+        for ( int i = 0; i < all.Count; i++ ) { Piece s = all[i]; s.p = s.p + off; Any( p , s ); }
+        if ( b.tree != null ) foreach ( CrystalTree.Limb l in b.tree.limbs ) { Piece s = l.s; s.p = s.p + off; Any( p , s ); }
+    }
+
+    static Mesh Finish( Pile p , Mesh into , string name )
+    {
+        Mesh m = into != null ? into : new Mesh { name = name , hideFlags = HideFlags.DontSave };
+        m.Clear();
+        m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+        m.SetVertices( p.at );
+        m.SetNormals( p.normal );
+        m.SetColors( p.color );
+        m.SetTriangles( p.corner , 0 );
+        m.RecalculateBounds();
+        return m;
+    }
+
     public static Mesh Make( CrystalBirdSO bird , bool standing , Mesh into = null )
     {
         Pile p = new Pile();
+        if ( bird.figure.stones.Length > 0 ) { Figure( p , bird , standing ); return Finish( p , into , bird.name ); }
         // the way it sits: its middle this high , leaning back this far
         float pitch = standing ? bird.ground.stands * Mathf.Deg2Rad : 0f , c = Mathf.Cos( pitch ) , s = Mathf.Sin( pitch );
         Vector3 mid = standing ? Vector3.up * bird.ground.height : Vector3.zero;
@@ -128,15 +167,7 @@ public static class CrystalBirdMesh
                 Stone( p , h , bird.feet.length , new Vector2( .52f , bird.feet.wide * .9f ) , new Vector2( .40f , bird.feet.wide ) , bird.feet.length * bird.feet.wide * 1.4f , bird.feet.color );
             }
 
-        Mesh m = into != null ? into : new Mesh { name = bird.name , hideFlags = HideFlags.DontSave };
-        m.Clear();
-        m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-        m.SetVertices( p.at );
-        m.SetNormals( p.normal );
-        m.SetColors( p.color );
-        m.SetTriangles( p.corner , 0 );
-        m.RecalculateBounds();
-        return m;
+        return Finish( p , into , bird.name );
     }
 
     static Held Open( Wing w , Feather f , float side , Held[] held , System.Func<Vector3 , Vector3> place , System.Func<Vector3 , Vector3> turn )

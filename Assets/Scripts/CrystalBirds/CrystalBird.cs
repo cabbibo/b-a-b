@@ -32,8 +32,10 @@ public partial class CrystalBird : ISeen
 
     public V3 At { get { return p; } }
     Landing land { get { return q.landing; } }
-    bool WaterHome { get { return q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.home == Home.Water; } }
-    public static bool Wet( CrystalBirdSO q ) { return q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.home == Home.Water || q.ground.walksIntoWater; }
+    bool WaterHome { get { return OnWater( q ); } }
+    // whoever sits in a tree never lives on the water
+    public static bool OnWater( CrystalBirdSO q ) { return !CrystalTree.Off( q.sits ) && ( q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.sits == Perch.OnTheWater ); }
+    public static bool Wet( CrystalBirdSO q ) { return OnWater( q ) || !CrystalTree.Off( q.sits ) && q.ground.walksIntoWater; }
 
     // The ground isn't flat. How much higher it is somewhere than right under the bird: the slope there , and 0 while it flies high
     public double slopeX , slopeZ;
@@ -56,6 +58,7 @@ public partial class CrystalBird : ISeen
         p = at; yaw = head = sitYaw = hy.x = yaw0; down = isDown;
         Read();
         for ( int i = 0; i < 2; i++ ) { fl[i].x = down ? 1 : 0; ex[i].x = 1; }
+        AtRest( down );
         if ( down ) p.y = lift;
         mind = new CrystalMind( this ); before = p;
         s0 = down ? 0 : T.speed;
@@ -91,13 +94,21 @@ public partial class CrystalBird : ISeen
     {
         if ( seen != q.changed ) Read();
         before = p;
+        bool fresh = Again(); if ( fresh ) tree = null;
+        if ( !Perched ) { pk.x = 0; tree = null; raised = 0; Moment(); return; }
+        GoesToIt( fresh );
+        S.hush++; Moment(); S.hush--;               // no rings on the ground: it isn't on the ground
+        HasIt();
+    }
+    void Moment()
+    {
         Asked();
         clock += H;
         mind.Drives( S ); mind.Attend( S );
         V3 was = v;
         if ( down ) OnTheGround(); else InTheAir();
         ac = Mix( ac , ( v - was ) * ( 1 / H ) , Ease( 26 ) );
-        Hold();
+        HoldUp();
         StonesStep();
     }
 
@@ -109,7 +120,7 @@ public partial class CrystalBird : ISeen
     V3 At3( double x , double y , double z ) { return o + R * new V3( x , y , z ); }
     V3 On( V3 u ) { return o + R * u; }
 
-    void Hold()
+    void HoldUp()
     {
         double gy , gp; mind.Look( out gy , out gp );
         double lim = down ? ( mind.look == Gaze.Self ? 150 : 104 ) : 58 , y = head + Cl( Wrap( gy - head ) , -lim , lim );
@@ -121,8 +132,8 @@ public partial class CrystalBird : ISeen
         yaw += tip[0]; pitch += tip[1] + flip; roll += tip[2] + over;
         R = Rot( yaw , pitch , roll );
         o = Add( p , Right() , down ? phi * .006 : 0 );
-        FeetInTheAir();
-        o = Add( o , Right() , sway );
+        if ( fig == null ) { FeetInTheAir(); o = Add( o , Right() , sway ); }
+        HoldOn();
     }
 }
 }

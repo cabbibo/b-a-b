@@ -1,5 +1,5 @@
-// One cut crystal , drawn many times. The mesh only says which corner is which: where the corners are comes with each one ,
-// so a feather , a body and the smallest drop are all the same 24 points. Flat sides , five tones , as on the Gemstone birds page.
+// One cut crystal , drawn many times. For feathers the mesh only says which corner is which: where the corners are comes with each one ,
+// so a feather , a body and the smallest drop are all the same 24 points. The stones that figures are made of have a mesh for each cut. Flat sides , five tones , as on the Gemstone birds page.
 Shader "Birds/GemBird"
 {
     Properties
@@ -24,11 +24,14 @@ Shader "Birds/GemBird"
     {
         float4 vertex : POSITION;       // x: which corner. 0 root , 1 tip , 2 right , 3 ridge , 4 left , 5 keel
         float3 bary   : TEXCOORD0;      // where in its side
+        float2 real   : TEXCOORD1;      // x 1: the corner is really there
         UNITY_VERTEX_INPUT_INSTANCE_ID
     };
 
-    float3 Corner( float c )
+    float3 Corner( float3 v , float real )
     {
+        if ( real > .5 ) return v;
+        float c = v.x;
         float4 s = UNITY_ACCESS_INSTANCED_PROP( Gem , _GemShape );
         float  T = UNITY_ACCESS_INSTANCED_PROP( Gem , _GemPaint ).w , mid = ( s.x + s.z ) * .5 , off = ( s.w - s.y ) * .3;
         if ( c < .5 )  return 0;
@@ -74,7 +77,7 @@ Shader "Birds/GemBird"
                 UNITY_SETUP_INSTANCE_ID( v );
                 v2f o;
                 UNITY_INITIALIZE_OUTPUT( v2f , o );
-                o.wpos  = mul( unity_ObjectToWorld , float4( Corner( v.vertex.x ) , 1 ) ).xyz;
+                o.wpos  = mul( unity_ObjectToWorld , float4( Corner( v.vertex.xyz , v.real.x ) , 1 ) ).xyz;
                 o.pos   = UnityWorldToClipPos( o.wpos );
                 o.bary  = v.bary;
                 o.paint = UNITY_ACCESS_INSTANCED_PROP( Gem , _GemPaint ).rgb;
@@ -152,7 +155,7 @@ Shader "Birds/GemBird"
                 v2f o;
                 UNITY_INITIALIZE_OUTPUT( v2f , o );
                 caster v;
-                v.vertex = float4( Corner( v0.vertex.x ) , 1 );
+                v.vertex = float4( Corner( v0.vertex.xyz , v0.real.x ) , 1 );
                 v.normal = float3( 0 , 1 , 0 );
                 TRANSFER_SHADOW_CASTER( o )
                 return o;

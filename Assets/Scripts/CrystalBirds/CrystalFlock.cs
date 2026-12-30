@@ -21,7 +21,8 @@ public class CrystalFlock
     // for whoever draws them: a ring on the ground or the water ( how wide , for how long ) , drops thrown up , a single drop
     public System.Action<V3 , double , double> onRing;
     public System.Action<V3 , V3> onDrop;
-    public void Ring( V3 p , double r , double T ) { if ( onRing != null ) onRing( p , r , T ); }
+    public int hush;                        // above 0: whoever moves now is not on the ground , so there are no rings
+    public void Ring( V3 p , double r , double T ) { if ( onRing != null && hush == 0 ) onRing( p , r , T ); }
     public void Drop( V3 p , V3 v ) { if ( onDrop != null ) onDrop( p , v ); }
     public void Splash( V3 p , int n , double h )
     {
@@ -34,6 +35,22 @@ public class CrystalFlock
     // and find somewhere better for a bird that means to come down where it can't. Both may be left empty: a flat floor
     public System.Action<CrystalBird> under;
     public System.Func<V3 , V3>       better;
+
+    // ── what they hold on to
+    public readonly List<CrystalTree> trees = new List<CrystalTree>();
+    public System.Action<CrystalTree> planted;                  // whoever knows the land says how high it is there
+    public System.Func<V3 , double> digs;                       // and how deep it has to go , so nothing stands on air where it is steep
+    public CrystalTree Plant( CrystalBirdSO q , Perch k , V3 c , double yaw ) { CrystalTree t = new CrystalTree( q , k , c , yaw , digs != null ? digs( c ) : .2 ); if ( planted != null ) planted( t ); trees.Add( t ); return t; }
+    // one that nobody wants any more goes back into the ground , when there are enough of them
+    void Tend()
+    {
+        bool many = trees.Count >= System.Math.Max( 7 , birds.Count + 3 );
+        for ( int i = trees.Count - 1; i >= 0; i-- ) {
+            CrystalTree t = trees[i]; bool used = false; foreach ( CrystalBird b in birds ) used |= b.tree == t;
+            if ( used ) t.gone = 0; else if ( t.gone > 0 || many || birds.Count > 0 && ( t.c - birds[0].p ).Flat >= 30 || birds.Count > 0 && !birds[0].Perched ) t.gone += H / 1.2;
+            t.Grow( clock ); if ( t.gone >= 1 ) trees.RemoveAt( i );
+        }
+    }
 
     // where something can be put down
     public System.Func<V3> somewhere;
@@ -66,6 +83,7 @@ public class CrystalFlock
         if ( bright != null ) { bright.seen += birds.Count > 0 && birds[0].mind.look == Gaze.Bright ? H : H * .15; if ( ( bright.t += H ) > 34 ) bright = null; }
         else if ( brightIn > 0 && ( brightIn -= H ) <= 0 ) { brightIn = 14 + 22 * chance.Next(); bright = new Bright { p = somewhere() }; Ring( bright.p , 1 , 1 ); }
         for ( int i = 0; i < birds.Count; i++ ) { if ( under != null ) under( birds[i] ); birds[i].Tick(); }
+        Tend();
     }
 
     // a push from outside: which way , how hard

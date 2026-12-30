@@ -44,7 +44,8 @@ public partial class CrystalBird
     readonly Steps g = new Steps();
 
     // ── the moment it is down. What it brought with it has to go somewhere: the side it came from takes it , the other wing and the tail swing out against it
-    void Touch()
+    void Touch() { double h1 = -vy; Touch_(); TouchOnIt( h1 ); if ( fig != null ) TouchOfAFigure(); }
+    void Touch_()
     {
         double s = s0; Landing k = how = q.landing; Touch t = q.touch;
         bool wet = S.wet && WaterHome;
@@ -63,8 +64,8 @@ public partial class CrystalBird
         sitYaw = head;
         // the feet , one after the other
         int f0 = sl + phi * .05 >= 0 ? 0 : 1;
-        for ( int i = 0; i < 2; i++ ) { Foot f = feet[i]; f.on = false; f.t = 1; f.wait = i == f0 ? 0 : .07 + Min( .16 , Abs( phi ) * .006 + Abs( sl ) * .05 ) + .03 * rnd.Next(); f.slips = false; }
-        weight = f0 == 1 ? -1 : 1; swv += ( f0 == 1 ? -1 : 1 ) * .9;
+        if ( fig == null ) for ( int i = 0; i < 2; i++ ) { Foot f = feet[i]; f.on = false; f.t = 1; f.wait = i == f0 ? 0 : .07 + Min( .16 , Abs( phi ) * .006 + Abs( sl ) * .05 ) + .03 * rnd.Next(); f.slips = false; }
+        if ( fig == null ) swv += ( f0 == 1 ? -1 : 1 ) * .9;
 
         sits = 0; run = 0; hops = 0; slide = null;
         if ( ask != Ask.None ) { ask = Ask.None; stay = 9; if ( stroll == null && q.walk != Walk.Plainly ) stroll = 0; after = true; }
@@ -109,7 +110,7 @@ public partial class CrystalBird
         if ( spell == null ) spell = new Spell();
         Spell B = spell; CrystalMind m = mind; double[] x = m.x;
         bool hop = hopper || ( w == null || w.gait == null ) && hopping;
-        int now = hop ? ( hopT > 0 || p.y > lift + .12 ? 1 : 0 ) : Swinging + 1;
+        int now = hop ? ( hopT > 0 || p.y > lift + .12 ? 1 : 0 ) : FootUp + 1;
         bool step = hop ? now != 0 && B.was == 0 : now > 0 && now != B.was;
         B.was = now;
         if ( x[1] > .6 ) { B.rest = 0; B.left = 9; return; }
@@ -175,7 +176,7 @@ public partial class CrystalBird
         }
         if ( !wet && !posing && hops <= 0 && !( run > 0 ) ) { hopper = w != null && w.hops; Pauses( w ); }
 
-        double moving = gv.Flat; int sw = Swinging; double f = sw >= 0 ? feet[sw].t : 0 , sd = sw == 1 ? -1 : 1;
+        double moving = gv.Flat; int sw = FootUp; double f = FootAt , sd = sw == 1 ? -1 : 1;
         go2 += ( Sm( .12 , .5 , moving ) - go2 ) * Ease( 5 );
         double go = go2;
         if ( !plain ) switch ( q.walk ) {
@@ -331,7 +332,7 @@ public partial class CrystalBird
         V3 V = g.V; double moving;
         // moving about on foot , or paddling , or hopping
         if ( wet ) { double k = g.m * T.brisk; gv = Add( gv * ( 1 - ( slide ?? 1.1 ) * h ) , V , k * h * 2.6 * ( .6 + .4 * Sin( clock * 3.1 ) ) ); moving = gv.Flat; }
-        else if ( !hopping ) { bool st = Swinging >= 0; gv = Add( gv * ( 1 - ( slide ?? 5 ) * h ) , V , ( g.m > .18 ? 1 : 0 ) * T.brisk * h * 8.5 * ( st ? ( pushes ? push0 : 1.15 ) : ( pushes ? push1 : .75 ) ) ); moving = gv.Flat; }
+        else if ( !hopping ) { bool st = FootUp >= 0; gv = Add( gv * ( 1 - ( slide ?? 5 ) * h ) , V , ( g.m > .18 ? 1 : 0 ) * T.brisk * h * 8.5 * ( st ? ( pushes ? push0 : 1.15 ) : ( pushes ? push1 : .75 ) ) ); moving = gv.Flat; }
         else {
             bool on = p.y <= lift + .05; gv = gv * ( 1 - ( on ? slide ?? 9 : .4 ) * h );
             if ( on && m.step >= 1 && hopT == 0 ) { m.step = .25 * rnd.Next(); double l = V.Flat; if ( l == 0 ) l = 1; double k = Cl( V.Flat == 0 ? 1 : V.Flat , .35 , 1 ); hopV = new V3( V.x / l * ( 1.3 + 1.2 * k ) , 2.0 + .8 * k + .6 * rnd.Next() , V.z / l * ( 1.3 + 1.2 * k ) ); hopT = .13; }
@@ -396,7 +397,7 @@ public partial class CrystalBird
 
     void FeetOnTheGround()
     {
-        if ( !down ) return;
+        if ( !down || fig != null ) return;
         const double h = H; Gait_ G = gait ?? STEP;
         bool air = p.y > lift + .10 && yy > -6 && hopT == 0 && ( hopping || hops > 0 ) && ( yy > .4 || p.y > lift + .2 );
         int swing = Swinging;

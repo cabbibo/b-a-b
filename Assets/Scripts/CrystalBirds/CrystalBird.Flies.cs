@@ -12,11 +12,12 @@ public partial class CrystalBird
     static readonly Air_[] AIR = {
         new Air_( 0 , 0 ) , new Air_( 11 , 3.4 ) , new Air_( 0 , 0 ) , new Air_( 0 , 0 ) , new Air_( 0 , 0 ) , new Air_( 2.7 , 0 ) , new Air_( 1.7 , 0 ) , new Air_( 3.3 , 0 ) ,        // plainly , soars , rows , bounds , claps , surges , banks , weaves
         new Air_( 3.0 , 2.8 ) , new Air_( 3.0 , 3.0 ) , new Air_( 4.2 , 0 ) , new Air_( .7 , 0 ) , new Air_( 0 , 0 ) , new Air_( 7.5 , 2.6 ) , new Air_( 0 , 2.6 ) , new Air_( 0 , 3.0 ) ,    // ribbon , pendulum , sways , flits , skims , hangs , pulses , upright
-        new Air_( 4.6 , 0 ) , new Air_( 7.5 , 5.6 ) , new Air_( 4.0 , 2.8 ) , new Air_( 4.8 , 3.2 ) , new Air_( 6.2 , 4.6 ) , new Air_( 4.6 , 3.4 ) , new Air_( 6.4 , 2.8 ) };                 // rears , dives , rolls , cartwheels , tumbles , spins , apart
+        new Air_( 4.6 , 0 ) , new Air_( 7.5 , 5.6 ) , new Air_( 4.0 , 2.8 ) , new Air_( 4.8 , 3.2 ) , new Air_( 6.2 , 4.6 ) , new Air_( 4.6 , 3.4 ) , new Air_( 6.4 , 2.8 ) ,                  // rears , dives , rolls , cartwheels , tumbles , spins , apart
+        new Air_( .34 , 0 ) , new Air_( 1.5 , 1.2 ) , new Air_( 5 , 1.6 ) , new Air_( .62 , 2.2 ) , new Air_( 3.4 , 1.4 ) , new Air_( 2.2 , 0 ) , new Air_( 8.5 , 0 ) };                 // flutters , hovers , circles , jinks , cuts curves , leaps , the manta
     // three goes that build , and then a rest: small , bigger , biggest
     static readonly double[] BUILD = { .72 , .90 , 1.16 };
 
-    class Turn_ { public Fly k; public double t , s , ph , T , g , a , v , r , w , up , far , was; public int n , st , many = 1; public double? psi; public bool off , go , burst , hasG , hasWas; }
+    class Turn_ { public Fly k; public double t , s , ph , T , g , a , v , r , w , up , far , was; public int n , st , many = 1; public double? psi , fast; public double dy , round; public V3 c; public bool off , go , burst , hasG , hasWas , idle , hasC , spun; public int kick; }
     Turn_  mz;                                      // which go it is on
     double fa;                                      // how much it is at it , 0 when anything else matters more
     double apart1 , apart2;                         // in two halves
@@ -40,7 +41,7 @@ public partial class CrystalBird
     void AskOfTheAir( Want W )
     {
         Fly k = q.flies; CrystalMind m = mind; double[] x = m.x; Flight A = q.flight; Air_ B = AIR[(int)k];
-        double to = k == Fly.Plainly && !( A.beatsFor > 0 ) ? 0 : ( 1 - Cl( W.land * 1.7 ) ) * Sm( .7 , 1.9 , m.air ) * ( 1 - Sm( .42 , .75 , x[1] ) ) * ( going != null || fled != null ? 0 : 1 ) * ( hasAt2 ? 0 : 1 ) * ( ask == Ask.Land ? 0 : 1 );
+        double to = k == Fly.Plainly && !( A.beatsFor > 0 ) ? 0 : ( 1 - Cl( W.land * 1.7 ) ) * Sm( .7 , 1.9 , m.air ) * ( 1 - Sm( .42 , .75 , x[1] ) ) * ( going != null || fled != null ? 0 : 1 ) * ( hasAt2 ? 0 : 1 ) * ( ask == Ask.Land || ask == Ask.Round && askT > 2.5 ? 0 : 1 );
         fa += ( to - fa ) * Ease( to > fa ? 1.5 : 5 );
         if ( fa < .01 && to == 0 ) { mz = null; return; }
         if ( mz == null ) mz = new Turn_ { k = k , s = rnd.Next() < .5 ? -1 : 1 };
@@ -111,6 +112,47 @@ public partial class CrystalBird
                     if ( near < 0 && a > .8 && p.y > L + B.room - 1.5 && Abs( phi ) < 30 ) { Z.st = 1; Z.t = 0; Z.many = k == Fly.RollsOver && Z.n % 3 == 2 ? 2 : 1; Z.s = Abs( phi ) > 6 ? Sign( phi ) : rnd.Next() < .5 ? -1 : 1; }
                 }
                 else { W.bank = Min( W.bank , 14 ); W.psi = head; } break;
+            case Fly.FluttersAllNerves: // nothing it wants lasts longer than a third of a second
+                if ( Z.t > Z.T ) {
+                    double e = Wrap( back - head ); Z.psi = head + ( far > 10 && rnd.Next() < .6 ? Cl( e , -90 , 90 ) : ( rnd.Next() - .5 ) * 230 );
+                    double r1 = rnd.Next(); Z.up = ( r1 < .42 ? -1 : 1 ) * ( .5 + .9 * rnd.Next() ); Z.idle = rnd.Next() < .22; Z.fast = .45 + .9 * rnd.Next(); Next( Z , .34 , 1.2 );
+                }
+                TurnTo( W , Z.psi ?? head , a ); W.bank = Mix( W.bank , 62 , a ); W.sp = Mix( W.sp , T.speed * ( Z.fast ?? .8 ) , a ); W.alt = Mix( W.alt , L + 1.7 + 1.1 * Sin( clock * .7 + luck * 9 ) , a ); break;
+            case Fly.HoversAndDarts: // it stays exactly there , and then it is somewhere else
+                if ( Z.st == 0 ) {
+                    W.sp = Mix( W.sp , .05 , a );
+                    if ( Z.t > Z.T ) { Z.st = 1; Z.t = 0; if ( far > 7 ) Z.psi = back + ( rnd.Next() - .5 ) * 40; else { double over1 = rnd.Next() < .3 ? 180 : 0; Z.psi = head + over1 + ( rnd.Next() - .5 ) * 200; } Z.dy = ( rnd.Next() - .5 ) * 1.6; }
+                }
+                else { TurnTo( W , Z.psi.Value , a ); W.sp = Mix( W.sp , T.speed * 1.2 , a ); if ( Z.t > .34 + .22 * Z.g ) Next( Z , 1.5 , .9 ); }
+                W.bank = Mix( W.bank , 40 , a ); W.alt = Mix( W.alt , L + 1.7 + Z.dy , a ); W.firm = Mix( W.firm , 2 , a ); break;
+            case Fly.CirclesALight: { // something shines there that nobody else can see
+                if ( !Z.hasC || Hyp( Z.c.x - p.x , Z.c.z - p.z ) > 9 ) { Z.c = Add( p , Right() , Z.s * 2 ); Z.hasC = true; }
+                Z.round = 1.5 + .8 * Sin( clock * .9 + luck * 7 );
+                if ( Z.t > Z.T ) { Next( Z , B.cycle ); if ( far > 9 ) Z.c = Add( p , Fwd( back ) , 3.2 ); if ( rnd.Next() < .35 ) Z.s *= -1; }
+                V3 dc = Z.c - p; double d = dc.Flat; if ( d == 0 ) d = 1;
+                TurnTo( W , YawTo( dc ) - Z.s * Cl( 90 - ( d - Z.round ) * 46 , 8 , 150 ) , a ); W.bank = Mix( W.bank , 58 , a ); W.sp = Mix( W.sp , T.speed * ( .8 + .25 * Sin( clock * 2.3 ) ) , a ); W.alt = Mix( W.alt , L + 2.1 + .7 * Sin( clock * 1.6 + luck * 5 ) , a ); break; }
+            case Fly.JinksLikeABat:
+                if ( Z.t > Z.T ) {
+                    Z.s = rnd.Next() < .7 ? -Z.s : Z.s; double e = Wrap( back - head ); if ( far > 15 && rnd.Next() < .8 ) Z.s = Sign( e );
+                    Z.psi = head + Z.s * ( 55 + 85 * rnd.Next() ); Z.up = rnd.Next() < .45 ? -1.5 : 1; Next( Z , Z.n % 5 == 4 ? 1.5 : .62 , .8 );
+                }
+                TurnTo( W , Z.psi ?? head , a ); W.bank = Mix( W.bank , 76 , a ); W.sp = Mix( W.sp , T.speed * ( Z.n % 5 == 4 ? 1.25 : .92 ) , a ); W.alt = Mix( W.alt , L + 3.0 + .8 * Sin( clock * .8 ) , a ); break;
+            case Fly.CutsLongCurves: { // down along the ground as fast as it can , round , up , over
+                double c = Z.t / Z.T; bool low = c < .42; TurnTo( W , head + Z.s * ( low ? 16 : 112 ) , a ); W.bank = Mix( W.bank , low ? 30 : 78 , a ); W.sp = Mix( W.sp , T.speed * ( low ? 1.32 : .98 ) , a ); W.alt = Mix( W.alt , low ? L + .7 : L + 4.4 , a );
+                double outw = Wrap( back - head ) * Z.s; if ( c > 1 && ( far < 14 || Abs( outw ) < 50 || c > 1.6 ) ) { Next( Z , 3.4 , .5 ); if ( far > 10 ) { int s1 = Sign( Wrap( back - head ) ); Z.s = s1 == 0 ? 1 : s1; } else Z.s = rnd.Next() < .6 ? -Z.s : Z.s; } break; }
+            case Fly.LeapsAndGlides:
+                if ( Z.st == 0 ) {
+                    W.alt = Mix( W.alt , L + .05 , a ); W.sp = Mix( W.sp , T.speed * Mix( .55 , 1.05 , Sm( .4 , 1 , Z.t / Z.T ) ) , a ); W.bank = Mix( W.bank , 30 , a ); if ( far > 16 ) TurnTo( W , back , a );
+                    if ( Z.t > Z.T && a > .7 ) { Z.st = 1; Z.t = 0; Z.n++; Z.kick = Z.n % 3 == 0 ? 2 : Z.n % 3 == 2 ? 1 : 0; }
+                }
+                else { W.psi = head + Z.s * 9 * Sin( Z.t * 1.4 ); W.bank = Min( W.bank , 24 ); W.sp = Mix( W.sp , T.speed * 1.12 , a ); W.alt = Mix( W.alt , L + 1.2 , a ); }
+                W.firm = Mix( W.firm , 1.6 , a ); break;
+            case Fly.RollsLikeAManta:
+                if ( Z.st == 0 ) {
+                    W.alt = Mix( W.alt , L + .16 + .10 * Sin( clock * .8 ) , a ); W.sp = Mix( W.sp , T.speed * ( Z.t / Z.T > .82 ? 1.35 : .9 ) , a ); W.bank = Mix( W.bank , 24 , a ); if ( far > 14 ) TurnTo( W , back , a );
+                    if ( Z.t > Z.T && a > .8 ) { Z.st = 1; Z.t = 0; Z.n++; Z.spun = Z.n % 3 == 0; }
+                }
+                else { W.psi = head; W.bank = 8; W.sp = Mix( W.sp , T.speed * 1.1 , a ); } break;
         }
     }
 
@@ -219,12 +261,53 @@ public partial class CrystalBird
                     double c = Z.t / 2.5; if ( c >= 1 ) { Next( Z , AIR[(int)k].cycle ); apart1 = 0; break; }
                     apart1 = Sm( 0 , .26 , c ) * Sm( 1 , .76 , c ); apart2 = 360 * Sm( .24 , .78 , c ); flap = Mix( flap , .55 , Ease( 6 ) * apart1 ); bout = true; vy += ( .25 - vy ) * Ease( 2 ) * apart1;
                 } break;
+            case Fly.FluttersAllNerves: {
+                bout = !Z.idle; flap = Z.idle ? flap * ( 1 - Ease( 16 ) * a ) : Max( flap , 1.0 * a ); for ( int i = 0; i < 2; i++ ) am[i] *= 1 + .35 * Sin( clock * 9.1 + i * 2.4 + luck * 8 ) * a; if ( Z.idle ) Shut( .75 , .2 * a );
+                Level( 7 , Z.idle ? -2.1 : Z.up * 3.0 * Z.g ); double d = Wrap( ( Z.psi ?? head ) - head ); r += ( Cl( d * 9 , -620 , 620 ) - r ) * Ease( 11 ) * a; phi += 11 * Sin( clock * 13.7 + luck * 20 ) * h * 8 * a; sl += ( 2.2 * Sin( clock * 5.3 + luck * 31 ) - sl ) * Ease( 4 ) * a; head += r * h * .35 * a; break; }
+            case Fly.HoversAndDarts:
+                bout = true; flap = Max( flap , 1.0 * a ); Level( 8 , 0 );
+                if ( Z.st == 0 ) { s0 += ( 0 - s0 ) * Ease( 9 ) * a; sl += ( .55 * Sin( clock * 2.1 + luck * 9 ) * Z.g - sl ) * Ease( 6 ) * a; br = Mix( br , .75 , Ease( 8 ) * a ); vy += .9 * Cos( clock * 4.2 ) * h * 8 * a; head += 34 * Sin( clock * 1.1 + luck * 12 ) * h * a; phi *= 1 - Ease( 5 ) * a; }
+                else { s0 += ( V * 1.1 - s0 ) * Ease( 13 ) * a; double d = Wrap( Z.psi.Value - head ); head += d * Ease( 16 ) * a; qq -= 190 * h * Sm( .2 , 0 , Z.t ) * a; } break;
+            case Fly.CirclesALight: bout = true; flap = Max( flap , .9 * a ); Level( 5 , 1.0 * Sin( clock * 6.1 + luck * 3 ) * Z.g ); phi += 4 * Sin( clock * 11 + luck * 20 ) * h * 8 * a; break;
+            case Fly.JinksLikeABat: {
+                double e = Sm( .0 , .10 , Z.t ) * Sm( .55 , .25 , Z.t ); bout = true; flap = Max( flap , .9 * a ); Level( 6 , Z.up * 2.4 * Z.g * e ); double d = Wrap( ( Z.psi ?? head ) - head );
+                r += ( Cl( d * 7 , -560 , 560 ) - r ) * Ease( 10 ) * a * e; head += r * h * .3 * e * a; if ( Z.up < 0 ) Shut( .55 , .22 * e * a ); break; }
+            case Fly.CutsLongCurves: {
+                double c = Z.t / Z.T , e = Sm( 0 , .12 , c );
+                if ( c < .42 ) { bool f = clock * 1.1 % 1 < .45; bout = f; if ( !f ) { flap *= 1 - Ease( 9 ) * a; Shut( .45 , .12 * a ); } s0 += 2.2 * h * a; }
+                else { bout = false; flap *= 1 - Ease( 6 ) * a; head += Z.s * 26 * h * G; tf.Pin( 1 , .14 * a ); }
+                if ( y < 1 && vy < 0 ) vy += ( .2 - vy ) * Ease( 7 ) * e * a; break; }
+            case Fly.LeapsAndGlides:
+                if ( Z.st == 0 ) {
+                    Shut( 1 , .35 * a ); flap *= 1 - Ease( 9 ) * a; bout = false; vy += ( ( L + .10 - p.y ) * 6 - vy ) * Ease( 12 ) * a; head += 16 * Sin( clock * 11 ) * h * a * 8 * Sm( .3 , 1 , Z.t / Z.T ) * .6;
+                    if ( p.y < L + .3 && ( Z.w -= h ) < 0 && a > .5 ) { Z.w = .34; S.Ring( p.OnGround , .8 , 1.0 ); }
+                }
+                else {
+                    if ( !Z.go ) { Z.go = true; vy = 4.4 + 1.1 * Z.g; s0 = Max( s0 , V * 1.1 ); Kick( -24 ); if ( S.wet ) S.Splash( p.OnGround , 7 , 1.6 ); }
+                    bout = false; flap *= 1 - Ease( 9 ) * a; double g = Sm( .25 , .7 , Z.t ); vy = Mix( vy0 - 9.5 * h , Mix( vy0 , -.72 , Ease( 3.2 ) ) , g ); phi += 9 * Sin( clock * 3 + luck * 9 ) * h * a * 2; pp *= 1 - Ease( 3 );
+                    if ( y < .22 && vy < 0 && Z.t > .5 ) {
+                        if ( Z.kick > 0 ) { Z.kick--; Z.t = .18; vy = 3.0 + .8 * Z.g; s0 += 2; if ( S.wet ) S.Splash( p.OnGround , 4 , .9 ); }
+                        else { Z.st = 0; Z.t = 0; Z.go = false; Z.T = 2.2 / A.flyOften * ( .7 + .7 * rnd.Next() ); if ( S.wet ) S.Splash( p.OnGround , 6 , 1.2 ); }
+                    }
+                } break;
+            case Fly.RollsLikeAManta:
+                bout = true; flap = Max( flap , .85 * a );
+                if ( Z.st == 0 ) {
+                    Z.go = false; vy += ( ( want.alt - p.y ) * 3 - vy ) * Ease( 4 ) * a;
+                    if ( ( Z.w -= h ) < 0 && a > .5 && y < .5 ) { Z.w = 1.0; for ( int s = 1; s >= -1; s -= 2 ) S.Ring( Add( p.OnGround , Right() , s * q.halfWide * .8 ) , .7 , 1.6 ); }
+                }
+                else {
+                    if ( !Z.go ) { Z.go = true; vy = 6.6 + 1.5 * Z.g; flap = 1.2; if ( S.wet ) S.Splash( p.OnGround , 14 , 2.4 ); }
+                    vy = vy0 - 8.6 * h; qq += ( ( Cl( vy * 9 , -52 , 46 ) - th ) * 22 - qq * 7 ) * h; if ( Z.spun ) over = Z.s * 360 * Sm( .10 , 1.35 , Z.t );
+                    if ( y < .2 && vy < 0 ) { Z.st = 0; over = 0; Next( Z , 8.5 , .5 ); if ( S.wet ) { S.Splash( p.OnGround , 18 , 2.8 ); S.Ring( p , 4.5 , 2.2 ); } vy = -.4; }
+                } break;
         }
         Z.was = ph; Z.hasWas = true;
         // what beats this much would climb away for ever
         double high = p.y - want.alt - .7;
-        if ( high > 0 && !( Z.st == 1 && ( k == Fly.ClimbsAndDives || k == Fly.Tumbles || k == Fly.ShutsAndSpins || k == Fly.Cartwheels ) ) ) vy -= Min( 26 , high * 9 + Max( 0 , vy ) * 4 ) * h * a;
-        // whatever it was doing , it is not done into the ground
+        if ( high > 0 && !( Z.st == 1 && ( k == Fly.ClimbsAndDives || k == Fly.Tumbles || k == Fly.ShutsAndSpins || k == Fly.Cartwheels || k == Fly.LeapsAndGlides || k == Fly.RollsLikeAManta ) ) ) vy -= Min( 26 , high * 9 + Max( 0 , vy ) * 4 ) * h * a;
+        // whatever it was doing , it is not done into the ground. Those two are at home down there
+        if ( k == Fly.LeapsAndGlides || k == Fly.RollsLikeAManta ) return;
         if ( y < .45 && vy < .2 ) vy += ( .5 - vy ) * Ease( 9 ) * a;
         if ( p.y < L + .9 && vy < -1 && k != Fly.SkimsLow ) { vy += 16 * h * a; if ( k != Fly.Plainly && fl[0].x > .5 ) foreach ( Spring f in fl ) f.v = Min( f.v , -12 ); }
     }

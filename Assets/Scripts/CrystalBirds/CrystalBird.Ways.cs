@@ -67,7 +67,7 @@ public partial class CrystalBird
             askT += H; m.set = Min( m.set , .1 );
             V3 h = S.home , c = Add( p , Fwd( head ) , 10.5 );
             if ( ( p - h ).Flat > 7 ) m.psi += Wrap( YawTo( h - p ) - m.psi ) * Ease( 2 );
-            if ( ( askT > 1.6 && p.y > lift + 2.2 || askT > 9 ) && Abs( phi ) < 16 && ( c - h ).Flat < 15 ) { ask = Ask.Land; m.spot = new Spot { p = c.OnGround }; m.set = .97; }
+            if ( ( askT > 1.6 && p.y > lift + 2.2 || askT > 9 ) && Abs( phi ) < ( askT > 6 ? 40 : 16 ) && ( ( c - h ).Flat < 15 || askT > 6 ) ) { ask = Ask.Land; m.spot = new Spot { p = c.OnGround }; m.set = .97; }
         }
         else if ( ask == Ask.Land && !down ) {
             m.set = Max( m.set , .97 ); m.shock *= .9; if ( m.x[1] > .4 ) m.x[1] *= .97;
