@@ -16,6 +16,8 @@ public class WingedHome : MonoBehaviour
     [Tooltip( "How far from here they go. For bats: how far from here to look for ceilings." )]
     public float roam = 30f;
     public int   seed = 1;
+    [Tooltip( "Which crystal bird they look like. Empty: the one made for them. Say on Winged things or the Birdscape if you want the older painted ones." )]
+    public CrystalBirds.CrystalBirdSO crystal;
 
     [Header( "If you want to say where" )]
     [Tooltip( "Bats: a point just outside the cave. Empty = the nearest way out it can find." )]

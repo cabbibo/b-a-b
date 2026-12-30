@@ -12,6 +12,8 @@ namespace LivingBirds
 // much as one GameObject with a few scripts on it.
 public class WingedThings : MonoBehaviour
 {
+    [Tooltip( "New: crystal bats , swallows , fish , mantas and bees. Older: the painted ones. They live the same way. In a scene with a Birdscape , that one says." )]
+    public Birdscape.Who who = Birdscape.Who.TheNewCrystalBirds;
     [Range( 0f , 1f )]
     [Tooltip( "0 = day , 1 = night , when the bats go out. A Birdscape's dusk counts too." )]
     public float dusk = 0f;
@@ -36,6 +38,7 @@ public class WingedThings : MonoBehaviour
     readonly List<WingedHome> homes = new List<WingedHome>();
     readonly Dictionary<Winged , float> away = new Dictionary<Winged , float>();
     WingedDraw draw;
+    CrystalBirds.CrystalBodies crystals;
     Birdscape  land;
     bool    game;
     float   askAgain , lastCatch = -9f , lastTouch = -99f;
@@ -71,11 +74,14 @@ public class WingedThings : MonoBehaviour
     {
         one  = this;
         draw = new WingedDraw();
+        crystals = new CrystalBirds.CrystalBodies();
         Sea  = CrestSea.Shared;
         wild.sea      = Sea.wide;
         wild.fine     = Sea.fine;
         wild.groundAt = Ground;
     }
+
+    private void OnDestroy() { if ( crystals != null ) crystals.Dispose(); }
 
     Rect edge;
     float Ground( float x , float z )
@@ -119,7 +125,10 @@ public class WingedThings : MonoBehaviour
             foreach ( WingedHome h in homes ) if ( Awake( h , eye ) ) h.Step( dt / steps );
         }
 
+        if ( land != null ) who = land.who;
+        bool gems = who == Birdscape.Who.TheNewCrystalBirds;
         draw.Begin();
+        crystals.Begin( dt );
         foreach ( WingedHome h in homes ) {
             if ( !Awake( h , eye ) ) continue;
             WingedKind k = h.Kind;
@@ -127,13 +136,15 @@ public class WingedThings : MonoBehaviour
             foreach ( Winged w in h.mine ) {
                 if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( !Back( h , w , t -= dt ) ) { away[w] = t; continue; } away.Remove( w ); }
                 if ( w.Hidden() ) continue;
-                if ( show ) draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
+                if ( show && !( gems && crystals.Add( h , w , k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye ) ) )
+                    draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
                 if ( wild.youAreHere ) Meet( h , w );
             }
         }
         foreach ( WingMark m in wild.marks ) if ( ( m.pos - eye ).sqrMagnitude < 120f * 120f ) draw.Show( m , transform );
         wild.marks.Clear();
         draw.Draw( gameObject.layer );
+        crystals.Draw( gameObject.layer );
     }
 
     // Not while you're looking at the very spot , for ten seconds at most. With a BirdRespawn on the same object , only
