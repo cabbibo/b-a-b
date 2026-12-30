@@ -1,2 +1,3 @@
 # Small enough for plain git , so it arrives with the branch
 "new birds test.unity" -filter -diff -merge text
+"crystal birds.unity" -filter -diff -merge text
