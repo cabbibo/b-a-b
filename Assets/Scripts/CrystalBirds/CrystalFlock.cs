@@ -29,6 +29,14 @@ public class CrystalFlock
     public int hush;                        // above 0: whoever moves now is not on the ground , so there are no rings
     public void Ring( V3 p , double r , double T ) { if ( onRing != null && hush == 0 ) onRing( p , r , T ); }
     public void Drop( V3 p , V3 v ) { if ( onDrop != null ) onDrop( p , v ); }
+    // air , let go of under the water: how many , how far apart , and which way they start out
+    public System.Action<V3 , V3 , double> onBubble;
+    readonly Chance loose = new Chance( 77 );
+    public void Bubbles( V3 p , int n , double r , V3 v )
+    {
+        if ( onBubble == null ) return;
+        for ( int i = 0; i < n; i++ ) { double a = loose.Next(); onBubble( new V3( p.x + ( loose.Next() - .5 ) * r , System.Math.Min( -.1 , p.y + ( loose.Next() - .5 ) * r ) , p.z + ( loose.Next() - .5 ) * r ) , v * ( .35 * loose.Next() ) , .05 + .10 * a * a ); }
+    }
     public void Splash( V3 p , int n , double h )
     {
         Ring( p , 2.4 , 1.5 ); Ring( p , 1.5 , 1.2 );
@@ -59,6 +67,10 @@ public class CrystalFlock
 
     // where something can be put down
     public System.Func<V3> somewhere;
+    // How deep the water is , for those that go in. 0: they don't. Whoever knows the land can say how deep it is somewhere
+    public double bed;
+    public System.Func<V3 , double> depth;
+    void Sinks( Crumbs f ) { if ( bed > 0 ) f.deep = System.Math.Min( -.5 , -( 1.2 + ( ( depth != null ? System.Math.Min( bed , depth( f.p ) ) : bed ) - 3 ) * chance.Next() ) ); }
     public readonly Chance chance;
     double brightIn;
 
@@ -69,12 +81,12 @@ public class CrystalFlock
     }
 
     // two heaps of crumbs , and something new every now and then
-    public void Furnish() { food.Clear(); for ( int i = 0; i < 2; i++ ) food.Add( new Crumbs { p = somewhere() } ); brightIn = 9 + 12 * chance.Next(); }
+    public void Furnish() { food.Clear(); for ( int i = 0; i < 2; i++ ) food.Add( new Crumbs { p = somewhere() } ); foreach ( Crumbs f in food ) Sinks( f ); brightIn = 9 + 12 * chance.Next(); }
 
     public CrystalBird Add( CrystalBirdSO kind , V3 p , double yaw , bool down , int seed , bool alike = false )
     {
         CrystalBird b = new CrystalBird( kind , this , p , yaw , down , seed );
-        birds.Add( b );
+        b.bed = bed; birds.Add( b );
         if ( !alike ) b.Differ( chance );
         return b;
     }
@@ -84,7 +96,7 @@ public class CrystalFlock
     {
         clock += H;
         for ( int i = gusts.Count - 1; i >= 0; i-- ) if ( ( gusts[i].t += H ) >= 2.4 ) gusts.RemoveAt( i );
-        foreach ( Crumbs f in food ) if ( f.left <= 0 ) { if ( f.wait == 0 ) f.wait = 6 + 8 * chance.Next(); f.wait -= H; if ( f.wait < 0 ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; } }
+        foreach ( Crumbs f in food ) if ( f.left <= 0 ) { if ( f.wait == 0 ) f.wait = 6 + 8 * chance.Next(); f.wait -= H; if ( f.wait < 0 ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; Sinks( f ); } }
         if ( bright != null ) { bright.seen += birds.Count > 0 && birds[0].mind.look == Gaze.Bright ? H : H * .15; if ( ( bright.t += H ) > 34 ) bright = null; }
         else if ( brightIn > 0 && ( brightIn -= H ) <= 0 ) { brightIn = 14 + 22 * chance.Next(); bright = new Bright { p = somewhere() }; Ring( bright.p , 1 , 1 ); }
         for ( int i = 0; i < birds.Count; i++ ) { if ( under != null ) under( birds[i] ); birds[i].Tick(); }
@@ -94,7 +106,7 @@ public class CrystalFlock
     // they moved on: what there was to eat stays behind
     public void Leave( double far )
     {
-        foreach ( Crumbs f in food ) if ( ( f.p - home ).Flat > far ) { bool near = false; foreach ( CrystalBird b in birds ) near |= ( b.p - f.p ).Flat < 8; if ( !near ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; } }
+        foreach ( Crumbs f in food ) if ( ( f.p - home ).Flat > far ) { bool near = false; foreach ( CrystalBird b in birds ) near |= ( b.p - f.p ).Flat < 8; if ( !near ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; Sinks( f ); } }
         if ( bright != null && ( bright.p - home ).Flat > far ) bright = null;
     }
 

@@ -35,6 +35,7 @@ public partial class CrystalBird
 
     void Asked()
     {
+        Told();
         CrystalMind m = mind; bool first = S.birds[0] == this;
         if ( flyFor > 0 ) {
             flyFor -= H;
@@ -248,7 +249,7 @@ public partial class CrystalBird
 
     void Come( Urge W )
     {
-        Join( W );
+        if ( !Dives ) Join( W ); else if ( out1 == null ) { W.alt = Min( W.alt , lift - .5 ); W.vy = Min( 0 , W.vy ) - .8; W.land = 0; }      // down into it , and nowhere else
         if ( flyFor > 0 && ask == Ask.None ) W.alt = Max( W.alt , lift + 1.9 );
         AskOfTheAir( W );
         double l = W.land , D = W.D; Landing k = q.landing; Touch t = q.touch;

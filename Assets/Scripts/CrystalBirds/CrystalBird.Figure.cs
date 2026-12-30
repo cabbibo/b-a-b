@@ -125,6 +125,7 @@ public partial class CrystalBird
             }
         }
         Hung();
+        TailInTheWater();
         Heads();
         OverTheGround();
     }
@@ -159,6 +160,7 @@ public partial class CrystalBird
     void OverTheGround()
     {
         if ( Perched && pk.x > .05 ) { rz = 0; return; }
+        if ( sub ) { rz *= 1 - Ease( 10 ); return; }
         bool wet = S.wet && WaterHome; double y = 9;
         if ( p.y < 4.5 ) for ( int i = 0; i < held1.Length; i++ ) { Held r1 = held1[i]; V3 a = r1.looks ? r1.hp : r1.p2 , b = Add( a , r1.looks ? r1.hd : r1.d2 , fig.all[i].L ); y = Min( y , Min( a.y - Low( a ) , b.y - Low( b ) ) ); }
         double to = Max( 0 , ( wet ? -.45 : .02 ) - y ); rz = to > rz ? to : rz + ( to - rz ) * Ease( 10 );

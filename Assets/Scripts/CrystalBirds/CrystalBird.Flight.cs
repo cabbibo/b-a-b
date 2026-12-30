@@ -41,6 +41,7 @@ public partial class CrystalBird
 
     void InTheAir()
     {
+        if ( Swum() ) { posing = false; return; }
         if ( falling != null ) { Sink(); return; }          // it has let go over the place it wants
         posing = false;
         double vy0 = vy;
@@ -180,7 +181,7 @@ public partial class CrystalBird
         Q.y = Max( Q.y , lift + 1.3 + .1 * i );
         double psi0 = W.psi , alt0 = W.alt , sp0 = W.sp , vy00 = W.vy , bank0 = W.bank , land0 = W.land , s00 = s0 , head0 = head; double? br0 = W.br , vt0 = W.vt; V3 p0 = p;
         lone = ( lone ?? rnd.Next() * 2 - 1 ) * ( 1 - H / 7 ) + Sqrt( 2 * H / 7 ) * ( rnd.Next() + rnd.Next() + rnd.Next() - 1.5 ) * 1.6;
-        double to = S.keepUp > 0 ? 1 : Sm( -.7 , .8 , lone.Value + 1.5 * ( mind.x[4] - .28 ) + Alone( q.flies ) + 1.8 * Sm( 3.2 * g , 8 * g , ( Q - p ).Flat ) );
+        double to = S.keepUp > 0 ? 1 : Sm( -.7 , .8 , lone.Value + 1.5 * ( mind.x[4] - .28 ) + Alone( flies ) + 1.8 * Sm( 3.2 * g , 8 * g , ( Q - p ).Flat ) );
         along += ( to - along ) * Ease( S.keepUp > 0 ? 3 : .9 );
         V3 qv = hasAt2 ? ( Q - at2 ) * ( 1 / H ) : f * a.s0;
         at2 = Q; hasAt2 = true;

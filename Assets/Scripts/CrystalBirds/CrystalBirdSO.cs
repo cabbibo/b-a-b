@@ -27,6 +27,7 @@ public enum Flock
     Swirling , InACloud , ScatteredWide
 }
 public enum Perch { OnTheGround , OnTheWater , OnABranch , UnderABranch , OnATrunk , UnderARoof }
+public enum Swim { StaysOnTop , LikeAFish , LikeAManta }
 public enum Hold { ByItsFeet , ByItsRoot , ByItsTop , FlatAgainstIt }
 public enum Cutting { Blunt , Slim , Kite , Diamond , Long , Petal , Point , Triangle , Wedge , Drop , Bar , Gem , Head }
 public enum When
@@ -240,6 +241,18 @@ public class Flight
     [Range( .7f , 6f )] public float holdsHeight = 2.6f;
     [Range( .15f , 1.2f )] [Tooltip( "How steeply it comes in to land" )] public float glideSlope = .4f;
     [Range( 0f , 4.5f )] [Tooltip( "Wanders off its line" )] public float drifts = .9f;
+}
+
+// Under the water , for those that go in. The top of it is at 0.
+[System.Serializable]
+public class InTheWater
+{
+    [Tooltip( "From how far under the top to how far , in the bird's own meters" )] public Vector2 deep = new Vector2( .9f , 4.4f );
+    [Range( .1f , 1.2f )] [Tooltip( "As a part of how fast it flies" )] public float swimSpeed = .42f;
+    [Range( .15f , 5f )] [Tooltip( "Of the tail or the wings , a second" )] public float strokes = 2.7f;
+    [Range( 0f , 1f )] [Tooltip( "0: always at it. 1: a few strokes and then a long glide" )] public float glides = .7f;
+    [Range( 0f , 1.6f )] [Tooltip( "How soon it wants out into the air again. 0: never" )] public float leaps = .6f;
+    [Range( 0f , 1.5f )] [Tooltip( "How close it keeps to the others down there" )] public float shoals = .75f;
 }
 
 [System.Serializable]
@@ -492,6 +505,8 @@ public class CrystalBirdSO : ScriptableObject
     [Tooltip( "Where it comes down. Branches , trunks and roofs are crystal and grow when it needs one" )] public Perch sits;
     [Tooltip( "Hanging under a branch: a bird hangs by its feet , a palm tree grows down from its root , a lantern hangs by its top , a moth lies flat against it" )]
     public Hold holdsOn;
+    [Tooltip( "What it does under the water. For one that sits on the water: it goes in , lives down there , and comes out again to fly" )]
+    public Swim swims;
     [Tooltip( "When it walks plainly" )] public Gait gait;
     [Tooltip( "How it does those , 1 is as it was made" )] public Touch touch = new Touch();
 
@@ -518,6 +533,7 @@ public class CrystalBirdSO : ScriptableObject
     [Header( "How it moves" )]
     public Beat beat = new Beat();
     public Flight flight = new Flight();
+    [Tooltip( "How it swims , when it does" )] public InTheWater water = new InTheWater();
     public Ground ground = new Ground();
     public Mind mind = new Mind();
 

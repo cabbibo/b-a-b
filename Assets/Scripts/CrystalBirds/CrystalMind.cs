@@ -26,7 +26,7 @@ public class Traits
 // something a bird can look at
 public interface ISeen { V3 At { get; } }
 public class Spot : ISeen { public V3 p; public V3 At { get { return p; } } }
-public class Crumbs : Spot { public double left = 1.2 , wait , hit = -9; }
+public class Crumbs : Spot { public double left = 1.2 , wait , hit = -9; public double? deep; }      // deep: under the water , as a height below its top
 public class Bright : Spot { public double t , seen; }                 // something new lying about
 public class Visitor : Spot { public double v , t , trust; }           // you
 
@@ -97,7 +97,7 @@ public class CrystalMind
     public void Drives( CrystalFlock S )
     {
         const double dt = H;
-        bool up = !b.down;
+        bool up = !b.down && !b.sub;
         Visitor you = S.you;
         if ( full > 0 ) full -= dt; else food = Cl( food + dt / ( T.hungryIn * 1.7 ) );
         rest = Cl( rest + ( up ? dt / T.tiredIn * ( .35 + .9 * b.amp ) : -dt / T.restIn * ( .4 + .8 * x[3] ) ) );

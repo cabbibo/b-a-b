@@ -34,7 +34,7 @@ public partial class CrystalBird : ISeen
     Landing land { get { return q.landing; } }
     bool WaterHome { get { return OnWater( q ); } }
     // whoever sits in a tree never lives on the water
-    public static bool OnWater( CrystalBirdSO q ) { return !CrystalTree.Off( q.sits ) && ( q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.sits == Perch.OnTheWater ); }
+    public static bool OnWater( CrystalBirdSO q ) { return !CrystalTree.Off( q.sits ) && ( q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.sits == Perch.OnTheWater || Swims( q ) ); }
     public static bool Wet( CrystalBirdSO q ) { return OnWater( q ) || !CrystalTree.Off( q.sits ) && q.ground.walksIntoWater; }
 
     // The ground isn't flat. How much higher it is somewhere than right under the bird: the slope there , and 0 while it flies high

@@ -50,7 +50,7 @@ public partial class CrystalBird
     // ── before the body moves: what it asks for
     void AskOfTheAir( Urge W )
     {
-        Fly k = q.flies; CrystalMind m = mind; double[] x = m.x; Flight A = q.flight; Air_ B = AIR[(int)k];
+        Fly k = flies; CrystalMind m = mind; double[] x = m.x; Flight A = q.flight; Air_ B = AIR[(int)k];
         bool free = Free( k );
         double to = k == Fly.Plainly && !( A.beatsFor > 0 ) ? 0 : ( 1 - Cl( W.land * 1.7 ) * ( free ? Sm( 4.6 , 2.0 , W.D ) : 1 ) ) * Sm( .5 , 1.5 , m.air ) * ( 1 - ( free ? .15 : .75 ) * Sm( .55 , .95 , x[1] ) ) * ( going != null || fled != null ? 0 : 1 ) * ( hasAt2 ? 1 - ( Alone( k ) < 0 ? .96 : .6 ) * along : 1 ) * ( ask == Ask.Land || ask == Ask.Round && askT > 2.5 ? 0 : 1 );
         // whatever it has begun it finishes
@@ -149,7 +149,7 @@ public partial class CrystalBird
     {
         Turn_ Z = mz; Flight A = q.flight;
         if ( Z == null ) { if ( aside != null && Abs( aside.x ) + Abs( aside.y ) > .01 ) aside = null; return; }
-        const double h = H; Fly k = q.flies; double a = Z.a , G = ( Z.g == 0 ? 1 : Z.g ) * a , L = lift , y = p.y - L , beat = ph , wasPh = Z.hasWas ? Z.was : ph , V = T.speed;
+        const double h = H; Fly k = flies; double a = Z.a , G = ( Z.g == 0 ? 1 : Z.g ) * a , L = lift , y = p.y - L , beat = ph , wasPh = Z.hasWas ? Z.was : ph , V = T.speed;
         apart1 = 0;
         if ( ( k == Fly.LeapsAndGlides || k == Fly.RollsLikeAManta || Free( k ) ) && a > .12 && !( want.land > .35 ) ) up = Max( up , .12 );      // down there is not landing yet
         switch ( k ) {

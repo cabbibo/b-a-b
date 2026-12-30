@@ -15,7 +15,8 @@ public partial class CrystalBird
         public V3     q , at , m , c;               // what it has taken a fancy to , where it hangs , what it hunts , the light it goes round
         public V3?    v;                            // how it is moving , by its own account
         public double af , asw;                     // how hard it is being pushed: ahead , aside
-        public double I , u , z , kick , side , ahead , sw , life = 1 , hit , mh , tire , wait , f , lo , wind , last , w , pow = 1 , lift , turn , im , ims , off , big = 1;
+        public double I , u , z , kick , side , ahead , sw , life = 1 , hit , mh , tire , wait , f , lo , wind , last , w , pow = 1 , lift , turn , im , ims , off , big = 1 , keeps;
+        public int    hops;
         public bool   hasI , hasSw;
     }
     Wish_ Y { get { return mz.y ?? ( mz.y = new Wish_() ); } }
@@ -81,7 +82,7 @@ public partial class CrystalBird
     void AskSmall( Urge W , Turn_ Z , double a , double G , double far , double back )
     {
         double L = lift , V = T.speed; double[] x = mind.x;
-        switch ( q.flies ) {
+        switch ( flies ) {
             case Fly.FluttersAllNerves: W.sp = Mix( W.sp , V * .6 , a ); W.bank = Mix( W.bank , 50 , a ); W.alt = Mix( W.alt , L + 1.9 , a ); break;
             case Fly.HoversAndDarts:    W.sp = Mix( W.sp , .3 , a ); W.bank = Mix( W.bank , 30 , a ); W.alt = Mix( W.alt , Z.y != null && Z.y.hasQ ? Z.y.q.y : L + 1.8 , a ); W.firm = Mix( W.firm , 2 , a ); break;
             case Fly.CirclesALight:     W.sp = Mix( W.sp , V * .7 , a ); W.bank = Mix( W.bank , 50 , a ); W.alt = Mix( W.alt , L + 2.2 , a ); break;
@@ -120,7 +121,7 @@ public partial class CrystalBird
     void DoSmall( Turn_ Z , double a , double G , double vy0 )
     {
         const double h = H; Wish_ y9 = Y; double L = lift , y = p.y - L , V0 = T.speed; double[] x = mind.x; Flight A = q.flight;
-        switch ( q.flies ) {
+        switch ( flies ) {
             case Fly.FluttersAllNerves: {   // it jumps with every beat , sinks between them , and where it is going is only where it was looking
                 double o1 = Longing( 0 , 1.1 ) , q1 = Longing( 1 , 3.2 ) , en = Longing( 2 , 1.7 );
                 y9.I -= h / ( 1.1 + 1.5 * T.dwell ); if ( !y9.hasQ || y9.I <= 0 ) { y9.q = Fancy( 3.2 , 2.1 ); y9.hasQ = true; y9.I = .6 + .7 * rnd.Next(); }
@@ -209,7 +210,8 @@ public partial class CrystalBird
                     // the tail reaches the water first. If it has speed left , and wants to , that is enough to go on
                     if ( y < .24 && vy < 0 && Z.t > .4 ) {
                         double more = Cl( Sm( .60 , 1.0 , s0 / V0 ) * ( .55 + .7 * x[5] + .35 * y9.o[0] ) );
-                        if ( rnd.Next() < more * .8 && x[3] < .7 ) { Z.t = .14; y9.pow = P * ( .55 + .35 * more ); y9.im = 2.0 + 1.9 * more * P - vy; y9.ims = 2.4 * more; if ( S.wet ) S.Splash( at0 , 3 + (int)Floor( 3 * more ) , .6 + .6 * more ); }
+                        if ( rnd.Next() < more * .8 * ( out1 != null ? Math.Pow( .55 , y9.hops++ ) : 1 ) && x[3] < .7 ) { Z.t = .14; y9.pow = P * ( .55 + .35 * more ); y9.im = 2.0 + 1.9 * more * P - vy; y9.ims = 2.4 * more; if ( S.wet ) S.Splash( at0 , 3 + (int)Floor( 3 * more ) , .6 + .6 * more ); }
+                        else if ( out1 != null ) { GoIn(); return; }
                         else { Z.st = 0; Z.t = 0; y9.out_ = false; y9.wind = 0; if ( S.wet ) S.Splash( at0 , 5 , .8 + .12 * Min( 6 , -vy ) ); }
                     }
                 } break; }
@@ -222,12 +224,14 @@ public partial class CrystalBird
                 }
                 else {
                     double P = y9.pow; if ( !y9.out_ ) { y9.out_ = true; y9.im = 5.2 + 2.7 * P - vy0; flap = 1.2; if ( S.wet ) S.Splash( at0 , (int)Round( 8 + 7 * P ) , 1.7 + .9 * P ); }
-                    vy = vy0 - 8.6 * h * ( 1 - Cl( y9.im ) ); if ( y9.im != 0 ) { double e = Ease( 18 ); vy += y9.im * e; y9.im *= 1 - e; if ( y9.im < .03 ) y9.im = 0; }
+                    vy = vy0 - 8.6 * h * ( 1 - Cl( y9.im ) ); if ( out1 != null ) { s0 = y9.keeps; r *= 1 - Ease( 9 ); phi *= 1 - Ease( 2 ); }
+                    if ( y9.im != 0 ) { double e = Ease( 18 ); vy += y9.im * e; y9.im *= 1 - e; if ( y9.im < .03 ) y9.im = 0; }
                     qq += ( ( Cl( vy * 9 , -52 , 46 ) - th ) * 22 - qq * 7 ) * h;
                     // over it goes , as far as it feels like: a lean and back , or all the way round
                     double T0 = 2 * ( 5.2 + 2.7 * P ) / 8.6 , u = Cl( Z.t / T0 ) , full = Sm( .55 , .95 , y9.turn ); over = Z.s * Mix( 62 * y9.turn * Sin( PI * u ) , 360 * Sm( .08 , .94 , u ) , full );
                     Shut( .22 * Sin( PI * u ) * full , .08 ); tf.Pin( .5 + .4 * u , .08 );
                     if ( y < .2 && vy < 0 ) {
+                        if ( out1 != null ) { GoIn(); return; }
                         double hit = -vy; Z.st = 0; over = 0; y9.wind = .05 + .35 * rnd.Next() * x[5]; Z.ph = PI; Next( Z , 8.5 , .5 );
                         if ( S.wet ) { S.Splash( at0 , (int)Round( 8 + 1.4 * hit ) , 1.5 + .18 * hit ); S.Ring( p , 2.6 + .28 * hit , 2.2 ); } vy = -.4;
                     }

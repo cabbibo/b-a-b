@@ -81,7 +81,7 @@ public partial class CrystalBird
     // the ground is felt before it is met: a stroke that would go into it goes along it
     V3 Feel( V3 D , double y , double L )
     {
-        if ( p.y >= 4 ) return D;
+        if ( p.y >= 4 || Swims( q ) ) return D;
         double g = q.ground.wingsBrushIt && down ? .05 : .35 , lw_ = LowBy( D ) * L , h0 = y + D.y * L - ( g < .1 ? .03 : .10 ) - lw_;
         if ( h0 >= g ) return D;
         double m = h0 < -g ? 0 : ( h0 + g ) * ( h0 + g ) / ( 4 * g ) , t = Cl( D.y + ( m - h0 ) / L , -.95 , .95 ) , l = Hyp( D.x , D.z ) , c = Sqrt( 1 - t * t ); if ( l == 0 ) l = 1;
@@ -155,7 +155,7 @@ public partial class CrystalBird
             if ( s.part == Part.Foot && b.hasWas && Dot( b.d , b.was ) < .6 ) { b.d = Nrm( Add( Mix( b.was , b.d , .30 ) , b.u , .02 ) ); b.u = Square( b.u , b.d ); }
             if ( free && b.hasWas ) { double c = Dot( b.d , b.was ); if ( c < .92 ) { b.d = Nrm( Mix( b.was , b.d , c < -.9 ? .2 : .42 ) ); b.u = Square( b.u , b.d ); } }
             if ( free && p.y < 4.5 && dry ) {
-                double L = s.cut.L , y = ( .03 - Max( .03 , b.o.y - Low( b.o ) ) ) / L + LowBy( b.d );
+                double L = s.cut.L , y = ( .03 - Max( .03 , b.o.y - Under( b.o ) ) ) / L + LowBy( b.d );
                 if ( b.d.y < y ) { y = Cl( y , -.99 , .99 ); double l = Hyp( b.d.x , b.d.z ) , c = Sqrt( Max( 0 , 1 - y * y ) ); if ( l == 0 ) l = 1; b.d = new V3( b.d.x / l * c , y , b.d.z / l * c ); b.u = Square( b.u , b.d ); }
             }
             b.was = b.d; b.hasWas = true;
@@ -177,7 +177,7 @@ public partial class CrystalBird
             switch ( s.part ) {
                 case Part.Body: {
                     double l = s.cut.L * b2.balance; b.d = F; b.u = R * Nrm( new V3( 0 , Cos( np ) , -Sin( np ) ) ); b.o = Add( at , b.d , -l );
-                    if ( b.o.y - Low( b.o ) < .05 ) { double y = Cl( ( at.y - .05 - Low( b.o ) ) / l , -.95 , .95 ) , h = Hyp( b.d.x , b.d.z ) , c = Sqrt( 1 - y * y ); if ( h == 0 ) h = 1; b.d = new V3( b.d.x / h * c , y , b.d.z / h * c ); b.u = Square( b.u , b.d ); b.o = Add( at , b.d , -l ); }
+                    if ( b.o.y - Under( b.o ) < .05 ) { double y = Cl( ( at.y - .05 - Under( b.o ) ) / l , -.95 , .95 ) , h = Hyp( b.d.x , b.d.z ) , c = Sqrt( 1 - y * y ); if ( h == 0 ) h = 1; b.d = new V3( b.d.x / h * c , y , b.d.z / h * c ); b.u = Square( b.u , b.d ); b.o = Add( at , b.d , -l ); }
                     break; }
                 case Part.Wing: {
                     Node n = node[i]; FeatherK f = s.f; b.d = n.d; b.u = n.u; double K = Cl( n.K );
@@ -187,7 +187,7 @@ public partial class CrystalBird
                 case Part.Tail: {
                     TailFeather t = s.t; double a = yy_ + t.angle * RAD * ( .86 + .55 * tf.x ) * ( down ? q.ground.tailOpen : 1 ) , e = ee + ( down ? q.ground.tailUp * RAD : 0 ) , w = tw.x * RAD;
                     b.d = R * Nrm( new V3( Sin( a ) * Cos( e ) , Sin( e ) + Sin( a ) * Sin( w ) * .6 , -Cos( a ) * Cos( e ) ) ); b.u = Square( R * Nrm( new V3( -Sin( w ) , Cos( w ) , 0 ) ) , b.d );
-                    Now bo = B[0]; b.o = Add( Add( Add( bo.o , bo.d , t.at.z ) , Right() , t.at.x ) , bo.u , t.at.y ); double g = .05 + Low( b.o ); if ( b.o.y < g ) b.o.y = g;
+                    Now bo = B[0]; b.o = Add( Add( Add( bo.o , bo.d , t.at.z ) , Right() , t.at.x ) , bo.u , t.at.y ); double g = .05 + Under( b.o ); if ( b.o.y < g ) b.o.y = g;
                     break; }
                 case Part.Neck: {
                     Link n = neck[s.j]; Now h = s.j > 0 ? B[i - 1] : B[0]; double pl = s.j > 0 ? kind.stones[i - 1].cut.L : b2.length; V3 up1 = R * V3.up;
@@ -195,7 +195,7 @@ public partial class CrystalBird
                     break; }
                 case Part.Trail: {
                     double cl_ = s.cut.L; V3 a = Along( Max( 0 , s.along - cl_ * .5 ) , s.side ) , c = Along( Min( q.trail.length , s.along + cl_ * .5 ) , s.side ) , d = Nrm( c - a );
-                    b.d = d; b.o = Add( ( a + c ) * .5 , d , -cl_ / 2 ); double lo_ = Min( b.o.y - Low( b.o ) , b.o.y + d.y * cl_ - Low( Add( b.o , d , cl_ ) ) ); if ( lo_ < .05 ) b.o.y += .05 - lo_;
+                    b.d = d; b.o = Add( ( a + c ) * .5 , d , -cl_ / 2 ); double lo_ = Min( b.o.y - Under( b.o ) , b.o.y + d.y * cl_ - Under( Add( b.o , d , cl_ ) ) ); if ( lo_ < .05 ) b.o.y += .05 - lo_;
                     b.u = Nrm( Cross( d , Nrm( Cross( Abs( d.y ) > .95 ? new V3( 1 , 0 , 0 ) : V3.up , d ) ) ) ); if ( b.u.y < 0 ) b.u = -b.u;
                     break; }
                 case Part.Foot: {
@@ -233,7 +233,7 @@ public partial class CrystalBird
         // none of it goes into the ground
         V3 at1 = Add( at , bd , q.body.length * ( 1 - q.body.balance ) );
         for ( int j = 0; j < n; j++ ) {
-            Link c = neck[j]; double l = (double)g[j].length + g[j].gap; V3 e = Add( at1 , c.d , l ); double fl_ = .05 + Low( e );
+            Link c = neck[j]; double l = (double)g[j].length + g[j].gap; V3 e = Add( at1 , c.d , l ); double fl_ = .05 + Under( e );
             if ( e.y < fl_ ) { double w = Cl( ( fl_ - at1.y ) / l , -.99 , .99 ) , h = Hyp( c.d.x , c.d.z ) , z = Sqrt( 1 - w * w ); if ( h == 0 ) h = 1; c.d = new V3( c.d.x / h * z , w , c.d.z / h * z ); }
             at1 = Add( at1 , c.d , l );
         }
@@ -283,10 +283,10 @@ public partial class CrystalBird
         for ( int i = 0; i < n; i++ ) if ( K.free[i] ) {
             Now b = B[i]; V3[] P = K.stones[i].cut.P;
             if ( low ) {
-                double fl_ = .03 + Low( b.o ); if ( b.o.y < fl_ ) b.o.y = fl_;
+                double fl_ = .03 + Under( b.o ); if ( b.o.y < fl_ ) b.o.y = fl_;
                 for ( int k = 0; k < 4; k++ ) {
                     b.u = Square( b.u , b.d ); V3 x = Cross( b.u , b.d ); double y = 0 , t = 1;
-                    for ( int j = 1; j < 6; j++ ) { V3 e = x * P[j].x + b.u * P[j].y + b.d * P[j].z; double v1 = b.o.y + e.y - .012 - Low( b.o + e ); if ( v1 < y ) { y = v1; t = P[j].z; } }
+                    for ( int j = 1; j < 6; j++ ) { V3 e = x * P[j].x + b.u * P[j].y + b.d * P[j].z; double v1 = b.o.y + e.y - .012 - Under( b.o + e ); if ( v1 < y ) { y = v1; t = P[j].z; } }
                     if ( y >= 0 ) break;
                     b.d = Nrm( new V3( b.d.x , b.d.y - y / Max( .2 , t ) * 1.05 , b.d.z ) ); if ( Abs( b.d.y ) > .999 ) break;
                 }
@@ -317,12 +317,12 @@ public partial class CrystalBird
             if ( on ) w = new V3( 0 , -1.6 , 0 );
             else { double f = t.sways * u1; w = Add( new V3( 0 , fall , 0 ) , rt , f * Sin( clock * 1.15 - u1 * 4.4 + e * .55 ) + e * t.apart * sp * .5 * ( 1 - .7 * u1 ) ); w.y += f * .45 * Sin( clock * .83 - u1 * 3.6 + 1 + e * .8 ); }
             if ( gd > .001 ) { V3 g = Ring_( i * l , e ) - P[i]; double m = g.Length; if ( m == 0 ) m = 1; w = Mix( w , g * ( Min( m * 1.5 , 1.7 ) / m ) , gd ); }
-            V[i] = Mix( V[i] , w , ev ); P[i] = Add( P[i] , V[i] , H ); double fl_ = .07 + Low( P[i] ); if ( P[i].y < fl_ ) { P[i].y = fl_; if ( V[i].y < 0 ) V[i].y = 0; }
+            V[i] = Mix( V[i] , w , ev ); P[i] = Add( P[i] , V[i] , H ); double fl_ = .07 + Under( P[i] ); if ( P[i].y < fl_ ) { P[i].y = fl_; if ( V[i].y < 0 ) V[i].y = 0; }
         }
         for ( int i = 1; i <= N; i++ ) {
             V3 a = P[i - 1];
             if ( i > 1 ) P[i] = Mix( P[i] , a + ( a - P[i - 2] ) , ( on ? .02 * ( 1 - gd ) : t.stiff == 0 ? .045 : t.stiff ) * ( 1 - .6 * i / N ) );
-            V3 d = P[i] - a; double m = d.Length; if ( m == 0 ) m = 1; P[i] = Add( a , d , l / m ); double fl_ = .07 + Low( P[i] ); if ( P[i].y < fl_ ) P[i].y = fl_;
+            V3 d = P[i] - a; double m = d.Length; if ( m == 0 ) m = 1; P[i] = Add( a , d , l / m ); double fl_ = .07 + Under( P[i] ); if ( P[i].y < fl_ ) P[i].y = fl_;
         }
     }
     // at rest it runs out behind and curls up there , open , on the side it came from
@@ -440,7 +440,7 @@ public partial class CrystalBird
                 d = Add( d , w , H );
                 // it can not swing in through what it hangs from
                 if ( !g.set ) { V3 N = A * g.outward; double t1 = Dot( d , N ); if ( t1 < .10 ) { d = Add( d , N , .10 - t1 ); double z = Dot( w , N ); if ( z < 0 ) w = Add( w , N , -z * 1.25 ); } }
-                double L = g.cut.L; if ( !wet && P.y < 3 ) { double fl_ = .03 + Low( Add( P , d , L ) ); if ( P.y + d.y * L < fl_ ) { d.y = Max( d.y , Min( .95 , ( fl_ - P.y ) / L ) ); w = new V3( w.x * .93 , w.y < 0 ? w.y * -.2 : w.y , w.z * .93 ); } }
+                double L = g.cut.L; if ( !wet && P.y < 3 ) { double fl_ = .03 + Under( Add( P , d , L ) ); if ( P.y + d.y * L < fl_ ) { d.y = Max( d.y , Min( .95 , ( fl_ - P.y ) / L ) ); w = new V3( w.x * .93 , w.y < 0 ? w.y * -.2 : w.y , w.z * .93 ); } }
                 d = Nrm( d ); W.v[i] = Add( w , d , -Dot( w , d ) );
             }
             W.d[i] = d; W.p[i] = P;

@@ -23,6 +23,7 @@ MonoBehaviour:
   flockRoom: 1.4
   sits: 1
   holdsOn: 3
+  swims: 2
   gait: 0
   touch:
     comesInFast: 1
@@ -435,6 +436,13 @@ MonoBehaviour:
     holdsHeight: 2.6
     glideSlope: 0.4
     drifts: 1.6
+  water:
+    deep: {x: 1.8, y: 6}
+    swimSpeed: 0.6
+    strokes: 0.4
+    glides: 0.55
+    leaps: 0.35
+    shoals: 0.35
   ground:
     stands: 0
     height: 0.14
