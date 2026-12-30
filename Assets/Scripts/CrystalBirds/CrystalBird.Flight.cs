@@ -160,6 +160,7 @@ public partial class CrystalBird
     // ── flying with the others. The one in front leaves a road behind it , and each of the rest has a place against that road: so far back , so far out , so high.
     // In a turn the shape bends round with the road , the way a skein does , and none of them has to swing across the sky to keep up
     V3 at2 , at3; bool hasAt2 , hasAt3; int round;
+    double along; double? lone;                     // how much it wants to be with them , this moment. It goes along , lets go , does its own thing for a while , and catches up
     void Join( Want W )
     {
         CrystalBird a = S.birds[0];
@@ -173,9 +174,13 @@ public partial class CrystalBird
         }
         if ( a.down || !S.HasRoad || mind.shock > .5 || a.falling != null || falling != null ) { hasAt2 = false; return; }
         int n = S.birds.Count , i = S.birds.IndexOf( this ) - 1;
-        double g = q.halfWide * 1.3 + .3 , hd; V3 at = CrystalFlock.Place( q.flocks , i , S.clock , n ) , t = S.OnRoad( -at.z * g - .12 * a.s0 , out hd ) , f = Fwd( hd ) , side = new V3( Cos( hd * RAD ) , 0 , -Sin( hd * RAD ) );
+        double g = ( q.halfWide * 1.3 + .3 ) * q.flockRoom , hd; V3 at = CrystalFlock.Place( q.flocks , i , S.clock , n ) , t = S.OnRoad( -at.z * g - .12 * a.s0 , out hd ) , f = Fwd( hd ) , side = new V3( Cos( hd * RAD ) , 0 , -Sin( hd * RAD ) );
         V3 Q = Add( t , side , at.x * g ) + V3.up * ( at.y * g );
         Q.y = Max( Q.y , lift + 1.3 + .1 * i );
+        double psi0 = W.psi , alt0 = W.alt , sp0 = W.sp , vy00 = W.vy , bank0 = W.bank , land0 = W.land , s00 = s0 , head0 = head; double? br0 = W.br , vt0 = W.vt; V3 p0 = p;
+        lone = ( lone ?? rnd.Next() * 2 - 1 ) * ( 1 - H / 7 ) + Sqrt( 2 * H / 7 ) * ( rnd.Next() + rnd.Next() + rnd.Next() - 1.5 ) * 1.6;
+        double to = S.keepUp > 0 ? 1 : Sm( -.7 , .8 , lone.Value + 1.5 * ( mind.x[4] - .28 ) + Alone( q.flies ) + 1.8 * Sm( 3.2 * g , 8 * g , ( Q - p ).Flat ) );
+        along += ( to - along ) * Ease( S.keepUp > 0 ? 3 : .9 );
         V3 qv = hasAt2 ? ( Q - at2 ) * ( 1 / H ) : f * a.s0;
         at2 = Q; hasAt2 = true;
         at3 = hasAt3 ? Mix( at3 , qv , Ease( 5 ) ) : qv; hasAt3 = true;
@@ -188,10 +193,13 @@ public partial class CrystalBird
         W.br = Cl( ( s0 - W.sp - .8 ) / 5 , 0 , .55 );
         s0 += ( W.sp - s0 ) * Ease( 3.2 ); head += e0 * Ease( 2.6 );
         W.alt = Q.y; W.vy = Cl( at3.y , -1.5 , 1.5 ); W.bank = Max( 48 , W.bank );
-        mind.set = Min( mind.set , .3 ); mind.spot = null;
+        if ( along > .5 ) { mind.set = Min( mind.set , .3 ); mind.spot = null; }
         // the last little bit it slips across , as birds do that fly close
         double k = near * 1.9 * H;
         p = new V3( p.x + Cl( d.x , -2 , 2 ) * k , p.y + Cl( d.y , -1 , 1 ) * k * .8 , p.z + Cl( d.z , -2 , 2 ) * k );
+        W.land = Mix( land0 , W.land , along ); W.sp = Mix( sp0 , W.sp , along ); W.alt = Mix( alt0 , W.alt , along ); W.vy = Mix( vy00 , W.vy , along ); W.bank = Mix( bank0 , W.bank , along ); if ( br0 != null ) W.br = Mix( br0.Value , W.br.Value , along );
+        W.psi = psi0 + Wrap( W.psi - psi0 ) * along; if ( along < .5 ) W.vt = vt0;
+        p = Mix( p0 , p , along ); s0 = Mix( s00 , s0 , along ); head = head0 + ( head - head0 ) * along;
     }
 
     // up and down with them , one after the other

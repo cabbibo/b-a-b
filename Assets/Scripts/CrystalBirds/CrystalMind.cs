@@ -56,7 +56,7 @@ public class CrystalMind
     readonly double[] w = new double[7] , st = new double[7] , s0 = new double[7];
     public readonly double[] x = new double[7] , push = new double[7];         // how much of each , and what leans on it from outside
     public double food , rest , alone , stay , full;                            // needs , that fill up by themselves
-    public double shock , go , set , step , psi , pk , pkT , pkL , shake , air , down;
+    public double shock , used , go , set , step , psi , pk , pkT , pkL , shake , air , down;
     public V3     from; public bool hasFrom;                                    // where the fright came from
     public Spot   spot;
     public CrystalBird mate;
@@ -115,12 +115,12 @@ public class CrystalMind
         }
         foreach ( CrystalBird a in S.birds ) if ( a != b ) {
             double d = ( a.p - b.p ).Length , f = a.mind.x[1];
-            if ( f > .5 ) st[1] += T.catching * ( f - .45 ) * Sm( 12 , 2 , d );
+            if ( f > .5 ) st[1] += T.catching * Max( 0 , f - .45 - .9 * Max( 0 , a.mind.used - .15 ) ) * Sm( 12 , 2 , d );      // fright is catching , but not for ever
             if ( d < 9 ) st[5] += .30 * a.mind.x[5] * T.catching;
         }
         noise -= dt;
         if ( noise < 0 ) { noise = ( 16 + 46 * r.Next() ) / T.nerves; shock = Max( shock , ( .25 + .6 * r.Next() * r.Next() ) * T.jumpy * T.nerves ); from = b.p + Fwd( r.Next() * 360 ) * 6; hasFrom = true; }
-        shock *= Exp( -dt / 1.1 ); st[1] += shock;
+        used += ( x[1] - used ) * dt / 2.6; shock *= Exp( -dt / 1.1 ); st[1] += shock;
         if ( S.bright != null ) { double d = ( S.bright.p - b.p ).Flat; st[2] += .55 * Sm( 15 , 2 , d ) * Exp( -S.bright.seen / 14 ) * T.nosy; }
 
         s0[0] = T.meal != 0 ? food * food * food * .62 : food * food * .74; s0[3] = rest * rest * .78; s0[4] = alone * .62 * T.social; s0[6] = stay * stay * .75;
@@ -259,7 +259,7 @@ public class CrystalMind
         if ( spot != null ) {
             foreach ( CrystalBird a in S.birds ) if ( a != b && !a.down && a.mind.set > .7 && a.p.y < b.p.y ) {
                 V3 e = ( spot.p - a.p ).OnGround; double l = e.Flat; if ( l == 0 ) l = .1;
-                if ( l < T.room && ( spot.p - b.p ).Flat > 3 ) spot = new Spot { p = Add( spot.p , e * ( 1 / l ) , ( T.room - l ) * Ease( 3 ) ) };
+                if ( l < T.room && ( spot.p - b.p ).Flat > 3 ) spot.p = Add( spot.p , e * ( 1 / l ) , ( T.room - l ) * Ease( 3 ) );
             }
             V3 d = ( spot.p - b.p ).OnGround; D = d.Flat; land = Sm( .18 , .62 , set );
             V3 f = Fwd( b.head ); double dd = Dot( d , f ) / ( D == 0 ? 1 : D );

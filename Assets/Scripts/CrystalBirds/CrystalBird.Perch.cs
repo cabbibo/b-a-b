@@ -37,13 +37,17 @@ public partial class CrystalBird
                 CrystalTree old = null; double best = 13;
                 if ( !fresh ) foreach ( CrystalTree x in S.trees ) { double d = ( x.c - a ).Flat; if ( x.k != k || d >= best || x.gone > 0 ) continue; bool taken = false; foreach ( CrystalBird b in S.birds ) if ( b != this && b.tree == x ) taken = true; if ( !taken ) { best = d; old = x; } }
                 if ( old != null ) { tree = old; m.spot.p = new V3( old.c.x , a.y , old.c.z ); }
-                else tree = S.Plant( q , k , a.OnGround , YawTo( a - p ) );
+                else {
+                    // trees leave each other room
+                    foreach ( CrystalTree x in S.trees ) { if ( x.gone > 0 ) continue; V3 e = a - x.c; double l = e.Flat; if ( l == 0 ) l = .01; if ( l < 5.6 ) a = new V3( x.c.x + e.x / l * 5.6 , a.y , x.c.z + e.z / l * 5.6 ); }
+                    m.spot.p = a; tree = S.Plant( q , k , a.OnGround , YawTo( a - p ) );
+                }
             }
             else m.spot.p = new V3( tree.c.x , a.y , tree.c.z );
         }
         if ( down && ( tree == null || tree.k != k || ( tree.c - p ).Flat > 3 ) ) tree = S.Plant( q , k , Add( p.OnGround , Fwd( head ) , -kind.seat.o.z ) , head );
         double hh = p.y - lift;
-        nearly = down ? 1 : tree != null && ( falling != null || want != null && want.land > .55 && want.D < 3.2 ) ? Sm( 2.8 , .3 , hh ) : 0;
+        nearly = down ? 1 : tree != null && ( falling != null || want != null && want.land > .55 && want.D < 3.2 ) ? Sm( 2.8 , .3 , hh ) * Sm( 4.2 , 2.6 , ( tree.c - p ).Flat ) : 0;
         if ( tree != null && nearly > 0 ) {
             double s = Wrap( head - tree.yaw ) , y = k == Perch.OnATrunk ? ( down ? gripAt ?? head : head ) : Abs( s ) < 90 ? tree.yaw : tree.yaw + 180;
             if ( down ) { if ( gripAt == null ) gripAt = head; head += Wrap( y - head ) * Ease( 5 ); r *= 1 - Ease( 9 ); } else gripAt = null;

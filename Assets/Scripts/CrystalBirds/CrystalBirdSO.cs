@@ -434,6 +434,7 @@ public class CrystalBirdSO : ScriptableObject
     public Fright fright;
     [Tooltip( "What it does to be looked at" )] public Show shows;
     [Tooltip( "The shape they keep when several fly together" )] public Flock flocks;
+    [Range( .6f , 2.5f )] [Tooltip( "How much room they leave each other then" )] public float flockRoom = 1f;
     [Tooltip( "Where it comes down. Branches , trunks and roofs are crystal and grow when it needs one" )] public Perch sits;
     [Tooltip( "Hanging under a branch: a bird hangs by its feet , a palm tree grows down from its root , a lantern hangs by its top , a moth lies flat against it" )]
     public Hold holdsOn;
