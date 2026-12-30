@@ -139,6 +139,13 @@ public class CrystalBirdGuide : EditorWindow
             if ( CrystalTree.Off( bird.sits ) ) One( "holdsOn" , "Holds on" );
             One( "flocks" , "In a flock" ); One( "swims" , "In the water" ); One( "eats" , "Eats" ); One( "fright" , "When it's scared" ); One( "shows" , "Shows off" );
         }
+        if ( Part( 5 , "When you come close" ) ) {
+            One( "wakes" , "It" );
+            if ( bird.wakes != Wakes.ByItself ) { One( "waking.within" , "When you're this near" ); One( "waking.others" , "And the ones beside it" ); }
+            if ( CrystalBird.Downhill( bird ) ) { One( "waking.pops" , "Pops up this hard" ); One( "waking.bounce" , "Bouncy" ); }
+            One( "upWhen" , "Awake" ); One( "caught.canBe" , "You can catch it" );
+            if ( bird.caught.canBe ) { One( "caught.crystals" , "Crystals for that" ); One( "caught.backAfter" , "Back after , seconds" ); }
+        }
         if ( Part( 1 , "Its shape" ) ) {
             if ( bird.figure.stones.Length > 0 ) { One( "figure.longer" , "Longer" ); One( "figure.wider" , "Wider" ); One( "figure.thicker" , "Thicker" ); One( "figure.further" , "Further out" ); One( "figure.headSize" , "Head" ); One( "figure.late" , "Stiff to soft" ); }
             else {
@@ -168,7 +175,7 @@ public class CrystalBirdGuide : EditorWindow
         using ( new EditorGUILayout.HorizontalScope() ) {
             if ( GUILayout.Button( "Every feather and number" , GUILayout.Height( 24 ) ) ) { Selection.activeObject = bird; EditorGUIUtility.PingObject( bird ); }
             string first = CrystalBirdMenu.FirstMade( bird );
-            if ( first != null && GUILayout.Button( "Back to how it was" , GUILayout.Height( 24 ) ) ) { Undo.RecordObject( bird , "Back to how it was" ); JsonUtility.FromJsonOverwrite( first , bird ); bird.changed++; EditorUtility.SetDirty( bird ); picture.old = true; GUIUtility.ExitGUI(); }
+            if ( first != null && GUILayout.Button( "Back to how it was" , GUILayout.Height( 24 ) ) ) { Undo.RecordObject( bird , "Back to how it was" ); bird.DoesNothingAboutYou(); JsonUtility.FromJsonOverwrite( first , bird ); bird.changed++; EditorUtility.SetDirty( bird ); picture.old = true; GUIUtility.ExitGUI(); }
         }
         EditorGUILayout.HelpBox( "Do this while you play , and the ones that are flying change with it. It stays when you stop." , MessageType.None );
     }
@@ -239,13 +246,13 @@ public class CrystalBirdGuide : EditorWindow
     void Others()
     {
         Step( "Thousands at once , like starlings and geese. Painted the same way." , "Painted birds" , () => Menu( "Paint birds on this island" ) , Still );
-        Step( "A few that live and land in trees , like an owl or a hoopoe." , "Living birds" , () => Menu( "Put living birds in this scene" ) , Still );
+        Step( "A few that live in the land. They come out as crystal birds. Who , on the thing you made , brings back the older ones." , "Living birds" , () => Menu( "Put living birds in this scene" ) , Still );
         Step( "A new one of those: pick one in the Project window , then Make another like this." , "Show me them" , () => {
             List<LivingBirdSO> l = LivingBirdsMenu.All(); if ( l.Count == 0 ) return;
             EditorUtility.FocusProjectWindow(); Selection.activeObject = l[0]; EditorGUIUtility.PingObject( l[0] );
         } );
         Step( "A flock that follows a curve." , "On a curve" , () => Menu( "New flock on a curve" ) , Still );
-        Step( "Penguins that go down to the sea and start again at the top." , "Place they come back to" , () => Menu( "New place birds come back to" ) , Still );
+        Step( "The older penguins , that slide to the sea and start again at the top. The crystal one is Slides to the sea." , "Place they come back to" , () => Menu( "New place birds come back to" ) , Still );
         Step( "Who's on this island , and follow one while you play." , "Bird manager" , BirdManagerWindow.Open );
     }
 }

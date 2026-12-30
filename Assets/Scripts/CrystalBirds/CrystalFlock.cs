@@ -23,6 +23,13 @@ public class CrystalFlock
     public class Gust { public double t , k; public V3 d , o; public bool set; }
     public readonly List<Gust> gusts = new List<Gust>();
 
+    // Where all this is in the real world , for those that go off down the hill: where 0 is , how big a meter of theirs is , the land and the way down it. And you , wherever you are
+    public UnityEngine.Vector3 at , youAt;
+    public double size = 1 , youFast;
+    public bool   youHere;
+    public LivingBirds.BirdLand  hill;
+    public LivingBirds.BirdSlope slope;
+
     // for whoever draws them: a ring on the ground or the water ( how wide , for how long ) , drops thrown up , a single drop
     public System.Action<V3 , double , double> onRing;
     public System.Action<V3 , V3> onDrop;

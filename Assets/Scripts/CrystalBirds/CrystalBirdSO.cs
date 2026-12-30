@@ -490,7 +490,7 @@ public class Around
 // Angles in degrees , lengths in the same units as the Gemstone birds page ( a wing is about 2 long ). x is out to the side , y up , z forward.
 // The 96 from that page are in Resources/DesignConfigs/GemBirds.
 [CreateAssetMenu( menuName = "Bird Island/Crystal bird" , fileName = "New crystal bird" )]
-public class CrystalBirdSO : ScriptableObject
+public partial class CrystalBirdSO : ScriptableObject
 {
     [Header( "What it does. Any of these works on any body" )]
     [Tooltip( "What it does on its way through the air" )] public Fly flies;

@@ -174,7 +174,7 @@ public static class CrystalBirdMenu
                 string path = FOLDER + "/" + JsonUtility.FromJson<Called>( line ).name + ".asset";
                 if ( File.Exists( path ) ) continue;            // yours stay as you left them. Throw one away to get it back as it was
                 CrystalBirdSO b = ScriptableObject.CreateInstance<CrystalBirdSO>();
-                JsonUtility.FromJsonOverwrite( line , b );
+                b.DoesNothingAboutYou(); JsonUtility.FromJsonOverwrite( line , b );
                 AssetDatabase.CreateAsset( b , path );
                 made++;
             }

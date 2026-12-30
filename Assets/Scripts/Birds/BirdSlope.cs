@@ -164,6 +164,7 @@ public class BirdSlider
     public float     wait;
     public Vector3   lean;          // the ground it's on: straight up when it's flat
     public float     near  = 55f;   // how close to the top you have to be before it comes back
+    public float     bouncy = .46f; // how much of it is left after each bounce
     public bool      waits = false; // somebody else decides when it comes back , by calling Back()
 
     Dice dice;
@@ -339,7 +340,7 @@ public class BirdSlider
         lean = n;
         if ( into < -2.4f && air ) {
             bounces++;
-            vel -= n * ( into * ( 1f + .46f ) );
+            vel -= n * ( into * ( 1f + bouncy ) );
             vel += n * dice.Range( 0f , .8f );
             lookIn  = 0f;
             nextHop = dice.Range( .5f , 1.4f );

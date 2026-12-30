@@ -127,7 +127,7 @@ public class CrystalKind
     {
         so = b; _version = b.changed;
         if ( b.figure.stones.Length > 0 ) figure = new CrystalFigure( b );
-        seat = new Seat( b , figure , CrystalTree.Off( b.sits ) ? b.sits : CrystalBird.OnWater( b ) ? Perch.OnTheWater : Perch.OnTheGround );
+        seat = new Seat( b , figure , CrystalBird.InTrees( b ) ? b.sits : CrystalBird.OnWater( b ) ? Perch.OnTheWater : Perch.OnTheGround );
         if ( figure != null ) {
             wings = new WingK[0]; wingAt = new int[0]; pairs = new Vector2Int[0]; free = firm = new bool[0]; lily = cluster = standing = new Petal[0];
             for ( int l = 1; l <= 4; l++ ) count[l] = figure.all.Sum( e => 1 + ( e.L > .62 ? CrystalFigure.FAN.Count( f => f.tier <= l && figure.Grows( f , e.L ) ) : 0 ) );

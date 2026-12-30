@@ -34,8 +34,8 @@ public partial class CrystalBird : ISeen
     Landing land { get { return q.landing; } }
     bool WaterHome { get { return OnWater( q ); } }
     // whoever sits in a tree never lives on the water
-    public static bool OnWater( CrystalBirdSO q ) { return !CrystalTree.Off( q.sits ) && ( q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.sits == Perch.OnTheWater || Swims( q ) ); }
-    public static bool Wet( CrystalBirdSO q ) { return OnWater( q ) || !CrystalTree.Off( q.sits ) && q.ground.walksIntoWater; }
+    public static bool OnWater( CrystalBirdSO q ) { return !CrystalTree.Off( q.sits ) && !Downhill( q ) && ( q.landing == Landing.SkisOnWater || q.landing == Landing.OpensLikeALily || q.walk == Walk.Plainly && q.sits == Perch.OnTheWater || Swims( q ) ); }
+    public static bool Wet( CrystalBirdSO q ) { return OnWater( q ) || !CrystalTree.Off( q.sits ) && !Downhill( q ) && q.ground.walksIntoWater; }
 
     // The ground isn't flat. How much higher it is somewhere than right under the bird: the slope there , and 0 while it flies high
     public double slopeX , slopeZ;
@@ -100,6 +100,7 @@ public partial class CrystalBird : ISeen
         if ( seen != q.changed ) Read();
         before = p;
         bool fresh = Again(); if ( fresh ) tree = null;
+        floorWas = floor;
         if ( !Perched ) { pk.x = 0; tree = null; raised = 0; Moment(); return; }
         GoesToIt( fresh );
         S.hush++; Moment(); S.hush--;               // no rings on the ground: it isn't on the ground
@@ -111,7 +112,8 @@ public partial class CrystalBird : ISeen
         clock += H;
         mind.Drives( S ); mind.Attend( S );
         V3 was = v;
-        if ( down ) OnTheGround(); else InTheAir();
+        Waits();
+        if ( OnItsWay ) GoesDown(); else if ( down ) OnTheGround(); else InTheAir();
         ac = Mix( ac , ( v - was ) * ( 1 / H ) , Ease( 26 ) );
         HoldUp();
         StonesStep();

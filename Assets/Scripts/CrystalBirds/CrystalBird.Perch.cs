@@ -14,7 +14,7 @@ public partial class CrystalBird
     double? gripAt;
 
     // where it comes down. On the ground and on the water it is an ordinary bird
-    public bool Perched { get { return CrystalTree.Off( q.sits ); } }
+    public bool Perched { get { return InTrees( q ); } }
     CrystalTree.Place Its { get { return CrystalTree.AT[(int)q.sits]; } }
 
     // round and round a place it can't turn tight enough for: it picks another , straight ahead

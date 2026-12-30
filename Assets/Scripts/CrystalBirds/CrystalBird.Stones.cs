@@ -395,13 +395,13 @@ public partial class CrystalBird
     // its feet are pulled in against it whenever it is not standing on them
     void LegsIn()
     {
-        bool lily = like == Landing.OpensLikeALily; double k = Max( down ? tuckIn : 0 , lily && lift > .7 ? Sm( .1 , .8 , ps ) : 0 ); if ( k < .01 ) return;
+        bool lily = like == Landing.OpensLikeALily; double k = Max( down ? tuckIn : OnItsWay ? lying : 0 , lily && lift > .7 ? Sm( .1 , .8 , ps ) : 0 ); if ( k < .01 ) return;
         Feet f = q.feet;
         for ( int i = 0; i < B.Length; i++ ) {
             Stone s = kind.stones[i]; if ( s.part != Part.Foot ) continue;
             Now b = B[i]; V3 h = At3( s.side * f.apart , f.hipUp , f.hipForward ) , D;
             if ( lily ) D = Nrm( Add( -Fwd( head ) , Right() , s.side * .35 ) + V3.up * -Min( .5 , Max( 0 , h.y - .06 ) / s.cut.L ) ); else D = Nrm( At3( s.side * f.apart * 1.2 , f.hipUp + .05 , f.hipForward - 1 ) - h );
-            b.d = Nrm( Mix( b.d , D , k ) ); b.o = Mix( b.o , h , k ); b.u = Square( V3.up , b.d );
+            b.d = Nrm( Mix( b.d , D , k ) ); b.o = Mix( b.o , h , k ); b.u = Square( V3.up , b.d ); if ( OnItsWay ) Along_( ref b.o , ref b.d , ref b.u , s.cut.L );
         }
     }
 

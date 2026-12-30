@@ -54,6 +54,7 @@ public partial class CrystalBird
             double x = down ? Min( fl[i].x , .86 ) / .86 + Max( 0 , fl[i].x - 1 ) : fl[i].x , tk = Cl( 1 - ex[i].x ) , inAir = Max( f.closes * Cl( x ) , .30 * tk );
             double k = down ? x + .012 * Sin( clock * T.breath + i * .4 ) * ( 1 - mind.x[1] ) - .05 * Max( 0 , op.x ) : Max( inAir , Settles ? soon * .8 : 0 );
             if ( down && f.opensAtRest > 0 && sits > 1 ) k -= f.opensAtRest * Cl( 1.1 - .9 * mind.x[1] - .7 * mind.x[3] ) * Math.Pow( .5 - .5 * Cos( clock * f.opensEvery * TAU + .5 * Sin( clock * .7 ) ) , 1.5 );
+            if ( OnItsWay ) k = Max( k , lying * Cl( x ) );
             Spring s = kk[i]; s.w = f.shutsFast * ( down ? 1.25 : 1.5 ) * Mix( 1 , T.quick , .4 ); s.z = f.shutsSoftly; s.To( k );
         }
         if ( shk != 0 ) foreach ( Spring s in kk ) s.x += shk * .02;
@@ -163,6 +164,12 @@ public partial class CrystalBird
         if ( sub ) { rz *= 1 - Ease( 10 ); return; }
         bool wet = S.wet && WaterHome; double y = 9;
         if ( p.y < 4.5 ) for ( int i = 0; i < held1.Length; i++ ) { Held r1 = held1[i]; V3 a = r1.looks ? r1.hp : r1.p2 , b = Add( a , r1.looks ? r1.hd : r1.d2 , fig.all[i].L ); y = Min( y , Min( a.y - Low( a ) , b.y - Low( b ) ) ); }
+        if ( OnItsWay ) {
+            // on a hillside it can't be lifted clear of it: each of them gives way a little instead
+            rz = Min( .10 , Max( 0 , -y ) );
+            if ( p.y < 2.5 ) for ( int i = 0; i < held1.Length; i++ ) { Held r1 = held1[i]; if ( !r1.on ) continue; if ( r1.looks ) Along_( ref r1.hp , ref r1.hd , ref r1.hu , fig.all[i].L ); else Along_( ref r1.p2 , ref r1.d2 , ref r1.u2 , fig.all[i].L ); }
+            return;
+        }
         double to = Max( 0 , ( wet ? -.45 : .02 ) - y ); rz = to > rz ? to : rz + ( to - rz ) * Ease( 10 );
     }
 

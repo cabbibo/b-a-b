@@ -113,33 +113,37 @@ public class CrystalBirdDraw
         foreach ( CrystalTree.Limb x in t.limbs ) { Piece s = x.s; Put( close , at.x + (float)( s.p.x * size ) , (float)( t.floor + s.p.y * size ) , at.z + (float)( s.p.z * size ) , ref s , size , ink , style ); }
     }
 
+    // one that is only just there is small about its own middle
+    static V3 Small( V3 o , V3 p , float g ) { return g >= 1f ? o : Add( p , o - p , g ); }
+
     // at: where the middle of its little world is , size: how big that is , back: how much of the last step to take back , so that it moves smoothly at any frame rate. shown: how many crystals , 1 to 4 , the next ones growing in
     public void Bird( CrystalBird b , Vector3 at , float size , double back , float shown , bool close )
     {
+        float g = (float)b.grown; if ( g <= .01f ) return;
         V3     off   = ( b.before - b.p ) * back;
-        double lift0 = b.floor + b.aloft;
+        double lift0 = b.floor + ( b.floorWas - b.floor ) * back + b.aloft;
         CrystalKind k = b.kind;
         Color  ink   = k.so.lines;
         float  style = (int)k.so.drawn;
         for ( int i = 0; i < b.B.Length; i++ ) {
-            CrystalBird.Now n = b.B[i]; Cut c = k.stones[i].cut; V3 o = n.o + off;
-            Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , Cross( n.u , n.d ) , n.u , n.d , (float)c.L * size , c , k.stones[i].color , ink , style );
+            CrystalBird.Now n = b.B[i]; Cut c = k.stones[i].cut; V3 o = Small( n.o , b.p , g ) + off;
+            Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , Cross( n.u , n.d ) , n.u , n.d , (float)c.L * size * g , c , k.stones[i].color , ink , style );
         }
         if ( k.figure != null ) {
             pieces.Clear(); b.Pieces( pieces , shown );
-            for ( int i = 0; i < pieces.Count; i++ ) { Piece s = pieces[i]; V3 o = s.p + off; Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , ref s , size , ink , style ); }
+            for ( int i = 0; i < pieces.Count; i++ ) { Piece s = pieces[i]; V3 o = Small( s.p , b.p , g ) + off; Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , ref s , size * g , ink , style ); }
             return;
         }
         CrystalBird.Hanging h = b.hang;
         if ( h == null || shown <= 1f ) return;
         for ( int i = 0; i < k.gems.Count && i < h.on.Length; i++ ) {
             if ( !h.on[i] ) continue;
-            Gem g = k.gems[i];
-            float grown = Mathf.Clamp01( shown - ( g.tier - 1 ) );
+            Gem gem = k.gems[i];
+            float grown = Mathf.Clamp01( shown - ( gem.tier - 1 ) );
             if ( grown < .02f ) continue;
             grown = grown * grown * ( 3f - 2f * grown );
-            V3 o = h.p[i] + off; M3 m = h.M[i];
-            Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , m.x , m.y , m.z , (float)g.cut.L * size * grown , g.cut , g.color , ink , style + .5f );
+            V3 o = Small( h.p[i] , b.p , g ) + off; M3 m = h.M[i];
+            Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , m.x , m.y , m.z , (float)gem.cut.L * size * grown * g , gem.cut , gem.color , ink , style + .5f );
         }
     }
 
