@@ -20,7 +20,8 @@ MonoBehaviour:
   fright: 3
   shows: 4
   flocks: 3
-  home: 0
+  sits: 0
+  holdsOn: 2
   gait: 0
   touch:
     comesInFast: 1
@@ -32,6 +33,746 @@ MonoBehaviour:
     quickFeet: 1
     stepsInARow: 1
     pauses: 1
+  figure:
+    restsLike: 0
+    pitch: 0
+    roll: 0
+    offTheTrunk: 0
+    late: 1.8
+    follows: 0
+    shutsFast: 9
+    shutsSoftly: 0.55
+    closes: 0.55
+    beats: 0.9
+    turnsFast: 9
+    turnsSoftly: 0.55
+    walksShut: 0.12
+    firm: 1
+    rings: 0.44
+    looks: 78
+    opensAtRest: 0
+    opensEvery: 0.4
+    flame: 1
+    longer: 1
+    wider: 1
+    thicker: 1
+    further: 1
+    headSize: 1
+    stones:
+    - cut: 9
+      color: {r: 1, g: 0.56078, b: 0.35294, a: 1}
+      length: 1.75
+      wide: 0.66
+      thick: 0.32
+      late: 0
+      side: 0
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0, y: 0.05, z: 0.8}
+        points: {x: 0, y: 0, z: -1}
+        top: {x: 0, y: 1, z: 0}
+      resting:
+        at: {x: 0, y: 0.05, z: 0.8}
+        points: {x: 0, y: 0, z: -1}
+        top: {x: 0, y: 1, z: 0}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0, y: 0, z: 0}
+      wayTop: {x: 0, y: 0, z: 0}
+      moves: []
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 3
+      color: {r: 1, g: 0.94118, b: 0.84706, a: 1}
+      length: 0.48
+      wide: 0.32
+      thick: 0.14
+      late: 0.02
+      side: 0
+      head: 1
+      glows: 0
+      flying:
+        at: {x: 0, y: 0.12, z: 0.84}
+        points: {x: 0, y: 0, z: 1}
+        top: {x: 0, y: 1, z: 0}
+      resting:
+        at: {x: 0, y: 0.12, z: 0.84}
+        points: {x: 0, y: 0, z: 1}
+        top: {x: 0, y: 1, z: 0}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0, y: 0, z: 0}
+      wayTop: {x: 0, y: 0, z: 0}
+      moves: []
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.12428
+      wide: 0.36332
+      thick: 0.17
+      late: 0.05
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0.34562, y: 0.13692, z: 0.50764}
+        points: {x: 0.21122, y: -0.95909, z: -0.18851}
+        top: {x: 0.072, y: -0.17707, z: 0.98156}
+      resting:
+        at: {x: 0.4, y: -0.04, z: 0.78}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00535, y: 0.00039, z: 0.00016}
+      wayTop: {x: 0.01795, y: 0.12762, z: 0.01934}
+      moves:
+      - when: 5
+        turn: {x: 0.09536, y: 0.01019, z: -0.04585}
+        shift: {x: -0.01715, y: 0.10768, z: -0.00492}
+      - when: 6
+        turn: {x: 0.29349, y: 0.03139, z: -0.14111}
+        shift: {x: 0, y: 0, z: 0}
+      - when: 7
+        turn: {x: -0.06208, y: 0.00222, z: 0.03764}
+        shift: {x: -0.01276, y: 0.02778, z: -0.00366}
+      - when: 8
+        turn: {x: 0.04522, y: -0.0016, z: -0.02734}
+        shift: {x: 0, y: 0, z: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.15717
+      wide: 0.35617
+      thick: 0.17
+      late: 0.07
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0.6548, y: 0.16579, z: 0.55898}
+        points: {x: 0.27755, y: -0.92831, z: -0.24742}
+        top: {x: 0.11841, y: -0.22252, z: 0.96771}
+      resting:
+        at: {x: 0.43333, y: -0.04, z: 0.53}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00565, y: 0.00069, z: -0.00025}
+      wayTop: {x: 0.01106, y: 0.15448, z: 0.04168}
+      moves:
+      - when: 5
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: -0.03639, y: 0.23411, z: -0.00811}
+      - when: 6
+        turn: {x: 0.29516, y: 0.05646, z: -0.14313}
+        shift: {x: -0.00626, y: 0.04109, z: -0.00104}
+      - when: 7
+        turn: {x: -0.07285, y: -0.00387, z: 0.0454}
+        shift: {x: -0.02754, y: 0.05538, z: -0.00611}
+      - when: 8
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: -0.01073, y: 0.02011, z: -0.00178}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.49804, b: 0.33725, a: 1}
+      length: 1.21178
+      wide: 0.34888
+      thick: 0.17
+      late: 0.09
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0.96205, y: 0.18655, z: 0.57431}
+        points: {x: 0.33711, y: -0.8922, z: -0.30055}
+        top: {x: 0.16896, y: -0.25673, z: 0.9516}
+      resting:
+        at: {x: 0.46667, y: -0.04, z: 0.28}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00611, y: 0.00101, z: -0.00026}
+      wayTop: {x: -0.00605, y: 0.16937, z: 0.06396}
+      moves:
+      - when: 5
+        turn: {x: -0.08566, y: -0.02449, z: 0.0426}
+        shift: {x: -0.05456, y: 0.36154, z: -0.00902}
+      - when: 6
+        turn: {x: 0.26365, y: 0.07537, z: -0.13112}
+        shift: {x: -0.01944, y: 0.13364, z: -0.0017}
+      - when: 7
+        turn: {x: -0.05554, y: -0.00837, z: 0.03524}
+        shift: {x: -0.03511, y: 0.06789, z: -0.00649}
+      - when: 8
+        turn: {x: -0.04043, y: -0.00612, z: 0.02558}
+        shift: {x: -0.03401, y: 0.05817, z: -0.00294}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.59216, b: 0.4, a: 1}
+      length: 1.20819
+      wide: 0.34143
+      thick: 0.17
+      late: 0.11
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 1.26203, y: 0.19921, z: 0.55484}
+        points: {x: 0.38956, y: -0.85287, z: -0.34764}
+        top: {x: 0.22094, y: -0.2799, z: 0.93426}
+      resting:
+        at: {x: 0.5, y: -0.04, z: 0.03}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00668, y: 0.00138, z: 0.00004}
+      wayTop: {x: -0.02913, y: 0.17443, z: 0.08111}
+      moves:
+      - when: 5
+        turn: {x: -0.15079, y: -0.05852, z: 0.07736}
+        shift: {x: -0.06848, y: 0.46805, z: -0.00812}
+      - when: 6
+        turn: {x: 0.20754, y: 0.08054, z: -0.10646}
+        shift: {x: -0.03864, y: 0.2803, z: -0.00045}
+      - when: 7
+        turn: {x: -0.0198, y: -0.00502, z: 0.01265}
+        shift: {x: -0.02546, y: 0.05352, z: -0.00712}
+      - when: 8
+        turn: {x: -0.06068, y: -0.01525, z: 0.03906}
+        shift: {x: -0.06362, y: 0.10171, z: -0.00102}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.59216, b: 0.4, a: 1}
+      length: 1.20024
+      wide: 0.33381
+      thick: 0.17
+      late: 0.13
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 1.54972, y: 0.20381, z: 0.50263}
+        points: {x: 0.43508, y: -0.81215, z: -0.38875}
+        top: {x: 0.27206, y: -0.29299, z: 0.91659}
+      resting:
+        at: {x: 0.46667, y: -0.04, z: -0.22}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00724, y: 0.00183, z: 0.0005}
+      wayTop: {x: -0.05128, y: 0.17411, z: 0.08995}
+      moves:
+      - when: 5
+        turn: {x: -0.19043, y: -0.0936, z: 0.09977}
+        shift: {x: -0.07594, y: 0.53115, z: -0.00676}
+      - when: 6
+        turn: {x: 0.13835, y: 0.068, z: -0.0725}
+        shift: {x: -0.0615, y: 0.47441, z: 0.0037}
+      - when: 7
+        turn: {x: 0.01832, y: 0.0065, z: -0.01166}
+        shift: {x: 0.00526, y: 0.01175, z: -0.01269}
+      - when: 8
+        turn: {x: -0.05617, y: -0.01978, z: 0.03602}
+        shift: {x: -0.08599, y: 0.13229, z: 0.00304}
+      hangsFrom: 5
+      hangsAt: {x: 0.26881, y: -0.06686, z: -0.06329}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.6902, b: 0.50196, a: 1}
+      length: 1.18559
+      wide: 0.32601
+      thick: 0.17
+      late: 0.15
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 1.82061, y: 0.20046, z: 0.42055}
+        points: {x: 0.4742, y: -0.77144, z: -0.42428}
+        top: {x: 0.32063, y: -0.29749, z: 0.89928}
+      resting:
+        at: {x: 0.43333, y: -0.04, z: -0.47}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00771, y: 0.00233, z: 0.00096}
+      wayTop: {x: -0.06873, y: 0.17289, z: 0.09265}
+      moves:
+      - when: 5
+        turn: {x: -0.20445, y: -0.12148, z: 0.10785}
+        shift: {x: -0.07594, y: 0.53115, z: -0.00676}
+      - when: 6
+        turn: {x: 0.06643, y: 0.03947, z: -0.03504}
+        shift: {x: -0.08466, y: 0.70015, z: 0.01071}
+      - when: 7
+        turn: {x: 0.04406, y: 0.02002, z: -0.02772}
+        shift: {x: 0.04962, y: -0.04471, z: -0.02613}
+      - when: 8
+        turn: {x: -0.03205, y: -0.0146, z: 0.02011}
+        shift: {x: -0.08599, y: 0.13229, z: 0.00304}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.78824, b: 0.61176, a: 1}
+      length: 1.15888
+      wide: 0.31803
+      thick: 0.17
+      late: 0.17
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 2.07068, y: 0.18928, z: 0.31219}
+        points: {x: 0.50761, y: -0.73176, z: -0.45481}
+        top: {x: 0.36559, y: -0.29506, z: 0.88277}
+      resting:
+        at: {x: 0.4, y: -0.04, z: -0.72}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00804, y: 0.0028, z: 0.00128}
+      wayTop: {x: -0.08183, y: 0.1728, z: 0.09408}
+      moves:
+      - when: 5
+        turn: {x: -0.1955, y: -0.13649, z: 0.10292}
+        shift: {x: -0.06916, y: 0.45498, z: -0.0097}
+      - when: 6
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: -0.10528, y: 0.93443, z: 0.01965}
+      - when: 7
+        turn: {x: 0.04981, y: 0.02781, z: -0.03073}
+        shift: {x: 0.09053, y: -0.09509, z: -0.04386}
+      - when: 8
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: -0.05608, y: 0.09527, z: -0.00992}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.78824, b: 0.61176, a: 1}
+      length: 1.11943
+      wide: 0.30984
+      thick: 0.17
+      late: 0.19
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 2.2968, y: 0.17049, z: 0.18164}
+        points: {x: 0.53607, y: -0.69377, z: -0.48095}
+        top: {x: 0.40637, y: -0.2873, z: 0.86737}
+      resting:
+        at: {x: 0.36667, y: -0.04, z: -0.97}
+        points: {x: 0.11078, y: -0.99347, z: 0.02722}
+        top: {x: 0.99372, y: 0.11116, z: 0.01276}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00826, y: 0.0032, z: 0.00145}
+      wayTop: {x: -0.09236, y: 0.17378, z: 0.09749}
+      moves:
+      - when: 5
+        turn: {x: -0.16832, y: -0.13569, z: 0.08812}
+        shift: {x: -0.05806, y: 0.29903, z: -0.01611}
+      - when: 6
+        turn: {x: -0.05469, y: -0.04409, z: 0.02863}
+        shift: {x: -0.12084, y: 1.14923, z: 0.02863}
+      - when: 7
+        turn: {x: 0.03667, y: 0.02464, z: -0.02208}
+        shift: {x: 0.10796, y: -0.11638, z: -0.05393}
+      - when: 8
+        turn: {x: 0.02666, y: 0.01795, z: -0.01602}
+        shift: {x: -0.00359, y: 0.03199, z: -0.04023}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.12428
+      wide: 0.36332
+      thick: 0.17
+      late: 0.05
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -0.34562, y: 0.13692, z: 0.50764}
+        points: {x: -0.21122, y: -0.95909, z: -0.18851}
+        top: {x: -0.072, y: -0.17707, z: 0.98156}
+      resting:
+        at: {x: -0.4, y: -0.04, z: 0.78}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00479, y: -0.00023, z: -0.00031}
+      wayTop: {x: -0.01218, y: 0.12332, z: 0.0279}
+      moves:
+      - when: 5
+        turn: {x: 0.09536, y: -0.01019, z: 0.04585}
+        shift: {x: 0.01715, y: 0.10768, z: -0.00492}
+      - when: 6
+        turn: {x: 0.29349, y: -0.03139, z: 0.14111}
+        shift: {x: 0, y: 0, z: 0}
+      - when: 7
+        turn: {x: -0.06208, y: -0.00222, z: -0.03764}
+        shift: {x: 0.01276, y: 0.02778, z: -0.00366}
+      - when: 8
+        turn: {x: 0.04522, y: 0.0016, z: 0.02734}
+        shift: {x: 0, y: 0, z: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.15717
+      wide: 0.35617
+      thick: 0.17
+      late: 0.07
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -0.6548, y: 0.16579, z: 0.55898}
+        points: {x: -0.27755, y: -0.92831, z: -0.24742}
+        top: {x: -0.11841, y: -0.22252, z: 0.96771}
+      resting:
+        at: {x: -0.43333, y: -0.04, z: 0.53}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00442, y: -0.00014, z: -0.00085}
+      wayTop: {x: -0.00609, y: 0.1491, z: 0.04987}
+      moves:
+      - when: 5
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: 0.03639, y: 0.23411, z: -0.00811}
+      - when: 6
+        turn: {x: 0.29516, y: -0.05646, z: 0.14313}
+        shift: {x: 0.00626, y: 0.04109, z: -0.00104}
+      - when: 7
+        turn: {x: -0.07285, y: 0.00387, z: -0.0454}
+        shift: {x: 0.02754, y: 0.05538, z: -0.00611}
+      - when: 8
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: 0.01073, y: 0.02011, z: -0.00178}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.49804, b: 0.33725, a: 1}
+      length: 1.21178
+      wide: 0.34888
+      thick: 0.17
+      late: 0.09
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -0.96205, y: 0.18655, z: 0.57431}
+        points: {x: -0.33711, y: -0.8922, z: -0.30055}
+        top: {x: -0.16896, y: -0.25673, z: 0.9516}
+      resting:
+        at: {x: -0.46667, y: -0.04, z: 0.28}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00382, y: -0.0002, z: -0.001}
+      wayTop: {x: 0.01032, y: 0.16329, z: 0.07169}
+      moves:
+      - when: 5
+        turn: {x: -0.08566, y: 0.02449, z: -0.0426}
+        shift: {x: 0.05456, y: 0.36154, z: -0.00902}
+      - when: 6
+        turn: {x: 0.26365, y: -0.07537, z: 0.13112}
+        shift: {x: 0.01944, y: 0.13364, z: -0.0017}
+      - when: 7
+        turn: {x: -0.05554, y: 0.00837, z: -0.03524}
+        shift: {x: 0.03511, y: 0.06789, z: -0.00649}
+      - when: 8
+        turn: {x: -0.04043, y: 0.00612, z: -0.02558}
+        shift: {x: 0.03401, y: 0.05817, z: -0.00294}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.59216, b: 0.4, a: 1}
+      length: 1.20819
+      wide: 0.34143
+      thick: 0.17
+      late: 0.11
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -1.26203, y: 0.19921, z: 0.55484}
+        points: {x: -0.38956, y: -0.85287, z: -0.34764}
+        top: {x: -0.22094, y: -0.2799, z: 0.93426}
+      resting:
+        at: {x: -0.5, y: -0.04, z: 0.03}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00303, y: -0.00033, z: -0.00081}
+      wayTop: {x: 0.0327, y: 0.16811, z: 0.08833}
+      moves:
+      - when: 5
+        turn: {x: -0.15079, y: 0.05852, z: -0.07736}
+        shift: {x: 0.06848, y: 0.46805, z: -0.00812}
+      - when: 6
+        turn: {x: 0.20754, y: -0.08054, z: 0.10646}
+        shift: {x: 0.03864, y: 0.2803, z: -0.00045}
+      - when: 7
+        turn: {x: -0.0198, y: 0.00502, z: -0.01265}
+        shift: {x: 0.02546, y: 0.05352, z: -0.00712}
+      - when: 8
+        turn: {x: -0.06068, y: 0.01525, z: -0.03906}
+        shift: {x: 0.06362, y: 0.10171, z: -0.00102}
+      hangsFrom: 12
+      hangsAt: {x: -0.28462, y: -0.02836, z: -0.04356}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.59216, b: 0.4, a: 1}
+      length: 1.20024
+      wide: 0.33381
+      thick: 0.17
+      late: 0.13
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -1.54972, y: 0.20381, z: 0.50263}
+        points: {x: -0.43508, y: -0.81215, z: -0.38875}
+        top: {x: -0.27206, y: -0.29299, z: 0.91659}
+      resting:
+        at: {x: -0.46667, y: -0.04, z: -0.22}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00214, y: -0.00043, z: -0.00041}
+      wayTop: {x: 0.05414, y: 0.168, z: 0.09665}
+      moves:
+      - when: 5
+        turn: {x: -0.19043, y: 0.0936, z: -0.09977}
+        shift: {x: 0.07594, y: 0.53115, z: -0.00676}
+      - when: 6
+        turn: {x: 0.13835, y: -0.068, z: 0.0725}
+        shift: {x: 0.0615, y: 0.47441, z: 0.0037}
+      - when: 7
+        turn: {x: 0.01832, y: -0.0065, z: 0.01166}
+        shift: {x: -0.00526, y: 0.01175, z: -0.01269}
+      - when: 8
+        turn: {x: -0.05617, y: 0.01978, z: -0.03602}
+        shift: {x: 0.08599, y: 0.13229, z: 0.00304}
+      hangsFrom: 13
+      hangsAt: {x: -0.26862, y: -0.06759, z: -0.0635}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.6902, b: 0.50196, a: 1}
+      length: 1.18559
+      wide: 0.32601
+      thick: 0.17
+      late: 0.15
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -1.82061, y: 0.20046, z: 0.42055}
+        points: {x: -0.4742, y: -0.77144, z: -0.42428}
+        top: {x: -0.32063, y: -0.29749, z: 0.89928}
+      resting:
+        at: {x: -0.43333, y: -0.04, z: -0.47}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00131, y: -0.00042, z: 0.00003}
+      wayTop: {x: 0.07091, y: 0.1672, z: 0.09888}
+      moves:
+      - when: 5
+        turn: {x: -0.20445, y: 0.12148, z: -0.10785}
+        shift: {x: 0.07594, y: 0.53115, z: -0.00676}
+      - when: 6
+        turn: {x: 0.06643, y: -0.03947, z: 0.03504}
+        shift: {x: 0.08466, y: 0.70015, z: 0.01071}
+      - when: 7
+        turn: {x: 0.04406, y: -0.02002, z: 0.02772}
+        shift: {x: -0.04962, y: -0.04471, z: -0.02613}
+      - when: 8
+        turn: {x: -0.03205, y: 0.0146, z: -0.02011}
+        shift: {x: 0.08599, y: 0.13229, z: 0.00304}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.78824, b: 0.61176, a: 1}
+      length: 1.15888
+      wide: 0.31803
+      thick: 0.17
+      late: 0.17
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -2.07068, y: 0.18928, z: 0.31219}
+        points: {x: -0.50761, y: -0.73176, z: -0.45481}
+        top: {x: -0.36559, y: -0.29506, z: 0.88277}
+      resting:
+        at: {x: -0.4, y: -0.04, z: -0.72}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00065, y: -0.00032, z: 0.00037}
+      wayTop: {x: 0.08343, y: 0.16747, z: 0.09988}
+      moves:
+      - when: 5
+        turn: {x: -0.1955, y: 0.13649, z: -0.10292}
+        shift: {x: 0.06916, y: 0.45498, z: -0.0097}
+      - when: 6
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: 0.10528, y: 0.93443, z: 0.01965}
+      - when: 7
+        turn: {x: 0.04981, y: -0.02781, z: 0.03073}
+        shift: {x: -0.09053, y: -0.09509, z: -0.04386}
+      - when: 8
+        turn: {x: 0, y: 0, z: 0}
+        shift: {x: 0.05608, y: 0.09527, z: -0.00992}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.78824, b: 0.61176, a: 1}
+      length: 1.11943
+      wide: 0.30984
+      thick: 0.17
+      late: 0.19
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -2.2968, y: 0.17049, z: 0.18164}
+        points: {x: -0.53607, y: -0.69377, z: -0.48095}
+        top: {x: -0.40637, y: -0.2873, z: 0.86737}
+      resting:
+        at: {x: -0.36667, y: -0.04, z: -0.97}
+        points: {x: -0.09073, y: -0.9955, z: 0.02727}
+        top: {x: -0.99575, y: 0.09112, z: 0.01353}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0.00015, y: -0.00017, z: 0.00052}
+      wayTop: {x: 0.09346, y: 0.16863, z: 0.10291}
+      moves:
+      - when: 5
+        turn: {x: -0.16832, y: 0.13569, z: -0.08812}
+        shift: {x: 0.05806, y: 0.29903, z: -0.01611}
+      - when: 6
+        turn: {x: -0.05469, y: 0.04409, z: -0.02863}
+        shift: {x: 0.12084, y: 1.14923, z: 0.02863}
+      - when: 7
+        turn: {x: 0.03667, y: -0.02464, z: 0.02208}
+        shift: {x: -0.10796, y: -0.11638, z: -0.05393}
+      - when: 8
+        turn: {x: 0.02666, y: -0.01795, z: 0.01602}
+        shift: {x: 0.00359, y: 0.03199, z: -0.04023}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.144
+      wide: 0.26
+      thick: 0.0884
+      late: 0.22
+      side: -1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: -0.08, y: 0, z: -0.78}
+        points: {x: -0.33243, y: -0.23514, z: -0.91335}
+        top: {x: -0.08042, y: 0.97196, z: -0.22096}
+      resting:
+        at: {x: -0.08, y: 0, z: -0.78}
+        points: {x: -0.33243, y: -0.23514, z: -0.91335}
+        top: {x: -0.08042, y: 0.97196, z: -0.22096}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0, y: 0, z: 0}
+      wayTop: {x: 0, y: 0, z: 0}
+      moves:
+      - when: 0
+        turn: {x: -0.09862, y: 0, z: 0.03589}
+        shift: {x: 0, y: 0, z: 0}
+      - when: 1
+        turn: {x: 0.10709, y: 0, z: -0.03898}
+        shift: {x: 0, y: 0, z: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.3
+      wide: 0.26
+      thick: 0.0884
+      late: 0.22
+      side: 0
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0, y: 0, z: -0.78}
+        points: {x: 0, y: -0.23514, z: -0.97196}
+        top: {x: 0, y: 0.97196, z: -0.23514}
+      resting:
+        at: {x: 0, y: 0, z: -0.78}
+        points: {x: 0, y: -0.23514, z: -0.97196}
+        top: {x: 0, y: 0.97196, z: -0.23514}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0, y: 0, z: 0}
+      wayTop: {x: 0, y: 0, z: 0}
+      moves:
+      - when: 0
+        turn: {x: -0.10495, y: 0, z: 0}
+        shift: {x: 0, y: 0, z: 0}
+      - when: 1
+        turn: {x: 0.11397, y: 0, z: 0}
+        shift: {x: 0, y: 0, z: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
+    - cut: 9
+      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
+      length: 1.144
+      wide: 0.26
+      thick: 0.0884
+      late: 0.22
+      side: 1
+      head: 0
+      glows: 0
+      flying:
+        at: {x: 0.08, y: 0, z: -0.78}
+        points: {x: 0.33243, y: -0.23514, z: -0.91335}
+        top: {x: 0.08042, y: 0.97196, z: -0.22096}
+      resting:
+        at: {x: 0.08, y: 0, z: -0.78}
+        points: {x: 0.33243, y: -0.23514, z: -0.91335}
+        top: {x: 0.08042, y: 0.97196, z: -0.22096}
+      wayAt: {x: 0, y: 0, z: 0}
+      wayPoints: {x: 0, y: 0, z: 0}
+      wayTop: {x: 0, y: 0, z: 0}
+      moves:
+      - when: 0
+        turn: {x: -0.09862, y: 0, z: -0.03589}
+        shift: {x: 0, y: 0, z: 0}
+      - when: 1
+        turn: {x: 0.10709, y: 0, z: 0.03898}
+        shift: {x: 0, y: 0, z: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      byItsTip: 0
   body:
     length: 1.821
     front: {x: 0.68, y: 0.166}
@@ -41,201 +782,9 @@ MonoBehaviour:
     at: {x: 0, y: 0, z: 0}
     balance: 0.6
     ornate: 0.35
-  neck:
-  - length: 0.76482
-    front: {x: 0.42, y: 0.2}
-    back: {x: 0.42, y: 0.2}
-    thick: 0.2065
-    gap: 0.09446
-    color: {r: 1, g: 0.56078, b: 0.35294, a: 1}
-    ornate: 0.05
-    standing: 16
-    bowed: -48
-    flying: 0
-    sways: 1.4
-  wings:
-  - from: -22
-    to: 92
-    held: 9
-    droop: 4
-    deep: 44
-    ripple: 0.18
-    behind: 0
-    twist: 15
-    opens: 26
-    drawsIn: 18
-    wrist: 13
-    bends: 7
-    stiffFront: 20.2
-    stiffBack: 24.8
-    settles: 0.56
-    sags: 0.005
-    over: 24
-    feathers:
-    - length: 2.7
-      angle: -22
-      front: {x: 0.4, y: 0.044}
-      back: {x: 0.4, y: 0.037}
-      thick: 0.135
-      color: {r: 1, g: 0.56078, b: 0.35294, a: 1}
-      colorLeft: {r: 0, g: 0, b: 0, a: 0}
-      root: {x: 0.24, y: 0.05, z: 0.401}
-      turn: 0
-      order: 0
-      ripple: 0
-      ornate: 0.8
-      otherSide: {x: 0, y: 0}
-      hangsFrom: -1
-      hangsAt: {x: 0, y: 0, z: 0}
-      hangsAngle: 0
-      hangsAlong: 0
-      hangsSpread: 1
-      sits: {x: 0.42229, y: 0.18, z: -1.8837}
-      foldsLikeAnArm: 1
-      shut:
-        angle: -83
-        slope: -27
-        onEdge: 12
-        late: 0
-        give: 3
-        over: 10
-        otherSide: {x: 2, y: -3}
-        aside: {x: 0.1, y: 0.06, z: 0}
-        at: {x: 0, y: 0, z: 0}
-      oldFold: {x: 0, y: 0, z: 0, w: 0}
-    - length: 1.85
-      angle: 70
-      front: {x: 0.7, y: 0.12}
-      back: {x: 0.6, y: 0.114}
-      thick: 0.093
-      color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
-      colorLeft: {r: 0, g: 0, b: 0, a: 0}
-      root: {x: 2.723, y: 0.03, z: 1.319}
-      turn: 0
-      order: 0.987
-      ripple: 1
-      ornate: 0.8
-      otherSide: {x: -4, y: 3}
-      hangsFrom: 0
-      hangsAt: {x: 0.079, y: 0, z: 2.646}
-      hangsAngle: 92
-      hangsAlong: 0.98
-      hangsSpread: 1
-      sits: {x: 0.2, y: 0.1, z: 0.2}
-      foldsLikeAnArm: 1
-      shut:
-        angle: 88
-        slope: -3
-        onEdge: 14
-        late: 1
-        give: -6
-        over: -4
-        otherSide: {x: 1.5, y: -4}
-        aside: {x: 0, y: 0, z: 0}
-        at: {x: 0.04765, y: -0.11, z: 2.646}
-      oldFold: {x: 0, y: 0, z: 0, w: 0}
-    - length: 1.285
-      angle: 79.4
-      front: {x: 0.7, y: 0.128}
-      back: {x: 0.6, y: 0.121}
-      thick: 0.064
-      color: {r: 1, g: 0.54118, b: 0.36078, a: 1}
-      colorLeft: {r: 0, g: 0, b: 0, a: 0}
-      root: {x: 1.869, y: 0.02, z: 0.898}
-      turn: 0
-      order: 0.75839
-      ripple: 0.50388
-      ornate: 0.55
-      otherSide: {x: 3, y: -2}
-      hangsFrom: 0
-      hangsAt: {x: 0.149, y: 0, z: 1.696}
-      hangsAngle: 101.4
-      hangsAlong: 0.628
-      hangsSpread: 1
-      sits: {x: 0.2, y: 0.1, z: 0.2}
-      foldsLikeAnArm: 1
-      shut:
-        angle: 87.66667
-        slope: 8.33333
-        onEdge: 16
-        late: 0.66667
-        give: -6
-        over: 0
-        otherSide: {x: -2, y: 3}
-        aside: {x: 0, y: 0, z: 0}
-        at: {x: 0.08215, y: -0.03, z: 1.696}
-      oldFold: {x: 0, y: 0, z: 0, w: 0}
-    - length: 0.892
-      angle: 86.6
-      front: {x: 0.7, y: 0.136}
-      back: {x: 0.6, y: 0.129}
-      thick: 0.05
-      color: {r: 1, g: 0.61176, b: 0.41569, a: 1}
-      colorLeft: {r: 0, g: 0, b: 0, a: 0}
-      root: {x: 1.214, y: 0.01, z: 0.597}
-      turn: 0
-      order: 0.5852
-      ripple: 0.1938
-      ornate: 0.55
-      otherSide: {x: -3, y: 3}
-      hangsFrom: 0
-      hangsAt: {x: 0.182, y: 0, z: 0.977}
-      hangsAngle: 108.6
-      hangsAlong: 0.362
-      hangsSpread: 1
-      sits: {x: 0.2, y: 0.1, z: 0.2}
-      foldsLikeAnArm: 1
-      shut:
-        angle: 87.33333
-        slope: 19.66667
-        onEdge: 18
-        late: 0.33333
-        give: -6
-        over: 4
-        otherSide: {x: 2, y: -3}
-        aside: {x: 0, y: 0, z: 0}
-        at: {x: 0.1037, y: 0.05, z: 0.977}
-      oldFold: {x: 0, y: 0, z: 0, w: 0}
-    - length: 0.62
-      angle: 92
-      front: {x: 0.7, y: 0.145}
-      back: {x: 0.6, y: 0.137}
-      thick: 0.05
-      color: {r: 1, g: 0.6902, b: 0.50196, a: 1}
-      colorLeft: {r: 0, g: 0, b: 0, a: 0}
-      root: {x: 0.686, y: 0, z: 0.449}
-      turn: 0
-      order: 0.454
-      ripple: 0
-      ornate: 0.55
-      otherSide: {x: 4, y: -3}
-      hangsFrom: 0
-      hangsAt: {x: 0.123, y: 0, z: 0.432}
-      hangsAngle: 114
-      hangsAlong: 0.16
-      hangsSpread: 1
-      sits: {x: 0.2, y: 0.1, z: 0.2}
-      foldsLikeAnArm: 1
-      shut:
-        angle: 87
-        slope: 31
-        onEdge: 20
-        late: 0
-        give: -6
-        over: 8
-        otherSide: {x: -1.5, y: 5}
-        aside: {x: 0, y: 0, z: 0}
-        at: {x: 0.09305, y: 0.13, z: 0.432}
-      oldFold: {x: 0, y: 0, z: 0, w: 0}
-  tail:
-  - length: 0.9
-    angle: 0
-    front: {x: 0.74, y: 0.14}
-    back: {x: 0.74, y: 0.14}
-    thick: 0.068
-    color: {r: 1, g: 0.41569, b: 0.30588, a: 1}
-    at: {x: 0, y: 0, z: 0.05}
-    ornate: 0.6
+  neck: []
+  wings: []
+  tail: []
   trail:
     length: 0
     from: {x: 0, y: 0, z: 0}
@@ -291,10 +840,10 @@ MonoBehaviour:
     color: {r: 0, g: 0, b: 0, a: 0}
   drawn: 0
   lines: {r: 0.54118, g: 0.12157, b: 0.20392, a: 1}
-  halfWide: 3.2928
-  halfLong: 1.99
+  halfWide: 2.82334
+  halfLong: 1.98679
   beat:
-    perSecond: 1.1
+    perSecond: 0.933
     phrase:
     - 1.26
     - 1.14
@@ -314,13 +863,13 @@ MonoBehaviour:
     glides: 0.72
     uneven: 0.19
   flight:
-    flyBig: 1
+    flyBig: 1.22
     flyOften: 1
     beatsFor: 1.8
     glidesFor: 0.8
     shutsBetween: 0
-    speed: 8
-    quick: 0.88
+    speed: 7.23
+    quick: 0.732
     push: 1.05
     rollPower: 364
     rollStops: 4.9
@@ -342,8 +891,8 @@ MonoBehaviour:
     glideSlope: 0.4
     drifts: 0.9
   ground:
-    stands: 12
-    height: 0.62
+    stands: 0
+    height: 1.16
     springy: 9.8
     steady: 4.2
     shifts: 3.8
