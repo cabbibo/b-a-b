@@ -4,9 +4,11 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Splines;
 
 namespace CrystalBirds
 {
+// Bird Island > Birds > How to make birds: a window that shows how , and does it ( CrystalBirdGuide ).
 // Bird Island > Birds > Open crystal birds: the scene with all of them in it.
 // Bird Island > Birds > Put crystal birds in this scene: the same birds , on any land.
 // Bird Island > Birds > Put a flock of crystal birds here: one flock where you are looking , with a home , places and a path you can give it.
@@ -30,7 +32,7 @@ public static class CrystalBirdMenu
     }
 
     [MenuItem( "Bird Island/Birds/Open crystal birds" , false , -18 )]
-    static void OpenScene()
+    public static void OpenScene()
     {
         if ( Application.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) return;
         EditorSceneManager.OpenScene( SCENE );
@@ -53,40 +55,66 @@ public static class CrystalBirdMenu
     }
 
     [MenuItem( "Bird Island/Birds/Put a flock of crystal birds here" , false , 41 )]
-    static void PutFlock()
+    static void PutFlock() { PutFlock( Selection.activeObject as CrystalBirdSO ); }
+    public static CrystalBirdPlace PutFlock( CrystalBirdSO kind )
     {
         // the bird you have selected , or the first one
-        CrystalBirdSO kind = Selection.activeObject as CrystalBirdSO;
         if ( kind == null ) kind = All().FirstOrDefault();
         var go = new GameObject( "Crystal birds: " + ( kind != null ? kind.name : "none yet" ) );
         go.transform.position = Here();
         CrystalBirdPlace p = go.AddComponent<CrystalBirdPlace>();
         p.kind = kind; p.homeIsHere = true;
-        Undo.RegisterCreatedObjectUndo( go , "A flock of crystal birds" );
+        Placed( go , "A flock of crystal birds" );
+        return p;
+    }
+
+    // a flock with a loop to follow , that you can bend with Unity's own spline tool
+    public static void PutOnAPath( CrystalBirdSO kind )
+    {
+        CrystalBirdPlace p = PutFlock( kind );
+        var way = new GameObject( "Path" );
+        way.transform.SetParent( p.transform , false );
+        way.transform.localPosition = Vector3.up * 12f;
+        var c = way.AddComponent<SplineContainer>();
+        c.Spline.Clear();
+        for ( int i = 0; i < 6; i++ ) { float a = i * Mathf.PI / 3f , r = i % 2 == 0 ? 55f : 40f; c.Spline.Add( new BezierKnot( new Vector3( Mathf.Sin( a ) * r , i % 3 * 3f , Mathf.Cos( a ) * r ) ) , TangentMode.AutoSmooth ); }
+        c.Spline.Closed = true;
+        p.spline = c;
+        EditorUtility.SetDirty( p );
+        Selection.activeObject = way;
+    }
+
+    // in the island's scene , also when BaseScene is open too
+    static void Placed( GameObject go , string what )
+    {
+        IslandData i = Object.FindObjectOfType<IslandData>();
+        if ( i != null && go.scene != i.gameObject.scene ) EditorSceneManager.MoveGameObjectToScene( go , i.gameObject.scene );
+        Undo.RegisterCreatedObjectUndo( go , what );
+        EditorSceneManager.MarkSceneDirty( go.scene );
         Selection.activeObject = go;
+        EditorGUIUtility.PingObject( go );
     }
 
     [MenuItem( "Bird Island/Birds/Put a cage of crystal birds here" , false , 42 )]
-    static void PutCage()
+    static void PutCage() { PutCage( Selection.activeObject as CrystalBirdSO ); }
+    public static void PutCage( CrystalBirdSO kind )
     {
         var cage = AssetDatabase.LoadAssetAtPath<GameObject>( CAGE );
         if ( cage == null ) { Debug.LogWarning( "Crystal birds: " + CAGE + " isn't there." ); return; }
-        var kind = Selection.activeObject as CrystalBirdSO;
         var go = (GameObject)PrefabUtility.InstantiatePrefab( cage );
         go.transform.position = Here();
         if ( kind != null ) go.GetComponent<CrystalBirdPlace>().Change( kind );
-        Undo.RegisterCreatedObjectUndo( go , "A cage of crystal birds" );
-        Selection.activeObject = go;
+        Placed( go , "A cage of crystal birds" );
     }
 
     [MenuItem( "Bird Island/Birds/Tell crystal birds what is here" , false , 43 )]
-    static void PutMark()
+    static void PutMark() { PutMark( MarkOf.Flowers ); }
+    public static void PutMark( MarkOf what )
     {
-        var go = new GameObject( "What is here" );
+        var go = new GameObject( "Here: " + ObjectNames.NicifyVariableName( what.ToString() ).ToLower() );
         go.transform.position = Here();
-        go.AddComponent<CrystalBirdMark>();
-        Undo.RegisterCreatedObjectUndo( go , "What is here" );
-        Selection.activeObject = go;
+        go.AddComponent<CrystalBirdMark>().what = what;
+        Placed( go , "What is here" );
     }
 
     // on the land , in the middle of what you're looking at
@@ -110,6 +138,27 @@ public static class CrystalBirdMenu
         return AssetDatabase.FindAssets( "t:CrystalBirdSO" ).Select( id => AssetDatabase.GUIDToAssetPath( id ) ).OrderBy( p => p.StartsWith( FOLDER ) ? 0 : 1 ).Select( p => AssetDatabase.LoadAssetAtPath<CrystalBirdSO>( p ) ).Where( b => b != null )
             .GroupBy( b => b.name ).Select( g => g.First() )
             .OrderBy( b => order.IndexOf( b.name ) < 0 ? 9999 : order.IndexOf( b.name ) ).ThenBy( b => b.name ).ToList();
+    }
+
+    // one of your own , like this one
+    public static CrystalBirdSO Copy( CrystalBirdSO from , string name )
+    {
+        name = string.Join( "" , name.Split( Path.GetInvalidFileNameChars() ) ).Trim();
+        if ( name == "" ) name = from.name + " cousin";
+        Directory.CreateDirectory( FOLDER );
+        CrystalBirdSO b = Object.Instantiate( from );
+        string path = AssetDatabase.GenerateUniqueAssetPath( FOLDER + "/" + name + ".asset" );
+        b.name = Path.GetFileNameWithoutExtension( path );
+        AssetDatabase.CreateAsset( b , path );
+        AssetDatabase.SaveAssets();
+        Selection.activeObject = b;
+        return b;
+    }
+
+    // how one of the first 96 was made. Nothing for the ones that are yours
+    public static string FirstMade( CrystalBirdSO b )
+    {
+        return File.Exists( LIST ) ? File.ReadAllLines( LIST ).FirstOrDefault( l => l.Trim().Length > 0 && JsonUtility.FromJson<Called>( l ).name == b.name ) : null;
     }
 
     [MenuItem( "Bird Island/Birds/Bring back missing crystal birds" , false , 40 )]
@@ -159,91 +208,22 @@ public class CrystalBirdGardenEditor : Editor
 [CustomEditor( typeof( CrystalBirdSO ) )]
 public class CrystalBirdEditor : Editor
 {
-    PreviewRenderUtility _view;
-    Material _paint;
-    Mesh     _open , _shut;
-    Vector2  _turned = new Vector2( 145f , 24f );
-    bool     _old = true;
+    readonly CrystalBirdPreview _picture = new CrystalBirdPreview();
 
     void OnEnable()  { Undo.undoRedoPerformed += Again; }
-    void Again()     { _old = true;  Repaint(); }
-
-    void OnDisable()
-    {
-        Undo.undoRedoPerformed -= Again;
-        if ( _view != null ) _view.Cleanup();
-        _view = null;
-        DestroyImmediate( _paint );  DestroyImmediate( _open );  DestroyImmediate( _shut );
-    }
+    void Again()     { _picture.old = true;  Repaint(); }
+    void OnDisable() { Undo.undoRedoPerformed -= Again; _picture.Clear(); }
 
     public override void OnInspectorGUI()
     {
+        if ( GUILayout.Button( "How to make birds" ) ) CrystalBirdGuide.Open( (CrystalBirdSO)target );
         EditorGUI.BeginChangeCheck();
         DrawDefaultInspector();
-        if ( EditorGUI.EndChangeCheck() ) _old = true;
+        if ( EditorGUI.EndChangeCheck() ) _picture.old = true;
     }
 
     public override bool HasPreviewGUI() { return true; }
     public override GUIContent GetPreviewTitle() { return new GUIContent( target.name ); }
-
-    public override void OnPreviewGUI( Rect r , GUIStyle background )
-    {
-        Event e = Event.current;
-        if ( e.type == EventType.MouseDrag && r.Contains( e.mousePosition ) ) {
-            _turned += new Vector2( e.delta.x , e.delta.y ) * .7f;
-            _turned.y = Mathf.Clamp( _turned.y , -85f , 85f );
-            e.Use();
-            Repaint();
-        }
-        if ( e.type != EventType.Repaint || r.width < 8f || r.height < 8f ) return;
-
-        if ( _view == null ) _view = new PreviewRenderUtility();
-        if ( _paint == null ) {
-            _paint = new Material( Shader.Find( "Hidden/Internal-Colored" ) ) { hideFlags = HideFlags.HideAndDontSave };
-            _paint.SetInt( "_ZWrite" , 1 );
-            _paint.SetInt( "_Cull" , 0 );
-        }
-        if ( _old || _open == null || _shut == null ) {
-            CrystalBirdSO b = (CrystalBirdSO)target;
-            _open = Lit( CrystalBirdMesh.Make( b , false , _open ) );
-            _shut = Lit( CrystalBirdMesh.Make( b , true , _shut ) );
-            _old  = false;
-        }
-        Rect top = new Rect( r.x , r.y , r.width , r.height * .5f ) , low = new Rect( r.x , r.y + r.height * .5f , r.width , r.height * .5f );
-        Show( top , _open , background );
-        Show( low , _shut , background );
-    }
-
-    void Show( Rect r , Mesh m , GUIStyle background )
-    {
-        Bounds b = m.bounds;
-        float away = b.extents.magnitude / Mathf.Sin( 15f * Mathf.Deg2Rad ) * .82f;
-        Quaternion q = Quaternion.Euler( _turned.y , _turned.x , 0f );
-        _view.BeginPreview( r , background );
-        _view.camera.fieldOfView    = 30f;
-        _view.camera.nearClipPlane  = .05f;
-        _view.camera.farClipPlane   = away * 4f + 10f;
-        _view.camera.clearFlags     = CameraClearFlags.SolidColor;
-        _view.camera.backgroundColor = new Color( .93f , .88f , .78f );
-        _view.camera.transform.position = b.center - q * Vector3.forward * away;
-        _view.camera.transform.rotation = q;
-        _view.DrawMesh( m , Matrix4x4.identity , _paint , 0 );
-        _view.camera.Render();
-        GUI.DrawTexture( r , _view.EndPreview() , ScaleMode.StretchToFill , false );
-    }
-
-    // flat facets , the sun over one shoulder
-    static Mesh Lit( Mesh m )
-    {
-        Vector3[] n = m.normals;
-        Color[]   c = m.colors;
-        Vector3   sun = new Vector3( .45f , .8f , .4f ).normalized;
-        for ( int i = 0; i < c.Length; i++ ) {
-            float l = .68f + .36f * Vector3.Dot( n[i] , sun );
-            c[i] = new Color( Mathf.Min( 1f , c[i].r * l ) , Mathf.Min( 1f , c[i].g * l ) , Mathf.Min( 1f , c[i].b * l ) , 1f );
-        }
-        m.colors = c;
-        return m;
-    }
+    public override void OnPreviewGUI( Rect r , GUIStyle background ) { if ( _picture.Draw( r , (CrystalBirdSO)target , background , false ) ) Repaint(); }
 }
 }

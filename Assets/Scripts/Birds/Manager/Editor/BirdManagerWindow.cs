@@ -20,6 +20,9 @@ public class BirdManagerWindow : EditorWindow
         w.Show();
     }
 
+    // straight to the areas that switch on
+    public static void OpenAreas() { Open(); GetWindow<BirdManagerWindow>( "Bird manager" ).tab = 1; }
+
     // one line of the list
     class Kind
     {

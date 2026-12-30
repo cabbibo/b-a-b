@@ -511,6 +511,11 @@ public class TerrainPaintToolWindow : EditorWindow
             LivingBirds.BirdAreasGUI.UnderTheBrush(brush);
         }
 
+        if (layers[0].def == BirdMap1)
+        {
+            LivingBirds.PaintedBirdsEditor.UnderTheBrush(brush); // who lives in it
+        }
+
         if (plants && Plants.PlantsGUI.UnderTheBrush(brush, island))
         {
             Grow(); // set up just now : show it what's painted

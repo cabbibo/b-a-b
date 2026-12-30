@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CrystalBirds;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -17,9 +18,93 @@ public class PaintedBirdsEditor : Editor
         PaintedBirds p = FindObjectOfType<PaintedBirds>();
         if ( p == null ) return;
         for ( int i = 0; i < names.Count && i < 8; i++ ) {
-            string who = string.Join( " + " , p.birds.Where( r => r.bird != null && (int)r.paintedOn == i ).Select( r => r.bird.kind.name ) );
+            string who = string.Join( " + " , p.birds.Where( r => r.bird != null && (int)r.paintedOn == i ).Select( r => r.bird.kind.name ).Concat( p.crystals.Where( r => r.bird != null && (int)r.paintedOn == i ).Select( r => r.bird.name ) ) );
             if ( who != "" ) names[i] = who;
             else names[i] += "  ( nobody yet )";
+        }
+    }
+
+    // ── Crystal birds in the paint ───────────────────────────────────────────────────────────────
+
+    // The island's painted birds , made if there are none. Nobody lives in it yet
+    public static PaintedBirds Make()
+    {
+        PaintedBirds p = FindObjectOfType<PaintedBirds>();
+        if ( p != null ) return p;
+        var go = new GameObject( "Painted birds" );
+        IslandData i = FindObjectOfType<IslandData>();
+        if ( i != null && go.scene != i.gameObject.scene ) EditorSceneManager.MoveGameObjectToScene( go , i.gameObject.scene );
+        Undo.RegisterCreatedObjectUndo( go , "Painted birds" );
+        p = go.AddComponent<PaintedBirds>();
+        EditorSceneManager.MarkSceneDirty( go.scene );
+        return p;
+    }
+
+    // a brush nobody has yet. Birds 1 when they're all taken: two kinds can share one
+    public static PaintedOn FreeBrush( PaintedBirds p )
+    {
+        for ( int n = 0; n < 8; n++ ) if ( !p.birds.Exists( r => (int)r.paintedOn == n ) && !p.crystals.Exists( r => (int)r.paintedOn == n ) ) return (PaintedOn)n;
+        return PaintedOn.Birds1;
+    }
+
+    public static PaintedBirds.Crystals AddCrystals( PaintedBirds p , CrystalBirdSO bird , int howMany , PaintedOn on )
+    {
+        Undo.RecordObject( p , "Painted crystal birds" );
+        var r = new PaintedBirds.Crystals { bird = bird , howMany = howMany , paintedOn = on };
+        p.crystals.Add( r );
+        Dirty( p );
+        return r;
+    }
+
+    static void Dirty( PaintedBirds p )
+    {
+        p.Changed();
+        EditorUtility.SetDirty( p );
+        if ( PrefabUtility.IsPartOfPrefabInstance( p ) ) PrefabUtility.RecordPrefabInstancePropertyModifications( p );
+        if ( !Application.isPlaying ) EditorSceneManager.MarkSceneDirty( p.gameObject.scene );
+    }
+
+    // One line for each: who , how many , and off to paint. Only the ones of one brush , or everybody
+    public static void CrystalRows( PaintedBirds p , PaintedOn? of )
+    {
+        for ( int i = 0; i < p.crystals.Count; i++ ) {
+            PaintedBirds.Crystals r = p.crystals[i];
+            if ( of != null && r.paintedOn != of ) continue;
+            using ( new EditorGUILayout.HorizontalScope() ) {
+                EditorGUI.BeginChangeCheck();
+                var bird = (CrystalBirdSO)EditorGUILayout.ObjectField( r.bird , typeof( CrystalBirdSO ) , false );
+                int many = EditorGUILayout.DelayedIntField( r.howMany , GUILayout.Width( 50 ) );
+                PaintedOn on = of == null ? (PaintedOn)EditorGUILayout.EnumPopup( r.paintedOn , GUILayout.Width( 90 ) ) : r.paintedOn;
+                bool changed = EditorGUI.EndChangeCheck();
+                if ( of == null ) using ( new EditorGUI.DisabledScope( (int)r.paintedOn >= 16 || Application.isPlaying ) )
+                    if ( GUILayout.Button( "Paint" , GUILayout.Width( 50 ) ) ) TerrainPaintToolWindow.OpenBirds( (int)r.paintedOn );
+                bool gone = GUILayout.Button( "x" , GUILayout.Width( 22 ) );
+                if ( !changed && !gone ) continue;
+                Undo.RecordObject( p , "Painted crystal birds" );
+                r.bird = bird; r.howMany = Mathf.Clamp( many , 0 , 2000 ); r.paintedOn = on;
+                if ( gone ) p.crystals.RemoveAt( i );
+                Dirty( p );
+                if ( gone ) GUIUtility.ExitGUI();
+            }
+        }
+    }
+
+    // In the Terrain Painter's Birds tab: who lives in this brush
+    public static void UnderTheBrush( int brush )
+    {
+        PaintedBirds p = FindObjectOfType<PaintedBirds>();
+        var on = (PaintedOn)Mathf.Clamp( brush , 0 , 7 );
+        if ( p != null ) {
+            CrystalRows( p , on );
+            string others = string.Join( " , " , p.birds.Where( r => r.bird != null && r.paintedOn == on ).Select( r => r.howMany.ToString( "N0" ) + " " + r.bird.kind.name ) );
+            if ( others != "" ) using ( new EditorGUILayout.HorizontalScope() ) {
+                GUILayout.Label( others );
+                if ( GUILayout.Button( "Change" , GUILayout.Width( 60 ) ) ) { Selection.activeGameObject = p.gameObject; EditorGUIUtility.PingObject( p ); }
+            }
+        }
+        using ( new EditorGUILayout.HorizontalScope() ) using ( new EditorGUI.DisabledScope( Application.isPlaying ) ) {
+            if ( GUILayout.Button( "Add a crystal bird" ) ) AddCrystals( Make() , CrystalBirdMenu.All().FirstOrDefault() , 40 , on );
+            if ( GUILayout.Button( "How to make birds" ) ) CrystalBirdGuide.Open( null );
         }
     }
 
@@ -51,7 +136,7 @@ public class PaintedBirdsEditor : Editor
         }
         if ( drop >= 0 ) rows.DeleteArrayElementAtIndex( drop );
         if ( GUILayout.Button( "Add a bird" ) ) {
-            var taken = new HashSet<int>( p.birds.Select( q => (int)q.paintedOn ) );
+            var taken = new HashSet<int>( p.birds.Select( q => (int)q.paintedOn ).Concat( p.crystals.Select( q => (int)q.paintedOn ) ) );
             rows.arraySize++;
             SerializedProperty r = rows.GetArrayElementAtIndex( rows.arraySize - 1 );
             r.FindPropertyRelative( "bird" ).objectReferenceValue = null;
@@ -61,6 +146,11 @@ public class PaintedBirdsEditor : Editor
             r.FindPropertyRelative( "runsFromYou" ).boolValue = true;
             r.FindPropertyRelative( "wantsThings" ).boolValue = true;
         }
+
+        GUILayout.Space( 6 );
+        GUILayout.Label( "Crystal birds" , EditorStyles.boldLabel );
+        CrystalRows( p , null );
+        if ( GUILayout.Button( "Add a crystal bird" ) ) { serializedObject.ApplyModifiedProperties(); AddCrystals( p , CrystalBirdMenu.All().FirstOrDefault() , 40 , FreeBrush( p ) ); serializedObject.Update(); }
 
         GUILayout.Space( 6 );
         foreach ( string n in new[] { "mostNear" , "mostWithWants" , "mostDrawn" , "farthest" , "newBirdAfter" , "island" , "terrain" , "seed" , "showCount" } ) EditorGUILayout.PropertyField( serializedObject.FindProperty( n ) );

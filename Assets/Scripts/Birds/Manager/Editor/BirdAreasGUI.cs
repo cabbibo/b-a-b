@@ -161,7 +161,11 @@ public static class BirdAreasGUI
                 }
             }
         }
-        if ( !GUILayout.Button( "Add a bird" ) ) return;
+        if ( p != null ) PaintedBirdsEditor.CrystalRows( p , a.paint );
+        bool some , crystal;
+        using ( new EditorGUILayout.HorizontalScope() ) { some = GUILayout.Button( "Add a bird" ); crystal = GUILayout.Button( "Add a crystal bird" ); }
+        if ( crystal ) { PaintedBirdsEditor.AddCrystals( p != null ? p : Undo.AddComponent<PaintedBirds>( m.gameObject ) , CrystalBirds.CrystalBirdMenu.All().FirstOrDefault() , 40 , a.paint ); return; }
+        if ( !some ) return;
         if ( p == null ) p = Undo.AddComponent<PaintedBirds>( m.gameObject );
         Undo.RecordObject( p , "Bird area" );
         p.birds.Add( new PaintedBirds.Row { bird = LivingBirdsMenu.All().Find( b => b.kind.name == "Finch" ) , howMany = 200 , paintedOn = a.paint } );
