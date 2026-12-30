@@ -1,0 +1,301 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 582958c9b83b4ee49af14221ffed3944, type: 3}
+  m_Name: Low over the water
+  m_EditorClassIdentifier: 
+  flies: 0
+  landing: 0
+  walk: 0
+  takeOff: 0
+  eats: 0
+  fright: 0
+  shows: 0
+  flocks: 0
+  home: 0
+  gait: 0
+  touch:
+    comesInFast: 1
+    comesDownSteep: 1
+    brakesEarly: 1
+    landsHeavy: 1
+    wingsStayOpen: 1
+    steps: 1
+    quickFeet: 1
+    stepsInARow: 1
+    pauses: 1
+  body:
+    length: 1.95
+    front: {x: 0.7, y: 0.125}
+    back: {x: 0.74, y: 0.13}
+    thick: 0.32
+    color: {r: 0.35294, g: 0.20784, b: 0.37647, a: 1}
+    at: {x: 0, y: 0, z: 0}
+    balance: 0.6
+    ornate: 0.3
+  neck:
+  - length: 0.819
+    front: {x: 0.32, y: 0.14}
+    back: {x: 0.32, y: 0.14}
+    thick: 0.15479
+    gap: 0.09775
+    color: {r: 1, g: 0.56078, b: 0.43137, a: 1}
+    ornate: 0.05
+    standing: 8
+    bowed: -44
+    flying: 0
+    sways: 1.4
+  wings:
+  - from: 2
+    to: 48
+    held: 8
+    droop: 5
+    deep: 42
+    ripple: 0.12
+    behind: 0
+    twist: 15
+    opens: 22
+    drawsIn: 22
+    wrist: 20
+    bends: 6
+    stiffFront: 18
+    stiffBack: 23
+    settles: 0.58
+    sags: 0.0045
+    over: 20
+    feathers:
+    - length: 3.36
+      angle: 2
+      front: {x: 0.8, y: 0.062}
+      back: {x: 0.62, y: 0.07}
+      thick: 0.17
+      color: {r: 0.83922, g: 0.22745, b: 0.42353, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 0.26, y: 0.07, z: 0.34}
+      turn: 0
+      order: 0
+      ripple: 1
+      ornate: 0.9
+      otherSide: {x: -4, y: 3}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      hangsAngle: 0
+      hangsAlong: 0
+      hangsSpread: 1
+      sits: {x: 0.3035, y: -0.02, z: 0.585}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 88
+        slope: 2.25
+        onEdge: 14
+        late: 1
+        give: -6
+        over: -4
+        otherSide: {x: 1.5, y: -4}
+        aside: {x: 0.16, y: 0.1, z: 0.2}
+        at: {x: 0, y: 0, z: 0}
+      oldFold: {x: 79, y: 0, z: 46, w: -10}
+    - length: 1.32
+      angle: 48
+      front: {x: 0.86, y: 0.085}
+      back: {x: 0.72, y: 0.105}
+      thick: 0.15
+      color: {r: 0.94902, g: 0.4, b: 0.47843, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 0.3, y: 0.05, z: -0.06}
+      turn: 0
+      order: 1
+      ripple: 0
+      ornate: 0.6
+      otherSide: {x: 3, y: -2}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      hangsAngle: 0
+      hangsAlong: 0
+      hangsSpread: 1
+      sits: {x: 0.3835, y: 0.15, z: -0.039}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 87
+        slope: 19.25
+        onEdge: 20
+        late: 0
+        give: -6
+        over: 8
+        otherSide: {x: -2, y: 3}
+        aside: {x: 0.08, y: 0.1, z: 0}
+        at: {x: 0, y: 0, z: 0}
+      oldFold: {x: 86.5, y: 5, z: 16, w: -12}
+  tail:
+  - length: 0.82
+    angle: -12
+    front: {x: 0.78, y: 0.1}
+    back: {x: 0.6, y: 0.085}
+    thick: 0.0738
+    color: {r: 1, g: 0.56078, b: 0.43137, a: 1}
+    at: {x: -0.08, y: 0, z: -0.1}
+    ornate: 0.6
+  - length: 0.82
+    angle: 12
+    front: {x: 0.62, y: 0.085}
+    back: {x: 0.8, y: 0.1}
+    thick: 0.0738
+    color: {r: 1, g: 0.56078, b: 0.43137, a: 1}
+    at: {x: 0.08, y: 0, z: -0.1}
+    ornate: 0.6
+  trail:
+    length: 0
+    from: {x: 0, y: 0, z: 0}
+    points: 26
+    stiff: 0.045
+    heavy: 1.7
+    sways: 0.5
+    onTheGround: 0.72
+    curls: 1
+    two: 0
+    apart: 0
+    stones: []
+  feet:
+    show: 1
+    apart: 0.14
+    hipUp: -0.1
+    hipForward: -0.14
+    length: 0.46
+    wide: 0.085
+    longLegs: 0
+    trailLow: 0.06
+    dips: 0.12
+    color: {r: 1, g: 0.56078, b: 0.43137, a: 1}
+  ornaments:
+  - {r: 1, g: 0.56078, b: 0.43137, a: 1}
+  - {r: 1, g: 0.78039, b: 0.58431, a: 1}
+  - {r: 1, g: 0.91373, b: 0.81176, a: 1}
+  seed: 9
+  feathers:
+    fills: 1
+    fillsLong: 0.7
+    fillsWide: 0.92
+    across: 3
+    rows: 2
+    reach: 0.46
+    shorter: 0.66
+    wide: 0.17
+    splay: 13
+    lighter: 0.5
+    back: 4
+  eye:
+    length: 0.2
+    at: 0.72
+    wide: 0.2
+    onLongerThan: 0.5
+    lashes: 3
+    lashesOpen: 36
+    lashesLong: 0.6
+    colors:
+    - {r: 1, g: 0.91373, b: 0.81176, a: 1}
+    - {r: 0.35294, g: 0.20784, b: 0.37647, a: 1}
+    - {r: 1, g: 0.56078, b: 0.43137, a: 1}
+    - {r: 1, g: 1, b: 1, a: 1}
+  lastDrop:
+    length: 0.07
+    links: 2
+    color: {r: 0.35294, g: 0.20784, b: 0.37647, a: 1}
+  drawn: 0
+  lines: {r: 0.15686, g: 0.20392, b: 0.30588, a: 1}
+  halfWide: 2.9
+  halfLong: 1.7
+  beat:
+    perSecond: 1
+    phrase:
+    - 1.12
+    - 0.82
+    strong:
+    - 0.82
+    - 1.16
+    hangs:
+    - 0.28
+    - 0.62
+    otherWing: 0
+    glides: 0.15
+    uneven: 0.16
+  flight:
+    flyBig: 1
+    flyOften: 1
+    beatsFor: 0
+    glidesFor: 0
+    shutsBetween: 0
+    speed: 9
+    quick: 0.8
+    push: 0.92
+    rollPower: 330
+    rollStops: 4.2
+    noseFollows: 2.2
+    wind: 1.15
+    turnsTight: 0.92
+    rollsOutEarly: 0.7
+    corrects: 0.92
+    noticesAfter: 0.17
+    letsGo: 5
+    wobbles: 2.6
+    tucksInTurns: 0.9
+    steersWithTail: 0.75
+    height: 3.4
+    climbs: 0.55
+    fastestUp: 1.9
+    fastestDown: 1.7
+    holdsHeight: 2
+    glideSlope: 0.34
+    drifts: 0.55
+  ground:
+    stands: 7
+    height: 0.6
+    springy: 7.5
+    steady: 3.6
+    shifts: 3.2
+    walksFast: 0.75
+    jumps: 1.7
+    crouches: 0.1
+    ready: 0.015
+    looksRun: 1
+    bows: 0.9
+    peck: 0.42
+    rearsUp: 0.9
+    breathes: 1.3
+    tailUp: 3
+    tailOpen: 0.6
+    walksIntoWater: 1
+    wingsBrushIt: 0
+  mind:
+    hungry: 0.066
+    scared: 0.04
+    curious: 0.16
+    tired: 0.2
+    lonely: 0.3
+    playful: 0.08
+    restless: 0.48
+    nerves: 0.78
+    moods: 0.95
+    jumpy: 0.7
+    doubts: 0.8
+    takesItsTime: 1.35
+    nosy: 0.7
+    sociable: 0.8
+    catches: 0.45
+    preens: 1.1
+    fleesWithin: 5.5
+    keepsApart: 4.2
+    together: 2
+    hungryAfter: 169.575
+    mealFills: 0.36
+    tiredAfter: 75
+    rests: 34
+    staysUp: 42
+    staysDown: 34

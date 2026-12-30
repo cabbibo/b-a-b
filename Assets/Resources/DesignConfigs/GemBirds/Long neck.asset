@@ -1,0 +1,407 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 582958c9b83b4ee49af14221ffed3944, type: 3}
+  m_Name: Long neck
+  m_EditorClassIdentifier: 
+  flies: 2
+  landing: 0
+  walk: 0
+  takeOff: 2
+  eats: 2
+  fright: 4
+  shows: 7
+  flocks: 1
+  home: 0
+  gait: 0
+  touch:
+    comesInFast: 1
+    comesDownSteep: 1
+    brakesEarly: 1
+    landsHeavy: 1
+    wingsStayOpen: 1
+    steps: 1
+    quickFeet: 1
+    stepsInARow: 1
+    pauses: 1
+  body:
+    length: 1.72
+    front: {x: 0.68, y: 0.151}
+    back: {x: 0.68, y: 0.151}
+    thick: 0.352
+    color: {r: 0.96863, g: 0.9451, b: 0.90196, a: 1}
+    at: {x: 0, y: 0, z: 0}
+    balance: 0.6
+    ornate: 0.35
+  neck:
+  - length: 0.78
+    front: {x: 0.46, y: 0.11}
+    back: {x: 0.46, y: 0.11}
+    thick: 0.1
+    gap: 0.07
+    color: {r: 1, g: 0.98824, b: 0.96471, a: 1}
+    ornate: 0.2
+    standing: 74
+    bowed: -6
+    flying: 5
+    sways: 2.2
+  - length: 0.88
+    front: {x: 0.46, y: 0.075}
+    back: {x: 0.46, y: 0.075}
+    thick: 0.075
+    gap: 0.07
+    color: {r: 0.75294, g: 0.76863, b: 0.8, a: 1}
+    ornate: 0.2
+    standing: 86
+    bowed: -34
+    flying: 1
+    sways: 2.2
+  - length: 0.6192
+    front: {x: 0.22, y: 0.12}
+    back: {x: 0.22, y: 0.12}
+    thick: 0.10031
+    gap: 0.0918
+    color: {r: 0.13333, g: 0.18824, b: 0.29804, a: 1}
+    ornate: 0.05
+    standing: -12
+    bowed: -64
+    flying: 0
+    sways: 1.4
+  wings:
+  - from: -26
+    to: 86
+    held: 9
+    droop: 4
+    deep: 44
+    ripple: 0.16
+    behind: 0
+    twist: 15
+    opens: 26
+    drawsIn: 18
+    wrist: 20
+    bends: 7
+    stiffFront: 19.7
+    stiffBack: 24.1
+    settles: 0.56
+    sags: 0.005
+    over: 24
+    feathers:
+    - length: 1.5
+      angle: -26
+      front: {x: 0.7, y: 0.075}
+      back: {x: 0.55, y: 0.064}
+      thick: 0.075
+      color: {r: 0.13333, g: 0.18824, b: 0.29804, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 0.24, y: 0.05, z: 0.378}
+      turn: 0
+      order: 0
+      ripple: 0
+      ornate: 0.55
+      otherSide: {x: 0, y: 0}
+      hangsFrom: -1
+      hangsAt: {x: 0, y: 0, z: 0}
+      hangsAngle: 0
+      hangsAlong: 0
+      hangsSpread: 1
+      sits: {x: 0.37972, y: 0.18, z: -0.834}
+      foldsLikeAnArm: 1
+      shut:
+        angle: -83
+        slope: -37.5
+        onEdge: 12
+        late: 0
+        give: 3
+        over: 10
+        otherSide: {x: 2, y: -3}
+        aside: {x: 0.1, y: 0.06, z: 0}
+        at: {x: 0, y: 0, z: 0}
+      oldFold: {x: 0, y: 0, z: 0, w: 0}
+    - length: 2.45
+      angle: 4
+      front: {x: 0.8, y: 0.092}
+      back: {x: 0.62, y: 0.087}
+      thick: 0.123
+      color: {r: 0.18431, g: 0.27451, b: 0.43137, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 1.621, y: 0.03, z: 0.969}
+      turn: 0
+      order: 1
+      ripple: 1
+      ornate: 0.8
+      otherSide: {x: -4, y: 3}
+      hangsFrom: 0
+      hangsAt: {x: 0.075, y: 0, z: 1.5}
+      hangsAngle: 30
+      hangsAlong: 1
+      hangsSpread: 1
+      sits: {x: 0.2, y: 0.1, z: 0.2}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 88
+        slope: 7.5
+        onEdge: 14
+        late: 1
+        give: -6
+        over: -4
+        otherSide: {x: 1.5, y: -4}
+        aside: {x: 0, y: 0, z: 0}
+        at: {x: 0.04625, y: -0.11, z: 1.5}
+      oldFold: {x: 0, y: 0, z: 0, w: 0}
+    - length: 1.775
+      angle: 39.2
+      front: {x: 0.8, y: 0.097}
+      back: {x: 0.62, y: 0.092}
+      thick: 0.089
+      color: {r: 0.37255, g: 0.47843, b: 0.61961, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 1.249, y: 0.02, z: 0.704}
+      turn: 0
+      order: 0.80485
+      ripple: 0.50388
+      ornate: 0.8
+      otherSide: {x: 3, y: -2}
+      hangsFrom: 0
+      hangsAt: {x: 0.15, y: 0, z: 1.05}
+      hangsAngle: 65.2
+      hangsAlong: 0.7
+      hangsSpread: 1
+      sits: {x: 0.2, y: 0.1, z: 0.2}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 87.66667
+        slope: 18.83333
+        onEdge: 16
+        late: 0.66667
+        give: -6
+        over: 0
+        otherSide: {x: -2, y: 3}
+        aside: {x: 0, y: 0, z: 0}
+        at: {x: 0.0825, y: -0.03, z: 1.05}
+      oldFold: {x: 0, y: 0, z: 0, w: 0}
+    - length: 1.286
+      angle: 65.8
+      front: {x: 0.8, y: 0.103}
+      back: {x: 0.62, y: 0.098}
+      thick: 0.064
+      color: {r: 0.72549, g: 0.78431, b: 0.86275, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 0.952, y: 0.01, z: 0.535}
+      turn: 0
+      order: 0.657
+      ripple: 0.1938
+      ornate: 0.55
+      otherSide: {x: -3, y: 3}
+      hangsFrom: 0
+      hangsAt: {x: 0.172, y: 0, z: 0.708}
+      hangsAngle: 91.8
+      hangsAlong: 0.472
+      hangsSpread: 1
+      sits: {x: 0.2, y: 0.1, z: 0.2}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 87.33333
+        slope: 30.16667
+        onEdge: 18
+        late: 0.33333
+        give: -6
+        over: 4
+        otherSide: {x: 2, y: -3}
+        aside: {x: 0, y: 0, z: 0}
+        at: {x: 0.1002, y: 0.05, z: 0.708}
+      oldFold: {x: 0, y: 0, z: 0, w: 0}
+    - length: 0.932
+      angle: 86
+      front: {x: 0.8, y: 0.108}
+      back: {x: 0.62, y: 0.103}
+      thick: 0.05
+      color: {r: 0.96863, g: 0.9451, b: 0.90196, a: 1}
+      colorLeft: {r: 0, g: 0, b: 0, a: 0}
+      root: {x: 0.704, y: 0, z: 0.453}
+      turn: 0
+      order: 0.545
+      ripple: 0
+      ornate: 0.55
+      otherSide: {x: 4, y: -3}
+      hangsFrom: 0
+      hangsAt: {x: 0.136, y: 0, z: 0.45}
+      hangsAngle: 112
+      hangsAlong: 0.3
+      hangsSpread: 1
+      sits: {x: 0.2, y: 0.1, z: 0.2}
+      foldsLikeAnArm: 1
+      shut:
+        angle: 87
+        slope: 41.5
+        onEdge: 20
+        late: 0
+        give: -6
+        over: 8
+        otherSide: {x: -1.5, y: 5}
+        aside: {x: 0, y: 0, z: 0}
+        at: {x: 0.0976, y: 0.13, z: 0.45}
+      oldFold: {x: 0, y: 0, z: 0, w: 0}
+  tail:
+  - length: 0.9
+    angle: 0
+    front: {x: 0.7, y: 0.13}
+    back: {x: 0.7, y: 0.13}
+    thick: 0.068
+    color: {r: 0.96863, g: 0.9451, b: 0.90196, a: 1}
+    at: {x: 0, y: 0, z: 0.05}
+    ornate: 0.6
+  trail:
+    length: 0
+    from: {x: 0, y: 0, z: 0}
+    points: 26
+    stiff: 0.045
+    heavy: 1.7
+    sways: 0.5
+    onTheGround: 0.72
+    curls: 1
+    two: 0
+    apart: 0
+    stones: []
+  feet:
+    show: 1
+    apart: 0.15
+    hipUp: -0.16
+    hipForward: -0.18
+    length: 1.691
+    wide: 0.045
+    longLegs: 1
+    trailLow: 0.461
+    dips: 0
+    color: {r: 0.88627, g: 0.23137, b: 0.23137, a: 1}
+  ornaments:
+  - {r: 0.34902, g: 0.39216, b: 0.47451, a: 1}
+  - {r: 0.61176, g: 0.63529, b: 0.68235, a: 1}
+  - {r: 0.84314, g: 0.8549, b: 0.87451, a: 1}
+  seed: 53
+  feathers:
+    fills: 1
+    fillsLong: 0.7
+    fillsWide: 0.92
+    across: 3
+    rows: 2
+    reach: 0.46
+    shorter: 0.66
+    wide: 0.17
+    splay: 13
+    lighter: 0.5
+    back: 4
+  eye:
+    length: 0
+    at: 0.6
+    wide: 0.2
+    onLongerThan: 0.3
+    lashes: 3
+    lashesOpen: 36
+    lashesLong: 0.6
+    colors: []
+  lastDrop:
+    length: 0
+    links: 2
+    color: {r: 0, g: 0, b: 0, a: 0}
+  drawn: 0
+  lines: {r: 0.16471, g: 0.16471, b: 0.29804, a: 1}
+  halfWide: 3.9886
+  halfLong: 1.93
+  beat:
+    perSecond: 0.9
+    phrase:
+    - 1.18
+    - 1.02
+    - 0.8
+    strong:
+    - 0.74
+    - 0.93
+    - 1.18
+    hangs:
+    - 0.24
+    - 0.38
+    - 0.62
+    otherWing: 0
+    glides: 0.75
+    uneven: 0.16
+  flight:
+    flyBig: 1
+    flyOften: 1
+    beatsFor: 2.2
+    glidesFor: 0.8
+    shutsBetween: 0
+    speed: 8
+    quick: 0.78
+    push: 1
+    rollPower: 320
+    rollStops: 4.6
+    noseFollows: 2.5
+    wind: 1.26
+    turnsTight: 0.81
+    rollsOutEarly: 0.62
+    corrects: 0.95
+    noticesAfter: 0.2
+    letsGo: 4
+    wobbles: 2.6
+    tucksInTurns: 0.88
+    steersWithTail: 0.9
+    height: 3.6
+    climbs: 0.6
+    fastestUp: 2.2
+    fastestDown: 1.8
+    holdsHeight: 2.6
+    glideSlope: 0.4
+    drifts: 0.9
+  ground:
+    stands: 26
+    height: 1.92
+    springy: 9
+    steady: 3.8
+    shifts: 4
+    walksFast: 0.54
+    jumps: 2.4
+    crouches: 0.15
+    ready: 0.03
+    looksRun: 0
+    bows: 1.1
+    peck: 0.32
+    rearsUp: 1
+    breathes: 1.5
+    tailUp: 8
+    tailOpen: 0.6
+    walksIntoWater: 0
+    wingsBrushIt: 0
+  mind:
+    hungry: 0.055
+    scared: 0.07
+    curious: 0.6
+    tired: 0.16
+    lonely: 0.18
+    playful: 0.38
+    restless: 0.42
+    nerves: 0.71
+    moods: 1
+    jumpy: 0.32
+    doubts: 0.8
+    takesItsTime: 1.9
+    nosy: 1.6
+    sociable: 0.8
+    catches: 0.6
+    preens: 1
+    fleesWithin: 5
+    keepsApart: 4.6
+    together: 2
+    hungryAfter: 175.77
+    mealFills: 0.36
+    tiredAfter: 55
+    rests: 28
+    staysUp: 30
+    staysDown: 32
