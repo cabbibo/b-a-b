@@ -1659,8 +1659,10 @@ public class PreyManager : MonoBehaviour
 
         if ( God.wren != null ) {
             God.wren.stats.FullnessAdd( preyFullnessIncrease );
-            God.wren.shards.CollectShards( b.parameters.crystals.crystalsOnCollect , b.parameters.crystals.crystalType ,
-                b.transform.position );
+            // it comes apart into crystals that go on the way you were going, then get to you ( and count ) one by one
+            float type = b.parameters.crystals.crystalType;
+            CrystalBirds.CrystalBurst.Plain( b.transform.position , 1f , CrystalBirds.CrystalBurst.Typed( type ) , God.wren.physics.rb.velocity ,
+                b.parameters.crystals.crystalsOnCollect , type );
         }
     }
 

@@ -54,6 +54,13 @@ namespace Crest
             VolumeScene,
         }
 
+        /// <summary>
+        /// Called while the underwater pass is being put together, to add drawing before or after it. UnderwaterLook.cs
+        /// uses these.
+        /// </summary>
+        public static event System.Action<CommandBuffer, Camera> BeforeEffect;
+        public static event System.Action<CommandBuffer, Camera> AfterEffect;
+
         CommandBuffer _underwaterEffectCommandBuffer;
         PropertyWrapperMaterial _underwaterEffectMaterial;
         internal Material _currentOceanMaterial;
@@ -138,6 +145,8 @@ namespace Crest
 
             _underwaterEffectCommandBuffer.Clear();
 
+            BeforeEffect?.Invoke(_underwaterEffectCommandBuffer, _camera);
+
             if (RenderSettings.sun != null)
             {
                 // Unity does not set up lighting for us so we will get the last value which could incorrect.
@@ -188,6 +197,8 @@ namespace Crest
             _underwaterEffectMaterial.SetTexture(ShaderIDs.s_CrestCameraColorTexture, temporaryColorBuffer);
 
             ExecuteEffect(_underwaterEffectCommandBuffer, _underwaterEffectMaterial.material);
+
+            AfterEffect?.Invoke(_underwaterEffectCommandBuffer, _camera);
 
             RenderTexture.ReleaseTemporary(temporaryColorBuffer);
             if (UseStencilBufferOnEffect)

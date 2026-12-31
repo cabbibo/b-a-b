@@ -32,6 +32,7 @@ public static class PlantsGUI
         go.SetActive( false );
         PaintedPlants p = go.AddComponent<PaintedPlants>();
         p.island = island;
+        if ( Crest.OceanRenderer.Instance == null && island.terrain != null ) p.sea = island.terrain.transform.position.y - 3f;       // no sea here: then all of it is land
         Mixes( p );
         go.SetActive( true );
         EditorSceneManager.MarkSceneDirty( go.scene );
@@ -67,6 +68,7 @@ public static class PlantsGUI
     static string Name( PaintedPlants p , int brush )
     {
         if ( p == null ) return "Mix " + ( brush + 1 );
+        if ( brush >= 8 ) return LivingBirds.PaintedBirdsEditor.BIOMES[brush - 8];
         if ( brush < p.names.Length && !string.IsNullOrEmpty( p.names[brush] ) ) return p.names[brush];
         string what = string.Join( " + " , p.plants.Where( r => r.brush == brush && r.plant != null ).Select( r => r.plant.name ) );
         return what != "" ? what : "Mix " + ( brush + 1 ) + "  ( empty )";
@@ -82,6 +84,7 @@ public static class PlantsGUI
                 return GUILayout.Button( "Set up flowers and grass here" , GUILayout.Height( 24 ) ) && Make( island ) != null;
         }
         Mix( p , brush );
+        if ( brush < 8 ) EditorGUILayout.LabelField( " " , "Trees and shrubs can also grow in a whole biome: the Biome tab." , EditorStyles.miniLabel );
         if ( p.Waiting > 0 ) EditorGUILayout.LabelField( " " , "growing..." , EditorStyles.miniLabel );
         return false;
     }
@@ -101,8 +104,17 @@ public static class PlantsGUI
         using ( new EditorGUILayout.VerticalScope( EditorStyles.helpBox ) ) {
             if ( p.names == null || p.names.Length < 8 ) System.Array.Resize( ref p.names , 8 );
             EditorGUI.BeginChangeCheck();
-            string name = EditorGUILayout.DelayedTextField( "This mix" , Name( p , brush ) );
-            if ( EditorGUI.EndChangeCheck() ) { Undo.RecordObject( p , "Plant mix" ); p.names[brush] = name.Trim(); Dirty( p ); }
+            string name = brush < 8 ? EditorGUILayout.DelayedTextField( "This mix" , Name( p , brush ) ) : ""; if ( brush >= 8 ) EditorGUILayout.LabelField( "What grows here" , EditorStyles.boldLabel );
+            if ( EditorGUI.EndChangeCheck() && brush < 8 ) { Undo.RecordObject( p , "Plant mix" ); p.names[brush] = name.Trim(); Dirty( p ); }
+            EditorGUI.BeginChangeCheck();
+            float dense = EditorGUILayout.Slider( new GUIContent( "Mix density" , "All of this mix at once , everywhere it's painted. Over 1 = thicker than its plants' own amounts. The brush's Density is a share of this." ) , p.Density( brush ) , 0f , 4f );
+            if ( EditorGUI.EndChangeCheck() ) {
+                Undo.RecordObject( p , "Plant mix density" );
+                int had = p.density == null ? 0 : p.density.Length;
+                int all = brush < 8 ? 8 : 16; if ( had < all ) { System.Array.Resize( ref p.density , all ); for ( int i = had; i < all; i++ ) p.density[i] = 1f; }
+                p.density[brush] = Mathf.Round( dense * 100f ) / 100f;
+                Dirty( p );
+            }
 
             for ( int i = 0; i < p.plants.Count; i++ ) {
                 PaintedPlants.Row r = p.plants[i];
@@ -128,7 +140,7 @@ public static class PlantsGUI
                     }
                 }
             }
-            if ( GUILayout.Button( "Add a flower or grass" ) ) {
+            if ( GUILayout.Button( "Add a tree , shrub , flower or grass" ) ) {
                 var menu = new GenericMenu();
                 foreach ( PlantSO k in All() ) {
                     PlantSO pick = k;

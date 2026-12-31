@@ -42,6 +42,44 @@ public class ShardTrail : MonoBehaviour
 
     public MaterialPropertyBlock mpb;
 
+    [Header( "Bird Crystals" )]
+    [Tooltip( "Each crystal keeps the color and the cut it had in the bird you caught ( the shader Birds/CrystalTrail ). Off : the island's own trail material" )]
+    public bool  birdCrystals  = true;
+    [Tooltip( "How long an ordinary one is, in meters" )]
+    public float crystalLength = .3f;
+
+    Material      crystalMaterial;
+    ComputeBuffer cutBuffer;
+    ComputeBuffer lookBuffer;
+    Vector4[]     looks;                 // 4 for each shard : CrystalBirds.ShardLook
+    int           looksFrom = int.MaxValue;
+    int           looksTo   = -1;
+    int           lastCount = -1;        // how many there were the last time the GPU heard about it
+    int           drawnMost;             // the ones that were let go are still floating : keep drawing those a while
+    float         drawnUntil;
+
+    // shards from .. to ( counted in the trail, the body's not in it ) have just been collected. null : nobody said what they look like, they go by their type
+    public void Dress( int from , int to , List<CrystalBirds.ShardLook> as1 )
+    {
+        if ( looks == null ) return;
+
+        from = Mathf.Max( from , 0 );
+        to   = Mathf.Min( to , maxShards );
+
+        if ( to <= from ) return;
+
+        for ( int i = from; i < to; i++ ) {
+            var l = as1 != null && as1.Count > 0 ? as1[( i - from ) % as1.Count] : default;
+            looks[i * 4 + 0] = l.shape;
+            looks[i * 4 + 1] = l.paint;
+            looks[i * 4 + 2] = l.line;
+            looks[i * 4 + 3] = l.size;
+        }
+
+        looksFrom = Mathf.Min( looksFrom , from );
+        looksTo   = Mathf.Max( looksTo , to );
+    }
+
     public void OnEnable()
     {
         Create();
@@ -81,6 +119,16 @@ public class ShardTrail : MonoBehaviour
 
         shardBuffer = new ComputeBuffer( maxShards , 16 * sizeof(float) );
 
+
+        lookBuffer = new ComputeBuffer( Mathf.Max( 1 , maxShards ) * 4 , 4 * sizeof(float) );
+        if ( looks == null || looks.Length != Mathf.Max( 1 , maxShards ) * 4 ) looks = new Vector4[Mathf.Max( 1 , maxShards ) * 4];
+        looksFrom = 0;
+        looksTo   = maxShards;
+        lastCount = -1;
+
+        var corners = CrystalBirds.CrystalBirdDraw.Corners( out int cuts );
+        cutBuffer = new ComputeBuffer( cuts * CrystalBirds.CrystalBirdDraw.CORNERS , 6 * sizeof(float) );
+        cutBuffer.SetData( corners );
 
         trailPoints = new Vector3[numPointsTrail];
         trailBuffer = new ComputeBuffer( numPointsTrail , 3 * sizeof(float) );
@@ -176,6 +224,19 @@ public class ShardTrail : MonoBehaviour
         if ( trailBuffer != null ) {
             trailBuffer.Dispose();
         }
+
+        if ( lookBuffer != null ) {
+            lookBuffer.Dispose();
+        }
+
+        if ( cutBuffer != null ) {
+            cutBuffer.Dispose();
+        }
+
+        if ( crystalMaterial != null ) {
+            if ( Application.isPlaying ) Destroy( crystalMaterial );
+            else DestroyImmediate( crystalMaterial );
+        }
     }
 
     Vector3 lastBirdPosition;
@@ -227,7 +288,11 @@ public class ShardTrail : MonoBehaviour
             shader.SetFloat( "_TotalShardsInBody" , wren.shards.numShardsInBody );
             shader.SetFloat( "_ONumShards" , wren.shards.oNumShards );
             shader.SetFloat( "_NumShards" , wren.shards.numShards );
-            shader.SetFloat( "_TmpNumShards" , wren.shards.tmpNumShards );
+            // how many there were the last time it ran, not the last frame : between two of these there can be many frames, and
+            // what was collected in one of the others would never be told where it starts
+            shader.SetFloat( "_TmpNumShards" , lastCount < 0 ? wren.shards.tmpNumShards : lastCount );
+            lastCount = wren.shards.numShards;
+            shader.SetFloat( "_CollectionSpread" , wren.shards.collectSpread );
             shader.SetVector( "_WrenVel" , wren.physics.vel );
             shader.SetVector( "_CollectionPosition" , wren.shards.collectPosition );
             shader.SetFloat( "_CollectionType" , wren.shards.collectType );
@@ -269,6 +334,10 @@ public class ShardTrail : MonoBehaviour
     private void RenderShards()
     {
 
+        if ( birdCrystals && RenderCrystals() ) {
+            return;
+        }
+
         allVerts = shardMesh.vertices.Length * maxShards;
         allTris = shardMesh.triangles.Length * maxShards;
 
@@ -284,6 +353,50 @@ public class ShardTrail : MonoBehaviour
             LayerMask.NameToLayer( "Wren" ) );
 
 
+    }
+
+
+    bool RenderCrystals()
+    {
+        if ( crystalMaterial == null ) {
+            var s = Resources.Load<Shader>( "Shaders/GemBirds/CrystalTrail" );
+
+            if ( s == null || !s.isSupported ) {
+                return false;
+            }
+
+            crystalMaterial = new Material( s ) { hideFlags = HideFlags.DontSave };
+        }
+
+        if ( looksTo > looksFrom ) {
+            lookBuffer.SetData( looks , looksFrom * 4 , looksFrom * 4 , ( looksTo - looksFrom ) * 4 );
+            looksFrom = int.MaxValue;
+            looksTo   = -1;
+        }
+
+        // no more than there are. The ones that were let go take over a minute to fade
+        int have = Mathf.Clamp( wren.shards.numExtraShards , 0 , maxShards );
+
+        if ( have >= drawnMost || Time.time > drawnUntil ) {
+            drawnMost  = have;
+            drawnUntil = Time.time + 90;
+        }
+
+        if ( drawnMost == 0 ) {
+            return true;
+        }
+
+        mpb.SetBuffer( "_ShardBuffer" , shardBuffer );
+        mpb.SetBuffer( "_LookBuffer" , lookBuffer );
+        mpb.SetBuffer( "_CutBuffer" , cutBuffer );
+        mpb.SetInt( "_Count" , maxShards );
+        mpb.SetInt( "_CutCorners" , CrystalBirds.CrystalBirdDraw.CORNERS );
+        mpb.SetFloat( "_Long" , crystalLength );
+        Graphics.DrawProcedural( crystalMaterial , new Bounds( transform.position , Vector3.one * 5000 ) ,
+            MeshTopology.Triangles , drawnMost * CrystalBirds.CrystalBirdDraw.CORNERS , 1 , null , mpb , ShadowCastingMode.Off , false ,
+            LayerMask.NameToLayer( "Wren" ) );
+
+        return true;
     }
 
 

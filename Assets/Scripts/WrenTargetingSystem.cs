@@ -22,8 +22,8 @@ using WrenUtils;
         God.wren.experiments.targeting.CurrentPosition   where to go / pull toward / look
         WrenTargetingSystem.OnLock / OnLetGo             the moment it changes
 
-    What can be targeted : whatever ping points at right now , every other player , God.targetableObjects , and anything with a
-    Targetable on it.
+    What can be targeted : whatever ping points at right now , every other player , God.targetableObjects , anything with a
+    Targetable on it , and the crystal birds closest to you ( CrystalTargets ).
 
 */
 public class WrenTargetingSystem : MonoBehaviour
@@ -343,7 +343,7 @@ public class WrenTargetingSystem : MonoBehaviour
         }
 
         foreach ( var t in God.targetableObjects ) Found( t , Vector3.zero , Color.white );
-        foreach ( var t in Targetable.all ) Found( t.transform , t.offset , t.color );
+        foreach ( var t in Targetable.all ) Found( t.transform , t.offset , t.color , t.nearest );
     }
 
     // portals and custom points carry their own colour , the rest go by what kind they are ( like the sky columns )
@@ -353,12 +353,12 @@ public class WrenTargetingSystem : MonoBehaviour
         return Color.HSVToRGB( Mathf.Repeat( type * .1f , 1 ) , .55f , 1 );
     }
 
-    void Found( Transform thing , Vector3 offset , Color color )
+    void Found( Transform thing , Vector3 offset , Color color , float from = -1 )
     {
         if ( thing == null || !thing.gameObject.activeInHierarchy ) return;
 
         float distance = Vector3.Distance( thing.TransformPoint( offset ) , wren.transform.position );
-        if ( distance < nearest || ( furthest > 0 && distance > furthest ) ) return;
+        if ( distance < ( from >= 0 ? from : nearest ) || ( furthest > 0 && distance > furthest ) ) return;
 
         var m = marks.Find( x => x.thing == thing );
         if ( m == null ) {

@@ -10,6 +10,9 @@ public class Targetable : MonoBehaviour
     [Tooltip( "Where on it the mark goes , in its own space" )]
     public Vector3 offset;
 
+    [Tooltip( "Can be picked from this close ( meters ). Below 0 : the same as everything else ( WrenTargetingSystem > Nearest )" )]
+    public float nearest = -1;
+
     [ColorUsage( false , false )] public Color color = Color.white;
 
     void OnEnable()

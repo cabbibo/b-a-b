@@ -163,18 +163,7 @@ void GetOceanSurfaceAndUnderwaterData
 }
 
 #ifdef CREST_OCEAN_EMISSION_INCLUDED
-half3 ApplyUnderwaterEffect
-(
-	const int2 i_positionSS,
-	const float3 scenePos,
-	half3 sceneColour,
-	const half3 lightCol,
-	const float3 lightDir,
-	const float sceneZ,
-	const float fogDistance,
-	const half3 view,
-	const bool hasCaustics
-)
+half3 UnderwaterScatterColour(const half3 view, const float3 lightDir, const half3 lightCol)
 {
 	half3 scatterCol = 0.0;
 	int sliceIndex = clamp(_CrestDataSliceOffset, 0, _SliceCount - 2);
@@ -220,6 +209,24 @@ half3 ApplyUnderwaterEffect
 			);
 		}
 	}
+	return scatterCol;
+}
+
+half3 ApplyUnderwaterEffect
+(
+	const int2 i_positionSS,
+	const float3 scenePos,
+	half3 sceneColour,
+	const half3 lightCol,
+	const float3 lightDir,
+	const float sceneZ,
+	const float fogDistance,
+	const half3 view,
+	const bool hasCaustics
+)
+{
+	half3 scatterCol = UnderwaterScatterColour(view, lightDir, lightCol);
+	int sliceIndex = clamp(_CrestDataSliceOffset, 0, _SliceCount - 2);
 
 #if _CAUSTICS_ON
 	if (hasCaustics)

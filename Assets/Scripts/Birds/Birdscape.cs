@@ -435,7 +435,7 @@ public class Birdscape : MonoBehaviour
             }
             if ( God.audio != null ) God.audio.Play( God.sounds.eatClip );
         }
-        Give( b , b.bird.crystals );
+        Give( b , b.bird.crystals , true );
         onCatch.Invoke( b );
         FeatherBirds.Burst( b.body , true );                                // if it has any
 
@@ -445,11 +445,13 @@ public class Birdscape : MonoBehaviour
         Lose( b );
     }
 
-    void Give( LivingBird b , int crystals )
+    void Give( LivingBird b , int crystals , bool ate = false )
     {
         if ( !game || God.wren == null ) return;
         if ( b.bird.fullness > 0f ) God.wren.stats.FullnessAdd( b.bird.fullness );
-        if ( crystals > 0 ) God.wren.shards.CollectShards( crystals , b.bird.crystalType , b.mind.pos );
+        // eaten: it comes apart , and what it is worth gets to you with its crystals
+        if ( ate ) CrystalBirds.CrystalBurst.Like( b.bird , b.mind.pos , b.mind.vel , b.mind.kind.wingspan , God.wren.physics.rb.velocity , crystals , b.bird.crystalType );
+        else if ( crystals > 0 ) God.wren.shards.CollectShards( crystals , b.bird.crystalType , b.mind.pos );
     }
 
     void Refill()

@@ -16,7 +16,7 @@ public class Waking
 }
 
 // Food it has to go and get. Any bird can.
-public enum Hunts { WhatIsThere , Fishes , HuntsBirds }
+public enum Hunts { WhatIsThere , Fishes , HuntsBirds , HuntsButterflies }
 
 [System.Serializable]
 public class Hunting
@@ -60,7 +60,7 @@ public partial class CrystalBirdSO
     public Waking waking = new Waking();
     [Tooltip( "When it is awake" )] public UpWhen upWhen;
     public Caught caught = new Caught();
-    [Tooltip( "Fishes: hangs over the water , falls in and comes up with one. Hunts birds: climbs over another flock and comes down through it. What is there: seeds and crumbs , where it lands" )] public Hunts hunts;
+    [Tooltip( "Fishes: hangs over the water , falls in and comes up with one. Hunts birds: climbs over another flock and comes down through it. Hunts butterflies: goes after one , all twists and turns , and snaps at it. What is there: seeds and crumbs , where it lands" )] public Hunts hunts;
     public Hunting hunting = new Hunting();
     public Chase chase = new Chase();
     // the way they all are to begin with

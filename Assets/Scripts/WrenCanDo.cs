@@ -44,10 +44,10 @@ public class WrenCanDo : MonoBehaviour
     [Tooltip( "Press D-Right a beat longer to start drawing a tunnel of air behind you , again to stop. Anyone can fly back through it" )]
     public bool wake;
 
-    [Tooltip( "Tap D-Right to whip round and keep your speed ( instead of magnetize )" )]
+    [Tooltip( "Tap D-Up to whip round and keep your speed ( instead of call )" )]
     public bool flip;
 
-    [Tooltip( "Double tap D-Up and only you slow down , again to stop" )]
+    [Tooltip( "Double tap D-Right and only you slow down , again to stop" )]
     public bool slowTime;
 
 

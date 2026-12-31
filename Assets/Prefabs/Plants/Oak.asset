@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Oak
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 4300000, guid: 2464be46907e2484ea220593d56df1c8, type: 2}
+  meshScale: 1
+  imposterQuad: {fileID: 4300000, guid: a81aad5b4c8b8fbf7c5851a59ac723e8, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: ff22062379e5a7a419471914260e2d7e, type: 2}
+  perHundred: 16
+  size: {x: 3.1520047, y: 5.730918}
+  drifts: 0.55
+  driftSize: 60
+  lean: 0.1
+  steepest: 45
+  aboveSea: 1.6
+  swapAt: 80
+  endsAt: 2500
+  growFrom: 400
+  grow: 0.1
+  biggest: 1.5
+  thinOut: 1
+  farCutoff: 0.25
+  shadowsTo: 220
+  feeds: 0
+  feedsAt: {x: -0.18511845, y: 1.2966378, z: -0.16655341}

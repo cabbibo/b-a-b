@@ -29,6 +29,7 @@ public class CrystalFlock
     public bool   youHere , caged;
     public UnityEngine.Vector3 youGo;       // how you go
     public System.Func<UnityEngine.Vector3 , bool> inside;     // where they may go and hunt. Empty: anywhere
+    public volatile bool preyCaught;        // one of them got it
     public bool   preyHere;                 // for those that hunt birds: one of another flock
     public UnityEngine.Vector3 preyAt , preyGo;
     public LivingBirds.BirdLand  hill;
@@ -62,12 +63,14 @@ public class CrystalFlock
 
     // ── what they hold on to
     public readonly List<CrystalTree> trees = new List<CrystalTree>();
+    public readonly List<CrystalTree> real = new List<CrystalTree>();           // places in trees that stand there already. They like those better than growing one
     public System.Action<CrystalTree> planted;                  // whoever knows the land says how high it is there
     public System.Func<V3 , double> digs;                       // and how deep it has to go , so nothing stands on air where it is steep
     public CrystalTree Plant( CrystalBirdSO q , Perch k , V3 c , double yaw ) { CrystalTree t = new CrystalTree( q , k , c , yaw , digs != null ? digs( c ) : .2 ); if ( planted != null ) planted( t ); trees.Add( t ); return t; }
     // one that nobody wants any more goes back into the ground , when there are enough of them
     void Tend()
     {
+        foreach ( CrystalTree t in real ) t.Grow( clock );
         bool many = trees.Count >= System.Math.Max( 7 , birds.Count + 3 );
         for ( int i = trees.Count - 1; i >= 0; i-- ) {
             CrystalTree t = trees[i]; bool used = false; foreach ( CrystalBird b in birds ) used |= b.tree == t;

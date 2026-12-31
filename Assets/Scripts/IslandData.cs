@@ -192,12 +192,15 @@ public class IslandData : MonoBehaviour
             positionToCheck = debugValueTransform.position;
         }
 
-        if ( God.wren != null ) {
+        // a scene playing by itself has no God , and still wants its biomes on the ground
+        var inGame = God.instance != null;
+
+        if ( inGame && God.wren != null ) {
             positionToCheck = God.wren.transform.position;
         }
 
         oWrenUVPosition = wrenUVPosition;
-        wrenUVPosition = God.UVInMap( positionToCheck );
+        if ( inGame ) wrenUVPosition = God.UVInMap( positionToCheck );
 
         var mpb = new MaterialPropertyBlock();
         terrain.GetSplatMaterialPropertyBlock( mpb );
@@ -209,6 +212,7 @@ public class IslandData : MonoBehaviour
 
         terrain.SetSplatMaterialPropertyBlock( mpb );
 
+        if ( !inGame ) return;
 
         if ( !onIsland ) {
             WhileHibernate();

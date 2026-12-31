@@ -10,15 +10,21 @@ namespace CrystalBirds
 {
 // Bird Island > Birds > How to make birds: a window that shows how , and does it ( CrystalBirdGuide ).
 // Bird Island > Birds > Open crystal birds: the scene with all of them in it.
+// Bird Island > Birds > Crystal birds fly while you edit: in the Scene view , without playing. On or off , for all scenes.
 // Bird Island > Birds > Put crystal birds in this scene: the same birds , on any land.
 // Bird Island > Birds > Put a flock of crystal birds here: one flock where you are looking , with a home , places and a path you can give it.
 // Bird Island > Birds > Put a cage of crystal birds here: a box with 33 of them in it , like the ones in "crystal birds". Drop another bird on its Kind.
+// Bird Island > Birds > Put a tree they can land in here: a fantasy tree. Birds that share its cage , or live near it , land in it.
+// Bird Island > Birds > Put geese in the sky here: Vs that cross the sky , one after another.
+// Bird Island > Birds > Put giants on a curve here: very big birds with a draft you can ride , and a crowd you can catch.
+// Bird Island > Birds > Put rising air with vultures here: an updraft , and slow birds that go round in it.
+// Bird Island > Birds > Put a spine to eat here: the big vertebrae , one by one.
 // Bird Island > Birds > Tell crystal birds what is here: a river , a forest , ruins , a nest , anything the land can't say itself.
 // Bird Island > Birds > Bring back missing crystal birds: every bird from the Gemstone birds page is one asset. The ones you threw away come back as they were , yours stay as you left them.
 [InitializeOnLoad]
 public static class CrystalBirdMenu
 {
-    const string FOLDER = "Assets/Resources/DesignConfigs/GemBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt" , SCENE = "Assets/Scenes/USEFUL_SCENES/crystal birds.unity" , CAGE = "Assets/Prefabs/Activities/Area Crystal Birds.prefab";
+    const string FOLDER = "Assets/Resources/DesignConfigs/GemBirds" , LIST = "Assets/Scripts/CrystalBirds/Editor/CrystalBirds.txt" , SCENE = "Assets/Scenes/USEFUL_SCENES/CrystalBirds.unity" , CAGE = "Assets/Prefabs/Activities/Area Crystal Birds.prefab" , TREE = "Assets/Prefabs/Enviornment/Tree to land in 1.prefab";
 
     [System.Serializable] class Called { public string name = ""; }
 
@@ -37,6 +43,10 @@ public static class CrystalBirdMenu
         if ( Application.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) return;
         EditorSceneManager.OpenScene( SCENE );
     }
+
+    const string EDIT = "Bird Island/Birds/Crystal birds fly while you edit";
+    [MenuItem( EDIT , false , -17 )] static void Edit() { CrystalBirdGarden.FlyWhileYouEdit = !CrystalBirdGarden.FlyWhileYouEdit; }
+    [MenuItem( EDIT , true )]        static bool EditTick() { Menu.SetChecked( EDIT , CrystalBirdGarden.FlyWhileYouEdit ); return !Application.isPlaying; }
 
     [MenuItem( "Bird Island/Birds/Put crystal birds in this scene" , false , 39 )]
     static void PutHere()
@@ -105,6 +115,85 @@ public static class CrystalBirdMenu
         go.transform.position = Here();
         if ( kind != null ) go.GetComponent<CrystalBirdPlace>().Change( kind );
         Placed( go , "A cage of crystal birds" );
+    }
+
+    [MenuItem( "Bird Island/Birds/Put a tree they can land in here" , false , 42 )]
+    static void PutTree()
+    {
+        var tree = AssetDatabase.LoadAssetAtPath<GameObject>( TREE );
+        if ( tree == null ) { Debug.LogWarning( "Crystal birds: " + TREE + " isn't there." ); return; }
+        var go = (GameObject)PrefabUtility.InstantiatePrefab( tree );
+        go.transform.position = Here();
+        Placed( go , "A tree to land in" );
+    }
+
+    // ── Up in the air ───────────────────────────────────────────────────────────────────────────
+    static CrystalBirdSO Kind( string name ) { return AssetDatabase.LoadAssetAtPath<CrystalBirdSO>( FOLDER + "/" + name + ".asset" ); }
+    static T InTheAir<T>( string name , float high ) where T : Component
+    {
+        var go = new GameObject( name ); go.transform.position = Here() + Vector3.up * high; go.SetActive( false );      // it starts when it has everything
+        return go.AddComponent<T>();
+    }
+
+    [MenuItem( "Bird Island/Birds/Put geese in the sky here" , false , 44 )]
+    static void PutGeese()
+    {
+        CrystalSkein s = InTheAir<CrystalSkein>( "Geese in the sky" , 120f );
+        s.kind = Selection.activeObject as CrystalBirdSO; if ( s.kind == null ) s.kind = Kind( "Snow goose" );
+        s.gameObject.SetActive( true ); Placed( s.gameObject , "Geese in the sky" );
+    }
+
+    [MenuItem( "Bird Island/Birds/Put giants on a curve here" , false , 45 )]
+    static void PutGiants()
+    {
+        CrystalGiant g = InTheAir<CrystalGiant>( "Giants on a curve" , 45f ); var c = g.GetComponent<SplineContainer>();
+        c.Spline.Clear();
+        for ( int i = 0; i < 8; i++ ) { float a = i * Mathf.PI / 4f; c.Spline.Add( new BezierKnot( new Vector3( Mathf.Sin( a ) * 220f , i % 2 * 8f , Mathf.Cos( a ) * 180f ) ) , TangentMode.AutoSmooth ); }
+        c.Spline.Closed = true;
+        g.kind = Selection.activeObject as CrystalBirdSO; if ( g.kind == null ) g.kind = Kind( "Wide and patient" );
+        foreach ( string n in new[] { "Scissor swallow" , "Skitter" , "Bounding" } ) if ( Kind( n ) != null ) g.crowd.Add( Kind( n ) );
+        g.gameObject.SetActive( true ); Placed( g.gameObject , "Giants on a curve" );
+    }
+
+    const string UPDRAFT = "Assets/Prefabs/Enviornment/Updraft.prefab" , NEST = "Assets/Prefabs/Enviornment/Nests/Nest to live in ";
+    [MenuItem( "Bird Island/Birds/Put an updraft here" , false , 46 )]
+    static void PutUpdraft() { Placed( NewUpdraft( Here() ) , "An updraft" ); }
+    static GameObject NewUpdraft( Vector3 at )
+    {
+        var made = AssetDatabase.LoadAssetAtPath<GameObject>( UPDRAFT ); GameObject go;
+        if ( made != null ) go = (GameObject)PrefabUtility.InstantiatePrefab( made ); else { go = new GameObject( "Updraft" ); go.AddComponent<UpdraftZone>(); go.AddComponent<Updraft>(); }
+        go.transform.position = at; return go;
+    }
+
+    // seven of them in an arc , facing in. Drag them where you want them
+    [MenuItem( "Bird Island/Birds/Put swallows' nests here" , false , 46 )]
+    static void PutNests()
+    {
+        CrystalNests c = InTheAir<CrystalNests>( "Swallows' nests" , 0f ); c.kind = Selection.activeObject as CrystalBirdSO; if ( c.kind == null ) c.kind = Kind( "Scissor swallow" );
+        for ( int i = 0; i < 7; i++ ) {
+            var made = AssetDatabase.LoadAssetAtPath<GameObject>( NEST + ( i % 7 + 1 ) + ".prefab" ); GameObject n = made != null ? (GameObject)PrefabUtility.InstantiatePrefab( made ) : new GameObject( "Nest" );
+            if ( n.GetComponent<CrystalNest>() == null ) n.AddComponent<CrystalNest>(); float a = ( i - 3 ) * .32f; n.transform.SetParent( c.transform , false ); n.transform.localPosition = new Vector3( Mathf.Sin( a ) * 12f , 7f + i % 3 * 2.2f , -Mathf.Cos( a ) * 12f ); n.transform.localRotation = Quaternion.Euler( 0f , -a * Mathf.Rad2Deg , 0f );
+        }
+        c.gameObject.SetActive( true ); Placed( c.gameObject , "Swallows' nests" );
+    }
+
+    [MenuItem( "Bird Island/Birds/Put soaring birds here" , false , 46 )]
+    static void PutThermal()
+    {
+        CrystalThermal t = InTheAir<CrystalThermal>( "Soaring birds" , 0f );
+        t.kind = Selection.activeObject as CrystalBirdSO; if ( t.kind == null ) t.kind = Kind( "Shape 18" );
+        // they need at least one updraft
+        if ( !Updraft.All.Any( u => ( u.transform.position - t.transform.position ).magnitude < t.goesAsFarAs ) ) Placed( NewUpdraft( t.transform.position ) , "An updraft" );
+        t.gameObject.SetActive( true ); Placed( t.gameObject , "Soaring birds" );
+    }
+
+    [MenuItem( "Bird Island/Birds/Put a spine to eat here" , false , 47 )]
+    static void PutSpine()
+    {
+        CrystalSpine s = InTheAir<CrystalSpine>( "Spine to eat" , 35f ); s.transform.localScale = new Vector3( 90f , 30f , 90f );
+        s.mesh     = AssetDatabase.LoadAllAssetsAtPath( AssetDatabase.GUIDToAssetPath( "63492a964e2dde445aa1f9530c18e395" ) ).OfType<Mesh>().FirstOrDefault();       // the Bad Boy's
+        s.material = AssetDatabase.LoadAssetAtPath<Material>( AssetDatabase.GUIDToAssetPath( "c33a757f06a119a429b583ea3d79e914" ) );
+        s.gameObject.SetActive( true ); Placed( s.gameObject , "A spine to eat" );
     }
 
     [MenuItem( "Bird Island/Birds/Tell crystal birds what is here" , false , 43 )]
@@ -200,7 +289,8 @@ public class CrystalBirdGardenEditor : Editor
         DrawDefaultInspector();
         GUILayout.Space( 6 );
         if ( GUILayout.Button( "Everybody there is ( " + _all + " kinds )" ) ) { Undo.RecordObject( g , "Everybody" ); g.kinds = CrystalBirdMenu.All(); EditorUtility.SetDirty( g ); }
-        if ( Application.isPlaying && GUILayout.Button( "Settle again" ) ) g.Settle();
+        if ( GUILayout.Button( "Settle again" ) ) { if ( Application.isPlaying ) g.Settle(); else CrystalBirdGarden.Again(); }
+        if ( !Application.isPlaying ) CrystalBirdGarden.FlyWhileYouEdit = EditorGUILayout.ToggleLeft( new GUIContent( "Fly while you edit" , "In the Scene view , without playing. For all scenes , on this computer." ) , CrystalBirdGarden.FlyWhileYouEdit );
     }
 }
 

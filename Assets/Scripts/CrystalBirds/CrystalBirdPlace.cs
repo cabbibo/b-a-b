@@ -13,6 +13,7 @@ namespace CrystalBirds
 // drag in. Switch the box off and they are free.
 //
 // Menu: Bird Island > Birds > Put a flock of crystal birds here , or > Put a cage of crystal birds here
+[ExecuteAlways]
 public class CrystalBirdPlace : MonoBehaviour
 {
     [Tooltip( "Which bird." )]
@@ -93,8 +94,10 @@ public class CrystalBirdPlace : MonoBehaviour
     public static IReadOnlyList<CrystalBirdPlace> All { get { return all; } }
     void OnEnable()  { all.Add( this ); CrystalBirdGarden.Again(); }
     void OnDisable() { all.Remove( this ); CrystalBirdGarden.Again(); }
-    void Start()
+    void Start() { Begin(); }
+    public void Begin()
     {
+        if ( !Application.IsPlaying( gameObject ) ) return;         // while you edit , CrystalBirdGarden.WhileYouEdit sees to it
         Say();
         CrystalBirdGarden.For( this , null );
     }

@@ -20,10 +20,12 @@ public class CrystalTree
     public class Limb { public Piece s; public double t , L , give , ph; public bool leaf; public V3 p0 , d0; }
 
     public readonly Perch  k;
-    public readonly V3     c , f , r;               // the place itself , which way whoever comes will face , and to the right of that
+    public V3              c;                       // the place itself
+    public readonly V3     f , r;                   // which way whoever comes will face , and to the right of that
     public readonly double yaw;
     public readonly Limb[] limbs;
     public readonly Spring b = new Spring( 13 , .16 );
+    public readonly bool   real;                    // a tree that stands there already ( CrystalBirdTree ): only the place to hold on to is ours , and nothing is drawn
     public double t , gone , floor;                 // how old. How much of it has gone again , 1 all of it. floor: how high its birds' ground is in the real world
     readonly List<Limb> _new = new List<Limb>();
     readonly int _sd; readonly Color _ink;
@@ -49,6 +51,8 @@ public class CrystalTree
             Put( Cutting.Petal , p , new V3( Cos( a ) * Cos( e ) , Sin( e ) , Sin( a ) * Cos( e ) ) , V3.up , L , L * .46 , L * .10 , Leaf( i0 + j ) , when + .06 * j , L , give , true , i0 + j * 2.1 );
         }
     }
+
+    public CrystalTree( Perch k , V3 c , double yaw , double floor ) { this.k = k; this.c = c; this.yaw = yaw; this.floor = floor; f = Fwd( yaw ); r = Fwd( yaw + 90 ); real = true; limbs = new Limb[0]; }
 
     // dig: how deep it goes into the ground , more where that is steep
     public CrystalTree( CrystalBirdSO q , Perch k , V3 c , double yaw , double dig )

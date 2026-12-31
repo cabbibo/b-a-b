@@ -553,10 +553,13 @@ public class Wren : MonoBehaviour
                     }
 
 
-                } else {
-                    beacon.PlaceBeacon( Vector3.one * 1000000f );
                 }
 
+            }
+
+            // it stays where you put it , until you're somewhere else ( that spot is nowhere on another island )
+            if ( beacon && state.beaconOn && beacon.placedIn != God.state.currentSceneID ) {
+                state.SetBeaconOn( false );
             }
 
 

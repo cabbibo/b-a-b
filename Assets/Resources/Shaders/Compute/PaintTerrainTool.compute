@@ -25,6 +25,7 @@ float2 _PaintScreenDirection;
 float  _PaintSize;
 float  _PaintOpacity;
 float  _PaintStrength;
+float  _PaintDensity;     // PaintFood : what a stroke settles at. 1 = full
 int    _WhichBrush;
 int    _TotalBrushes;
 
@@ -282,9 +283,12 @@ void PaintFood( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID )
 
     float val = v[ _WhichBrush ];
 
-    val += .04 * lerp( _PaintOpacity * _PaintStrength , 0 , l );
-    val = saturate( val );
+    float add = .04 * lerp( _PaintOpacity * _PaintStrength , 0 , l );
 
+    // towards the density from either side , so a thin brush also thins out what's too thick. Reversed = towards nothing
+    if ( add >= 0 ) { val = val < _PaintDensity ? min( val + add , _PaintDensity ) : max( val - add , _PaintDensity ); }
+    else            { val += add; }
+    val = saturate( val );
 
 
 

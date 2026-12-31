@@ -40,6 +40,7 @@ public partial class CrystalBird : ISeen
     // The ground isn't flat. How much higher it is somewhere than right under the bird: the slope there , and 0 while it flies high
     public double slopeX , slopeZ;
     public double floor , air;                      // how high the ground under it is in the real world , and what that was smoothed out to while it flies. Only whoever draws them cares
+    public float swell , waveIs; public int floats = -1;                 // how much the wave under it lifts it , how high that wave is , and its place in the list of those on the water ( CrystalBirdGarden.Waves )
     public double aloft , top , under , rises; public int branch = -1; public bool coming;                    // how much higher than that it lives up there , and how steeply it goes there , in degrees
     public V3     strays;                           // its own bit away from where the flock is going
     public V3     before;                           // where it was one step ago

@@ -22,9 +22,45 @@ public partial class CrystalBird
     {
         CrystalMind m = mind;
         if ( down || m.spot == null || m.set < .55 ) { round1 = 0; return false; }
-        if ( ( round1 += H ) < 6.5 ) return false;
+        // a real tree can't come to the bird: it gets the time to fly there , and then to try longer
+        bool to = tree != null && tree.real;
+        if ( to && ( tree.c - p ).Flat > 14 ) return false;
+        if ( ( round1 += H ) < ( to ? 13 : 6.5 ) ) return false;
+        notThat = to ? tree : null;
         round1 = 0; m.spot.p = Add( p.OnGround , Fwd( head ) , Min( 9 , 3.5 + s0 * .55 ) ); falling = null; return true;
     }
+
+    // the nearest place in a real tree that nobody else in the flock has. On a trunk , rather one on this side of it
+    CrystalTree notThat;                            // the one it just gave up on
+    CrystalTree Real( V3 a )
+    {
+        CrystalTree to = null; double best = 1e9;
+        foreach ( CrystalTree x in S.real ) {
+            if ( x.k != q.sits ) continue;
+            double d = ( x.c - a ).Flat + ( x.k == Perch.OnATrunk ? .12 * Abs( Wrap( YawTo( x.c - p ) - x.yaw ) ) : 0 ) + ( x == notThat ? 60 : 0 ); if ( d >= best ) continue;
+            bool taken = false; foreach ( CrystalBird b in S.birds ) if ( b != this && b.tree == x ) taken = true;
+            if ( !taken ) { best = d; to = x; }
+        }
+        return to;
+    }
+    // it is in one already , from the start
+    public void StartIn( CrystalTree x )
+    {
+        tree = x; head = yaw = x.yaw; V3 at = Add( Add( x.c , Fwd( head ) , kind.seat.o.z ) , Fwd( head + 90 ) , kind.seat.o.x ); p = before = new V3( at.x , p.y , at.z );
+        floor = floorWas = top = under = x.floor; air = x.floor - Its.low * S.size; aloft = 0; pk.x = 1; nearly = 1;
+    }
+    public void StartInATree() { if ( !down || !Perched || Busy ) return; CrystalTree x = Real( p ); if ( x != null ) StartIn( x ); }
+
+    // the last of the way to a real tree. The longer it goes round , the more it is helped
+    void Closer()
+    {
+        if ( down || mind.spot == null || mind.set < .55 || tree == null || !tree.real ) return;
+        V3 d = ( tree.c - p ).OnGround; double l = d.Flat , k = Sm( 1.5 , 7 , round1 ) * Sm( 14 , 8 , l ); if ( k <= 0 || l < .05 ) return;
+        p = Add( p , d , Min( Ease( 1.6 * k ) , 4 * H / l ) );
+        if ( l > 1.2 ) { double e = Wrap( YawTo( d ) - head ) * Ease( 2.4 * k ); head += e; mind.psi += Wrap( YawTo( d ) - mind.psi ) * Ease( 3 * k ); }
+    }
+    // it came down beside it: there is only air there , so up again
+    bool Short() { if ( !Perched || Busy || tree == null || !tree.real || ( tree.c - p ).Flat <= 2.6 ) return false; p.y = lift + .15; vy = Max( vy , 1.4 ); falling = null; return true; }
 
     double nearly;
     void GoesToIt( bool fresh )
@@ -34,8 +70,8 @@ public partial class CrystalBird
         if ( !down && m.spot != null && falling == null ) {
             V3 a = m.spot.p; double far = tree != null ? ( tree.c - a ).Flat : 99;
             if ( tree == null || tree.k != k || far > 9 ) {
-                CrystalTree old = null; double best = 13;
-                if ( !fresh ) foreach ( CrystalTree x in S.trees ) { double d = ( x.c - a ).Flat; if ( x.k != k || d >= best || x.gone > 0 ) continue; bool taken = false; foreach ( CrystalBird b in S.birds ) if ( b != this && b.tree == x ) taken = true; if ( !taken ) { best = d; old = x; } }
+                CrystalTree old = Real( a ); double best = 13;
+                if ( !fresh && old == null ) foreach ( CrystalTree x in S.trees ) { double d = ( x.c - a ).Flat; if ( x.k != k || d >= best || x.gone > 0 ) continue; bool taken = false; foreach ( CrystalBird b in S.birds ) if ( b != this && b.tree == x ) taken = true; if ( !taken ) { best = d; old = x; } }
                 if ( old != null ) { tree = old; m.spot.p = new V3( old.c.x , a.y , old.c.z ); }
                 else {
                     // trees leave each other room
@@ -44,12 +80,13 @@ public partial class CrystalBird
                 }
             }
             else m.spot.p = new V3( tree.c.x , a.y , tree.c.z );
+            Closer();
         }
         if ( down && ( tree == null || tree.k != k || ( tree.c - p ).Flat > 3 ) ) tree = S.Plant( q , k , Add( p.OnGround , Fwd( head ) , -kind.seat.o.z ) , head );
         double hh = p.y - lift;
         nearly = down ? 1 : tree != null && ( falling != null || want != null && want.land > .55 && want.D < 3.2 ) ? Sm( 2.8 , .3 , hh ) * Sm( 4.2 , 2.6 , ( tree.c - p ).Flat ) : 0;
         if ( tree != null && nearly > 0 ) {
-            double s = Wrap( head - tree.yaw ) , y = k == Perch.OnATrunk ? ( down ? gripAt ?? head : head ) : Abs( s ) < 90 ? tree.yaw : tree.yaw + 180;
+            double s = Wrap( head - tree.yaw ) , y = k == Perch.OnATrunk && !tree.real ? ( down ? gripAt ?? head : head ) : Abs( s ) < 90 || k == Perch.OnATrunk ? tree.yaw : tree.yaw + 180;
             if ( down ) { if ( gripAt == null ) gripAt = head; head += Wrap( y - head ) * Ease( 5 ); r *= 1 - Ease( 9 ); } else gripAt = null;
             V3 w = kind.seat.o; double back = -w.z + ( k == Perch.UnderABranch || k == Perch.UnderARoof ? 1.5 * Sm( .05 , 1.3 , hh ) : 0 ) , e = Ease( down ? 9 : 5 * nearly );
             V3 to = Add( Add( tree.c , Fwd( head ) , -back ) , Fwd( head + 90 ) , down ? w.x : 0 );
@@ -66,7 +103,7 @@ public partial class CrystalBird
         pk.w = down ? 7.5 : nearly > 0 ? 6 : 4.2; pk.To( down ? 1 : nearly );
         raised = Its.high * pk.x + ( down && ( q.sits == Perch.UnderABranch || q.sits == Perch.UnderARoof ) ? -.5 : 0 ) * pk.x;
     }
-    void TouchOnIt( double h1 ) { if ( !Perched || tree == null ) return; run = 0; hops = 0; tree.b.v -= Cl( h1 , .6 , 4 ) * .55 + .35; gripAt = head; }
+    void TouchOnIt( double h1 ) { if ( !Perched || tree == null ) return; notThat = null; run = 0; hops = 0; tree.b.v -= Cl( h1 , .6 , 4 ) * .55 + .35; gripAt = head; }
 
     // how it sits is on top of how it leans
     void HoldOn()

@@ -18,6 +18,7 @@ TEXTURE2D_X(_CrestOceanMaskTexture);
 TEXTURE2D_X(_CrestOceanMaskDepthTexture);
 
 #include "UnderwaterEffectShared.hlsl"
+#include "UnderwaterLook.hlsl"
 
 struct Attributes
 {
@@ -103,6 +104,41 @@ real4 Frag (Varyings input) : SV_Target
 
 #if _DEBUG_VIEW_OCEAN_MASK
 	return DebugRenderOceanMask(isOceanSurface, isUnderwater, mask, sceneColour);
+#endif
+
+#if !CREST_WATER_VOLUME
+	// These look at the neighbouring pixels so have to be outside of the branch.
+	const float3 lookPositionWS = ComputeWorldSpacePosition(uv, rawDepth, UNITY_MATRIX_I_VP);
+	const float3 lookDirection = normalize(lookPositionWS - _WorldSpaceCameraPos);
+	// Some ocean shaders write their depth too, so the surface and the scene are the same thing there.
+	const float lookSurfaceZ = CrestLinearEyeDepth(rawOceanDepth);
+	const bool lookIsSurface = isOceanSurface || (rawOceanDepth > 0.0 && sceneZ > lookSurfaceZ * 0.985 - 0.05);
+	const float lookDistance = (lookIsSurface ? lookSurfaceZ : sceneZ) / dot(-UNITY_MATRIX_I_V._13_23_33, lookDirection);
+	const float3 lookPosition = _WorldSpaceCameraPos + lookDirection * lookDistance;
+	const UnderwaterRay lookRay = MakeUnderwaterRay(lookDirection);
+	const float3 lookDdx = ddx(lookPosition), lookDdy = ddy(lookPosition);
+	float3 lookNormal = cross(lookDdy, lookDdx);
+	lookNormal *= (dot(lookNormal, lookDirection) > 0.0 ? -1.0 : 1.0) / max(length(lookNormal), 1e-9);
+
+	if (isUnderwater && _UnderwaterLook > 0.5)
+	{
+		sceneColour = ApplyUnderwaterLook
+		(
+			positionSS,
+			sceneColour,
+			lookRay,
+			lookPosition,
+			lookNormal,
+			lookDdx.xz,
+			lookDdy.xz,
+			lookDistance,
+			lookIsSurface,
+			hasCaustics,
+			lookSurfaceZ,
+			UnderwaterScatterColour(-lookDirection, _UnderwaterSunWater, _UnderwaterSunColor)
+		);
+	}
+	else
 #endif
 
 	if (isUnderwater)

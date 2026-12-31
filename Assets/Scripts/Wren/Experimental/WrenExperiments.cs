@@ -15,10 +15,11 @@ using WrenUtils;
     the other stick , let go to lock on ). The rest you just press : your thumb goes back and they carry on by themselves.
     Out of the box they only use call's and magnetize's buttons :
 
-        D-Up      hold       : targeting             double tap          : slow time
-                  tap        : let go of what you've targeted , or call if there's nothing
-        D-Right   tap        : flip                  press a beat longer : start / stop a wake
-                  ( magnetize is what D-Right does , it comes back when flip's off )
+        D-Up      hold       : targeting
+                  tap        : let go of what you've targeted , or flip if there's nothing
+                  ( call is what D-Up does , it comes back when flip's off )
+        D-Right   tap        : magnetize , like always
+                  double tap : slow time             press a beat longer : start / stop a wake
 
 */
 public class WrenExperiments : MonoBehaviour
@@ -53,8 +54,8 @@ public class WrenExperiments : MonoBehaviour
     [Header( "Buttons ( the D-pad shares nicely , anywhere else you get both )" )]
     [Tooltip( "Held. You aim with the stick on the other side from it" )]
     public Button  targetingButton = Button.DUp;
-    public Binding slowTimeButton  = new( Button.DUp , Press.DoubleTap );
-    public Binding flipButton      = new( Button.DRight , Press.Tap );
+    public Binding slowTimeButton  = new( Button.DRight , Press.DoubleTap );
+    public Binding flipButton      = new( Button.DUp , Press.Tap );
     public Binding wakeButton      = new( Button.DRight , Press.ABeatLonger );
 
     [Tooltip( "How long 'a beat longer' is ( seconds )" )]
@@ -82,7 +83,7 @@ public class WrenExperiments : MonoBehaviour
         public float sinceTap = 1000;
     }
 
-    bool tapUsed; // this frame's tap of targeting's button let go of something , so it isn't also a call
+    bool tapUsed; // this frame's tap of targeting's button let go of something , so it isn't also a flip or a call
 
     readonly State[] states = new State[System.Enum.GetValues( typeof( Button ) ).Length];
 
@@ -131,7 +132,7 @@ public class WrenExperiments : MonoBehaviour
             if ( Tapped( targetingButton ) ) tapUsed = targeting.Tap();
         }
 
-        if ( FlipOn && inAir && Fired( flipButton ) ) flip.Flip();
+        if ( FlipOn && inAir && Fired( flipButton ) && !( tapUsed && flipButton.button == targetingButton ) ) flip.Flip();
         if ( WakeOn && inAir && Fired( wakeButton ) ) wake.Toggle();
 
         if ( SlowTimeOn && inAir && Fired( slowTimeButton ) ) {

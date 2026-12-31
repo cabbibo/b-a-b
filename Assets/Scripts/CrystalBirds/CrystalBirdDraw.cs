@@ -29,6 +29,21 @@ public class CrystalBirdDraw
     public int drawn;                               // how many crystals the last time
 
     static readonly int[] SIDES = { 0,2,3 , 1,3,2 , 0,3,4 , 1,4,3 , 0,4,5 , 1,5,4 , 0,5,2 , 1,2,5 };
+    public const int CORNERS = 144;                 // the most any of them has: a petal
+    // every mesh there is , one after the other , for whoever draws them without one ( ShardTrail ). where it is and which corner of its side , 6 floats each
+    public static float[] Corners( out int kinds )
+    {
+        kinds = KINDS; var to = new float[KINDS * CORNERS * 6]; var at = new List<Vector3>(); var where = new List<Vector3>();
+        for ( int k = 0; k < KINDS; k++ ) {
+            at.Clear(); where.Clear();
+            if ( k == 0 ) for ( int i = 0; i < 24; i++ ) { at.Add( new Vector3( SIDES[i] , 0f , 0f ) ); where.Add( new Vector3( i % 3 == 0 ? 1f : 0f , i % 3 == 1 ? 1f : 0f , i % 3 == 2 ? 1f : 0f ) ); }
+            else CrystalCuts.Sides( (Cutting)( k - 1 ) , at , where );
+            if ( at.Count > CORNERS ) Debug.LogError( "[Crystal birds] " + (Cutting)( k - 1 ) + " has " + at.Count + " corners , more than fit." );
+            for ( int i = 0; i < CORNERS && i < at.Count; i++ ) { int j = ( k * CORNERS + i ) * 6; to[j] = at[i].x; to[j + 1] = at[i].y; to[j + 2] = at[i].z; to[j + 3] = where[i].x; to[j + 4] = where[i].y; to[j + 5] = where[i].z; }
+        }
+        return to;
+    }
+
     static Mesh Make()
     {
         var v = new Vector3[24]; var b = new List<Vector3>( 24 ); var t = new int[24];
@@ -57,9 +72,10 @@ public class CrystalBirdDraw
 
     public void Dispose()
     {
-        foreach ( Mesh m in meshes ) if ( m != null ) Object.Destroy( m );
-        if ( paper != null ) Object.Destroy( paper );
+        foreach ( Mesh m in meshes ) if ( m != null ) Gone( m );
+        if ( paper != null ) Gone( paper );
     }
+    static void Gone( Object o ) { if ( Application.isPlaying ) Object.Destroy( o ); else Object.DestroyImmediate( o ); }
 
     public void Begin() { for ( int k = 0; k < KINDS; k++ ) { foreach ( Batch b in near[k] ) b.count = 0; foreach ( Batch b in far[k] ) b.count = 0; nears[k] = fars[k] = 0; } drawn = 0; }
 
@@ -72,20 +88,24 @@ public class CrystalBirdDraw
         return l[i];
     }
 
+    // One crystal by itself , after its bird came apart ( CrystalBurst )
+    public struct Loose { public Matrix4x4 at; public Vector4 shape , paint , line; public int mesh; }
+    public List<Loose> into;                        // while there is a list here , whatever is drawn goes in there and not on the screen
+    public void Put( ref Loose l , Matrix4x4 at ) { Batch b = Room( true , l.mesh ); int i = b.count++; b.at[i] = at; b.shape[i] = l.shape; b.paint[i] = l.paint; b.line[i] = l.line; drawn++; }
+
     // o: its root in the world , d and u: which way it points and which way is its top , s: how long it is there
     void Put( bool close , float ox , float oy , float oz , V3 x , V3 u , V3 d , float s , Cut c , Color color , Color ink , float style )
     {
-        Batch b = Room( close , 0 );
-        int i = b.count++;
         Matrix4x4 m = new Matrix4x4();
         m.m00 = (float)x.x * s; m.m01 = (float)u.x * s; m.m02 = (float)d.x * s; m.m03 = ox;
         m.m10 = (float)x.y * s; m.m11 = (float)u.y * s; m.m12 = (float)d.y * s; m.m13 = oy;
         m.m20 = (float)x.z * s; m.m21 = (float)u.z * s; m.m22 = (float)d.z * s; m.m23 = oz;
         m.m33 = 1f;
-        b.at[i]    = m;
-        b.shape[i] = new Vector4( (float)c.lz , (float)c.lx , (float)c.rz , (float)c.rx );
-        b.paint[i] = new Vector4( color.r , color.g , color.b , (float)( c.T / c.L ) );
-        b.line[i]  = new Vector4( ink.r , ink.g , ink.b , style );
+        Vector4 shape = new Vector4( (float)c.lz , (float)c.lx , (float)c.rz , (float)c.rx );
+        Vector4 paint = new Vector4( color.r , color.g , color.b , (float)( c.T / c.L ) ) , line = new Vector4( ink.r , ink.g , ink.b , style );
+        if ( into != null ) { into.Add( new Loose { at = m , shape = shape , paint = paint , line = line , mesh = 0 } ); return; }
+        Batch b = Room( close , 0 ); int i = b.count++;
+        b.at[i] = m; b.shape[i] = shape; b.paint[i] = paint; b.line[i] = line;
         drawn++;
     }
 
@@ -93,17 +113,16 @@ public class CrystalBirdDraw
     void Put( bool close , float ox , float oy , float oz , ref Piece s , float size , Color ink , float style )
     {
         if ( s.L <= 0 ) return;
-        Batch b = Room( close , 1 + (int)s.cut );
-        int i = b.count++;
         V3 x = Nrm( Cross( s.u , s.d ) ) , u = Cross( s.d , x ); double w = s.W * size , h = s.H * size , l = s.L * size;
         Matrix4x4 m = new Matrix4x4();
         m.m00 = (float)( x.x * w ); m.m01 = (float)( u.x * h ); m.m02 = (float)( s.d.x * l ); m.m03 = ox;
         m.m10 = (float)( x.y * w ); m.m11 = (float)( u.y * h ); m.m12 = (float)( s.d.y * l ); m.m13 = oy;
         m.m20 = (float)( x.z * w ); m.m21 = (float)( u.z * h ); m.m22 = (float)( s.d.z * l ); m.m23 = oz;
         m.m33 = 1f;
-        b.at[i]    = m;
-        b.paint[i] = new Vector4( s.c.r , s.c.g , s.c.b , 0f );
-        b.line[i]  = new Vector4( ink.r , ink.g , ink.b , style + ( s.fine ? .5f : 0f ) );
+        Vector4 paint = new Vector4( s.c.r , s.c.g , s.c.b , 0f ) , line = new Vector4( ink.r , ink.g , ink.b , style + ( s.fine ? .5f : 0f ) );
+        if ( into != null ) { into.Add( new Loose { at = m , paint = paint , line = line , mesh = 1 + (int)s.cut } ); return; }
+        Batch b = Room( close , 1 + (int)s.cut ); int i = b.count++;
+        b.at[i] = m; b.paint[i] = paint; b.line[i] = line;
         drawn++;
     }
 
@@ -121,7 +140,7 @@ public class CrystalBirdDraw
     {
         float g = (float)b.grown; if ( g <= .01f ) return;
         V3     off   = ( b.before - b.p ) * back;
-        double lift0 = b.floor + ( b.floorWas - b.floor ) * back + b.aloft;
+        double lift0 = b.floor + ( b.floorWas - b.floor ) * back + b.aloft + b.swell;
         CrystalKind k = b.kind;
         Color  ink   = k.so.lines;
         float  style = (int)k.so.drawn;
@@ -151,6 +170,9 @@ public class CrystalBirdDraw
     static readonly Cut CHIP = new Cut( 1 , .5 , .28 , .5 , .28 , .34 ) , SLIVER = new Cut( 1 , .46 , .07 , .54 , .05 , .06 );
     public void Chip( Vector3 p , Vector3 d , Vector3 u , float s , Color c , Color ink ) { V3 D = Nrm( new V3( d ) ) , U = Square( new V3( u ) , D ); Put( false , p.x , p.y , p.z , Cross( U , D ) , U , D , s , CHIP , c , ink , 0f ); }
 
+    // one of any cut you made yourself , s times as long as that
+    public void Shard( bool close , Vector3 p , Vector3 d , Vector3 u , float s , Cut cut , Color c , Color ink ) { V3 D = Nrm( new V3( d ) ) , U = Square( new V3( u ) , D ); Put( close , p.x , p.y , p.z , Cross( U , D ) , U , D , s , cut , c , ink , 0f ); }
+
     // a ring on the ground or the water: slivers of crystal that run outward and get thinner
     public void Ring( Vector3 p , float r , float left , Color c , Color ink )
     {
@@ -163,14 +185,15 @@ public class CrystalBirdDraw
         }
     }
 
-    public void Draw( int layer )
+    // only: just for that camera. Nothing: for all of them
+    public void Draw( int layer , Camera only = null )
     {
         for ( int j = 0; j < KINDS; j++ ) for ( int k = 0; k < 2; k++ ) foreach ( Batch b in ( k == 0 ? near : far )[j] ) {
             if ( b.count == 0 ) continue;
             block.SetVectorArray( SHAPE , b.shape );
             block.SetVectorArray( PAINT , b.paint );
             block.SetVectorArray( LINE , b.line );
-            Graphics.DrawMeshInstanced( meshes[j] , 0 , paper , b.at , b.count , block , k == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off , true , layer );
+            Graphics.DrawMeshInstanced( meshes[j] , 0 , paper , b.at , b.count , block , k == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off , true , layer , only );
         }
     }
 }

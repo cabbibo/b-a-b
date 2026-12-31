@@ -86,14 +86,41 @@ public class PaintedBirdsEditor : Editor
                 Dirty( p );
                 if ( gone ) GUIUtility.ExitGUI();
             }
+            using ( new EditorGUI.IndentLevelScope() ) {
+                EditorGUI.BeginChangeCheck();
+                float stays = EditorGUILayout.Slider( new GUIContent( "Stays in its paint" , "1: never leaves it. In between: it's home , they go out and come back. 0: they begin here and go where they like." ) , r.staysInPaint , 0f , 1f );
+                var about = r.getsAbout; var curve = r.curve; List<PaintedOn> visits = r.visits;
+                using ( new EditorGUILayout.HorizontalScope() ) {
+                    about = (PaintedBirds.GetsAbout)EditorGUILayout.EnumPopup( new GUIContent( "Gets about" , "AsItsKind: the way its asset says. Migrates: across the whole island and back. FollowsYou: comes along until it has had enough." ) , r.getsAbout );
+                    if ( about == PaintedBirds.GetsAbout.FollowsTheCurve ) curve = (SplineContainer)EditorGUILayout.ObjectField( r.curve , typeof( SplineContainer ) , true );
+                }
+                // other paint it goes and sees
+                using ( new EditorGUILayout.HorizontalScope() ) {
+                    EditorGUILayout.PrefixLabel( new GUIContent( "Also visits" , "Other paint they go and land in: a biome , or somebody else's area. The less they stay in their own , the more often." ) );
+                    int had = EditorGUI.indentLevel; EditorGUI.indentLevel = 0;
+                    for ( int k = 0; k < r.visits.Count; k++ ) if ( GUILayout.Button( new GUIContent( Short( r.visits[k] ) + "  x" , "Not there any more" ) , EditorStyles.miniButton ) ) { visits = new List<PaintedOn>( r.visits ); visits.RemoveAt( k ); }
+                    int add = EditorGUILayout.Popup( 0 , VISITS , GUILayout.Width( 70 ) ); if ( add > 0 ) { visits = new List<PaintedOn>( r.visits ); PaintedOn v = add <= 8 ? (PaintedOn)( 31 + add ) : (PaintedOn)( add - 9 ); if ( !visits.Contains( v ) ) visits.Add( v ); }
+                    EditorGUI.indentLevel = had;
+                }
+                if ( EditorGUI.EndChangeCheck() ) { Undo.RecordObject( p , "Painted crystal birds" ); r.staysInPaint = stays; r.getsAbout = about; r.curve = curve; r.visits = visits; Dirty( p ); }
+            }
+            GUILayout.Space( 3 );
         }
     }
+    public static readonly string[] BIOMES = { "Mountain" , "Temple" , "Desert" , "Forest" , "Lighthouse" , "Cave" , "City" , "Extra" };
+    static readonly string[] VISITS = new[] { "Add" }.Concat( BIOMES.Select( b => "Biome/" + b ) ).Concat( Enumerable.Range( 1 , 8 ).Select( i => "Birds/Birds " + i ) ).ToArray();
+    static string Short( PaintedOn on ) { int n = (int)on; return n >= 32 && n < 40 ? BIOMES[n - 32] : PaintedBirds.PaintName( on ); }
 
     // In the Terrain Painter's Birds tab: who lives in this brush
     public static void UnderTheBrush( int brush )
     {
         PaintedBirds p = FindObjectOfType<PaintedBirds>();
-        var on = (PaintedOn)Mathf.Clamp( brush , 0 , 7 );
+        LivesIn( p , (PaintedOn)Mathf.Clamp( brush , 0 , 7 ) );
+    }
+    // the same in the Biome tab: who lives in this biome
+    public static void InTheBiome( int brush ) { LivesIn( FindObjectOfType<PaintedBirds>() , (PaintedOn)( 32 + Mathf.Clamp( brush , 0 , 7 ) ) ); }
+    static void LivesIn( PaintedBirds p , PaintedOn on )
+    {
         if ( p != null ) {
             CrystalRows( p , on );
             string others = string.Join( " , " , p.birds.Where( r => r.bird != null && r.paintedOn == on ).Select( r => r.howMany.ToString( "N0" ) + " " + r.bird.kind.name ) );

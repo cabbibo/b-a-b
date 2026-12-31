@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
+  m_Name: Shrub
+  m_EditorClassIdentifier: 
+  mesh: {fileID: 4300000, guid: eaf4ca2ce1fba304a8fa1dbc838f65ff, type: 2}
+  meshScale: 1
+  imposterQuad: {fileID: 4300000, guid: 22aee470d0d75d9c8c455ddd472a56a5, type: 2}
+  meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
+  imposterMaterial: {fileID: 2100000, guid: edafc8239ea94c44aaef7d2efa9bd4e0, type: 2}
+  perHundred: 55
+  size: {x: 1.0516217, y: 2.4037068}
+  drifts: 0.6
+  driftSize: 30
+  lean: 0.1
+  steepest: 50
+  aboveSea: 1.6
+  swapAt: 55
+  endsAt: 2500
+  growFrom: 400
+  grow: 0.1
+  biggest: 1.5
+  thinOut: 1
+  farCutoff: 0.25
+  shadowsTo: 220
+  feeds: 0
+  feedsAt: {x: -0.18511845, y: 1.2966378, z: -0.16655341}

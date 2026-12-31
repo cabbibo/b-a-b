@@ -28,6 +28,7 @@ public class WrenShardManager : MonoBehaviour
 
     public Vector3 collectPosition;
     public float   collectType;
+    public float   collectSpread = 1;    // how far round there they appear : 1 = as always, less = out of the wren's own crystal
 
 
     /*
@@ -260,16 +261,40 @@ public class WrenShardManager : MonoBehaviour
     }
 
 
+    int nextInPlace;      // which one in a full trail gets a new look next
+
     // In the Ether we only refill the body, never collect extras,
     // so there's nothing to accidentally drop at an island's portal there
-    void AddCollected( int amount )
+    // looks : what they looked like in the bird they come from ( CrystalBurst ), null = they go by their type
+    void AddCollected( int amount , List<CrystalBirds.ShardLook> looks = null )
     {
+        collectSpread = looks != null ? .06f : 1;
+        int had = numShards;
+
         if ( wren != null && wren.inEther ) {
             numShards = Mathf.Max( numShards , Mathf.Min( numShards + amount , numShardsInBody ) );
             return;
         }
 
         numShards += amount;
+
+        if ( shardTrail != null ) {
+            shardTrail.Dress( had - numShardsInBody , numShards - numShardsInBody , looks );
+
+            // the trail's full : there won't be more of them, so the new ones take the place of ones that are there
+            int room = maxShards - numShardsInBody;
+            int over = Mathf.Min( numShards - Mathf.Max( had , maxShards ) , room );
+
+            if ( looks != null && over > 0 ) {
+                for ( int i = 0; i < over; ) {
+                    int at = nextInPlace % room;
+                    int n  = Mathf.Min( Mathf.Min( looks.Count , over - i ) , room - at );
+                    shardTrail.Dress( at , at + n , looks );
+                    nextInPlace = at + n;
+                    i += n;
+                }
+            }
+        }
     }
 
     public void CollectShard( float type )
@@ -299,6 +324,17 @@ public class WrenShardManager : MonoBehaviour
 
         AddCollected( amount );
         CountType( amount , type );
+        collectType = type;
+        collectPosition = position;
+        UpdateShards();
+    }
+
+
+    // the crystals of a bird that have got to the middle of the wren : one shard for each, in its own color and cut
+    public void CollectShards( List<CrystalBirds.ShardLook> looks , float type , Vector3 position )
+    {
+        AddCollected( looks.Count , looks );
+        CountType( looks.Count , type );
         collectType = type;
         collectPosition = position;
         UpdateShards();

@@ -21,6 +21,13 @@ public class CrystalRoamer
     readonly bool wet;                                      // it can only live on water
     readonly Func<double , double , double> allow , homeArea;  // how much it may be there , 0 to 1 , and how much of that is home
     public Func<double , double , bool> within;             // in a cage: is that inside. Whatever is outside isn't there for it
+    public Func<double , double , double> away;             // how little somewhere is its own , 0 to 1. It would rather be where that is 0
+    public double pulls = 0 , sees = 1;                     // how much that matters to it , 0 to 1. And how much further than others it looks for things
+    public List<Point> trips = new List<Point>();           // places further off that it likes to go and see
+    public bool   bored;                                    // it has had enough of you , for now
+    double fancy = 20;
+    public double hurry { get { return roams == Roams.FollowsYou && youAreHere && !bored ? 1 + .9 * Sm( 35 , 110 , Hyp( you.x - p.x , you.z - p.z ) ) : 1; } }
+    double Out( double x , double z ) { return away != null ? pulls * away( x , z ) : 0; }
     public readonly List<LandThing> own = new List<LandThing>();                // things only this flock knows about
 
     // what the world tells it
@@ -39,15 +46,16 @@ public class CrystalRoamer
     public List<Point> road; public bool loop;
 
     double[] need; readonly double[] slow = new double[3];
-    double t , t2 , rest , stay , moveIn , along , look , over , wasRain;
+    bool wasFar; double t , t2 , rest , stay , moveIn , along , look , over , wasRain;
     int    dir = 1 , at; bool wasDark , hasLast; Point last;
     List<Point> path;
     class Stop { public Point p; public double t; }
     readonly List<Stop> way = new List<Stop>();
     Neighbor whose;
 
-    public CrystalRoamer( CrystalLand land , CrystalBirdSO q , Roams roams , Func<double> rnd , bool wet , Point? start = null , Func<double , double , double> allow = null , List<Point> places = null , List<Point> path = null , List<Neighbor> others = null , Func<double , double , double> homeArea = null , List<LandThing> own = null )
+    public CrystalRoamer( CrystalLand land , CrystalBirdSO q , Roams roams , Func<double> rnd , bool wet , Point? start = null , Func<double , double , double> allow = null , List<Point> places = null , List<Point> path = null , List<Neighbor> others = null , Func<double , double , double> homeArea = null , List<LandThing> own = null , Func<double , double , double> away = null , double pulls = 0 , double sees = 1 , List<Point> trips = null )
     {
+        this.away = away; this.pulls = pulls; this.sees = sees; if ( trips != null ) this.trips = trips;
         this.land = land; this.rnd = rnd; this.wet = wet; this.allow = allow; this.homeArea = homeArea; this.roams = roams; if ( own != null ) this.own.AddRange( own ); if ( others != null ) this.others = others;
         likes = q.likes; wants = q.lookingFor; around = q.around;
         need = new double[wants.Length]; for ( int k = 0; k < need.Length; k++ ) need[k] = rnd() * .6;
@@ -143,7 +151,7 @@ public class CrystalRoamer
             if ( !land.Inside( X , Z ) || within != null && !within( X , Z ) ) continue;
             double s = Like( land.At( X , Z ) );
             if ( s < -50 ) continue;
-            double g = May( X , Z , roams <= Roams.Wanders ); if ( g < .02 ) continue; s += g - 1;
+            double g = May( X , Z , roams <= Roams.Wanders ); if ( g < .02 ) continue; s += g - 1 - 4.5 * Out( X , Z );
             if ( not != null ) foreach ( Point c in not ) s -= 2.2 * Sm( Max( land.size * ( roams == Roams.Migrates ? .42 : .08 ) , around.homeSize * 2 ) , 0 , Hyp( c.x - X , c.z - Z ) );
             foreach ( Neighbor o in others ) s -= ( .25 + 1.6 * o.mine ) * Sm( o.r + around.homeSize , o.r * .4 , Hyp( o.hx - X , o.hz - Z ) );
             if ( youAreHere && likes.nearYou != 0 ) s += 1.4 * likes.nearYou * Sm( 160 , 20 , Hyp( you.x - X , you.z - Z ) );
@@ -189,12 +197,15 @@ public class CrystalRoamer
         Point here = area; Point? to = null;
         if ( night > .5 && around.faithful > rnd() ) to = home;
         if ( to == null && ( roams == Roams.MakesRounds || roams == Roams.Migrates ) ) { at = ( at + 1 ) % known.Count; to = known[at]; }
+        // out of its own place: back , sooner or later. In it: every now and then off to see somewhere else
+        if ( to == null && Out( here.x , here.z ) > .5 * rnd() + .1 ) to = home;
+        if ( to == null && trips.Count > 0 && rnd() < .30 + .5 * ( 1 - pulls ) ) to = trips[(int)Floor( rnd() * .9999 * trips.Count )];
         if ( to == null && rnd() < around.faithful * .5 && !Same( here , home ) ) to = home;
         if ( to == null ) {
-            List<Point> old = known.FindAll( c => !Same( c , here ) && Hyp( c.x - here.x , c.z - here.z ) < Max( 220 , around.homeSize * 8 ) );
+            List<Point> old = known.FindAll( c => !Same( c , here ) && Hyp( c.x - here.x , c.z - here.z ) < Max( 220 , around.homeSize * 8 ) * sees );
             if ( known.Count >= around.placesItKnows && old.Count > 0 && rnd() < .7 ) to = old[(int)Floor( rnd() * old.Count )];
             else {
-                Point b; Best( here.x , here.z , Max( 110 , around.homeSize * 5 ) , new List<Point> { here } , 50 , out b );
+                Point b; Best( here.x , here.z , Max( 110 , around.homeSize * 5 ) * sees , new List<Point> { here } , 50 , out b );
                 to = b; known.Add( b );
                 if ( known.Count > around.placesItKnows ) { int k = known.FindIndex( c => !Same( c , b ) && !Same( c , home ) ); if ( k >= 0 ) known.RemoveAt( k ); }
             }
@@ -224,8 +235,8 @@ public class CrystalRoamer
         Action<double , double , double , Neighbor> one = ( x , z , r , o ) => {
             double d = Hyp( x - p.x , z - p.z );
             if ( within != null && !within( x , z ) ) return;
-            if ( d > w.seesFrom + r || Hyp( x - area.x , z - area.z ) > leash + r ) return;
-            double e = d * ( .75 + .5 * rnd() ) + ( hasLast && Hyp( x - last.x , z - last.z ) < 6 ? 60 : 0 );
+            if ( d > w.seesFrom * sees + r || Hyp( x - area.x , z - area.z ) > leash + r ) return;
+            double e = d * ( .75 + .5 * rnd() ) + ( hasLast && Hyp( x - last.x , z - last.z ) < 6 ? 60 : 0 ) + 140 * Out( x , z );
             if ( e < s ) { s = e; b = new LandThing { x = x , z = z , r = r , what = w.what }; of = o; }
         };
         if ( w.what == Thing.You ) { if ( youAreHere ) one( you.x , you.z , 4 , null ); }
@@ -250,6 +261,14 @@ public class CrystalRoamer
 
         // along a path , or after you
         if ( roams == Roams.FollowsYou && youAreHere ) {
+            // not forever: after a while it has had enough , sits down somewhere , and comes after you again later. And when you are too far off it doesn't bother
+            bool far0 = Hyp( you.x - p.x , you.z - p.z ) > 320 * sees;
+            if ( ( fancy -= dt ) < 0 || far0 != wasFar ) {
+                bored = far0 || fancy < 0 && !bored; fancy = bored ? 25 + 35 * rnd() : 40 + 70 * rnd(); wasFar = far0;
+                if ( bored ) { Point q; if ( far0 || !Best( p.x , p.z , 45 , null , 24 , out q ) ) q = home; spot = area = q; Drop(); }
+            }
+        }
+        if ( roams == Roams.FollowsYou && youAreHere && !bored ) {
             area = new Point( you.x , you.z ); double a = slow[1] * TAU , r = around.homeSize * ( .35 + .4 * S1( 0 ) );
             if ( doing < 0 ) spot = new Point( you.x + Cos( a ) * r , you.z + Sin( a ) * r );
         }
@@ -348,7 +367,7 @@ public class CrystalRoamer
         if ( carry ) return "Carrying something home";
         if ( doing >= 0 ) { Want w = wants[doing]; return found ? DOES[(int)w.whenFound] + THE[(int)w.what] : "Off to find " + SOME[(int)w.what]; }
         if ( roams == Roams.FollowsAPath && road != null ) return ended ? "At the end of its path" : rest > 0 ? "Resting along its path" : "Following its path";
-        if ( roams == Roams.FollowsYou ) return youAreHere ? "Keeping near you" : "Looking for you";
+        if ( roams == Roams.FollowsYou ) return bored ? "Had enough of you for now" : youAreHere ? "Keeping near you" : "Looking for you";
         if ( way.Count > 0 ) return going > .5 ? "Stopping on the way" : "Resting on the way";
         bool atHome = Same( area , home );
         if ( going > .5 ) return atHome && roams != Roams.StaysPut ? "On its way home" : roams == Roams.Migrates ? "Migrating" : "Off to the next place";

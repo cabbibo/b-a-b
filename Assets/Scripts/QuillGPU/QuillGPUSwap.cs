@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Sits on a QuillGPURenderer copy of some mesh art ( made by GameObject / Quill GPU / Make GPU Copy ) :
@@ -9,6 +10,8 @@ using UnityEngine;
 public class QuillGPUSwap : MonoBehaviour
 {
     public Transform original;
+    [Tooltip( "More originals , for a copy whose pieces sit all over the level : only these pieces hide , not what's next to them" )]
+    public Transform[] moreOriginals = new Transform[0];
     public bool useGPU = true;
     public bool gpuCollision = true;
     [Tooltip( "Which collision version every renderer under this uses ( dropdown below : versions are folders of meshes next to the bakes , " +
@@ -74,13 +77,18 @@ public class QuillGPUSwap : MonoBehaviour
 
     void SetOriginal( bool on )
     {
-        if ( original == null ) return;
-        foreach (var r in original.GetComponentsInChildren<Renderer>( true )) r.forceRenderingOff = !on;
+        foreach (var o in Originals()) foreach (var r in o.GetComponentsInChildren<Renderer>( true )) r.forceRenderingOff = !on;
     }
 
     void SetOriginalColliders( bool on )
     {
-        if ( original == null ) return;
-        foreach (var c in original.GetComponentsInChildren<Collider>( true )) c.enabled = on;
+        foreach (var o in Originals()) foreach (var c in o.GetComponentsInChildren<Collider>( true )) c.enabled = on;
+    }
+
+    IEnumerable<Transform> Originals()
+    {
+        if ( original != null ) yield return original;
+        if ( moreOriginals == null ) yield break;
+        foreach (var o in moreOriginals) if ( o != null ) yield return o;
     }
 }

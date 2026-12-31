@@ -434,7 +434,7 @@ public class BirdCrowds : MonoBehaviour
         if ( God.audio != null ) God.audio.Play( God.sounds.eatClip );
         if ( God.wren == null ) return;
         if ( b.fullness > 0f ) God.wren.stats.FullnessAdd( b.fullness );
-        if ( b.crystals > 0 )  God.wren.shards.CollectShards( b.crystals , b.crystalType , at );
+        CrystalBirds.CrystalBurst.Like( b , at , Vector3.forward , b.kind.wingspan , you.vel , b.crystals , b.crystalType );
     }
 
     private void OnGUI()

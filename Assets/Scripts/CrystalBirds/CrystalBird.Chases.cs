@@ -7,11 +7,12 @@ namespace CrystalBirds
 // What a bird can have in its head that is bigger than its mood. The real world's meters , like the ways down the hill:
 //   Fishes        flies out over the water , hangs there , folds up and falls in after a fish. Up again , dripping , and another go
 //   HuntsBirds    climbs above another flock , picks one , shuts its wings and comes down through the middle of them. It nearly always misses
+//   HuntsButterflies   goes after a butterfly , or anything that flutters , twisting after it and snapping. Every third time or so it has it
 //   you chase it  it sprints and jinks just ahead of you until it is out of breath. Then it gives in and flies home , and you can follow it there
 // The tunes are the older living birds' own ( BirdMind.cs: DoHunt , DoPlunge , DoStoop , DoFlee ).
 public partial class CrystalBird
 {
-    enum Errand { None , ToTheWater , Hangs , Plunges , Under , Up , Climbs , Stoops , Runs , GoesHome }
+    enum Errand { None , ToTheWater , Hangs , Plunges , Under , Up , Climbs , Stoops , Runs , GoesHome , Snaps }
 
     Errand  errand;
     Vector3 rp , rv , goal , faces;                 // where it is and how it goes , out there
@@ -49,7 +50,7 @@ public partial class CrystalBird
         if ( mind.shock > .4 || ( nextHunt -= H ) > 0 ) return;
         nextHunt = q.hunting.every * ( .6 + .8 * rnd.Next() ); goes = 1 + (int)( rnd.Next() * 2.6 );
         if ( q.hunts == Hunts.Fishes ) { if ( FindWater( World ) ) Begins( Errand.ToTheWater ); else nextHunt = 8; }
-        else if ( S.preyHere ) { Begins( Errand.Climbs ); hangs = 0; } else nextHunt = 3;
+        else if ( S.preyHere ) { Begins( q.hunts == Hunts.HuntsButterflies ? Errand.Snaps : Errand.Climbs ); hangs = 0; jinkIn = 0; } else nextHunt = 3;
     }
 
     // the nearest water that is deep enough , more or less
@@ -136,6 +137,14 @@ public partial class CrystalBird
             case Errand.Stoops: {
                 Vector3 d = S.preyAt + S.preyGo * .2f - rp; m_look = S.preyAt; Pulls( Unit1( d , ahead ) * (float)Max( 32 , c * 3.6 ) , 2.6 ); tuck = Sm( 0 , .3 , errandT ); work = 0;
                 if ( !S.preyHere || d.magnitude < 2.2f || d.y > -.5f || errandT > 5 || rp.y < Mathf.Max( land1 , sea ) + 3f ) { errand = Errand.Up; errandT = 0; goes = 0; rv *= .75f; rv.y = Mathf.Abs( rv.y ) * .3f; mind.x[0] *= .4; }
+                break; }
+            case Errand.Snaps: {
+                // it isn't faster than a butterfly turns: past it , round , and at it again
+                if ( !S.preyHere || errandT > 13 || goes <= 0 ) { errand = Errand.Up; errandT = 0; break; }
+                Vector3 d = S.preyAt + S.preyGo * .15f - rp; float m = d.magnitude; m_look = S.preyAt;
+                if ( ( jinkIn -= H ) > 0 ) { Pulls( Unit1( ahead + Vector3.up * .35f , ahead ) * (float)( c * 1.05 ) , .9 ); work = .6; break; }
+                Pulls( Unit1( d , ahead ) * (float)( Max( 9 , c * 1.3 ) * ( m < 4f ? .8 : 1 ) ) , 1.7 ); work = 1 - .7 * Sm( 7 , 2 , m ); tuck = .25 * Sm( 6 , 1.5 , m );
+                if ( m < .8 + q.halfWide * S.size * .35 ) { if ( rnd.Next() < .34 ) { S.preyCaught = true; mind.x[0] *= .3; goes = 0; } else { goes--; jinkIn = .5 + .5 * rnd.Next(); } }
                 break; }
             default: Runs( ref work , ahead , land1 , sea ); if ( errand == Errand.None ) return; break;
         }

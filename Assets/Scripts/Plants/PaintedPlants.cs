@@ -20,8 +20,8 @@ public class PaintedPlants : MonoBehaviour
     public class Row
     {
         public PlantSO plant;
-        [Tooltip( "Which of the eight brushes it's in. Several plants on one brush = a mix." )]
-        [Range( 0 , 7 )] public int brush;
+        [Tooltip( "Which of the eight brushes it's in. Several plants on one brush = a mix. 8 to 15 are the eight biomes: it grows wherever that biome is painted." )]
+        [Range( 0 , 15 )] public int brush;
         [Tooltip( "1 = as many as this plant likes." )]
         [Range( 0f , 4f )] public float amount = 1f;
         [Range( .25f , 3f )] public float size = 1f;
@@ -32,6 +32,8 @@ public class PaintedPlants : MonoBehaviour
     public List<Row> plants = new List<Row>();
     [Tooltip( "What you call the eight brushes. Empty = named after what's in them." )]
     public string[]  names = new string[8];
+    [Tooltip( "How thick each of the eight mixes ( and then the eight biomes ) grows where its paint is full. 1 = as its plants' own amounts say." )]
+    public float[]   density = { 1f , 1f , 1f , 1f , 1f , 1f , 1f , 1f };
 
     [Header( "All of them" )]
     [Range( 0f , 2f )] public float amount = 1f;
@@ -144,14 +146,21 @@ public class PaintedPlants : MonoBehaviour
         if ( i == null || i.terrain == null || i.terrain.terrainData == null ) return;
         terrain = i.terrain;
         ground  = new TerrainGround( terrain , i.transform.position );
-        paint   = new byte[2][];
-        most    = new byte[8][];
+        paint   = new byte[4][];         // flowers and grass 1 and 2 , biomes 1 and 2
+        most    = new byte[16][];
         squares = Mathf.CeilToInt( Mathf.Max( ground.size.x , ground.size.z ) / PlantMath.TILE );
         paint[0] = Read( i.plantMap1 );
         paint[1] = Read( i.plantMap2 );
         for ( int m = 0; m < 2; m++ ) Strongest( m , null );
+        Biomes( i );
         ready = true;
         Regrow();
+    }
+
+    // the biomes are only read when something grows in them
+    void Biomes( IslandData i )
+    {
+        for ( int m = 2; m < 4; m++ ) if ( most[m * 4] == null && plants.Exists( r => r.brush / 4 == m ) ) { paint[m] = Read( m == 2 ? i.biomeMap1 : i.biomeMap2 ); Strongest( m , null ); }
     }
 
     IslandData Island()
@@ -165,8 +174,9 @@ public class PaintedPlants : MonoBehaviour
     {
         if ( map == null ) return null;
         if ( !map.isReadable ) { Debug.LogWarning( "[Plants] " + map.name + " needs Read/Write ticked in its import settings." , this ); return null; }
-        texels = map.width;
-        Color32[] c = map.GetPixels32( 0 );
+        Color32[] c;
+        if ( texels == 0 || texels == map.width || paint[0] == null && paint[1] == null && paint[2] == null ) { texels = map.width; c = map.GetPixels32( 0 ); }
+        else { c = new Color32[texels * texels]; for ( int z = 0; z < texels; z++ ) for ( int x = 0; x < texels; x++ ) c[z * texels + x] = map.GetPixelBilinear( ( x + .5f ) / texels , ( z + .5f ) / texels ); }       // all of them the same size
         var b = new byte[c.Length * 4];
         for ( int k = 0; k < c.Length; k++ ) { b[k * 4] = c[k].r; b[k * 4 + 1] = c[k].g; b[k * 4 + 2] = c[k].b; b[k * 4 + 3] = c[k].a; }
         return b;
@@ -239,6 +249,7 @@ public class PaintedPlants : MonoBehaviour
     {
         roots = null;
         if ( !ready ) return;
+        IslandData here = Island(); if ( here != null ) Biomes( here );
         seaNow     = Sea();
         rootsAside = ( squares + ( 1 << TOP ) - 1 ) >> TOP;
         seeds      = new uint[plants.Count];
@@ -284,13 +295,15 @@ public class PaintedPlants : MonoBehaviour
 
     bool Look( Tile t , int row )
     {
-        byte[] m = most[plants[row].brush];
+        byte[] m = most[plants[row].brush]; if ( m == null ) return false;
         int x0 = t.x << t.level , z0 = t.z << t.level , x1 = Mathf.Min( squares , x0 + ( 1 << t.level ) ) , z1 = Mathf.Min( squares , z0 + ( 1 << t.level ) );
         for ( int z = z0; z < z1; z++ ) for ( int x = x0; x < x1; x++ ) if ( m[z * squares + x] > 2 ) return true;
         return false;
     }
 
-    bool Is( int row ) => plants[row].plant != null && plants[row].plant.mesh != null && plants[row].amount * amount > 0f;
+    public float Density( int brush ) => density != null && brush < density.Length ? Mathf.Clamp( density[brush] , 0f , 4f ) : 1f;
+    float Amount( int row ) => plants[row].amount * amount * Density( plants[row].brush );
+    bool Is( int row ) => plants[row].plant != null && plants[row].plant.mesh != null && Amount( row ) > 0f;
 
     // Everything it could have to show at this distance has been grown , however roughly.
     bool Grown( Tile t , float near )
@@ -330,7 +343,7 @@ public class PaintedPlants : MonoBehaviour
             byte[] m = most[r.brush];
             int n = 1 << t.level , x0 = t.x << t.level , z0 = t.z << t.level;
             for ( int z = z0; z < Mathf.Min( squares , z0 + n ); z++ ) for ( int x = x0; x < Mathf.Min( squares , x0 + n ); x++ )
-                if ( m[z * squares + x] > 2 ) PlantMath.Grow( r.plant , r.amount * amount , seeds[w.row] , paint[r.brush / 4] , texels , r.brush % 4 , ground , seaNow , x , z , share , grown );
+                if ( m[z * squares + x] > 2 ) PlantMath.Grow( r.plant , Amount( w.row ) , seeds[w.row] , paint[r.brush / 4] , texels , r.brush % 4 , ground , seaNow , x , z , share , grown );
         }
         if ( grown.Count == 0 ) return;
         if ( t.level > 0 ) grown.Sort( ByRank );
@@ -556,10 +569,10 @@ public class PaintedPlants : MonoBehaviour
         for ( int r = 0; r < plants.Count && into.Count < atMost; r++ ) {
             PlantSO k = plants[r].plant;
             int brush = plants[r].brush;
-            if ( !Is( r ) || k.feeds != what || ( !plants[r].feeds && !every ) || most[brush][z * squares + x] <= 2 ) continue;
+            if ( !Is( r ) || most[brush] == null || k.feeds != what || ( !plants[r].feeds && !every ) || most[brush][z * squares + x] <= 2 ) continue;
             grown.Clear();
-            float share = Mathf.Clamp( atMost * 2f / Mathf.Max( 1f , k.perHundred * plants[r].amount * amount * ( PlantMath.TILE * PlantMath.TILE / 10000f ) ) , .02f , 1f );
-            PlantMath.Grow( k , plants[r].amount * amount , seeds[r] , paint[brush / 4] , texels , brush % 4 , ground , seaNow , x , z , share , grown );
+            float share = Mathf.Clamp( atMost * 2f / Mathf.Max( 1f , k.perHundred * Amount( r ) * ( PlantMath.TILE * PlantMath.TILE / 10000f ) ) , .02f , 1f );
+            PlantMath.Grow( k , Amount( r ) , seeds[r] , paint[brush / 4] , texels , brush % 4 , ground , seaNow , x , z , share , grown );
             for ( int i = 0; i < grown.Count && into.Count < atMost; i++ ) {
                 PlantOne o = grown[i];
                 o.size *= plants[r].size;

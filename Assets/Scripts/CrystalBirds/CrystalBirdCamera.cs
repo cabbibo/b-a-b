@@ -42,6 +42,7 @@ public class CrystalBirdCamera : MonoBehaviour
             cam.farClipPlane  = 3000f;
             cam.fieldOfView   = 55f;
             go.AddComponent<AudioListener>();
+            if ( FindObjectOfType<Crest.OceanRenderer>() != null ) go.AddComponent<Crest.UnderwaterRenderer>();   // so there is an under the water when the scene plays by itself
         }
         cam.transform.SetPositionAndRotation( transform.position , transform.rotation );
 
@@ -51,7 +52,7 @@ public class CrystalBirdCamera : MonoBehaviour
         var sea = GameObject.CreatePrimitive( PrimitiveType.Plane );
         sea.name = "Sea ( standing in )";
         Destroy( sea.GetComponent<Collider>() );
-        sea.transform.position   = new Vector3( garden.transform.position.x , garden.water , garden.transform.position.z );
+        sea.transform.position   = new Vector3( garden.transform.position.x , garden.Sea , garden.transform.position.z );
         sea.transform.localScale = Vector3.one * 400f;
         Renderer r = sea.GetComponent<Renderer>();
         // you can see into it
@@ -90,7 +91,7 @@ public class CrystalBirdCamera : MonoBehaviour
             foreach ( CrystalBirdGarden.Home h in garden.homes ) if ( h.awake ) foreach ( CrystalBird b in h.flock.birds ) if ( b.down ) b.GoUp();
 
         if ( which >= 0 && which < garden.homes.Count ) Look( garden.homes[which] , dt ); else { under = 0f; Roam( dt ); }
-        Water( cam.transform.position.y < garden.water );
+        Water( cam.transform.position.y < garden.Sea );
     }
 
     // everything further off is more and more the color of the water
@@ -132,11 +133,11 @@ public class CrystalBirdCamera : MonoBehaviour
         Vector3    c = at - q * Vector3.forward * away;
         // it goes under with the ones that swim , and comes up a moment before they do
         under = Mathf.MoveTowards( under , b.sub && b.leaps < 2 ? 1f : 0f , dt * 2.4f );
-        float above = Mathf.Max( c.y , Ground( c ) + .25f ) , below = Mathf.Max( Mathf.Min( c.y , garden.water - .35f ) , (float)garden.Land( c.x , c.z ) + .25f );
+        float above = Mathf.Max( c.y , Ground( c ) + .25f ) , below = Mathf.Max( Mathf.Min( c.y , garden.Sea - .35f ) , (float)garden.Land( c.x , c.z ) + .25f );
         c.y = under > 0f ? Mathf.Lerp( above , below , Mathf.SmoothStep( 0f , 1f , under ) ) : above;
         cam.transform.SetPositionAndRotation( c , Quaternion.LookRotation( at - c , Vector3.up ) );
     }
-    float Ground( Vector3 p ) { return Mathf.Max( garden.water , (float)garden.Land( p.x , p.z ) ); }
+    float Ground( Vector3 p ) { return Mathf.Max( garden.Sea , (float)garden.Land( p.x , p.z ) ); }
 
     void Roam( float dt )
     {

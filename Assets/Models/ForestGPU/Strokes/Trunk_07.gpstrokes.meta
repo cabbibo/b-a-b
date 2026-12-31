@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 8206977e565e4284b5beecfc5af00359
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: d2b066affb7415746a16b96449ccc28b, type: 3}
+  gpuBake: 1
+  bakeSettings:
+    maxSegmentPoints: 32
+    lodCount: 6
+    lod0Error: 0.0018
+    nearRadial: 4
+    farRadial: 3
+    radius: 1
+    ellipseFlatten: 0.35
+  collision: 0
+  collisionSettings:
+    mode: 2
+    decimateError: 0.00899
+    voxelSize: 0.018
+    lod: 0
+    sides: 4
+    minStrokeSize: 0.00899
+    thickness: 1
+    simplify: 1
+    simplifyMax: 0.018
+    wholeStrokes: 0

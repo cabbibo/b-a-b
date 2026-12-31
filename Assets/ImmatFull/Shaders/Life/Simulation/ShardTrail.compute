@@ -122,6 +122,7 @@ float _Reset;
 
 float3 _CollectionPosition;
 float  _CollectionType;
+float  _CollectionSpread; // 1 : a meter round it. Less : closer , out of the wren's own crystal ( CrystalBurst )
 
 float3 _WrenVel;
 float3 _WrenPos;
@@ -336,7 +337,7 @@ void Flow( uint3 id : SV_DispatchThreadID )
 
 
             // offset = 0;
-            vert.pos = _CollectionPosition + offset;
+            vert.pos = _CollectionPosition + offset * _CollectionSpread;
 
             vert.vel = offset * 4 * .01 + _WrenVel * .03;
 

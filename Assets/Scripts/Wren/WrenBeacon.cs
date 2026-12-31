@@ -20,6 +20,9 @@ public class WrenBeacon : MonoBehaviour
 
     public float forceAmount = 10;
 
+    // which scene it was placed in ( -1 = not yet )
+    [System.NonSerialized] public int placedIn = -1;
+
 
     public void OnEnable()
     {
@@ -90,6 +93,7 @@ public class WrenBeacon : MonoBehaviour
 
     public void PlaceBeacon(Vector3 p)
     {
+        placedIn = God.state.currentSceneID;
         wren.state.SetBeaconLocation(p);
         wren.state.SetBeaconOn(true);
         collection.OnBeaconPlace();

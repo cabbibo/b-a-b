@@ -206,7 +206,9 @@ public class WingedThings : MonoBehaviour
                 if ( ps != null ) { ps.transform.position = w.pos; ps.Play(); }
             }
             if ( God.audio != null ) God.audio.Play( God.sounds.eatClip );
-            if ( h.crystals > 0 && God.wren != null ) God.wren.shards.CollectShards( h.crystals , h.crystalType , w.pos );
+            // eaten: it comes apart , and what it is worth gets to you with its crystals
+            if ( h.eaten && God.wren != null ) CrystalBirds.CrystalBurst.Of( CrystalBirds.CrystalBodies.For( h ) , w.pos , w.fwd , w.span * w.size , wild.yourVelocity , h.crystals , h.crystalType );
+            else if ( h.crystals > 0 && God.wren != null ) God.wren.shards.CollectShards( h.crystals , h.crystalType , w.pos );
         }
         h.caught++;
         h.Alarm( w );

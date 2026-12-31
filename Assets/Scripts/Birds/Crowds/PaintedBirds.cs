@@ -46,7 +46,16 @@ public class PaintedBirds : MonoBehaviour
         public int howMany = 40;
         [Tooltip( "Birds in a flock. 0 = what this kind likes." )]
         public int together = 0;
+        [Range( 0f , 1f )] [Tooltip( "1: they never leave their paint. In between: it's home , they go out and come back , the lower the further and the longer. 0: they begin here and go wherever they like." )]
+        public float staysInPaint = .75f;
+        [Tooltip( "How they get about. AsItsKind: the way its asset says. Migrates: from one end of the island to the other and back. FollowsYou: they come along for a while , until they've had enough." )]
+        public GetsAbout getsAbout = GetsAbout.AsItsKind;
+        [Tooltip( "For FollowsTheCurve: the curve." )]
+        public UnityEngine.Splines.SplineContainer curve;
+        [Tooltip( "Other paint they go and visit , and land in: a biome , or somebody else's area. The lower Stays In Paint , the more often." )]
+        public List<PaintedOn> visits = new List<PaintedOn>();
     }
+    public enum GetsAbout { AsItsKind , StaysPut , Wanders , MakesRounds , Migrates , FollowsYou , FollowsTheCurve }
 
     public List<Crystals> crystals = new List<Crystals>();
 

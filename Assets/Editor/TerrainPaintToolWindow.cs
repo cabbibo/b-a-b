@@ -154,6 +154,7 @@ public class TerrainPaintToolWindow : EditorWindow
     float paintSize = 100;
     float paintOpacity = 1;
     float paintStrength = 1; // -1 while C is held
+    float plantDensity = 1;  // flowers and grass : how thick a stroke leaves them
 
 
     // loaded state
@@ -526,8 +527,25 @@ public class TerrainPaintToolWindow : EditorWindow
             LivingBirds.BirdFoodGUI.UnderTheBrush(brush, island);
         }
 
+        // a biome is what grows in it and who lives there
+        if (layers[0].def == BiomeMap1)
+        {
+            if (Plants.PlantsGUI.UnderTheBrush(brush + 8, island))
+            {
+                Grow();
+            }
+
+            LivingBirds.PaintedBirdsEditor.InTheBiome(brush);
+        }
+
         paintSize = EditorGUILayout.Slider("Size", paintSize, 1, 1000);
-        paintOpacity = EditorGUILayout.Slider("Opacity", paintOpacity, 0, 1);
+        paintOpacity = EditorGUILayout.Slider(new GUIContent("Opacity", "How fast a stroke gets there."), paintOpacity, 0, 1);
+
+        if (plants)
+        {
+            plantDensity = EditorGUILayout.Slider(new GUIContent("Density", "How thick they grow where you paint. 1 = all of the mix, .3 = about a third of it. Painting thinner over thick thins it out."), plantDensity, .05f, 1);
+        }
+
         EditorGUILayout.LabelField("Strength", paintStrength > 0 ? "+1" : "-1 ( C held )");
         EditorGUILayout.HelpBox("Hold C to paint the opposite way. Alt + drag still orbits.", MessageType.None);
 
@@ -796,6 +814,7 @@ public class TerrainPaintToolWindow : EditorWindow
         compute.SetFloat("_PaintSize", paintSize);
         compute.SetFloat("_PaintOpacity", paintOpacity);
         compute.SetFloat("_PaintStrength", paintStrength);
+        compute.SetFloat("_PaintDensity", layer.def.islandDataField.StartsWith("plant") ? plantDensity : 1);
         compute.SetFloat("_Shift", 1);
         compute.SetFloat("_FN", 1);
         compute.SetInt("_WhichBrush", BrushChannel);
@@ -860,9 +879,16 @@ public class TerrainPaintToolWindow : EditorWindow
 
     static Plants.PaintedPlants PlantsHere => Object.FindObjectOfType<Plants.PaintedPlants>();
 
+    // which of the plants' four maps this is : 0 and 1 flowers and grass , 2 and 3 the biomes. -1 : nothing grows from it
+    int GrowsFrom(int which)
+    {
+        string f = layers[which].def.islandDataField;
+        return f.StartsWith("plant") ? which : f.StartsWith("biomeMap") ? which + 2 : -1;
+    }
+
     void GrowWhilePainting(int which)
     {
-        if (growing || layers[which].def.islandDataField.StartsWith("plant") == false || PlantsHere == null)
+        if (growing || GrowsFrom(which) < 0 || PlantsHere == null)
         {
             return;
         }
@@ -883,9 +909,9 @@ public class TerrainPaintToolWindow : EditorWindow
 
     void Grow(int which, float[] data)
     {
-        if (layers[which].def.islandDataField.StartsWith("plant") && PlantsHere is Plants.PaintedPlants p)
+        if (GrowsFrom(which) >= 0 && PlantsHere is Plants.PaintedPlants p)
         {
-            p.Painted(which, data);
+            p.Painted(GrowsFrom(which), data);
             SceneView.RepaintAll();
         }
     }
@@ -1209,7 +1235,7 @@ public class TerrainPaintToolWindow : EditorWindow
         {
             Save();
         }
-        else if (PlantsHere is Plants.PaintedPlants p && layers[0].def == PlantMap1)
+        else if (PlantsHere is Plants.PaintedPlants p && GrowsFrom(0) >= 0)
         {
             p.Begin(); // back to what was saved
         }

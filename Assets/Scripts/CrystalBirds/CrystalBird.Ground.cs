@@ -44,7 +44,7 @@ public partial class CrystalBird
     readonly Steps g = new Steps();
 
     // ── the moment it is down. What it brought with it has to go somewhere: the side it came from takes it , the other wing and the tail swing out against it
-    void Touch() { if ( Dives ) { GoIn(); return; } double h1 = -vy; Touch_(); TouchOnIt( h1 ); if ( fig != null ) TouchOfAFigure(); }
+    void Touch() { if ( Dives ) { GoIn(); return; } if ( Short() ) return; double h1 = -vy; Touch_(); TouchOnIt( h1 ); if ( fig != null ) TouchOfAFigure(); }
     void Touch_()
     {
         double s = s0; Landing k = how = q.landing; Touch t = q.touch;
