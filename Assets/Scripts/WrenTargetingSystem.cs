@@ -556,13 +556,13 @@ public class WrenTargetingSystem : MonoBehaviour
         Vector3 now = help.Steer( wren.transform.position , was , CurrentPosition , CurrentVelocity , dt );
         if ( now == was ) return;
 
-        // the bird turns with its velocity , so the wings meet the air just as they did and don't fight it. ( MoveRotation shows up
+        // the bird turns with its velocity , so the wings meet the air just as they did and don't fight it. ( It shows up
         // when this step's done , along with the new velocity , and keeps the bird smooth between steps )
         Quaternion turn = Quaternion.FromToRotation( was , now );
         rb.velocity = now;
         rb.angularVelocity = turn * rb.angularVelocity;
 
-        rb.MoveRotation( turn * rb.rotation );
+        FrameRate.Turn( rb , turn * rb.rotation );
     }
 
 

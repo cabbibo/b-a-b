@@ -81,6 +81,7 @@ public class WrenShardManager : MonoBehaviour
     public float lostPerCrash;
     public float gainedPerSkim;
     public float gainedWhileClose;
+    float        gainedOwed;
 
 
     public float boostNumLost;
@@ -230,7 +231,16 @@ public class WrenShardManager : MonoBehaviour
                 id = -1;
             }
 
-            CollectShards( (int)gainedWhileClose , id , wren.transform.position );
+            int gained = (int)gainedWhileClose;
+
+            // it's that many a frame , at the frame rate it was tuned at. What's not a whole one yet waits for the next frame
+            if ( FrameRate.After ) {
+                gainedOwed += gained * FrameRate.TunedAt * Time.deltaTime;
+                gained = (int)gainedOwed;
+                gainedOwed -= gained;
+            }
+
+            if ( gained != 0 ) CollectShards( gained , id , wren.transform.position );
         }
 
         if ( oNumShards == numShards ) {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace WrenUtils
 {
+    [DefaultExecutionOrder( -10 )] // before the bird's physics step ( Wren ) , or the push lands a step behind it and twists it
     [ExecuteAlways] // ( on in edit mode too , so the wind particles see it there )
     public class WindZone : MonoBehaviour
     {
@@ -71,6 +72,9 @@ namespace WrenUtils
 
         void FixedUpdate()
         {
+            // as many steps a second at any frame rate , so as hard as it blew at the frame rate it was tuned at
+            if ( FrameRate.After ) Push( FrameRate.TunedAt * Time.fixedDeltaTime );
+
             if ( !Application.isPlaying || !justStop || !wrenInside || God.wren.state.onGround ) return;
 
             var rb   = God.wren.physics.rb;
@@ -84,12 +88,17 @@ namespace WrenUtils
         // Update is called once per frame
         void Update()
         {
+            if ( !FrameRate.After ) Push( 1 );
+        }
+
+        void Push( float times )
+        {
 
             if (Application.isPlaying && wrenInside && (!justStop || alsoPush))
             {
                 if (!God.wren.state.onGround)
                 {
-                    God.wren.physics.AddForce(WindDirection * windPower, God.wren.transform.position);
+                    God.wren.physics.AddForce(WindDirection * windPower * times, God.wren.transform.position);
                 }
             }
         }

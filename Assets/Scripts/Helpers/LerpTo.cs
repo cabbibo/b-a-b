@@ -105,7 +105,11 @@ public class LerpTo : BaseCameraManager
         if ( target != null ) {
 
 
-            Follow();
+            if ( FrameRate.After ) {
+                Follow();
+            } else {
+                transform.position = Vector3.Lerp( transform.position , target.position , lerpSpeed );
+            }
 
             // do camera offset
 
@@ -190,6 +194,7 @@ public class LerpTo : BaseCameraManager
     // something added each step while following at this speed : how many steps of it this frame's worth
     static float StepsWorth( float speed )
     {
+        if ( !FrameRate.After ) return 1;
         speed = Mathf.Clamp01( speed );
         return speed < .001f ? Time.deltaTime * 50 : OverallCameraManager.PerStep( speed ) / speed;
     }

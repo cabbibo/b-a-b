@@ -73,7 +73,8 @@ public class WrenCameraWork : MonoBehaviour
     // this frame was , so the view feels the same at any frame rate
     static float Smooth( float amount )
     {
-        return 1 - Mathf.Pow( 1 - Mathf.Clamp01( amount ) , Time.deltaTime * 80 );
+        if ( !FrameRate.After ) return amount;
+        return 1 - Mathf.Pow( 1 - Mathf.Clamp01( amount ) , Time.deltaTime * FrameRate.TunedAt );
     }
 
     // how far toward what we're looking at , this frame

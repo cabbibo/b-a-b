@@ -173,9 +173,77 @@ public class AllPoser : MonoBehaviour
         }
     }
 
-    // Update is called once per frame
+    // Tuned at one step a frame , at about 80 frames a second. So do that many a second , whatever the frame rate : a step can be
+    // part of one ( over 80 ) , and a long frame is a few of them
     void Update()
     {
+        if ( !Application.isPlaying || !FrameRate.After )
+        {
+            Step( 1 );
+            return;
+        }
+
+        float steps = Time.deltaTime * FrameRate.TunedAt;
+        if ( steps <= 0 ) return;
+
+        int times = Mathf.Clamp( Mathf.CeilToInt( steps - .01f ) , 1 , 8 );
+        for ( int i = 0; i < times; i++ ) Step( steps / times );
+    }
+
+    float stepping = 1;
+    float fromOff , fromVel , velFromOff , velFromVel; // what part of a step does ( PartOfAStep )
+
+    // A whole step is : vel += ( target - at ) * force , at += vel , vel *= dampening. Written as a matrix on how far off it is and
+    // its vel , part of a step is that matrix to the power of the part , so two halves are exactly one whole
+    void PartOfAStep( float part )
+    {
+        float k = towardsTargetForce;
+        float d = Mathf.Max( dampening , 1e-6f );
+        float r = Mathf.Sqrt( d );
+        float c = Mathf.Max( ( 1 - k + d ) / ( 2 * r ) , -.999f );
+        float a , b;
+
+        if ( c < .9999f ) { // swings
+            float angle = Mathf.Acos( c );
+            a = Mathf.Cos( part * angle );
+            b = Mathf.Sin( part * angle ) / Mathf.Sin( angle );
+        } else if ( c > 1.0001f ) { // settles straight there
+            float grow = Mathf.Log( c + Mathf.Sqrt( c * c - 1 ) );
+            a = ( Mathf.Exp( part * grow ) + Mathf.Exp( -part * grow ) ) / 2;
+            b = ( Mathf.Exp( part * grow ) - Mathf.Exp( -part * grow ) ) / ( Mathf.Exp( grow ) - Mathf.Exp( -grow ) );
+        } else {
+            a = 1;
+            b = part;
+        }
+
+        float size = Mathf.Pow( r , part );
+        fromOff    = size * ( a + b * ( ( 1 - k ) / r - c ) );
+        fromVel    = size * b / r;
+        velFromOff = size * b * ( -d * k ) / r;
+        velFromVel = size * ( a + b * ( d / r - c ) );
+    }
+
+    void Spring( ref Vector3 at , ref Vector3 vel , Vector3 target )
+    {
+        if ( stepping == 1 )
+        {
+            vel += ( target - at ) * towardsTargetForce;
+            at += vel;
+            vel *= dampening;
+            return;
+        }
+
+        Vector3 off = at - target;
+        at  = target + off * fromOff + vel * fromVel;
+        vel = off * velFromOff + vel * velFromVel;
+    }
+
+    void Step( float steps )
+    {
+        stepping = steps;
+        if ( steps != 1 ) PartOfAStep( steps );
+
+        float follow = steps == 1 ? lerpSpeed : 1 - Mathf.Pow( 1 - Mathf.Clamp01( lerpSpeed ) , steps );
 
 
 
@@ -183,21 +251,21 @@ public class AllPoser : MonoBehaviour
         {
             if (setFromController)
             {
-                leftWingTuck = Mathf.Lerp(leftWingTuck, controller.l2, lerpSpeed);
-                leftWingTurnLeft = Mathf.Lerp(leftWingTurnLeft, Mathf.Clamp(-controller.left.x, 0, 1), lerpSpeed);
-                leftWingTurnRight = Mathf.Lerp(leftWingTurnRight, Mathf.Clamp(controller.left.x, 0, 1), lerpSpeed);
-                leftWingTwistUp = Mathf.Lerp(leftWingTwistUp, Mathf.Clamp(-controller.left.y, 0, 1), lerpSpeed);
-                leftWingTwistDown = Mathf.Lerp(leftWingTwistDown, Mathf.Clamp(controller.left.y, 0, 1), lerpSpeed);
-                rightWingTuck = Mathf.Lerp(rightWingTuck, controller.r2, lerpSpeed);
-                rightWingTurnLeft = Mathf.Lerp(rightWingTurnLeft, Mathf.Clamp(-controller.right.x, 0, 1), lerpSpeed);
-                rightWingTurnRight = Mathf.Lerp(rightWingTurnRight, Mathf.Clamp(controller.right.x, 0, 1), lerpSpeed);
-                rightWingTwistUp = Mathf.Lerp(rightWingTwistUp, Mathf.Clamp(-controller.right.y, 0, 1), lerpSpeed);
-                rightWingTwistDown = Mathf.Lerp(rightWingTwistDown, Mathf.Clamp(controller.right.y, 0, 1), lerpSpeed);
-                rightWingStop = Mathf.Lerp(rightWingStop, Mathf.Clamp(controller.r3 ? 1 : 0, 0, 1), lerpSpeed);
-                leftWingStop = Mathf.Lerp(leftWingStop, Mathf.Clamp(controller.l3 ? 1 : 0, 0, 1), lerpSpeed);
+                leftWingTuck = Mathf.Lerp(leftWingTuck, controller.l2, follow);
+                leftWingTurnLeft = Mathf.Lerp(leftWingTurnLeft, Mathf.Clamp(-controller.left.x, 0, 1), follow);
+                leftWingTurnRight = Mathf.Lerp(leftWingTurnRight, Mathf.Clamp(controller.left.x, 0, 1), follow);
+                leftWingTwistUp = Mathf.Lerp(leftWingTwistUp, Mathf.Clamp(-controller.left.y, 0, 1), follow);
+                leftWingTwistDown = Mathf.Lerp(leftWingTwistDown, Mathf.Clamp(controller.left.y, 0, 1), follow);
+                rightWingTuck = Mathf.Lerp(rightWingTuck, controller.r2, follow);
+                rightWingTurnLeft = Mathf.Lerp(rightWingTurnLeft, Mathf.Clamp(-controller.right.x, 0, 1), follow);
+                rightWingTurnRight = Mathf.Lerp(rightWingTurnRight, Mathf.Clamp(controller.right.x, 0, 1), follow);
+                rightWingTwistUp = Mathf.Lerp(rightWingTwistUp, Mathf.Clamp(-controller.right.y, 0, 1), follow);
+                rightWingTwistDown = Mathf.Lerp(rightWingTwistDown, Mathf.Clamp(controller.right.y, 0, 1), follow);
+                rightWingStop = Mathf.Lerp(rightWingStop, Mathf.Clamp(controller.r3 ? 1 : 0, 0, 1), follow);
+                leftWingStop = Mathf.Lerp(leftWingStop, Mathf.Clamp(controller.l3 ? 1 : 0, 0, 1), follow);
 
-                leftFootOut = Mathf.Lerp(leftFootOut, controller.l1, lerpSpeed);
-                rightFootOut = Mathf.Lerp(rightFootOut, controller.r1, lerpSpeed);
+                leftFootOut = Mathf.Lerp(leftFootOut, controller.l1, follow);
+                rightFootOut = Mathf.Lerp(rightFootOut, controller.r1, follow);
 
 
             }
@@ -205,22 +273,22 @@ public class AllPoser : MonoBehaviour
 
             if (setFromWren)
             {
-                leftWingTuck = Mathf.Lerp(leftWingTuck, wren.input.left2, lerpSpeed);
-                leftWingTurnLeft = Mathf.Lerp(leftWingTurnLeft, Mathf.Clamp(-wren.input.leftX, 0, 1), lerpSpeed);
-                leftWingTurnRight = Mathf.Lerp(leftWingTurnRight, Mathf.Clamp(wren.input.leftX, 0, 1), lerpSpeed);
-                leftWingTwistUp = Mathf.Lerp(leftWingTwistUp, Mathf.Clamp(-wren.input.leftY, 0, 1), lerpSpeed);
-                leftWingTwistDown = Mathf.Lerp(leftWingTwistDown, Mathf.Clamp(wren.input.leftY, 0, 1), lerpSpeed);
-                rightWingTuck = Mathf.Lerp(rightWingTuck, wren.input.right2, lerpSpeed);
-                rightWingTurnLeft = Mathf.Lerp(rightWingTurnLeft, Mathf.Clamp(-wren.input.rightX, 0, 1), lerpSpeed);
-                rightWingTurnRight = Mathf.Lerp(rightWingTurnRight, Mathf.Clamp(wren.input.rightX, 0, 1), lerpSpeed);
-                rightWingTwistUp = Mathf.Lerp(rightWingTwistUp, Mathf.Clamp(-wren.input.rightY, 0, 1), lerpSpeed);
-                rightWingTwistDown = Mathf.Lerp(rightWingTwistDown, Mathf.Clamp(wren.input.rightY, 0, 1), lerpSpeed);
-                rightWingStop = Mathf.Lerp(rightWingStop, Mathf.Clamp(wren.input.right3, 0, 1), lerpSpeed);
-                leftWingStop = Mathf.Lerp(leftWingStop, Mathf.Clamp(wren.input.left3, 0, 1), lerpSpeed);
+                leftWingTuck = Mathf.Lerp(leftWingTuck, wren.input.left2, follow);
+                leftWingTurnLeft = Mathf.Lerp(leftWingTurnLeft, Mathf.Clamp(-wren.input.leftX, 0, 1), follow);
+                leftWingTurnRight = Mathf.Lerp(leftWingTurnRight, Mathf.Clamp(wren.input.leftX, 0, 1), follow);
+                leftWingTwistUp = Mathf.Lerp(leftWingTwistUp, Mathf.Clamp(-wren.input.leftY, 0, 1), follow);
+                leftWingTwistDown = Mathf.Lerp(leftWingTwistDown, Mathf.Clamp(wren.input.leftY, 0, 1), follow);
+                rightWingTuck = Mathf.Lerp(rightWingTuck, wren.input.right2, follow);
+                rightWingTurnLeft = Mathf.Lerp(rightWingTurnLeft, Mathf.Clamp(-wren.input.rightX, 0, 1), follow);
+                rightWingTurnRight = Mathf.Lerp(rightWingTurnRight, Mathf.Clamp(wren.input.rightX, 0, 1), follow);
+                rightWingTwistUp = Mathf.Lerp(rightWingTwistUp, Mathf.Clamp(-wren.input.rightY, 0, 1), follow);
+                rightWingTwistDown = Mathf.Lerp(rightWingTwistDown, Mathf.Clamp(wren.input.rightY, 0, 1), follow);
+                rightWingStop = Mathf.Lerp(rightWingStop, Mathf.Clamp(wren.input.right3, 0, 1), follow);
+                leftWingStop = Mathf.Lerp(leftWingStop, Mathf.Clamp(wren.input.left3, 0, 1), follow);
 
 
-                leftFootOut = Mathf.Lerp(leftFootOut, wren.input.left1, lerpSpeed);
-                rightFootOut = Mathf.Lerp(rightFootOut, wren.input.right1, lerpSpeed);
+                leftFootOut = Mathf.Lerp(leftFootOut, wren.input.left1, follow);
+                rightFootOut = Mathf.Lerp(rightFootOut, wren.input.right1, follow);
 
             }
         }
@@ -355,97 +423,29 @@ public class AllPoser : MonoBehaviour
         tailRot3_target += tailRot3;
 
 
-        wingRot1_L_vel += (wingRot1_L_target - output.wingRot1_L) * towardsTargetForce;
-        output.wingRot1_L += wingRot1_L_vel;
-        wingRot1_L_vel *= dampening;
-
-        wingRot2_L_vel += (wingRot2_L_target - output.wingRot2_L) * towardsTargetForce;
-        output.wingRot2_L += wingRot2_L_vel;
-        wingRot2_L_vel *= dampening;
-
-        wingRot3_L_vel += (wingRot3_L_target - output.wingRot3_L) * towardsTargetForce;
-        output.wingRot3_L += wingRot3_L_vel;
-        wingRot3_L_vel *= dampening;
-
-        wingRot4_L_vel += (wingRot4_L_target - output.wingRot4_L) * towardsTargetForce;
-        output.wingRot4_L += wingRot4_L_vel;
-        wingRot4_L_vel *= dampening;
-
-        wingRot1_R_vel += (wingRot1_R_target - output.wingRot1_R) * towardsTargetForce;
-        output.wingRot1_R += wingRot1_R_vel;
-        wingRot1_R_vel *= dampening;
-
-        wingRot2_R_vel += (wingRot2_R_target - output.wingRot2_R) * towardsTargetForce;
-        output.wingRot2_R += wingRot2_R_vel;
-        wingRot2_R_vel *= dampening;
-
-        wingRot3_R_vel += (wingRot3_R_target - output.wingRot3_R) * towardsTargetForce;
-        output.wingRot3_R += wingRot3_R_vel;
-        wingRot3_R_vel *= dampening;
-
-        wingRot4_R_vel += (wingRot4_R_target - output.wingRot4_R) * towardsTargetForce;
-        output.wingRot4_R += wingRot4_R_vel;
-        wingRot4_R_vel *= dampening;
-
-        tailRot_vel += (tailRot_target - output.tailRot) * towardsTargetForce;
-        output.tailRot += tailRot_vel;
-        tailRot_vel *= dampening;
-
-        hipRot_vel += (hipRot_target - output.hipRot) * towardsTargetForce;
-        output.hipRot += hipRot_vel;
-        hipRot_vel *= dampening;
-
-        spineRot_vel += (spineRot_target - output.spineRot) * towardsTargetForce;
-        output.spineRot += spineRot_vel;
-        spineRot_vel *= dampening;
-
-        shoulderRot_vel += (shoulderRot_target - output.shoulderRot) * towardsTargetForce;
-        output.shoulderRot += shoulderRot_vel;
-        shoulderRot_vel *= dampening;
-
-        neckRot_vel += (neckRot_target - output.neckRot) * towardsTargetForce;
-        output.neckRot += neckRot_vel;
-        neckRot_vel *= dampening;
-
-        headRot_vel += (headRot_target - output.headRot) * towardsTargetForce;
-        output.headRot += headRot_vel;
-        headRot_vel *= dampening;
-
-        tailRot1_vel += (tailRot1_target - output.tailRot1) * towardsTargetForce;
-        output.tailRot1 += tailRot1_vel;
-        tailRot1_vel *= dampening;
-
-        tailRot2_vel += (tailRot2_target - output.tailRot2) * towardsTargetForce;
-        output.tailRot2 += tailRot2_vel;
-        tailRot2_vel *= dampening;
-
-        tailRot3_vel += (tailRot3_target - output.tailRot3) * towardsTargetForce;
-        output.tailRot3 += tailRot3_vel;
-        tailRot3_vel *= dampening;
-
-        legRot1_L_vel += (legRot1_L_target - output.legRot1_L) * towardsTargetForce;
-        output.legRot1_L += legRot1_L_vel;
-        legRot1_L_vel *= dampening;
-
-        legRot2_L_vel += (legRot2_L_target - output.legRot2_L) * towardsTargetForce;
-        output.legRot2_L += legRot2_L_vel;
-        legRot2_L_vel *= dampening;
-
-        legRot3_L_vel += (legRot3_L_target - output.legRot3_L) * towardsTargetForce;
-        output.legRot3_L += legRot3_L_vel;
-        legRot3_L_vel *= dampening;
-
-        legRot1_R_vel += (legRot1_R_target - output.legRot1_R) * towardsTargetForce;
-        output.legRot1_R += legRot1_R_vel;
-        legRot1_R_vel *= dampening;
-
-        legRot2_R_vel += (legRot2_R_target - output.legRot2_R) * towardsTargetForce;
-        output.legRot2_R += legRot2_R_vel;
-        legRot2_R_vel *= dampening;
-
-        legRot3_R_vel += (legRot3_R_target - output.legRot3_R) * towardsTargetForce;
-        output.legRot3_R += legRot3_R_vel;
-        legRot3_R_vel *= dampening;
+        Spring( ref output.wingRot1_L , ref wingRot1_L_vel , wingRot1_L_target );
+        Spring( ref output.wingRot2_L , ref wingRot2_L_vel , wingRot2_L_target );
+        Spring( ref output.wingRot3_L , ref wingRot3_L_vel , wingRot3_L_target );
+        Spring( ref output.wingRot4_L , ref wingRot4_L_vel , wingRot4_L_target );
+        Spring( ref output.wingRot1_R , ref wingRot1_R_vel , wingRot1_R_target );
+        Spring( ref output.wingRot2_R , ref wingRot2_R_vel , wingRot2_R_target );
+        Spring( ref output.wingRot3_R , ref wingRot3_R_vel , wingRot3_R_target );
+        Spring( ref output.wingRot4_R , ref wingRot4_R_vel , wingRot4_R_target );
+        Spring( ref output.tailRot , ref tailRot_vel , tailRot_target );
+        Spring( ref output.hipRot , ref hipRot_vel , hipRot_target );
+        Spring( ref output.spineRot , ref spineRot_vel , spineRot_target );
+        Spring( ref output.shoulderRot , ref shoulderRot_vel , shoulderRot_target );
+        Spring( ref output.neckRot , ref neckRot_vel , neckRot_target );
+        Spring( ref output.headRot , ref headRot_vel , headRot_target );
+        Spring( ref output.tailRot1 , ref tailRot1_vel , tailRot1_target );
+        Spring( ref output.tailRot2 , ref tailRot2_vel , tailRot2_target );
+        Spring( ref output.tailRot3 , ref tailRot3_vel , tailRot3_target );
+        Spring( ref output.legRot1_L , ref legRot1_L_vel , legRot1_L_target );
+        Spring( ref output.legRot2_L , ref legRot2_L_vel , legRot2_L_target );
+        Spring( ref output.legRot3_L , ref legRot3_L_vel , legRot3_L_target );
+        Spring( ref output.legRot1_R , ref legRot1_R_vel , legRot1_R_target );
+        Spring( ref output.legRot2_R , ref legRot2_R_vel , legRot2_R_target );
+        Spring( ref output.legRot3_R , ref legRot3_R_vel , legRot3_R_target );
 
 
 

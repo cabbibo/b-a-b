@@ -393,7 +393,7 @@ public class ShardTrail : MonoBehaviour
         mpb.SetInt( "_CutCorners" , CrystalBirds.CrystalBirdDraw.CORNERS );
         mpb.SetFloat( "_Long" , crystalLength );
         // they move with the physics , 50 times a second : drawn between the last two steps , like the bird ( interpolated ) is
-        mpb.SetFloat( "_Between" , Application.isPlaying ? Mathf.Clamp01( ( Time.time - Time.fixedTime ) / Time.fixedDeltaTime ) : 1 );
+        mpb.SetFloat( "_Between" , Application.isPlaying && FrameRate.After ? Mathf.Clamp01( ( Time.time - Time.fixedTime ) / Time.fixedDeltaTime ) : 1 );
         Graphics.DrawProcedural( crystalMaterial , new Bounds( transform.position , Vector3.one * 5000 ) ,
             MeshTopology.Triangles , drawnMost * CrystalBirds.CrystalBirdDraw.CORNERS , 1 , null , mpb , ShadowCastingMode.Off , false ,
             LayerMask.NameToLayer( "Wren" ) );

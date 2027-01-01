@@ -1777,8 +1777,8 @@ public class WrenPhysics : MonoBehaviour
                 forward = Vector3.ProjectOnPlane( -Mathf.Sign( transform.forward.y ) * transform.up , Vector3.up ).normalized; // nose straight down ( or up )
             }
 
-            // ( MoveRotation : setting the transform itself would stop it being smooth between steps )
-            rb.MoveRotation( Quaternion.LookRotation( forward , Vector3.up ) );
+            // ( not the transform itself , that would stop it being smooth between steps )
+            FrameRate.Turn( rb , Quaternion.LookRotation( forward , Vector3.up ) );
 
             var right = Vector3.Cross( Vector3.up , forward );
 

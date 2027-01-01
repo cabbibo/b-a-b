@@ -4,6 +4,7 @@ using UnityEngine;
 using WrenUtils;
 
 
+[DefaultExecutionOrder( -10 )] // before the bird's physics step , like WindZone
 public class WindCircle : MonoBehaviour
 {
 
@@ -14,6 +15,16 @@ public class WindCircle : MonoBehaviour
 
     public void Update()
     {
+        if ( !FrameRate.After ) Push( 1 );
+    }
+
+    public void FixedUpdate()
+    {
+        if ( FrameRate.After ) Push( FrameRate.TunedAt * Time.fixedDeltaTime ); // ( like WindZone )
+    }
+
+    void Push( float times )
+    {
         if (God.wren != null)
         {
 
@@ -21,7 +32,7 @@ public class WindCircle : MonoBehaviour
             dif.y = 0;
             if (dif.magnitude > radius)
             {
-                God.wren.physics.AddForce(dif.normalized * speed);
+                God.wren.physics.AddForce(dif.normalized * speed * times);
                 inWind = true;
                 // TODO add wind sound / particles
 

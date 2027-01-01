@@ -89,7 +89,7 @@ public class WrenFlip : MonoBehaviour
 
         rb.velocity = velocity;
         rb.angularVelocity = Vector3.zero;
-        rb.MoveRotation( rotation ); // ( smooth between steps , setting it outright isn't )
+        FrameRate.Turn( rb , rotation );
         wren.physics.vel = velocity;
         wren.physics.forceThisStep = Vector3.zero;
 

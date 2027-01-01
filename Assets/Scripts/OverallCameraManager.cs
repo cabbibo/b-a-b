@@ -52,15 +52,30 @@ public class OverallCameraManager : MonoBehaviour
     // The smoothing here was tuned as "this much each physics step" , 50 a second. The same over however long this frame was
     public static float PerStep( float amount )
     {
+        if ( !FrameRate.After ) return amount;
         return 1 - Mathf.Pow( 1 - Mathf.Clamp01( amount ) , Time.deltaTime * 50 );
     }
 
-    // Use the weights of each value to decide where our camera goes!
     public void LateUpdate()
     {
-
         // ( time stopped : the menu or a capture may have the camera , physics never ran then either )
-        if ( holdForTransition || Time.deltaTime <= 0 ) {
+        if ( FrameRate.After && Time.deltaTime > 0 ) {
+            PlaceCamera();
+        }
+    }
+
+    public void FixedUpdate()
+    {
+        if ( !FrameRate.After ) {
+            PlaceCamera();
+        }
+    }
+
+    // Use the weights of each value to decide where our camera goes!
+    void PlaceCamera()
+    {
+
+        if ( holdForTransition ) {
             return;
         }
 
