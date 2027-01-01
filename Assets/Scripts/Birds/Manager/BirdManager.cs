@@ -23,7 +23,7 @@ public class BirdManager : MonoBehaviour , IPersistentState
     static readonly List<BirdManager> all = new List<BirdManager>();
 
     [RuntimeInitializeOnLoadMethod( RuntimeInitializeLoadType.SubsystemRegistration )]
-    static void Forget() { all.Clear(); hosts = null; only.Clear(); wasFiltering = false; detail = -1; }
+    static void Forget() { all.Clear(); hosts = null; only.Clear(); muted.Clear(); onlyBirds.Clear(); mutedBirds.Clear(); wasFiltering = false; detail = -1; }
 
     // The one in the open island.
     public static BirdManager Here => all.Count > 0 ? all[0] : Application.isPlaying ? null : FindObjectOfType<BirdManager>();
@@ -54,7 +54,7 @@ public class BirdManager : MonoBehaviour , IPersistentState
     // Can the birds painted with this be here? Yes , unless it's the paint of an area that's off.
     public static bool Allows( PaintedOn paint , UnityEngine.SceneManagement.Scene of )
     {
-        if ( !BirdArea.IsArea( paint ) ) return true;
+        if ( !BirdArea.IsArea( paint ) ) return Biomes.PaintedBiomes.Allows( paint , of );
         BirdManager here = all.Find( m => m.gameObject.scene == of ) ?? ( all.Count > 0 ? all[0] : null );
         BirdArea a = here != null ? here.areas.Find( q => q.paint == paint ) : null;
         return a == null || a.on;
@@ -129,7 +129,7 @@ public class BirdManager : MonoBehaviour , IPersistentState
 
     // ── Everybody ────────────────────────────────────────────────────────────────────────────────
     static List<IBirdHost> hosts;
-    public static IReadOnlyList<IBirdHost> Hosts => hosts ??= new List<IBirdHost> { new LivingHost() , new CrowdHost() , new WingedHost() , new PreyHost() };
+    public static IReadOnlyList<IBirdHost> Hosts => hosts ??= new List<IBirdHost> { new LivingHost() , new CrowdHost() , new WingedHost() , new PreyHost() , new CrystalBirds.CrystalHost() , new CrystalBirds.CrystalSkyHost() };
 
     // A new sort of bird with its own code: hand its host in once , and the manager and its window know it.
     public static void Join( IBirdHost h )  { _ = Hosts; if ( !hosts.Contains( h ) ) hosts.Add( h ); }
@@ -153,8 +153,40 @@ public class BirdManager : MonoBehaviour , IPersistentState
         if ( Application.isPlaying ) Loop.Wake();
     }
 
-    public static bool Filtering => only.Count > 0;
-    public static bool Shows( string kind ) => only.Count == 0 || only.Contains( kind );
+    // The other way round: everybody but these. And the same two for single birds ( the thing in BirdPick.bird ).
+    static readonly HashSet<string> muted = new HashSet<string>();
+    static readonly HashSet<object> mutedBirds = new HashSet<object>() , onlyBirds = new HashSet<object>();
+    public static void Hide( IEnumerable<string> kinds )
+    {
+        muted.Clear();
+        if ( kinds != null ) foreach ( string k in kinds ) muted.Add( k );
+        if ( Application.isPlaying ) Loop.Wake();
+    }
+    public static bool IsMuted( object bird ) => mutedBirds.Contains( bird );
+    public static bool IsSolo( object bird )  => onlyBirds.Contains( bird );
+    public static void Mute( object bird , bool on ) { if ( on ) mutedBirds.Add( bird ); else mutedBirds.Remove( bird ); if ( Application.isPlaying ) Loop.Wake(); }
+    public static void Solo( object bird , bool on ) { if ( on ) onlyBirds.Add( bird );  else onlyBirds.Remove( bird );  if ( Application.isPlaying ) Loop.Wake(); }
+    public static void ShowEveryBird() { mutedBirds.Clear(); onlyBirds.Clear(); }
+    public static bool AnyBirds => mutedBirds.Count + onlyBirds.Count > 0;
+
+    public static bool Filtering => only.Count > 0 || muted.Count > 0 || AnyBirds;
+    public static bool Shows( string kind ) => !muted.Contains( kind ) && ( only.Count == 0 || only.Contains( kind ) );
+    // one bird on its own is seen even when its kind isn't in the list
+    public static bool Shows( string kind , object bird ) => onlyBirds.Count > 0 ? bird != null && onlyBirds.Contains( bird ) : Shows( kind ) && ( bird == null || !mutedBirds.Contains( bird ) );
+
+    // ── Who holds still ──────────────────────────────────────────────────────────────────────────
+    // Everybody , a kind or one bird , stopped in the middle of whatever it was doing so you can look at it. The rest go on.
+    static readonly HashSet<string> pausedKinds = new HashSet<string>();
+    static readonly HashSet<object> pausedBirds = new HashSet<object>();
+    public static bool pauseAll;
+    public static void PauseKinds( IEnumerable<string> kinds ) { pausedKinds.Clear(); if ( kinds != null ) foreach ( string k in kinds ) pausedKinds.Add( k ); }
+    public static void Pause( object bird , bool on ) { if ( on ) pausedBirds.Add( bird ); else pausedBirds.Remove( bird ); }
+    public static bool IsPaused( object bird ) => pausedBirds.Contains( bird );
+    public static void GoOn() { pauseAll = false; pausedKinds.Clear(); pausedBirds.Clear(); }
+
+    public static bool Pausing => pauseAll || pausedKinds.Count + pausedBirds.Count > 0;
+    // no bird: is the whole kind paused
+    public static bool Paused( string kind , object bird ) => pauseAll || pausedKinds.Contains( kind ) || ( bird != null && pausedBirds.Contains( bird ) );
 
     // ── How finely ───────────────────────────────────────────────────────────────────────────────
 

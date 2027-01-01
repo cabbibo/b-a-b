@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Bird Island > Open wind layers test
+// Bird Island > Terrain > Open wind layers test
 // The first time it makes the scene : a copy of "new birds test" without the birds , and three layers of wind already painted.
 // Your other scenes aren't touched. Delete the scene and open it again to start over.
 public static class WindLayersTest
@@ -14,7 +14,7 @@ public static class WindLayersTest
     const string From = "Assets/Scenes/USEFUL_SCENES/new birds test.unity";
     const string To   = "Assets/Scenes/USEFUL_SCENES/wind layers test.unity";
 
-    [MenuItem( "Bird Island/Open wind layers test" )]
+    [MenuItem( "Bird Island/Terrain/Open wind layers test" )]
     static void Open()
     {
         if ( Application.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) return;

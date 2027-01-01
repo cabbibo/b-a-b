@@ -137,7 +137,7 @@ public struct ShardLook
     public ShardLook( CrystalBirdDraw.Loose l )
     {
         shape = l.shape; paint = l.paint; line = l.line; float x = l.at.GetColumn( 0 ).magnitude , y = l.at.GetColumn( 1 ).magnitude , z = Mathf.Max( 1e-4f , l.at.GetColumn( 2 ).magnitude );
-        size = new Vector4( z , x / z , y / z , l.mesh + 1 );
+        size = new Vector4( z , x / z , y / z , CrystalBirdDraw.Plainly( l.mesh ) + 1 );
     }
 }
 }

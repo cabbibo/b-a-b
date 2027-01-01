@@ -6,7 +6,7 @@ using static CrystalBirds.CM;
 namespace CrystalBirds
 {
 // One loose crystal of any cut: where its root is , which way it points , which way is its top.
-public struct Piece { public V3 p , d , u; public double L , W , H; public Cutting cut; public Color c; public bool fine; }
+public struct Piece { public V3 p , d , u; public double L , W , H; public Cutting cut; public Color c; public bool fine; public int nth; }
 
 // Somewhere to be that is not the ground. Any bird can sit on a branch , hang under one or under a roof , or hold on to a trunk.
 // What it holds on to is crystal too. It comes up stone by stone while the bird is still on its way , and gives when it is landed on.

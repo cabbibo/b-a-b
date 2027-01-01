@@ -25,7 +25,7 @@ public static class PerfBuild
     static string Folder  => Path.GetFullPath( Path.Combine( Application.dataPath , "../Builds/PerfBuild" ) );
     static string ExePath => Path.Combine( Folder , PlayerSettings.productName + ".exe" );
 
-    [MenuItem( "Bird Island/Perf Build + Run" )]
+    [MenuItem( "Bird Island/Perf/Build + Run" )]
     public static void BuildAndRun()
     {
         if ( Build( ExePath , "PERF_TOOLS" , "[PerfBuild]" ) ) {
@@ -80,7 +80,7 @@ public static class PerfBuild
         return true;
     }
 
-    [MenuItem( "Bird Island/Perf Build Run Last" )]
+    [MenuItem( "Bird Island/Perf/Build Run Last" )]
     public static void Run()
     {
         if ( !File.Exists( ExePath ) ) {

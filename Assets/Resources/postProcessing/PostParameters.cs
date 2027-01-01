@@ -475,7 +475,7 @@ public class PostParameters : ScriptableObject
     public float splitToningBalance = 0;
 
 
-    // made by Bird Island/Generate LUTs ( LutGenerator ) into Resources/postProcessing/LUTs. Custom = lutTexture
+    // made by Bird Island/Misc/Generate LUTs ( LutGenerator ) into Resources/postProcessing/LUTs. Custom = lutTexture
     public enum LutPreset
     {
         Neutral , Warm , Cool , GoldenHour , TealOrange , FadedFilm , BleachBypass ,

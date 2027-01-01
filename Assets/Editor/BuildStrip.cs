@@ -23,8 +23,8 @@ using UnityEngine;
                          Terrain/*.dna always left out : only TerrainPainter reads it , in the editor.
                          Everything else in StreamingAssets is left alone.
 
-    Bird Island > Strip For Build (Dry Run)        logs what would be left out, moves nothing.
-    Bird Island > Restore Stripped Build Assets    puts everything back if Unity died mid-build
+    Bird Island > Build > Strip For Build (Dry Run)        logs what would be left out, moves nothing.
+    Bird Island > Build > Restore Stripped Build Assets    puts everything back if Unity died mid-build
                                                    ( the moves are listed in StrippedForBuild.txt ).
 
 */
@@ -56,7 +56,7 @@ public static class BuildStrip
     static readonly string[] KeepExtensions = { ".cs" , ".asmdef" , ".shader" , ".compute" , ".cginc" , ".hlsl" , ".shadergraph" , ".shadersubgraph" };
 
 
-    [MenuItem( "Bird Island/Strip For Build (Dry Run)" )]
+    [MenuItem( "Bird Island/Build/Strip For Build (Dry Run)" )]
     public static void DryRun()
     {
         List<string> park = ParkList( BuildScenes() );
@@ -96,7 +96,7 @@ public static class BuildStrip
     }
 
 
-    [MenuItem( "Bird Island/Restore Stripped Build Assets" )]
+    [MenuItem( "Bird Island/Build/Restore Stripped Build Assets" )]
     public static void Restore()
     {
         if ( !File.Exists( ManifestPath ) ) return;

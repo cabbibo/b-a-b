@@ -1,6 +1,7 @@
 ﻿#pragma kernel PaintWind
 #pragma kernel PaintFood
 #pragma kernel PaintBiome
+#pragma kernel PaintBiomeThing
 
 #include "../Chunks/safeID.cginc"
 
@@ -119,7 +120,7 @@ float3 getPos( int id )
     );
 
 
-    pos.y = _HeightMap.SampleLevel( sampler_HeightMap , float2( ( x + .5 ) / fW , ( z + .5 ) / fW ) , 0 ) * _MapSize.y * 2;
+    pos.y = _HeightMap.SampleLevel( sampler_HeightMap , float2( ( x + .5 ) / fW , ( z + .5 ) / fW ) , 0 ) * _MapSize.y * 2 + _MapOffset.y;
 
 
     return pos;
@@ -288,7 +289,7 @@ void PaintFood( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID )
     // towards the density from either side , so a thin brush also thins out what's too thick. Reversed = towards nothing
     if ( add >= 0 ) { val = val < _PaintDensity ? min( val + add , _PaintDensity ) : max( val - add , _PaintDensity ); }
     else            { val += add; }
-    val = saturate( val );
+    val = max( val , 0 ); // never past the density or what was there , so over 1 only where you paint over 1 ( plants )
 
 
 
@@ -379,4 +380,42 @@ void PaintBiome( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID )
     _VectorBuffer[ baseID ] = v;
 
 
+}
+
+
+// One thing in a biome. Its paint is how much more ( or less ) of it there is than the biome itself has there.
+//   1 : back to what the biome has       2 : the same , but only where there was less       3 : towards _PaintDensity of it in all
+int                      _Mode;
+int                      _WholeBrush;   // the biome's own channel
+int                      _WholeHere;    // 1 = in this same buffer
+StructuredBuffer<float4> _WholeBuffer;
+
+[numthreads(NR_THREADS,1,1)]
+void PaintBiomeThing( uint threadID : SV_GroupIndex , uint3 u3GroupID : SV_GroupID )
+{
+    int    id  = threadID + u3GroupID.x * NR_THREADS;
+    float4 v   = _VectorBuffer[ id ];
+    float  own = v[ _WhichBrush ];
+    float  l   = saturate( length( getPos( id ) - _PaintPosition ) / _PaintSize );
+    float  add = .04 * lerp( _PaintOpacity * _PaintStrength , 0 , l );
+
+    if ( add == 0 ) { return; }
+
+    if ( _Mode == 3 )
+    {
+        float whole = _WholeHere == 1 ? v[ _WholeBrush ] : _WholeBuffer[ id ][ _WholeBrush ];
+        float all   = max( whole + own , 0 );
+        add *= max( 1 , _PaintDensity );
+        if ( add < 0 ) { all = max( all + add , 0 ); }
+        else           { all = all < _PaintDensity ? min( all + add , _PaintDensity ) : max( all - add , _PaintDensity ); }
+        own = all - whole;
+    }
+    else
+    {
+        add = abs( add ) * max( 1 , abs( own ) );
+        if ( own < 0 )                    { own = min( own + add , 0 ); }
+        else if ( _Mode == 1 )            { own = max( own - add , 0 ); }
+    }
+
+    _VectorBuffer[ id ] = SetVal( own , v , _WhichBrush );
 }

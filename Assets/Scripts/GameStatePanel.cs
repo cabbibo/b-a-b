@@ -8,7 +8,7 @@ using WrenUtils;
     The whole state of the game on one canvas : crystals per island, abilities (on / learned),
     crystals in the body, crystals collected by type, and the save's progress flags.
 
-    Lives on its own Canvas object (made by Bird Island > Create Game State Panel, under the
+    Lives on its own Canvas object (made by Bird Island > State > Create Game State Panel, under the
     Menu). Switch the object on / off to show / hide it. With Only While Menu Open it also
     hides itself whenever the menu is closed.
 

@@ -15,7 +15,7 @@ public static class BirdTextShaderSwap
         OnTopShader
     };
 
-    [MenuItem( "Bird Island/Text/Switch All TMP Materials To Bird Text" )]
+    [MenuItem( "Bird Island/Misc/Text/Switch All TMP Materials To Bird Text" )]
     static void SwitchAll()
     {
         Shader bird = Shader.Find( BirdShader );

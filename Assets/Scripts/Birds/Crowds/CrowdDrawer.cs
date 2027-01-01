@@ -47,6 +47,7 @@ public class CrowdDrawer
     Shader        fullShader , farShader , stampShader , gemShader , gemStamp;
     readonly Plane[] view = new Plane[6];
 
+    public Camera only;         // draws for this one. None = for all of them
     public int  Drawn    { get; private set; }
     public bool Works    { get; private set; }
 
@@ -100,18 +101,21 @@ public class CrowdDrawer
         }
     }
 
+    // ( also while you edit )
+    public static void Away( UnityEngine.Object o ) { if ( Application.isPlaying ) UnityEngine.Object.Destroy( o ); else UnityEngine.Object.DestroyImmediate( o ); }
+
     public void Destroy()
     {
         foreach ( ComputeBuffer b in new[] { land , frameBuf , bunchBuf , farBuf , nearBuf } ) b?.Release();
         foreach ( Kind k in everybody ) {
             k.shape?.Destroy();
             k.stones?.Destroy();
-            if ( k.full != null )  UnityEngine.Object.Destroy( k.full );
-            if ( k.far != null )   UnityEngine.Object.Destroy( k.far );
+            if ( k.full != null )  Away( k.full );
+            if ( k.far != null )   Away( k.far );
             if ( k.stamp != null ) k.stamp.Release();
         }
         kinds.Clear(); gems.Clear(); everybody.Clear();
-        if ( farMesh != null ) UnityEngine.Object.Destroy( farMesh );
+        if ( farMesh != null ) Away( farMesh );
     }
 
     // ── what's in it this frame ──────────────────────────────────────────────────────────────────
@@ -215,12 +219,12 @@ public class CrowdDrawer
         block.SetBuffer( _Placed , from );
         block.SetInt( _First , first );
         if ( level == FAR ) {
-            Graphics.DrawMeshInstancedProcedural( farMesh , 0 , k.far , everywhere , count , block , ShadowCastingMode.Off , false , 0 , null , LightProbeUsage.Off );
+            Graphics.DrawMeshInstancedProcedural( farMesh , 0 , k.far , everywhere , count , block , ShadowCastingMode.Off , false , 0 , only , LightProbeUsage.Off );
             return;
         }
         ShadowCastingMode cast = shadow ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
         if ( k.stones != null ) { block.SetBuffer( _GemPose , k.stones.Poses( level ) ); block.SetInt( _GemMany , k.stones.Many( level ) ); }
-        for ( int sub = 0; sub < ( k.stones != null ? 1 : 2 ); sub++ ) Graphics.DrawMeshInstancedProcedural( k.Level( level ) , sub , k.full , everywhere , count , block , cast , true , 0 , null , LightProbeUsage.Off );
+        for ( int sub = 0; sub < ( k.stones != null ? 1 : 2 ); sub++ ) Graphics.DrawMeshInstancedProcedural( k.Level( level ) , sub , k.full , everywhere , count , block , cast , true , 0 , only , LightProbeUsage.Off );
     }
 
     static void Fit( ref ComputeBuffer b , int count , int stride )
@@ -276,7 +280,7 @@ public class CrowdDrawer
         c.GenerateMips( k.stamp );
         Graphics.ExecuteCommandBuffer( c );
         c.Release();
-        UnityEngine.Object.Destroy( m );
+        Away( m );
         k.far.SetTexture( "_Stamp" , k.stamp );
     }
 

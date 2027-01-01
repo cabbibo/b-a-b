@@ -192,7 +192,9 @@ public class Feet
     [Range( .1f , 3f )] public float length = .5f;
     [Range( .01f , .4f )] public float wide = .18f;
     [Tooltip( "Long legs , that trail behind in the air" )] public bool longLegs = false;
-    [Range( 0f , 1f )] [Tooltip( "How low those trail" )] public float trailLow = .06f;
+    [Range( 0f , 1f )] [Tooltip( "How low those trail. 0: straight back , in line with the body" )] public float trailLow = .06f;
+    // these go straight out behind it in the air
+    public bool Trail { get { return longLegs || length > .7f; } }
     [Range( 0f , .5f )] [Tooltip( "How deep it wades" )] public float dips = 0f;
     public Color color;
 }
@@ -525,6 +527,8 @@ public partial class CrystalBirdSO : ScriptableObject
     public MoreFeathers feathers = new MoreFeathers();
     [Tooltip( "One like a peacock's , on the biggest feathers , from the third level on" )] public Eye eye = new Eye();
     [Tooltip( "What hangs from the tips at the fourth level" )] public LastDrop lastDrop = new LastDrop();
+    [Tooltip( "What its crystals are cut like. Low poly: the plain ones. Natural crystal: shards like the crystal cutter's , long uneven sides and steep points , some wide , some short , some pointed at both ends. Gemstone: cut the same all round , with a table. Far away they are all low poly" )]
+    public CrystalShape shape;
     public Drawn drawn;
     public Color lines;
     [Tooltip( "Half of how wide it is , wings open" )] public float halfWide = 2f;

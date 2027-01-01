@@ -6,7 +6,7 @@ using UnityEngine;
 
 /*
 
-    Bird Island > Add Ability Tutorial To Open Island
+    Bird Island > State > Add Ability Tutorial To Open Island
 
     For every open island scene : adds an "Ability Tutorial" object (IslandTutorialStateManager
     + AbilityTutorial) under the island's Scene object, sets the ability from the scene name,
@@ -29,7 +29,7 @@ public static class IslandTutorialSetup
     };
 
 
-    [MenuItem( "Bird Island/Add Ability Tutorial To Open Island" )]
+    [MenuItem( "Bird Island/State/Add Ability Tutorial To Open Island" )]
     static void AddToOpenIslands()
     {
         int added = 0;

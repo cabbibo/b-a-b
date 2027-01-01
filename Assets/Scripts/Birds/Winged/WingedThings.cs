@@ -122,7 +122,7 @@ public class WingedThings : MonoBehaviour
         int steps = Mathf.CeilToInt( dt / .034f );
         for ( int s = 0; s < steps; s++ ) {
             wild.time += dt / steps;
-            foreach ( WingedHome h in homes ) if ( Awake( h , eye ) ) h.Step( dt / steps );
+            foreach ( WingedHome h in homes ) if ( Awake( h , eye ) && !( BirdManager.Pausing && BirdManager.Paused( WingedHost.KindOf( h ) , null ) ) ) h.Step( dt / steps );
         }
 
         if ( land != null ) who = land.who;
@@ -132,10 +132,10 @@ public class WingedThings : MonoBehaviour
         foreach ( WingedHome h in homes ) {
             if ( !Awake( h , eye ) ) continue;
             WingedKind k = h.Kind;
-            bool show = !BirdManager.Filtering || BirdManager.Shows( WingedHost.KindOf( h ) );
             foreach ( Winged w in h.mine ) {
                 if ( away.Count > 0 && away.TryGetValue( w , out float t ) ) { if ( !Back( h , w , t -= dt ) ) { away[w] = t; continue; } away.Remove( w ); }
                 if ( w.Hidden() ) continue;
+                bool show = !BirdManager.Filtering || BirdManager.Shows( WingedHost.KindOf( h ) , w );
                 if ( show && !( gems && crystals.Add( h , w , k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye ) ) )
                     draw.Add( k , w , k == WingedKind.Manta ? ( (Manta)w ).turn : k == WingedKind.Bat ? ( (Bat)w ).turning : k == WingedKind.Swallow && ( (CliffSwallow)w ).act == SwallowAct.Nest ? ( (CliffSwallow)w ).look : 0f , eye );
                 if ( wild.youAreHere ) Meet( h , w );

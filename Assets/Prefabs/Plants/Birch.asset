@@ -12,18 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
   m_Name: Birch
   m_EditorClassIdentifier: 
-  mesh: {fileID: 4300000, guid: 26bfc7ad4eb764148b30c1aa7be957e5, type: 2}
+  mesh: {fileID: 4300000, guid: e4568fe775fb97642b80d64a34f27593, type: 2}
   meshScale: 1
+  middleMesh: {fileID: 4300000, guid: 55a8aac022fdc8040ba0e69e06a63fbc, type: 2}
   imposterQuad: {fileID: 4300000, guid: 50ea43268a6d1d8af29f100ab01cd778, type: 2}
   meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
   imposterMaterial: {fileID: 2100000, guid: c79a15b6c12bc7a428e97e1227aab143, type: 2}
   perHundred: 22
   size: {x: 303.14212, y: 505.23688}
-  drifts: 0.7
-  driftSize: 45
-  lean: 0.1
+  selfClumpiness: 0
+  clumpSize: 6
+  noiseDensity: 0.7
+  noiseSize: 45
   steepest: 45
+  wantsFlat: 0
+  matchNormal: 0.1
+  upNoise: 0
+  verticalOffset: 0
+  sizeNoise: 0
   aboveSea: 1.6
+  takesRoom: 1
+  bends: 0.35
+  middleAt: 25
   swapAt: 80
   endsAt: 2500
   growFrom: 400

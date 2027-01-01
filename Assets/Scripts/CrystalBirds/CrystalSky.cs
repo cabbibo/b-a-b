@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using LivingBirds;
 using UnityEngine;
 using WrenUtils;
 using static CrystalBirds.CM;
@@ -77,7 +78,10 @@ public abstract class CrystalSky : MonoBehaviour
         Vector3 eye = cam != null ? cam.transform.position : Middle;
         if ( ( eye - Middle ).magnitude > far + Reach ) { late = 0; return false; }
         int says = Says(); if ( says != made ) { made = says; all.Clear(); clock = 0; Make(); }
-        late += Mathf.Min( dt , .1f ); int n = System.Math.Min( 5 , (int)( late / H ) ); late = n == 5 ? 0 : late - n * H;
+        // they fly as one , so if one of them is paused they all are
+        bool hold = BirdManager.Pausing && all.Exists( o => BirdManager.Paused( o.q.name , o ) );
+        if ( !hold ) late += Mathf.Min( dt , .1f );
+        int n = System.Math.Min( 5 , (int)( late / H ) ); late = n == 5 ? 0 : late - n * H;
         foreach ( One o in all ) CrystalKind.Of( o.q );         // made again here if you changed it , not on all the threads at once
         for ( int i = 0; i < n; i++ ) {
             clock += H; Fly( (float)H );
@@ -112,9 +116,11 @@ public abstract class CrystalSky : MonoBehaviour
     {
         if ( draw == null || !draw.Ready() ) return; draw.Begin(); double back = 1 - late / H;
         Vector3 eye = cam != null ? cam.transform.position : Middle;
+        bool picky = BirdManager.Filtering;         // the bird manager only wants to see some of them
         foreach ( One o in all ) {
             o.drawn = o.away > 0f ? 0f : o.there * ( o.back > 0f ? Mathf.SmoothStep( 0f , 1f , o.back ) : 1f );
             if ( o.drawn < .01f || o.fresh || ( o.pos - eye ).sqrMagnitude > far * far ) continue;
+            if ( picky && !BirdManager.Shows( o.q.name , o ) ) continue;
             o.b.grown = o.drawn; Vector3 at = Place( o ); draw.Bird( o.b , at , o.size , back , o.shown , o.close );
         }
         Also( draw , dt );
@@ -129,6 +135,35 @@ public abstract class CrystalSky : MonoBehaviour
         foreach ( One o in all ) { if ( o.away > 0f || o.drawn < .5f ) continue; float d = ( o.pos - you ).magnitude; if ( d < within + o.Wide ) to.Add( new CrystalTargets.Seen { sky = this , one = o , at = o.pos , far = d , wide = o.Wide , kind = o.q } ); }
     }
     internal bool Still( object one , out Vector3 at ) { foreach ( One o in all ) if ( ReferenceEquals( o , one ) ) { at = o.pos; return o.away <= 0f && o.drawn > .1f; } at = Vector3.zero; return false; }
+
+    // ── For the bird manager ( CrystalSkyHost ) ───────────────────────────────────────────────────
+    public class Kin { public CrystalSky sky; public CrystalBirdSO q; }     // everyone of one kind up here
+    readonly List<Kin> kin = new List<Kin>();
+    static bool There( One o ) { return o.away <= 0f && o.drawn > .1f; }
+    bool Round( Kin k , out Vector3 middle , out float radius , out int n )
+    {
+        middle = Vector3.zero; radius = 0f; n = 0;
+        foreach ( One o in all ) if ( o.q == k.q && There( o ) ) { middle += o.pos; n++; }
+        if ( n == 0 ) return false;
+        middle /= n; foreach ( One o in all ) if ( o.q == k.q && There( o ) ) radius = Mathf.Max( radius , ( o.pos - middle ).magnitude + o.Wide * .5f );
+        return true;
+    }
+    internal void Groups( IBirdHost host , List<BirdGroup> into )
+    {
+        foreach ( One o in all ) if ( !kin.Exists( k => k.q == o.q ) ) kin.Add( new Kin { sky = this , q = o.q } );
+        foreach ( Kin k in kin ) { Vector3 middle; float radius; int n; if ( k.q != null && Round( k , out middle , out radius , out n ) ) into.Add( new BirdGroup { host = host , what = k , kind = k.q.name , name = "Crystal , " + name , count = n , middle = middle , radius = radius , state = "living" , from = gameObject } ); }
+    }
+    internal void Birds( IBirdHost host , Kin k , List<BirdPick> into , int most )
+    {
+        foreach ( One o in all ) if ( o.q == k.q && There( o ) && most-- > 0 ) into.Add( new BirdPick { host = host , group = k , bird = o } );
+    }
+    internal bool Where( Kin k , BirdPick p , out BirdSpot s )
+    {
+        s = new BirdSpot { kind = k.q.name , way = Vector3.forward };
+        if ( p.n < 0 ) { float r; int n; if ( !Round( k , out s.pos , out r , out n ) ) return false; s.size = r * 2f; return true; }
+        One o = p.bird as One; if ( o == null || !There( o ) || !all.Contains( o ) ) return false;
+        s.pos = o.pos; s.way = o.fwd; s.size = o.Wide; s.doing = o.rests > .5f ? "Sits." : "Flies with " + name + "."; return true;
+    }
 
     // ── The ground and the sea under them ───────────────────────────────────────────────────────
     static Terrain[] terrains; static float lookAt;

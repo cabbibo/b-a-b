@@ -21,7 +21,7 @@ public class BirdShape
     public void Destroy()
     {
         if ( levels == null ) return;
-        foreach ( Mesh m in levels ) if ( m != null ) Object.Destroy( m );
+        foreach ( Mesh m in levels ) if ( m != null ) LivingBirds.CrowdDrawer.Away( m );
         levels = null;
     }
 

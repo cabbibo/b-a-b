@@ -83,7 +83,7 @@ Shader "Debug/PaintTerrainBiomeDebug" {
         );
 
 
-        pos.y = tex2Dlod( _HeightMap , float4((x + .5)/ fW , (z + .5) / fW , 0 ,0))  * _MapSize.y*2;
+        pos.y = tex2Dlod( _HeightMap , float4((x + .5)/ fW , (z + .5) / fW , 0 ,0))  * _MapSize.y*2 + _MapOffset.y;
 
         return pos;
       }

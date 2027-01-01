@@ -30,7 +30,7 @@ using Object = UnityEngine.Object;
 
 public class PerfGpuWindow : EditorWindow
 {
-    [MenuItem( "Bird Island/GPU Probe" )]
+    [MenuItem( "Bird Island/Perf/GPU Probe" )]
     public static void Open()
     {
         GetWindow<PerfGpuWindow>( "GPU Probe" ).Show();

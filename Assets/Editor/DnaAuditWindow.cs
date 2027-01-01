@@ -7,7 +7,7 @@ using UnityEngine;
 
 /*
 
-    Bird Island > DNA Audit
+    Bird Island > Build > DNA Audit
 
     Which StreamingAssets .dna files are actually used , by what , and in which builds.
     Reads the scene / prefab files as text , so it sees every scene , loaded or not.
@@ -66,7 +66,7 @@ public class DnaAuditWindow : EditorWindow
     string open;
 
 
-    [MenuItem( "Bird Island/DNA Audit" )]
+    [MenuItem( "Bird Island/Build/DNA Audit" )]
     public static void Open()
     {
         GetWindow<DnaAuditWindow>( "DNA Audit" ).Show();

@@ -94,7 +94,7 @@ Shader "Debug/PaintTerrainValueDebug" {
         );
 
 
-        pos.y = tex2Dlod( _HeightMap , float4((x + .5)/ fW , (z + .5) / fW , 0 ,0))  * _MapSize.y*2;
+        pos.y = tex2Dlod( _HeightMap , float4((x + .5)/ fW , (z + .5) / fW , 0 ,0))  * _MapSize.y*2 + _MapOffset.y;
 
         return pos;
       }
@@ -132,7 +132,7 @@ Shader "Debug/PaintTerrainValueDebug" {
         if( alternate == 1 ){ extra =  +yVal  * .1; uv = float2(1,0); }
         if( alternate == 2 ){ extra =  dir; uv = float2(.5,1); }
 
-        o.worldPos = pos.xyz + float3(0,_Up,0) + extra * _Size +  float3(0,_Up,0)*(_WhichBrush+whichBrushAdd) * .4 + viewDir *(_WhichBrush+whichBrushAdd) * .4 ;
+        o.worldPos = pos.xyz + float3(0,_Up,0) + extra * _Size +  float3(0,_Up,0)*whichBrushAdd * .4 + viewDir *whichBrushAdd * .4 ; // only the extra brushes step aside
 
 
         o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));

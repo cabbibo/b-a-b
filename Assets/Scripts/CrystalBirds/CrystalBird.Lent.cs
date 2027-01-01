@@ -51,7 +51,7 @@ public partial class CrystalBird
         tw.To( 0 ); ty.To( 0 ); te.To( 0 ); tf.To( down ? 0 : .15 ); cr.To( 0 ); op.To( .3 * Sin( clock * T.breath ) * rests1 ); al.To( .3 );
         if ( fig == null ) for ( int i = 0; i < 2; i++ ) {
             // legs: laid back in the air , under it when it stands
-            Feet f = q.feet; int s = i == 0 ? 1 : -1; V3 h = At3( s * f.apart , f.hipUp , f.hipForward ) , back = f.longLegs ? Add( h , Nrm( At3( s * ( f.apart + .015 ) , f.hipUp - f.trailLow , f.hipForward - f.length ) - h ) , f.length ) : At3( s * f.apart * .8 , f.hipUp - .16 , f.hipForward - .42 );
+            Feet f = q.feet; int s = i == 0 ? 1 : -1; V3 h = At3( s * f.apart , f.hipUp , f.hipForward ) , back = f.Trail ? Add( h , Nrm( At3( s * f.apart * .5 , f.hipUp - f.trailLow , f.hipForward - f.length ) - h ) , f.length ) : At3( s * f.apart * .8 , f.hipUp - .16 , f.hipForward - .42 );
             feet[i].p = Mix( back , Add( h - a.turned.y * Dot( h - p , a.turned.y ) , a.turned.y , -lift ) , rests1 ); feet[i].t = 1; feet[i].on = false;
         }
         StonesStep();

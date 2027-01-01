@@ -29,6 +29,7 @@ public partial class CrystalBirdGarden
         foreach ( Home h in homes ) {
             if ( !h.awake ) continue; bool near = c != null && ( h.Now( size ) - eye ).sqrMagnitude < ridesWavesTo * ridesWavesTo;
             foreach ( CrystalBird b in h.flock.birds ) {
+                if ( b.paused ) continue;
                 float to = 0f;
                 if ( near && b.floats < 0 && Over( h , b ) < 8f ) { Vector3 p = Where( h , b ); if ( Land( p.x , p.z ) < seaAt - .2 ) { while ( freeFrom < FLOATS && afloat[freeFrom] != null ) freeFrom++; if ( freeFrom < FLOATS ) { afloat[freeFrom] = b; afloatOf[freeFrom] = h; b.floats = freeFrom; waveIs[freeFrom] = seaAt; b.waveIs = 0f; } } }
                 if ( b.floats >= 0 ) {

@@ -6,7 +6,7 @@ using BuildType = SteamDemoBuild.BuildType;
 
 /*
 
-    Bird Island > Build Helper
+    Bird Island > Build > Build Helper
 
     Pick Debug / Demo / Release, build it, upload it to Steam.
 
@@ -52,7 +52,7 @@ public class BuildHelperWindow : EditorWindow
     bool strip;
 
 
-    [MenuItem("Bird Island/Build Helper")]
+    [MenuItem("Bird Island/Build/Build Helper")]
     public static void Open()
     {
         GetWindow<BuildHelperWindow>("Build Helper").Show();
@@ -82,7 +82,7 @@ public class BuildHelperWindow : EditorWindow
             type = TypeOf(target, development);
         }
         steamLogin = EditorGUILayout.TextField(new GUIContent("Steamworks Login", "Leave empty to be asked every time"), steamLogin);
-        strip = EditorGUILayout.Toggle(new GUIContent("Strip For Build", "Leave out Resources / StreamingAssets the build scenes don't use (BuildStrip). Try Bird Island > Strip For Build (Dry Run) to see what goes."), strip);
+        strip = EditorGUILayout.Toggle(new GUIContent("Strip For Build", "Leave out Resources / StreamingAssets the build scenes don't use (BuildStrip). Try Bird Island > Build > Strip For Build (Dry Run) to see what goes."), strip);
 
         if (EditorGUI.EndChangeCheck())
         {

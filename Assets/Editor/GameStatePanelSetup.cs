@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /*
 
-    Bird Island > Create Game State Panel
+    Bird Island > State > Create Game State Panel
 
     Builds the GameStatePanel canvas under the Menu (open BaseScene first) : a dark panel down
     the right side of the screen with one text block. Undo-able; save the scene afterwards.
@@ -15,7 +15,7 @@ using UnityEngine.UI;
 */
 public static class GameStatePanelSetup
 {
-    [MenuItem( "Bird Island/Create Game State Panel" )]
+    [MenuItem( "Bird Island/State/Create Game State Panel" )]
     static void Create()
     {
         var menu = Object.FindObjectOfType<MenuController>( true );

@@ -199,7 +199,7 @@ public partial class CrystalBird
                     b.u = Nrm( Cross( d , Nrm( Cross( Abs( d.y ) > .95 ? new V3( 1 , 0 , 0 ) : V3.up , d ) ) ) ); if ( b.u.y < 0 ) b.u = -b.u;
                     break; }
                 case Part.Foot: {
-                    Foot f = feet[s.side > 0 ? 0 : 1]; Feet k = q.feet; V3 hip = At3( s.side * k.apart , k.hipUp , k.hipForward ) , up1 = Nrm( hip - f.p + new V3( 0 , k.longLegs ? 0 : .5 , 0 ) );
+                    Foot f = feet[s.side > 0 ? 0 : 1]; Feet k = q.feet; V3 hip = At3( s.side * k.apart , k.hipUp , k.hipForward ) , up1 = Nrm( hip - f.p + new V3( 0 , k.longLegs || !down && k.Trail ? 0 : .5 , 0 ) );
                     b.d = -up1; b.u = Square( Fwd( head ) , b.d ); b.o = Add( f.p , up1 , s.cut.L * .98 - k.dips ); b.o.y += Low( f.p );
                     break; }
             }

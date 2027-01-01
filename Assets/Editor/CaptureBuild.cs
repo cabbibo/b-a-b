@@ -21,7 +21,7 @@ public static class CaptureBuild
     static string Folder  => Path.GetFullPath( Path.Combine( Application.dataPath , "../Builds/CaptureBuild" ) );
     static string ExePath => Path.Combine( Folder , PlayerSettings.productName + ".exe" );
 
-    [MenuItem( "Bird Island/Capture Build + Run" )]
+    [MenuItem( "Bird Island/Build/Capture Build + Run" )]
     public static void BuildAndRun()
     {
         string ffmpeg = LiveCapture.FindFfmpeg();
@@ -39,7 +39,7 @@ public static class CaptureBuild
         Run();
     }
 
-    [MenuItem( "Bird Island/Capture Build Run Last" )]
+    [MenuItem( "Bird Island/Build/Capture Build Run Last" )]
     public static void Run()
     {
         if ( !File.Exists( ExePath ) ) {
@@ -50,7 +50,7 @@ public static class CaptureBuild
         Process.Start( new ProcessStartInfo( ExePath ) { WorkingDirectory = Folder , UseShellExecute = false } );
     }
 
-    [MenuItem( "Bird Island/Capture Build Show Videos" )]
+    [MenuItem( "Bird Island/Build/Capture Build Show Videos" )]
     public static void ShowVideos()
     {
         string videos = Path.Combine( Folder , "Captures" );
@@ -58,16 +58,16 @@ public static class CaptureBuild
         EditorUtility.RevealInFinder( videos + "/" );
     }
 
-    [MenuItem( "Bird Island/Live Capture In Play Mode" )]
+    [MenuItem( "Bird Island/Capture/Live Capture In Play Mode" )]
     static void ToggleInEditor()
     {
         EditorPrefs.SetBool( LiveCapture.EditorPrefKey , !EditorPrefs.GetBool( LiveCapture.EditorPrefKey , false ) );
     }
 
-    [MenuItem( "Bird Island/Live Capture In Play Mode" , true )]
+    [MenuItem( "Bird Island/Capture/Live Capture In Play Mode" , true )]
     static bool ToggleInEditorCheck()
     {
-        Menu.SetChecked( "Bird Island/Live Capture In Play Mode" , EditorPrefs.GetBool( LiveCapture.EditorPrefKey , false ) );
+        Menu.SetChecked( "Bird Island/Capture/Live Capture In Play Mode" , EditorPrefs.GetBool( LiveCapture.EditorPrefKey , false ) );
         return true;
     }
 }

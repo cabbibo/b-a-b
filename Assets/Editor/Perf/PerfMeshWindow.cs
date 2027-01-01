@@ -20,7 +20,7 @@ using UnityEngine;
 
 public class PerfMeshWindow : EditorWindow
 {
-    [MenuItem( "Bird Island/Heavy Meshes" )]
+    [MenuItem( "Bird Island/Perf/Heavy Meshes" )]
     public static void Open()
     {
         GetWindow<PerfMeshWindow>( "Heavy Meshes" ).Show();

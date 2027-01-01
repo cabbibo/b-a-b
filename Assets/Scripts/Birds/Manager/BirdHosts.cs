@@ -126,7 +126,7 @@ public class LivingHost : IBirdHost
     public void Filter()
     {
         foreach ( Birdscape s in Scapes() ) if ( s != null )
-            foreach ( LivingBird b in s.all ) if ( b != null && b.body != null ) b.body.hidden = !BirdManager.Shows( b.bird.kind.name );
+            foreach ( LivingBird b in s.all ) if ( b != null && b.body != null ) b.body.hidden = !BirdManager.Shows( b.bird.kind.name , b );
     }
 }
 
@@ -285,9 +285,9 @@ public class PreyHost : IBirdHost
     {
         foreach ( PreyManager m in Managers() ) {
             if ( m == null ) continue;
-            bool hide = !BirdManager.Shows( KindOf( m ) );
             foreach ( PreyController b in m.Birds ) {
                 if ( b == null ) continue;
+                bool hide = !BirdManager.Shows( KindOf( m ) , b );
                 b.GetComponentsInChildren( true , looks );
                 foreach ( Renderer r in looks ) r.forceRenderingOff = hide;
                 foreach ( BirdBody body in b.GetComponentsInChildren<BirdBody>() ) body.hidden = hide;

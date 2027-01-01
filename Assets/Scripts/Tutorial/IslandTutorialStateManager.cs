@@ -4,7 +4,7 @@ using WrenUtils;
 /*
 
     One island's ability tutorial. Hook Initialize up to the island Scene's OnLoadEvent (the
-    "Bird Island > Add Ability Tutorial To Open Island" menu does all of this for you).
+    "Bird Island > State > Add Ability Tutorial To Open Island" menu does all of this for you).
 
     On load : the island gives you its ability, then if you haven't learned it yet the
     AbilityTutorial starts. When it finishes, the ability is saved as learned.

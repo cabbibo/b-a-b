@@ -77,7 +77,7 @@ float3 BirdStroke( float ph )
 void BirdLegsAtRest( inout BirdMoment m , float sit , float nose )
 {
     float A = _Leg2.y , B = _Leg2.z;
-    float4 fly = _Leg.w > 1.5 ? float4( -.2 , 2.85 , -1.6 , 0 ) : _Leg.w > .5 ? float4( 1.33 , .12 , 1.33 , 0 ) : float4( 1.48 , .45 , 1.4 , 0 );
+    float4 fly = _Leg.w > 1.5 ? float4( -.2 , 2.85 , -1.6 , 0 ) : _Leg.w > .5 ? float4( 1.52 , .04 , 1.52 , 0 ) : float4( 1.48 , .45 , 1.4 , 0 );
     float4 on  = float4( nose , acos( clamp( ( _Leg2.x * _Leg2.x - A * A - B * B ) / ( 2 * A * B ) , -1. , 1. ) ) , nose , 0 );
     m.legR = m.legL = lerp( fly , on , sit );
     m.toes = float2( 1.35 , 1.35 ) * ( 1 - sit );

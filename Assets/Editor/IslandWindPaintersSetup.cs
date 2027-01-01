@@ -6,11 +6,11 @@ using UnityEngine;
 
 /*
 
-    Bird Island > Workspace Wind + Pop-out Painters
+    Bird Island > Terrain > Workspace Wind + Pop-out Painters
 
     Sets the open island scene(s) up like USEFUL_SCENES/ActivityPrefabWorkspace :
 
-    Painters : only painted from the pop out ( Bird Island > Terrain Painter ). The in-scene Wind / Biome /
+    Painters : only painted from the pop out ( Bird Island > Terrain > Terrain Painter ). The in-scene Wind / Biome /
         Food painters get taken out of the island's cycle tree and tucked under their own ( switched off )
         SelfCycle, like the workspace : "WindPainterCycle", "Biome Painter Cycle", "Food Painter Cycle".
         Switch one of those on if you ever want the old in-scene painter back. The game keeps reading
@@ -36,7 +36,7 @@ public static class IslandWindPaintersSetup
     const string WindKernel        = "Flow2";
 
 
-    [MenuItem( "Bird Island/Workspace Wind + Pop-out Painters" )]
+    [MenuItem( "Bird Island/Terrain/Workspace Wind + Pop-out Painters" )]
     static void Run()
     {
         var log = new List<string>();

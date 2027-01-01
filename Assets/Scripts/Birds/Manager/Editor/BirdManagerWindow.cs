@@ -10,7 +10,8 @@ namespace LivingBirds
 // Birds   every kind in the open scene. Tick Only to see one kind , or a few together. Click a name to look at it: follow one ,
 //         look at its flock or at all of them , from any distance and in any level of detail , or put some out in front of you
 // Areas   painted places whose birds are there once the game switches them on
-public class BirdManagerWindow : EditorWindow
+// In the scene   every bird in a list: mute , solo , pause , follow one , and see what it's thinking ( BirdManagerWindow.Scene.cs )
+public partial class BirdManagerWindow : EditorWindow
 {
     [MenuItem( "Bird Island/Birds/Bird manager" , false , -20 )]
     public static void Open()
@@ -53,18 +54,23 @@ public class BirdManagerWindow : EditorWindow
         Push();
         EditorApplication.playModeStateChanged += Played;
         SceneView.duringSceneGui += Homes;
+        SceneView.duringSceneGui += Rings;
     }
 
     private void OnDisable()
     {
         EditorApplication.playModeStateChanged -= Played;
         SceneView.duringSceneGui -= Homes;
+        SceneView.duringSceneGui -= Rings;
         Shut();
     }
 
     private void OnDestroy()        // closed: everything as the game has it
     {
         BirdManager.ShowOnly( null );
+        BirdManager.Hide( null );
+        BirdManager.ShowEveryBird();
+        BirdManager.GoOn();
         BirdManager.detail = -1;
         BirdWatch.Stop();
     }
@@ -72,14 +78,16 @@ public class BirdManagerWindow : EditorWindow
     void Played( PlayModeStateChange c )
     {
         if ( c == PlayModeStateChange.EnteredPlayMode ) Push();
-        lookAgain = 0;
-        kinds.Clear();
+        lookAgain = sceneAgain = 0;
+        kinds.Clear(); sorts.Clear();
+        hasOne = following = false;
     }
 
-    void Push() { BirdManager.ShowOnly( only ); BirdManager.detail = detail; }
+    void Push() { BirdManager.ShowOnly( only ); BirdManager.Hide( mutes ); BirdManager.pauseAll = allPaused; BirdManager.PauseKinds( pauses ); BirdManager.detail = detail; }
 
     private void Update()
     {
+        if ( tab == SCENE ) { KeepUp(); if ( EditorApplication.timeSinceStartup - drawn > ( hasOne ? .06 : .5 ) ) { drawn = EditorApplication.timeSinceStartup; Repaint(); if ( hasOne || lit != "" ) SceneView.RepaintAll(); } return; }
         bool moving = tab == 0 && ( BirdWatch.Watching || ( specimen != null && specimen.Works ) );
         double now = EditorApplication.timeSinceStartup;
         if ( now > lookAgain || ( moving && now - drawn > .03 ) ) { drawn = now; Repaint(); }
@@ -129,13 +137,15 @@ public class BirdManagerWindow : EditorWindow
     // ── the window ───────────────────────────────────────────────────────────────────────────────
     private void OnGUI()
     {
-        tab = GUILayout.Toolbar( tab , new[] { "Birds" , "Areas" } , GUILayout.Height( 24 ) );
+        tab = GUILayout.Toolbar( tab , new[] { "Birds" , "Areas" , "In the scene" } , GUILayout.Height( 24 ) );
         if ( tab == 1 ) {
             pageAt = EditorGUILayout.BeginScrollView( pageAt );
             BirdAreasGUI.All();
             EditorGUILayout.EndScrollView();
             return;
         }
+
+        if ( tab == SCENE ) { InTheScene(); return; }
 
         if ( Event.current.type == EventType.Layout ) Look();       // the list can't change between layout and drawing
         if ( kinds.Count == 0 ) {

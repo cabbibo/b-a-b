@@ -70,7 +70,7 @@ using UnityEditor;
     the ones that have been set ( dragged in the Race Builder , which turns the ring too ) , else a third of
     the way to the next ring.
 
-    Build them with Bird Island > Race Builder.
+    Build them with Bird Island > Race > Race Builder.
 
 */
 public class Race : MonoBehaviour, IPersistentState

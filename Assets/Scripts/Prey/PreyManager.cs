@@ -290,6 +290,7 @@ public class PreyManager : MonoBehaviour
         for ( int i = 0; i < n; i++ ) {
             var bird = _tickSnapshot[i];
             if ( bird == null ) continue;
+            if ( LivingBirds.BirdManager.Pausing && LivingBirds.BirdManager.Paused( LivingBirds.PreyHost.KindOf( this ) , bird ) ) continue;
 
             bird.lodStride = hasRef ? StrideFor( (bird.position - refPos).sqrMagnitude , near2 , far2 ) : 1;
             bird.Tick();

@@ -252,6 +252,8 @@ Shader "Quill/quillMainIslandShader" {
     #include "UnityLightingCommon.cginc"
     #include "../Chunks/OctaImposter.cginc"
     #include "../Chunks/FlowerField.cginc"
+    #include "../Chunks/PlantBend.cginc"
+    #include "../Chunks/BiomeLife.cginc"
     #ifdef _QUILL_GPU
         #include "../Chunks/QuillGPUFade.cginc"
     #endif
@@ -351,16 +353,29 @@ Shader "Quill/quillMainIslandShader" {
         #endif
     UNITY_INSTANCING_BUFFER_END(Props)
 
+    static float _FieldAwake = 1; // 0 : it's in a biome that's still frozen , so nothing about it moves
+
     // grows / shrinks this plant from its foot. Call it before anything reads the vertex
     void FieldVert( inout float4 vertex , out float2 fade ){
         #ifdef _FIELD
             float size = FieldSize( mul( unity_ObjectToWorld , float4( 0 , 0 , 0 , 1 ) ).xyz , UNITY_ACCESS_INSTANCED_PROP( Props , _FieldRank ) , _ImposterClip , fade );
+            float4 life = BiomeLife( mul( unity_ObjectToWorld , float4( 0 , 0 , 0 , 1 ) ).xyz );
+            size *= 1 - life.z;
+            _FieldAwake = 1 - life.y;
             _ImposterGrow = max( size , 1e-4 );
             #ifndef _IMPOSTER
                 vertex.xyz *= _ImposterGrow;
             #endif
         #else
             fade = 0;
+        #endif
+    }
+
+
+    // leans it away from a bird flying by. After the plant is in the world , before anything uses where it is
+    void FieldBend( inout float3 world ){
+        #ifdef _FIELD
+            world += PlantBend( world , mul( unity_ObjectToWorld , float4( 0 , 0 , 0 , 1 ) ).xyz ) * _FieldAwake;
         #endif
     }
 
@@ -383,6 +398,9 @@ Shader "Quill/quillMainIslandShader" {
             float3 y = GetWindOffset( id , float3( i + float2( 0 , 1 ) , 0 ) );
             float3 z = GetWindOffset( id , float3( i + 1 , 0 ) );
             o = lerp( lerp( o , x , f.x ) , lerp( y , z , f.x ) , f.y );
+            #ifdef _FIELD
+                o *= 1 - BiomeLife( worldPos ).y;
+            #endif
             // GetWindOffset grows with distance from the camera, but it was handed a grid point : put the real distance back
             return o * length( worldPos - _WorldSpaceCameraPos ) / max( length( float3( i , 0 ) - _WorldSpaceCameraPos ) , 1e-3 );
 
@@ -516,8 +534,9 @@ Shader "Quill/quillMainIslandShader" {
                     float3 windOffset = 0; // ( per pixel instead, see ImposterWindOffset )
                 #else
                     float3 wPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;
-                    float3 windOffset = GetWindOffset( instanceID, wPos );
+                    float3 windOffset = GetWindOffset( instanceID, wPos ) * _FieldAwake;
                 #endif
+                FieldBend( wPos );
                 o.worldPos = wPos + windOffset;//windAmount;
                 o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));
                 o.eye = _WorldSpaceCameraPos - o.worldPos;
@@ -806,6 +825,7 @@ Shader "Quill/quillMainIslandShader" {
                         o.fieldFade = fieldFade;
                     #endif
                     o.worldPos = ImposterVert( vert.vertex.xy , o.impPos , o.impRay , o.impCell , o.impWeight , o.impRayWorld );
+                    FieldBend( o.worldPos );
                     o.pos = mul( UNITY_MATRIX_VP , float4( o.worldPos , 1 ) );
                     return o;
                 #endif
@@ -817,7 +837,8 @@ Shader "Quill/quillMainIslandShader" {
                 // o.worldPos = worldPos.xyz;
 
                 float3 wPos = mul( unity_ObjectToWorld,  float4(vert.vertex.xyz,1)).xyz;
-                float3 windOffset = GetWindOffset( instanceID, wPos );
+                float3 windOffset = GetWindOffset( instanceID, wPos ) * _FieldAwake;
+                FieldBend( wPos );
                 
                 o.worldPos = wPos + windOffset;//windAmount;
                 // o.pos = mul (UNITY_MATRIX_VP, float4(o.worldPos,1.0f));

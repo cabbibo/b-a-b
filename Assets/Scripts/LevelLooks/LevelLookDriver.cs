@@ -93,7 +93,7 @@ public static class LevelLookDriver
     }
 
     // the layer the camera's PostProcessLayer looks for volumes on
-    static int VolumeLayer()
+    internal static int VolumeLayer()
     {
         var cam   = Application.isPlaying && God.instance != null ? God.camera : Camera.main;
         var layer = cam != null ? cam.GetComponent<PostProcessLayer>() : null;

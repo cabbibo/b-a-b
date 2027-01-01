@@ -19,7 +19,13 @@ public class CrystalBirdDraw
         public int count;
     }
 
-    const int KINDS = 14;                           // 0: feathers. Then the cuts
+    const int PLAIN = 14;                           // 0: feathers. Then the cuts
+    static readonly int KINDS = PLAIN + CrystalShapes.COUNT;                // and then the finer ones ( CrystalShapes )
+    CrystalShape look; int nth;                     // of the bird that is being drawn , and which of its stones this is
+    bool Finer( bool close ) { return look != CrystalShape.LowPoly && ( close || into != null ); }
+    // the mesh that is most like it , of those in Corners
+    public static int Plainly( int mesh ) { return mesh < PLAIN ? mesh : 1 + (int)CrystalShapes.Like( mesh - PLAIN ); }
+
     readonly List<Batch>[] near = new List<Batch>[KINDS] , far = new List<Batch>[KINDS];        // the near ones have shadows
     readonly int[] nears = new int[KINDS] , fars = new int[KINDS];
     readonly Mesh[] meshes = new Mesh[KINDS];
@@ -33,8 +39,8 @@ public class CrystalBirdDraw
     // every mesh there is , one after the other , for whoever draws them without one ( ShardTrail ). where it is and which corner of its side , 6 floats each
     public static float[] Corners( out int kinds )
     {
-        kinds = KINDS; var to = new float[KINDS * CORNERS * 6]; var at = new List<Vector3>(); var where = new List<Vector3>();
-        for ( int k = 0; k < KINDS; k++ ) {
+        kinds = PLAIN; var to = new float[PLAIN * CORNERS * 6]; var at = new List<Vector3>(); var where = new List<Vector3>();
+        for ( int k = 0; k < PLAIN; k++ ) {
             at.Clear(); where.Clear();
             if ( k == 0 ) for ( int i = 0; i < 24; i++ ) { at.Add( new Vector3( SIDES[i] , 0f , 0f ) ); where.Add( new Vector3( i % 3 == 0 ? 1f : 0f , i % 3 == 1 ? 1f : 0f , i % 3 == 2 ? 1f : 0f ) ); }
             else CrystalCuts.Sides( (Cutting)( k - 1 ) , at , where );
@@ -61,7 +67,7 @@ public class CrystalBirdDraw
 
     public bool Ready()
     {
-        for ( int i = 0; i < KINDS; i++ ) if ( meshes[i] == null ) meshes[i] = i == 0 ? Make() : CrystalCuts.Make( (Cutting)( i - 1 ) );
+        for ( int i = 0; i < KINDS; i++ ) if ( meshes[i] == null ) meshes[i] = i == 0 ? Make() : i < PLAIN ? CrystalCuts.Make( (Cutting)( i - 1 ) ) : CrystalShapes.Make( i - PLAIN );
         if ( paper == null ) {
             Shader s = Resources.Load<Shader>( "Shaders/GemBirds/GemBird" );        // from Resources , so builds keep it
             if ( s == null ) return false;
@@ -72,7 +78,7 @@ public class CrystalBirdDraw
 
     public void Dispose()
     {
-        foreach ( Mesh m in meshes ) if ( m != null ) Gone( m );
+        for ( int i = 0; i < PLAIN; i++ ) if ( meshes[i] != null ) Gone( meshes[i] );         // the others are everybody's
         if ( paper != null ) Gone( paper );
     }
     static void Gone( Object o ) { if ( Application.isPlaying ) Object.Destroy( o ); else Object.DestroyImmediate( o ); }
@@ -96,6 +102,7 @@ public class CrystalBirdDraw
     // o: its root in the world , d and u: which way it points and which way is its top , s: how long it is there
     void Put( bool close , float ox , float oy , float oz , V3 x , V3 u , V3 d , float s , Cut c , Color color , Color ink , float style )
     {
+        if ( Finer( close ) ) { Fine( close , ox , oy , oz , x , u , d , s , c , color , ink , style ); return; }
         Matrix4x4 m = new Matrix4x4();
         m.m00 = (float)x.x * s; m.m01 = (float)u.x * s; m.m02 = (float)d.x * s; m.m03 = ox;
         m.m10 = (float)x.y * s; m.m11 = (float)u.y * s; m.m12 = (float)d.y * s; m.m13 = oy;
@@ -106,6 +113,25 @@ public class CrystalBirdDraw
         if ( into != null ) { into.Add( new Loose { at = m , shape = shape , paint = paint , line = line , mesh = 0 } ); return; }
         Batch b = Room( close , 0 ); int i = b.count++;
         b.at[i] = m; b.shape[i] = shape; b.paint[i] = paint; b.line[i] = line;
+        drawn++;
+    }
+
+    // the same feather , finer: the corners it has on the left and on the right lie where they did , and it is as thick
+    void Fine( bool close , float ox , float oy , float oz , V3 x , V3 u , V3 d , float s , Cut c , Color color , Color ink , float style )
+    {
+        V3 a = Add( x * ( c.lx + c.rx ) , d , c.rz - c.lz ) * s , h = u * ( c.T / c.L * .5 * s ) , l = d * s; double up = .12 * c.T / c.L * s;
+        Matrix4x4 m = new Matrix4x4();
+        m.m00 = (float)a.x; m.m01 = (float)h.x; m.m02 = (float)l.x; m.m03 = ox + (float)( u.x * up );
+        m.m10 = (float)a.y; m.m11 = (float)h.y; m.m12 = (float)l.y; m.m13 = oy + (float)( u.y * up );
+        m.m20 = (float)a.z; m.m21 = (float)h.z; m.m22 = (float)l.z; m.m23 = oz + (float)( u.z * up );
+        m.m33 = 1f;
+        Fill( close , PLAIN + CrystalShapes.Feather( look , (float)( c.lz + c.rz ) * .5f , nth ) , m , new Vector4( color.r , color.g , color.b , 0f ) , new Vector4( ink.r , ink.g , ink.b , style ) );
+    }
+    void Fill( bool close , int mesh , Matrix4x4 m , Vector4 paint , Vector4 line )
+    {
+        if ( into != null ) { into.Add( new Loose { at = m , paint = paint , line = line , mesh = mesh } ); return; }
+        Batch b = Room( close , mesh ); int i = b.count++;
+        b.at[i] = m; b.paint[i] = paint; b.line[i] = line;
         drawn++;
     }
 
@@ -120,10 +146,14 @@ public class CrystalBirdDraw
         m.m20 = (float)( x.z * w ); m.m21 = (float)( u.z * h ); m.m22 = (float)( s.d.z * l ); m.m23 = oz;
         m.m33 = 1f;
         Vector4 paint = new Vector4( s.c.r , s.c.g , s.c.b , 0f ) , line = new Vector4( ink.r , ink.g , ink.b , style + ( s.fine ? .5f : 0f ) );
-        if ( into != null ) { into.Add( new Loose { at = m , paint = paint , line = line , mesh = 1 + (int)s.cut } ); return; }
-        Batch b = Room( close , 1 + (int)s.cut ); int i = b.count++;
-        b.at[i] = m; b.paint[i] = paint; b.line[i] = line;
-        drawn++;
+        Fill( close , Finer( close ) ? PLAIN + CrystalShapes.Of( look , s.cut , nth ) : 1 + (int)s.cut , m , paint , line );
+    }
+
+    // one crystal that belongs to nobody. big: how wide , how high and how long , way: along it , turn: round that
+    public void Stone( bool close , Vector3 at , Vector3 way , float turn , Vector3 big , Cutting cut , CrystalShape cutLike , int which , Color c , Color ink )
+    {
+        Matrix4x4 m = Matrix4x4.TRS( at , Quaternion.AngleAxis( turn * Mathf.Rad2Deg , way ) * Quaternion.LookRotation( way , Mathf.Abs( way.y ) > .99f ? Vector3.forward : Vector3.up ) , big );
+        Fill( close , cutLike == CrystalShape.LowPoly ? 1 + (int)cut : PLAIN + CrystalShapes.Of( cutLike , cut , which ) , m , new Vector4( c.r , c.g , c.b , 0f ) , new Vector4( ink.r , ink.g , ink.b , 0f ) );
     }
 
     // floor: how high the ground of its birds is there
@@ -138,6 +168,10 @@ public class CrystalBirdDraw
     // at: where the middle of its little world is , size: how big that is , back: how much of the last step to take back , so that it moves smoothly at any frame rate. shown: how many crystals , 1 to 4 , the next ones growing in
     public void Bird( CrystalBird b , Vector3 at , float size , double back , float shown , bool close )
     {
+        look = b.kind.so.shape; Stones( b , at , size , back , shown , close ); look = CrystalShape.LowPoly;
+    }
+    void Stones( CrystalBird b , Vector3 at , float size , double back , float shown , bool close )
+    {
         float g = (float)b.grown; if ( g <= .01f ) return;
         V3     off   = ( b.before - b.p ) * back;
         double lift0 = b.floor + ( b.floorWas - b.floor ) * back + b.aloft + b.swell;
@@ -145,19 +179,19 @@ public class CrystalBirdDraw
         Color  ink   = k.so.lines;
         float  style = (int)k.so.drawn;
         for ( int i = 0; i < b.B.Length; i++ ) {
-            CrystalBird.Now n = b.B[i]; Cut c = k.stones[i].cut; V3 o = Small( n.o , b.p , g ) + off;
+            nth = i; CrystalBird.Now n = b.B[i]; Cut c = k.stones[i].cut; V3 o = Small( n.o , b.p , g ) + off;
             Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , Cross( n.u , n.d ) , n.u , n.d , (float)c.L * size * g , c , k.stones[i].color , ink , style );
         }
         if ( k.figure != null ) {
             pieces.Clear(); b.Pieces( pieces , shown );
-            for ( int i = 0; i < pieces.Count; i++ ) { Piece s = pieces[i]; V3 o = Small( s.p , b.p , g ) + off; Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , ref s , size * g , ink , style ); }
+            for ( int i = 0; i < pieces.Count; i++ ) { Piece s = pieces[i]; nth = s.nth; V3 o = Small( s.p , b.p , g ) + off; Put( close , at.x + (float)( o.x * size ) , (float)( lift0 + o.y * size ) , at.z + (float)( o.z * size ) , ref s , size * g , ink , style ); }
             return;
         }
         CrystalBird.Hanging h = b.hang;
         if ( h == null || shown <= 1f ) return;
         for ( int i = 0; i < k.gems.Count && i < h.on.Length; i++ ) {
             if ( !h.on[i] ) continue;
-            Gem gem = k.gems[i];
+            Gem gem = k.gems[i]; nth = i;
             float grown = Mathf.Clamp01( shown - ( gem.tier - 1 ) );
             if ( grown < .02f ) continue;
             grown = grown * grown * ( 3f - 2f * grown );

@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using WrenUtils;
 
-// Bird Island > Weather : buttons to try each kind while you're playing , and the book under them ( what each one's like ,
+// Bird Island > Terrain > Weather : buttons to try each kind while you're playing , and the book under them ( what each one's like ,
 // and which each island has ) . Changes to the book stay when you stop playing .
 public class WeatherWindow : EditorWindow
 {
@@ -12,7 +12,7 @@ public class WeatherWindow : EditorWindow
     Vector2 scroll;
     float   seconds = 3;
 
-    [MenuItem( "Bird Island/Weather" )]
+    [MenuItem( "Bird Island/Terrain/Weather" )]
     static void Open() => GetWindow<WeatherWindow>( "Weather" );
 
     static WeatherBook Asset()
@@ -74,7 +74,7 @@ public class WeatherWindow : EditorWindow
                 if ( GUILayout.Button( "Back to the island's own" ) ) weather.BackToIsland( seconds );
             }
 
-            EditorGUILayout.HelpBox( "To see it change when the main task's done , without doing it : Bird Island > Level Looks , Play the change ." , MessageType.None );
+            EditorGUILayout.HelpBox( "To see it change when the main task's done , without doing it : Bird Island > Terrain > Level Looks , Play the change ." , MessageType.None );
         }
     }
 }

@@ -16,6 +16,7 @@ public static class CrystalBirdMesh
         public List<Vector3> normal = new List<Vector3>();
         public List<Color>   color = new List<Color>();
         public List<int>     corner = new List<int>();
+        public CrystalShape  look; public int nth;       // the finer crystals ( CrystalShapes ) , and how many stones there were before this one
     }
 
     // one cut stone: a point at the root , a corner on each side , an angled tip , a ridge above and a flatter one below
@@ -24,6 +25,12 @@ public static class CrystalBirdMesh
     {
         if ( length <= 0f ) return;
         Vector3 z = h.along.normalized , y = ( h.up - z * Vector3.Dot( h.up , z ) ).normalized , x = Vector3.Cross( y , z );
+        if ( p.look != CrystalShape.LowPoly ) {
+            List<Vector3> at , no; CrystalShapes.Sides( CrystalShapes.Feather( p.look , ( right.x + left.x ) * .5f , p.nth++ ) , out at , out no );
+            Vector3 a = new Vector3( left.y + right.y , 0f , right.x - left.x ) * length; System.Func<Vector3 , Vector3> to = q => a * q.x + new Vector3( 0f , thick * ( .5f * q.y + .12f ) , length * q.z );
+            for ( int i = 0; i < at.Count; i += 3 ) Face( p , h.at , x , y , z , to( at[i] ) , to( at[i + 1] ) , to( at[i + 2] ) , to( new Vector3( 0f , 0f , .5f ) ) , c );
+            return;
+        }
         float ridge = ( right.y - left.y ) * length * .3f , mid = ( left.x + right.x ) * .5f * length;
         Vector3[] v = {
             Vector3.zero , new Vector3( 0f , 0f , length ) ,
@@ -70,7 +77,7 @@ public static class CrystalBirdMesh
     static void Any( Pile p , Piece s )
     {
         if ( s.L <= 0 ) return;
-        var at = new List<Vector3>(); var no = new List<Vector3>(); CrystalCuts.Sides( s.cut , at , no );
+        var at = new List<Vector3>(); var no = new List<Vector3>(); if ( p.look == CrystalShape.LowPoly ) CrystalCuts.Sides( s.cut , at , no ); else CrystalShapes.Sides( CrystalShapes.Of( p.look , s.cut , p.nth++ ) , out at , out no );
         V3 x = CM.Nrm( CM.Cross( s.u , s.d ) ) , y = CM.Cross( s.d , x );
         System.Func<Vector3 , Vector3> to = v => new Vector3( (float)( x.x * v.x * s.W + y.x * v.y * s.H + s.d.x * v.z * s.L ) , (float)( x.y * v.x * s.W + y.y * v.y * s.H + s.d.y * v.z * s.L ) , (float)( x.z * v.x * s.W + y.z * v.y * s.H + s.d.z * v.z * s.L ) );
         Vector3 o = new Vector3( (float)s.p.x , (float)s.p.y , (float)s.p.z ) , middle = to( new Vector3( 0f , 0f , .5f ) );
@@ -106,7 +113,7 @@ public static class CrystalBirdMesh
 
     public static Mesh Make( CrystalBirdSO bird , bool standing , Mesh into = null )
     {
-        Pile p = new Pile();
+        Pile p = new Pile { look = bird.shape };
         if ( bird.figure.stones.Length > 0 ) { Figure( p , bird , standing ); return Finish( p , into , bird.name ); }
         // the way it sits: its middle this high , leaning back this far
         float pitch = standing ? bird.ground.stands * Mathf.Deg2Rad : 0f , c = Mathf.Cos( pitch ) , s = Mathf.Sin( pitch );

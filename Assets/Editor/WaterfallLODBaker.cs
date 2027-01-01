@@ -44,7 +44,7 @@ public static class WaterfallLODBaker
     }
 
 
-    [MenuItem( "Bird Island/Bake Waterfall LODs In Open Scenes" )]
+    [MenuItem( "Bird Island/Perf/Bake Waterfall LODs In Open Scenes" )]
     static void BakeAll()
     {
         var falls = Object.FindObjectsOfType<Waterfall>().Where( f => !f.many ).ToArray();

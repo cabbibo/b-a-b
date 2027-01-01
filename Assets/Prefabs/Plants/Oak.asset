@@ -12,18 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
   m_Name: Oak
   m_EditorClassIdentifier: 
-  mesh: {fileID: 4300000, guid: 2464be46907e2484ea220593d56df1c8, type: 2}
+  mesh: {fileID: 4300000, guid: c413c50b5d61c3d4c98d7a0b6cf540d3, type: 2}
   meshScale: 1
+  middleMesh: {fileID: 4300000, guid: ee691535079f0774aa61863d33a83832, type: 2}
   imposterQuad: {fileID: 4300000, guid: a81aad5b4c8b8fbf7c5851a59ac723e8, type: 2}
   meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
   imposterMaterial: {fileID: 2100000, guid: ff22062379e5a7a419471914260e2d7e, type: 2}
   perHundred: 16
   size: {x: 3.1520047, y: 5.730918}
-  drifts: 0.55
-  driftSize: 60
-  lean: 0.1
+  selfClumpiness: 0
+  clumpSize: 6
+  noiseDensity: 0.55
+  noiseSize: 60
   steepest: 45
+  wantsFlat: 0
+  matchNormal: 0.1
+  upNoise: 0
+  verticalOffset: 0
+  sizeNoise: 0
   aboveSea: 1.6
+  takesRoom: 1
+  bends: 0.3
+  middleAt: 25
   swapAt: 80
   endsAt: 2500
   growFrom: 400

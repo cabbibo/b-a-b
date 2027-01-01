@@ -6,7 +6,7 @@ using UnityEditor;
 #endif
 
 // How each level looks before and after its main task , and how the change between them goes .
-// Bird Island > Level Looks opens it ( and makes the asset the first time ) : tune it while playing and it stays .
+// Bird Island > Terrain > Level Looks opens it ( and makes the asset the first time ) : tune it while playing and it stays .
 // Its preview slider shows any level at any point , in the Scene view or while playing , without doing the task .
 public class LevelLooks : ScriptableObject
 {

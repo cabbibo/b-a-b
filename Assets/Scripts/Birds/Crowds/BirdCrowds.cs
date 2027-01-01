@@ -13,7 +13,7 @@ namespace LivingBirds
 //         They see you , scatter , close up again , and you can eat them. Then back to far.
 // living  a few of the closest get a whole mind ( Birdscape ): hungry , tired , curious , landing in trees.
 [DefaultExecutionOrder( 50 )]       // after Birdscape
-public class BirdCrowds : MonoBehaviour
+public partial class BirdCrowds : MonoBehaviour
 {
     static BirdCrowds it;
     static bool quitting;
@@ -55,6 +55,7 @@ public class BirdCrowds : MonoBehaviour
     public static int Drawn  => it != null && it.drawer != null ? it.drawer.Drawn : 0;
 
     static string Name( LivingBirdSO b ) => b != null ? b.kind.name : null;
+    static bool Paused( CrowdFlock f ) => BirdManager.Pausing && BirdManager.Paused( KindOf( f ) , null );
     public static string KindOf( CrowdFlock f ) => Name( Bird( f ) );
     public static bool Has( CrowdFlock f ) => it != null && it.flocks.Contains( f );
 
@@ -176,10 +177,9 @@ public class BirdCrowds : MonoBehaviour
     // ── making the flocks ────────────────────────────────────────────────────────────────────────
     int Routes() { int v = BirdRoute.All.Count * 1000; foreach ( BirdRoute r in BirdRoute.All ) v += r.version; return v; }
 
-    IEnumerator Make( bool paintToo )
+    IEnumerator Make( bool paintToo , PaintedBirds p )
     {
         busy = true;
-        PaintedBirds p = PaintedBirds.It;
         Terrain t = null; IslandData i = null;
         if ( p != null ) p.Where( out t , out i ); else t = Terrain.activeTerrain;
 
@@ -250,7 +250,7 @@ public class BirdCrowds : MonoBehaviour
             if ( pv != paintVersion || rv != routeVersion || t != madeFor || land == null ) {
                 bool paintToo = pv != paintVersion || t != madeFor;
                 paintVersion = pv; routeVersion = rv;
-                StartCoroutine( Make( paintToo ) );
+                StartCoroutine( Make( paintToo , p ) );
             }
         }
         FindYou( dt );
@@ -271,7 +271,7 @@ public class BirdCrowds : MonoBehaviour
         close.Clear();
         for ( int i = flocks.Count - 1; i >= 0; i-- ) if ( flocks[i].Gone ) flocks.RemoveAt( i );
         foreach ( CrowdFlock f in flocks ) {
-            f.clock += dt * ( f.near != null ? f.near.pace : f.living != null ? .5f : 1f );
+            if ( !Paused( f ) ) f.clock += dt * ( f.near != null ? f.near.pace : f.living != null ? .5f : 1f );
             bool real = f.near != null || f.living != null;
             if ( !real ) f.Roughly();
             f.away = Away( f );
@@ -322,7 +322,7 @@ public class BirdCrowds : MonoBehaviour
                 continue;
             }
             realNow += f.count;
-            f.near.Step( f , you , land , dt , canBite , Eat );
+            if ( !Paused( f ) || f.near.fresh ) f.near.Step( f , you , land , dt , canBite , Eat );
             if ( Time.time == lastBite ) canBite = false;
         }
         rays.Ask( close , you , Mask() );
@@ -336,7 +336,7 @@ public class BirdCrowds : MonoBehaviour
             if ( body == null ) continue;
             CrystalBirds.CrystalBirdSO gem = gems ? CrystalBirds.CrystalBirdsInstead.For( Bird( f ) ) : null;
             if ( f.living != null ) { f.living.Wear( gem != null ); if ( gem == null ) continue; }      // Birdscape draws the living ones , unless they are crystal
-            if ( filtering && !BirdManager.Shows( KindOf( f ) ) ) continue;
+            if ( filtering && !BirdManager.Shows( KindOf( f ) , null ) ) continue;
             if ( f.living != null ) { drawer.Near( body , gem , f.living.Drawn( out int many ) , many ); continue; }
             if ( f.near != null ) { drawer.Near( body , gem , f.near.drawn , f.count ); continue; }
             if ( left <= 0 ) continue;
@@ -434,7 +434,7 @@ public class BirdCrowds : MonoBehaviour
         if ( God.audio != null ) God.audio.Play( God.sounds.eatClip );
         if ( God.wren == null ) return;
         if ( b.fullness > 0f ) God.wren.stats.FullnessAdd( b.fullness );
-        CrystalBirds.CrystalBurst.Like( b , at , Vector3.forward , b.kind.wingspan , you.vel , b.crystals , b.crystalType );
+        CrystalBirds.CrystalBurst.Like( b , at , Vector3.forward , f.mind.wingspan , you.vel , b.crystals , b.crystalType );
     }
 
     private void OnGUI()

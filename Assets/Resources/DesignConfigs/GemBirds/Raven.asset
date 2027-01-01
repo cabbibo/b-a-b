@@ -267,6 +267,7 @@ MonoBehaviour:
     length: 0
     links: 2
     color: {r: 0, g: 0, b: 0, a: 0}
+  shape: 1
   drawn: 0
   lines: {r: 0.11373, g: 0.10588, b: 0.17255, a: 1}
   halfWide: 2.87894

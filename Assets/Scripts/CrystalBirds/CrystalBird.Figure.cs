@@ -182,20 +182,20 @@ public partial class CrystalBird
             double kh = r1.looks ? f.headSize : 1 , g = e.so.glows > 0 ? 1 + e.so.glows * f.flame * ( .66 * Sin( clock * 3.1 + i ) + .34 * Sin( clock * 7.3 + i * 2.1 ) ) : 1;
             V3 at = r1.looks ? r1.hp : r1.p2 , d = r1.looks ? r1.hd : r1.d2 , u1 = r1.looks ? r1.hu : r1.u2; double L = e.L * g * kL * kh , W = e.W * g * kW * kh , T1 = e.H * kH * kh;
             at = Add( at , d , ( 1 - g ) * .5 * e.L ); at.y += rz;
-            O.Add( new Piece { cut = e.so.cut , p = at , d = d , u = u1 , L = L , W = W , H = T1 * g , c = e.so.color } );
+            O.Add( new Piece { nth = i , cut = e.so.cut , p = at , d = d , u = u1 , L = L , W = W , H = T1 * g , c = e.so.color } );
             if ( shown <= 1 || r1.looks && e.W < .04 ) continue;          // a beak stays one stone
             V3 x = Nrm( Cross( u1 , d ) );
             if ( L > .62 ) foreach ( CrystalFigure.Fan z in CrystalFigure.FAN ) {
                 double grown = Sm( 0 , 1 , shown - ( z.tier - 1 ) ); if ( grown < .02 || !F.Grows( z , L ) ) continue;
                 double sw = Cl( -Dot( r1.dv , x ) * .035 , -.3 , .3 ) * ( 1 + z.z ) , li = Cl( -Dot( r1.dv , u1 ) * .035 , -.35 , .35 ) , a = z.a * ( W / L > .5 ? 1.35 : 1 ) + sw , l = L * z.k * ( .94 + .12 * own0[i] );
                 V3 D = Nrm( Add( Add( d * Cos( a ) , x , Sin( a ) ) , u1 , li + .05 * z.up ) );
-                O.Add( new Piece { cut = e.so.cut , p = Add( Add( Add( at , d , L * z.z ) , x , z.a * W * .22 ) , u1 , T1 * ( z.up > 0 ? .30 + .16 * z.up : -.12 ) ) , d = D , u = Square( u1 , D ) , L = l * grown , W = W * z.k * .92 * grown , H = T1 * z.k * .9 * grown , c = e.hue[( z.up > 0 ? z.up + 1 : z.tier - 1 ) - 1] , fine = true } );
+                O.Add( new Piece { nth = i , cut = e.so.cut , p = Add( Add( Add( at , d , L * z.z ) , x , z.a * W * .22 ) , u1 , T1 * ( z.up > 0 ? .30 + .16 * z.up : -.12 ) ) , d = D , u = Square( u1 , D ) , L = l * grown , W = W * z.k * .92 * grown , H = T1 * z.k * .9 * grown , c = e.hue[( z.up > 0 ? z.up + 1 : z.tier - 1 ) - 1] , fine = true } );
             }
             if ( L > .8 && ( e.side != 0 || i % 3 == 0 ) ) {
                 double grown = Sm( 0 , 1 , shown - ( own0[i] > .45 ? 1 : 2 ) ) , more = Sm( 0 , 1 , shown - 3 ); if ( grown < .02 ) continue;
                 double l = ( .20 + .10 * own1[i] ) * Min( 1.3 , Sqrt( L ) ) * grown; V3 D = Nrm( new V3( r1.h0 , -1 , r1.h1 ) ) , tip1 = Add( at , d , L * .97 );
-                O.Add( new Piece { cut = Cutting.Drop , p = Add( tip1 , D , .03 ) , d = D , u = Square( Nrm( new V3( .3 , 0 , 1 ) ) , D ) , L = l , W = l * .6 , H = l * .4 , c = e.hue[2] , fine = true } );
-                if ( more > .02 ) { V3 E = Nrm( new V3( r1.h0 * 1.7 , -1 , r1.h1 * 1.7 ) ); O.Add( new Piece { cut = Cutting.Diamond , p = Add( tip1 , D , l + .04 ) , d = E , u = Square( Nrm( new V3( 1 , 0 , .3 ) ) , E ) , L = l * .6 * more , W = l * .36 * more , H = l * .3 * more , c = e.hue[1] , fine = true } ); }
+                O.Add( new Piece { nth = i , cut = Cutting.Drop , p = Add( tip1 , D , .03 ) , d = D , u = Square( Nrm( new V3( .3 , 0 , 1 ) ) , D ) , L = l , W = l * .6 , H = l * .4 , c = e.hue[2] , fine = true } );
+                if ( more > .02 ) { V3 E = Nrm( new V3( r1.h0 * 1.7 , -1 , r1.h1 * 1.7 ) ); O.Add( new Piece { nth = i , cut = Cutting.Diamond , p = Add( tip1 , D , l + .04 ) , d = E , u = Square( Nrm( new V3( 1 , 0 , .3 ) ) , E ) , L = l * .6 * more , W = l * .36 * more , H = l * .3 * more , c = e.hue[1] , fine = true } ); }
             }
         }
     }

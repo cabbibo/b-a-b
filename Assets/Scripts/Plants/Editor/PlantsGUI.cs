@@ -14,7 +14,7 @@ public static class PlantsGUI
     public static List<PlantSO> All() => AssetDatabase.FindAssets( "t:PlantSO" ).Select( g => AssetDatabase.LoadAssetAtPath<PlantSO>( AssetDatabase.GUIDToAssetPath( g ) ) )
                                                       .Where( p => p != null ).OrderBy( p => AssetDatabase.GetAssetPath( p ) ).ToList();
 
-    [MenuItem( "Bird Island/Flowers and grass/Paint them on this island" )]
+    [MenuItem( "Bird Island/Terrain/Flowers and grass/Paint them on this island" )]
     static void Paint()
     {
         if ( Here() == null && Make( null ) == null ) { Debug.LogWarning( "[Plants] there's no island in this scene." ); return; }
@@ -99,6 +99,59 @@ public static class PlantsGUI
         SceneView.RepaintAll();
     }
 
+    // Where and how one plant grows , under its line. It shows the plant's own numbers until you change one: from then on it has
+    // its own here , and the plant itself stays as it is everywhere else.
+    static readonly HashSet<string> open = new HashSet<string>();
+    public static bool Opens( string which , string says = "grows" , string tip = "How it clumps , where it likes to stand and how it stands there" )
+    {
+        bool was = open.Contains( which ) , now = GUILayout.Toggle( was , new GUIContent( says , tip ) , EditorStyles.miniButton , GUILayout.Width( 44 ) );
+        if ( now != was ) { if ( now ) open.Add( which ); else open.Remove( which ); }
+        return now;
+    }
+    // a slider for the usual ones , and you can type any number you like
+    public static float NoLimit( GUIContent what , float v , float usual )
+    {
+        using ( new EditorGUILayout.HorizontalScope() ) {
+            EditorGUILayout.PrefixLabel( what );
+            v = GUILayout.HorizontalSlider( v , 0f , Mathf.Max( usual , v ) , GUILayout.MinWidth( 60 ) );
+            return Mathf.Max( 0f , EditorGUILayout.FloatField( v , GUILayout.Width( 50 ) ) );
+        }
+    }
+    public static float SizeRandomness( float v ) => NoLimit( new GUIContent( "Size randomness" , "0 = as it is. 1 = from half as big to twice , 2 = from a quarter to four times. Type any number" ) , v , 1f );
+    public static bool IsOpen( string which ) => open.Contains( which );
+
+    public static bool Growing( PlantSO plant , ref bool own , ref Growing growing )
+    {
+        if ( plant == null ) return false;
+        Growing g = own ? growing : plant.Grows();
+        bool    reset = false;
+        EditorGUI.BeginChangeCheck();
+        using ( new EditorGUI.IndentLevelScope() ) {
+            float S( string name , string tip , float v , float from , float to ) => EditorGUILayout.Slider( new GUIContent( name , tip ) , v , from , to );
+            g.selfClumpiness = S( "Self clumpiness" , "0 = they don't care about each other. 1 = tight clumps of this one kind , with room between" , g.selfClumpiness , 0f , 1f );
+            using ( new EditorGUI.DisabledScope( g.selfClumpiness <= 0f ) ) g.clumpSize = S( "Clump size" , "How much ground one clump gathers from: about as far as it is from one to the next" , g.clumpSize , 1f , 25f );
+            g.noiseDensity   = S( "Noise density" , "0 = the same everywhere. 1 = only in drifts , with bare ground between" , g.noiseDensity , 0f , 1f );
+            using ( new EditorGUI.DisabledScope( g.noiseDensity <= 0f ) ) g.noiseSize = S( "Noise size" , "How big a drift is , in units" , g.noiseSize , 4f , 200f );
+            g.steepest       = S( "Steepest" , "Doesn't grow on ground steeper than this many degrees" , g.steepest , 0f , 90f );
+            g.wantsFlat      = S( "Wants flat" , "0 = any slope up to the steepest is as good. 1 = nearly all of them on flat ground" , g.wantsFlat , 0f , 1f );
+            g.matchNormal    = S( "Match normal" , "0 = straight up whatever the ground does , 1 = square to the slope" , g.matchNormal , 0f , 1f );
+            g.upNoise        = S( "Up noise" , "Each one tips over a bit its own way. 1 = up to 45 degrees" , g.upNoise , 0f , 1f );
+            g.verticalOffset = S( "Vertical offset" , "Up out of the ground , or down into it , in units , for a middle sized one. Bigger ones more , smaller ones less" , g.verticalOffset , -5f , 5f );
+            g.sizeNoise      = SizeRandomness( g.sizeNoise );
+        }
+        bool changed = EditorGUI.EndChangeCheck();
+        using ( new EditorGUILayout.HorizontalScope() ) {
+            GUILayout.Space( 18 );
+            GUILayout.Label( own ? "Its own numbers , only here" : "As the plant itself says" , EditorStyles.miniLabel );
+            GUILayout.FlexibleSpace();
+            if ( own && GUILayout.Button( new GUIContent( "As the plant says" , "Forget the numbers it has here" ) , EditorStyles.miniButton ) ) reset = true;
+            if ( GUILayout.Button( new GUIContent( "The plant" , "Open the plant itself , to change it everywhere" ) , EditorStyles.miniButton ) ) Selection.activeObject = plant;
+        }
+        if ( !changed && !reset ) return false;
+        own = !reset; growing = g;
+        return true;
+    }
+
     public static void Mix( PaintedPlants p , int brush )
     {
         using ( new EditorGUILayout.VerticalScope( EditorStyles.helpBox ) ) {
@@ -107,7 +160,7 @@ public static class PlantsGUI
             string name = brush < 8 ? EditorGUILayout.DelayedTextField( "This mix" , Name( p , brush ) ) : ""; if ( brush >= 8 ) EditorGUILayout.LabelField( "What grows here" , EditorStyles.boldLabel );
             if ( EditorGUI.EndChangeCheck() && brush < 8 ) { Undo.RecordObject( p , "Plant mix" ); p.names[brush] = name.Trim(); Dirty( p ); }
             EditorGUI.BeginChangeCheck();
-            float dense = EditorGUILayout.Slider( new GUIContent( "Mix density" , "All of this mix at once , everywhere it's painted. Over 1 = thicker than its plants' own amounts. The brush's Density is a share of this." ) , p.Density( brush ) , 0f , 4f );
+            float dense = NoLimit( new GUIContent( "Mix density" , "All of this mix at once , everywhere it's painted. Over 1 = thicker than its plants' own amounts. The brush's Density is a share of this." ) , p.Density( brush ) , 4f );
             if ( EditorGUI.EndChangeCheck() ) {
                 Undo.RecordObject( p , "Plant mix density" );
                 int had = p.density == null ? 0 : p.density.Length;
@@ -118,30 +171,40 @@ public static class PlantsGUI
 
             for ( int i = 0; i < p.plants.Count; i++ ) {
                 PaintedPlants.Row r = p.plants[i];
-                if ( r.brush != brush ) continue;
+                if ( r.made || r.brush != brush ) continue;
                 using ( new EditorGUILayout.HorizontalScope() ) {
                     EditorGUI.BeginChangeCheck();
                     var   plant  = (PlantSO)EditorGUILayout.ObjectField( r.plant , typeof( PlantSO ) , false , GUILayout.MinWidth( 90 ) );
-                    float amount = GUILayout.HorizontalSlider( r.amount , 0f , 3f , GUILayout.MinWidth( 60 ) );
+                    float amount = GUILayout.HorizontalSlider( r.amount , 0f , Mathf.Max( 3f , r.amount ) , GUILayout.MinWidth( 60 ) );
                     amount = EditorGUILayout.FloatField( amount , GUILayout.Width( 38 ) );
                     bool feeds = r.feeds;
                     if ( r.plant != null && r.plant.feeds != PlantFood.Nothing )
                         feeds = GUILayout.Toggle( feeds , new GUIContent( r.plant.feeds.ToString().ToLowerInvariant() , "Birds come here for its " + r.plant.feeds.ToString().ToLowerInvariant() + "." ) , GUILayout.Width( 62 ) );
                     else GUILayout.Space( 66 );
+                    Opens( "mix " + brush + " " + i );
                     bool gone = GUILayout.Button( "x" , GUILayout.Width( 22 ) );
                     if ( EditorGUI.EndChangeCheck() || gone ) {
                         Undo.RecordObject( p , "Plant mix" );
                         r.plant  = plant;
-                        r.amount = Mathf.Clamp( Mathf.Round( amount * 100f ) / 100f , 0f , 4f );
+                        r.amount = Mathf.Max( 0f , Mathf.Round( amount * 100f ) / 100f );
                         r.feeds  = feeds;
                         if ( gone ) p.plants.RemoveAt( i );
                         Dirty( p );
                         if ( gone ) GUIUtility.ExitGUI();
                     }
                 }
+                bool own = r.own; Growing how = r.growing;
+                if ( IsOpen( "mix " + brush + " " + i ) && Growing( r.plant , ref own , ref how ) ) { Undo.RecordObject( p , "How it grows" ); r.own = own; r.growing = how; Dirty( p ); }
             }
             if ( GUILayout.Button( "Add a tree , shrub , flower or grass" ) ) {
                 var menu = new GenericMenu();
+                menu.AddItem( new GUIContent( "From any model..." ) , false , () => PlantMaker.Open( k => {
+                    if ( p == null ) return;
+                    Undo.RecordObject( p , "Plant mix" );
+                    p.plants.Add( new PaintedPlants.Row { plant = k , brush = brush , amount = 1f , feeds = false } );
+                    Dirty( p );
+                } ) );
+                menu.AddSeparator( "" );
                 foreach ( PlantSO k in All() ) {
                     PlantSO pick = k;
                     menu.AddItem( new GUIContent( k.name ) , false , () => {
@@ -175,7 +238,7 @@ public class PaintedPlantsEditor : Editor
         GUILayout.Space( 6 );
         serializedObject.Update();
         EditorGUI.BeginChangeCheck();
-        foreach ( string n in new[] { "amount" , "howFar" , "shadows" , "work" , "island" , "sea" , "seed" } ) EditorGUILayout.PropertyField( serializedObject.FindProperty( n ) );
+        foreach ( string n in new[] { "amount" , "bends" , "howFar" , "shadows" , "work" , "island" , "sea" , "seed" } ) EditorGUILayout.PropertyField( serializedObject.FindProperty( n ) );
         if ( EditorGUI.EndChangeCheck() ) { serializedObject.ApplyModifiedProperties(); SceneView.RepaintAll(); }
         EditorGUILayout.HelpBox( p.Drawn.ToString( "N0" ) + " plants in view , " + p.Triangles.ToString( "N0" ) + " triangles in " + p.Calls + " draws\n" + p.Kept.ToString( "N0" ) + " grown round you" , MessageType.None );
         if ( Application.isPlaying ) Repaint();

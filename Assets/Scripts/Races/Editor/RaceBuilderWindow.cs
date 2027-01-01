@@ -4,7 +4,7 @@ using WrenUtils;
 
 /*
 
-    Bird Island > Race Builder
+    Bird Island > Race > Race Builder
 
     Build a Race in edit mode.
 
@@ -55,7 +55,7 @@ public class RaceBuilderWindow : EditorWindow
     Vector2 scroll;
 
 
-    [MenuItem( "Bird Island/Race Builder" )]
+    [MenuItem( "Bird Island/Race/Race Builder" )]
     public static void Open()
     {
         GetWindow<RaceBuilderWindow>( "Race Builder" ).Show();

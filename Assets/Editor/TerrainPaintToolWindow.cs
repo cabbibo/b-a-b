@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 
 /*
 
-    Bird Island > Terrain Painter
+    Bird Island > Terrain > Terrain Painter
 
     The wind / biome / food / bird / flower painters as an editor tool : nothing needs to be in the scene.
     Pick a painter, turn on Paint, and paint on the island terrain in the Scene view.
@@ -139,6 +139,39 @@ public class TerrainPaintToolWindow : EditorWindow
         new PainterDef { label = "Flowers / Grass", maps = new[] { PlantMap1, PlantMap2 } },
     };
 
+    // biomes can go on after the first eight ( Biomes.PaintedBiomes ) , four in each map. Those maps are only an .exr , which is
+    // painted on from as well : no .dna , and nothing on IslandData
+    static readonly List<MapDef> moreBiomes = new();
+
+    static Biomes.PaintedBiomes BiomesHere => Object.FindObjectOfType<Biomes.PaintedBiomes>();
+
+    static MapDef[] MapsOf(int which)
+    {
+        var maps = Painters[which].maps;
+
+        if (maps[0] != BiomeMap1 || BiomesHere is not Biomes.PaintedBiomes b)
+        {
+            return maps;
+        }
+
+        int more = Mathf.CeilToInt((b.brushes.Count - Biomes.PaintedBiomes.OLD) / 4f);
+
+        while (moreBiomes.Count < more)
+        {
+            int n = moreBiomes.Count;
+            moreBiomes.Add(new MapDef
+            {
+                fileName = "BiomePainter" + (n + 3), kernel = "PaintBiome",
+                brushes = new[] { "Biome " + (n * 4 + 9), "Biome " + (n * 4 + 10), "Biome " + (n * 4 + 11), "Biome " + (n * 4 + 12) },
+                previewMaterialGUID = (n % 2 == 0 ? BiomeMap1 : BiomeMap2).previewMaterialGUID, shownBrushes = 4, islandDataField = "biomes " + n,
+            });
+        }
+
+        var all = new List<MapDef>(maps);
+        all.AddRange(moreBiomes.GetRange(0, more));
+        return all.ToArray();
+    }
+
     const string ComputePath = "Assets/Resources/Shaders/Compute/PaintTerrainTool.compute";
     const int Width = 1024;
     const int Count = Width * Width;
@@ -148,13 +181,25 @@ public class TerrainPaintToolWindow : EditorWindow
     // brush settings ( kept between uses )
     int painterIndex = -1;
     bool painting;
+    public static bool Brushing => System.Array.Exists(Resources.FindObjectsOfTypeAll<TerrainPaintToolWindow>(), w => w.painting);
     bool showPreview = true;
     bool showPlantValues; // the plants themselves show where they are
-    int brush;            // across all the painter's maps : map = brush / 4, channel = brush % 4
+    bool showAllValues;   // every brush of the painter , not just the one you're painting
+    int brush;           // across all the painter's maps : map = brush / 4, channel = brush % 4
     float paintSize = 100;
     float paintOpacity = 1;
     float paintStrength = 1; // -1 while C is held
+    float strength = 1;      // how hard each dab paints
+    bool  replaces = true;   // a biome takes the place of the ones that were there
+    float thingAmount = 2;   // one thing in a biome : how much of it a stroke leaves
     float plantDensity = 1;  // flowers and grass : how thick a stroke leaves them
+
+    // wind : the ground and every wind layer up in the air are levels , and a stroke paints all the ticked ones
+    bool windGround = true;
+    readonly HashSet<WindLayer> windPicked = new();
+    Material windArrows;
+    readonly List<MaterialPropertyBlock> windBlocks = new();
+    int strokeGroup;
 
 
     // loaded state
@@ -221,9 +266,13 @@ public class TerrainPaintToolWindow : EditorWindow
 
     Layer BrushLayer => layers[brush / 4];
     int BrushChannel => brush % 4;
+    bool PaintsBiomes => layers != null && layers[0].def == BiomeMap1;
+
+    // the biome tab only paints the biomes you've made : before you pick one there's nothing under the brush
+    bool NothingPicked => PaintsBiomes && (brush / 4 >= layers.Length || BiomesHere is not Biomes.PaintedBiomes b || brush >= b.brushes.Count || b.brushes[brush].biome == null);
 
 
-    [MenuItem("Bird Island/Terrain Painter")]
+    [MenuItem("Bird Island/Terrain/Terrain Painter")]
     public static void Open()
     {
         GetWindow<TerrainPaintToolWindow>("Terrain Painter").Show();
@@ -244,6 +293,27 @@ public class TerrainPaintToolWindow : EditorWindow
     // straight to one of the bird foods , or one of the plant mixes
     public static void OpenFood(int foodBrush) => OpenAt("Bird Food", Mathf.Clamp(foodBrush, 0, 3));
     public static void OpenPlants(int mix) => OpenAt("Flowers / Grass", Mathf.Clamp(mix, 0, 7));
+
+    // a biome , or one thing out of it ( a brush of the island's PaintedBiomes )
+    public static void OpenBiome(int brush) => OpenAt("Biome", brush);
+
+    // the files were written by something else : save what's painted first , and read them again after
+    public static void SaveFirst()
+    {
+        foreach (var w in Resources.FindObjectsOfTypeAll<TerrainPaintToolWindow>())
+        {
+            w.MaybeSave();
+        }
+    }
+
+    public static void ReadAgain()
+    {
+        foreach (var w in Resources.FindObjectsOfTypeAll<TerrainPaintToolWindow>())
+        {
+            w.Release();
+            w.Repaint();
+        }
+    }
 
     static void OpenAt(string label, int brush)
     {
@@ -281,6 +351,11 @@ public class TerrainPaintToolWindow : EditorWindow
 
         Undo.ClearUndo(tracker);
         DestroyImmediate(tracker);
+
+        if (windArrows != null)
+        {
+            DestroyImmediate(windArrows);
+        }
     }
 
     void OnSceneClosing(Scene scene, bool removingScene)
@@ -380,6 +455,10 @@ public class TerrainPaintToolWindow : EditorWindow
             island = current;
             Load(painterIndex);
         }
+        else if (layers.Length != MapsOf(painterIndex).Length)
+        {
+            AddLayers();
+        }
 
         return layers != null;
     }
@@ -472,10 +551,16 @@ public class TerrainPaintToolWindow : EditorWindow
             showPreview = EditorGUILayout.Toggle("Show Values", showPreview);
         }
 
-        if (layers[0].def == WindMap && GUILayout.Button("Wind up in the air ( Wind Layers )"))
+        if (plants ? showPlantValues : showPreview)
         {
-            painting = false;
-            WindLayersWindow.Open();
+            showAllValues = EditorGUILayout.Toggle(PaintsBiomes
+                ? new GUIContent("   Other Biomes Too", "A biome shows every thing in it , in the colors of the list. On = the other biomes as well , each in its own color.")
+                : new GUIContent("   Every Brush", "Off = only the brush you're painting."), showAllValues);
+        }
+
+        if (layers[0].def == WindMap)
+        {
+            WindLevels();
         }
 
         EditorGUILayout.Space();
@@ -505,7 +590,31 @@ public class TerrainPaintToolWindow : EditorWindow
             Plants.PlantsGUI.BrushNames(brushNames);
         }
 
-        brush = EditorGUILayout.Popup("Brush", brush, brushNames.ToArray());
+        if (PaintsBiomes)
+        {
+            if (NothingPicked && BiomesHere is Biomes.PaintedBiomes here)
+            {
+                brush = Mathf.Max(0, here.brushes.FindIndex(b => b.biome != null && b.what == Biomes.PaintedBiomes.What.Whole));
+            }
+
+            int was = brush;
+            brush = Mathf.Max(0, Biomes.BiomesGUI.Pick(BiomesHere, island, NothingPicked ? -1 : brush, out var cleared));
+
+            foreach (int c in cleared)
+            {
+                Clear(c);
+            }
+
+            if (brush != was || cleared.Count > 0)
+            {
+                SceneView.RepaintAll();
+                GUIUtility.ExitGUI(); // it can need a map we haven't got yet
+            }
+        }
+        else
+        {
+            brush = EditorGUILayout.Popup("Brush", brush, brushNames.ToArray());
+        }
 
         if (areas)
         {
@@ -527,26 +636,34 @@ public class TerrainPaintToolWindow : EditorWindow
             LivingBirds.BirdFoodGUI.UnderTheBrush(brush, island);
         }
 
-        // a biome is what grows in it and who lives there
-        if (layers[0].def == BiomeMap1)
+        if (plants || PaintsBiomes)
         {
-            if (Plants.PlantsGUI.UnderTheBrush(brush + 8, island))
-            {
-                Grow();
-            }
+            PlantsAreOff();
+        }
 
-            LivingBirds.PaintedBirdsEditor.InTheBiome(brush);
+        if (NothingPicked)
+        {
+            EditorGUILayout.HelpBox("Click a biome to paint all of it , or open it and click one thing in it.", MessageType.Info);
         }
 
         paintSize = EditorGUILayout.Slider("Size", paintSize, 1, 1000);
         paintOpacity = EditorGUILayout.Slider(new GUIContent("Opacity", "How fast a stroke gets there."), paintOpacity, 0, 1);
 
-        if (plants)
+        if (PaintsBiomes && !NothingPicked && !Whole(BiomesHere, brush))
         {
-            plantDensity = EditorGUILayout.Slider(new GUIContent("Density", "How thick they grow where you paint. 1 = all of the mix, .3 = about a third of it. Painting thinner over thick thins it out."), plantDensity, .05f, 1);
+            thingAmount = EditorGUILayout.Slider(new GUIContent("How much of it", "What a stroke leaves there. 1 = as much as the biome has where it's full , 3 = three times as much , 0 = none. Hold C to take it away."), thingAmount, 0, 15);
+        }
+        else if (PaintsBiomes)
+        {
+            replaces = EditorGUILayout.Toggle(new GUIContent("Takes their place", "Painting a whole biome wears away the other ones there. Off = they mix."), replaces);
         }
 
-        EditorGUILayout.LabelField("Strength", paintStrength > 0 ? "+1" : "-1 ( C held )");
+        if (plants)
+        {
+            plantDensity = EditorGUILayout.Slider(new GUIContent("Density", "How thick they grow where you paint. 1 = all of the mix, .3 = about a third of it, 5 = five times as thick. Painting thinner over thick thins it out."), plantDensity, .05f, 15);
+        }
+
+        strength = EditorGUILayout.Slider(new GUIContent("Strength" + (paintStrength > 0 ? "" : "  ( C held : - )"), "How hard each dab paints. Wind : how strong the wind it paints is."), strength, .1f, 10);
         EditorGUILayout.HelpBox("Hold C to paint the opposite way. Alt + drag still orbits.", MessageType.None);
 
         EditorGUILayout.Space();
@@ -579,8 +696,63 @@ public class TerrainPaintToolWindow : EditorWindow
 
             if (GUILayout.Button("Reset To Flat"))
             {
-                Dispatch(BrushLayer, 1);
-                PushUndo(brush / 4);
+                if (PaintsBiomes)
+                {
+                    FlattenBiome();
+                }
+                else if (PaintsGround)
+                {
+                    Dispatch(BrushLayer, 1);
+                    PushUndo(brush / 4);
+                }
+
+                if (PaintingWind)
+                {
+                    foreach (var l in windPicked)
+                    {
+                        WindLayersWindow.OwnMap(l);
+                        Undo.RegisterCompleteObjectUndo(l.map, "Flatten wind layer");
+                        l.map.Clear();
+                        WindLayersWindow.Save(l.map);
+                    }
+
+                    RefreshWindLayers();
+                }
+            }
+
+            if (GUILayout.Button("Reset All To Flat"))
+            {
+                int was = brush;
+
+                int first = 0;
+
+                // the old eight biomes aren't in the list any more , but plants and birds can still live in them
+                if (PaintsBiomes)
+                {
+                    bool old8 = System.Array.Exists(ReadBack(layers[0]), v => v > .01f) || System.Array.Exists(ReadBack(layers[1]), v => v > .01f);
+                    int answer = !old8 ? 2 : EditorUtility.DisplayDialogComplex("Terrain Painter",
+                        "There's also paint of the old eight biomes on " + island.name + ". Plants and birds can still live in it , and on some islands it colors the ground. Clear that too ?",
+                        "Clear everything", "Cancel", "Only my new biomes");
+
+                    if (answer == 1)
+                    {
+                        GUIUtility.ExitGUI();
+                    }
+
+                    first = answer == 0 ? 0 : 2;
+                }
+
+                for (brush = first * 4; brush < layers.Length * 4; brush++)
+                {
+                    Dispatch(BrushLayer, 1);
+                }
+
+                brush = was;
+
+                for (int i = first; i < layers.Length; i++)
+                {
+                    PushUndo(i);
+                }
             }
         }
 
@@ -602,6 +774,158 @@ public class TerrainPaintToolWindow : EditorWindow
             EditorGUILayout.LabelField("Data", DnaPath(l.def).Replace(Application.dataPath, "Assets"), EditorStyles.miniLabel);
             EditorGUILayout.LabelField("Map", ExrAssetPath(l.def), EditorStyles.miniLabel);
         }
+    }
+
+
+    /*
+        ------------------------------------------------------------
+        Wind levels : highest at the top , the ground at the bottom.
+        Tick = paint it too , click the name = paint only that one
+        ------------------------------------------------------------
+    */
+
+    void WindLevels()
+    {
+        EditorGUILayout.Space();
+        GUILayout.Label("Levels  ( a stroke paints every ticked one )", EditorStyles.boldLabel);
+
+        var all = WindLayersWindow.All(island);
+        windPicked.RemoveWhere(l => l == null || !all.Contains(l));
+
+        for (int i = all.Count - 1; i >= 0; i--)
+        {
+            WindLevel(all[i]);
+        }
+
+        WindLevel(null); // the ground
+
+        using (new EditorGUI.DisabledScope(Application.isPlaying))
+        {
+            if (GUILayout.Button("Add Layer"))
+            {
+                var added = WindLayersWindow.Add(island);
+                windPicked.Clear();
+                windPicked.Add(added);
+                windGround = false;
+                SceneView.RepaintAll();
+            }
+        }
+
+        // one picked : its own settings ( resolution , strength , name )
+        if (windPicked.Count == 1 && !windGround)
+        {
+            foreach (var only in windPicked)
+            {
+                WindLayersWindow.Settings(only);
+            }
+        }
+
+        if (GUILayout.Button("Mix settings ( Wind Layers window )"))
+        {
+            painting = false;
+            WindLayersWindow.Open();
+        }
+    }
+
+    // null = the ground
+    void WindLevel(WindLayer layer)
+    {
+        bool picked = layer == null ? windGround : windPicked.Contains(layer);
+
+        var old = GUI.backgroundColor;
+        if (picked)
+        {
+            GUI.backgroundColor = new Color(.55f, .8f, 1f);
+        }
+
+        using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+        {
+            GUI.backgroundColor = old;
+
+            bool tick = EditorGUILayout.Toggle(picked, GUILayout.Width(18));
+
+            if (tick != picked)
+            {
+                if (layer == null) windGround = tick;
+                else if (tick) windPicked.Add(layer);
+                else windPicked.Remove(layer);
+                SceneView.RepaintAll();
+            }
+
+            if (GUILayout.Button(layer == null ? "Ground" : layer.name, EditorStyles.label))
+            {
+                windPicked.Clear();
+                windGround = layer == null;
+                if (layer != null) windPicked.Add(layer);
+                SceneView.RepaintAll();
+            }
+
+            if (layer == null)
+            {
+                return;
+            }
+
+            bool on = EditorGUILayout.ToggleLeft("on", layer.gameObject.activeSelf, GUILayout.Width(36));
+            if (on != layer.gameObject.activeSelf)
+            {
+                Undo.RecordObject(layer.gameObject, "Wind Layer on / off");
+                layer.gameObject.SetActive(on);
+                WindLayersWindow.Changed(layer.gameObject);
+            }
+
+            EditorGUI.BeginChangeCheck();
+            float height = EditorGUILayout.DelayedFloatField(layer.Height, GUILayout.Width(60));
+            if (EditorGUI.EndChangeCheck())
+            {
+                WindLayersWindow.MoveTo(layer, height);
+            }
+
+            GUILayout.Label("m", GUILayout.Width(16));
+
+            using (new EditorGUI.DisabledScope(Application.isPlaying))
+            {
+                if (GUILayout.Button("x", GUILayout.Width(20)))
+                {
+                    windPicked.Remove(layer);
+                    Undo.DestroyObjectImmediate(layer.gameObject); // ( its paint file stays , so undo can bring it back )
+                    RefreshWindLayers();
+                    GUIUtility.ExitGUI();
+                }
+            }
+        }
+    }
+
+    bool PaintingWind => layers != null && layers[0].def == WindMap;
+    bool PaintsGround => !PaintingWind || windGround;
+
+    void RefreshWindLayers()
+    {
+        var l = WindLayersWindow.LayersOf(island);
+        if (l != null)
+        {
+            l.Refresh();
+        }
+
+        SceneView.RepaintAll();
+    }
+
+    // the brush on every ticked wind layer , at the same spot as on the ground
+    void PaintWindLayers()
+    {
+        var size = island.terrain.terrainData.size;
+        var at = island.transform.position;
+        var drag = new Vector3(paintDirection.x, 0, paintDirection.z); // the layers are flat
+
+        foreach (var l in windPicked)
+        {
+            if (l.map != null)
+            {
+                l.map.Paint(new Vector2(size.x, size.z), new Vector2(hitPoint.x - at.x, hitPoint.z - at.z), paintSize,
+                    (WindLayerMap.Brush)BrushChannel, drag, screenDirection.y, paintOpacity * paintStrength * strength);
+            }
+        }
+
+        RefreshWindLayers();
     }
 
 
@@ -681,9 +1005,32 @@ public class TerrainPaintToolWindow : EditorWindow
 
     void OnSceneGUI(SceneView sceneView)
     {
-        if (!painting || !EnsureLoaded(out _))
+        // not painting : the wind layers' handles , to drag them up and down
+        if (!painting && PaintingWind && showPreview && island != null && island.terrain != null)
+        {
+            foreach (var l in WindLayersWindow.All(island))
+            {
+                if (WindLayersWindow.Handle(island, l, windPicked.Contains(l)))
+                {
+                    windPicked.Clear();
+                    windPicked.Add(l);
+                    windGround = false;
+                    Repaint();
+                }
+            }
+        }
+
+        if (!painting || !EnsureLoaded(out _) || NothingPicked)
         {
             return;
+        }
+
+        if (PaintingWind && showPreview)
+        {
+            foreach (var l in windPicked)
+            {
+                WindLayersWindow.Outline(island, l, .9f);
+            }
         }
 
         var e = Event.current;
@@ -731,6 +1078,19 @@ public class TerrainPaintToolWindow : EditorWindow
             paintDirection = Vector3.zero;
             screenDirection = Vector2.zero;
 
+            // the ground and the wind layers go back together with one Ctrl+Z
+            Undo.IncrementCurrentGroup();
+            strokeGroup = Undo.GetCurrentGroup();
+
+            if (PaintingWind)
+            {
+                foreach (var l in windPicked)
+                {
+                    WindLayersWindow.OwnMap(l);
+                    Undo.RegisterCompleteObjectUndo(l.map, "Paint wind layer");
+                }
+            }
+
             e.Use();
         }
 
@@ -740,8 +1100,25 @@ public class TerrainPaintToolWindow : EditorWindow
             {
                 paintDirection = hitPoint - paintPosition;
                 paintPosition = hitPoint;
-                Dispatch(BrushLayer, 0);
-                GrowWhilePainting(brush / 4);
+
+                if (PaintsGround)
+                {
+                    if (PaintsBiomes)
+                    {
+                        PaintBiome();
+                    }
+                    else
+                    {
+                        Dispatch(BrushLayer, 0);
+                    }
+
+                    GrowWhilePainting(brush / 4);
+                }
+
+                if (PaintingWind && windPicked.Count > 0)
+                {
+                    PaintWindLayers();
+                }
             }
 
             e.Use();
@@ -752,7 +1129,27 @@ public class TerrainPaintToolWindow : EditorWindow
             stroking = false;
             GUIUtility.hotControl = 0;
 
-            PushUndo(brush / 4);
+            if (PaintsGround)
+            {
+                PushUndo(brush / 4);
+
+                foreach (int l in worn)
+                {
+                    PushUndo(l, true);
+                }
+
+                worn.Clear();
+            }
+
+            if (PaintingWind)
+            {
+                foreach (var l in windPicked)
+                {
+                    WindLayersWindow.Save(l.map);
+                }
+            }
+
+            Undo.CollapseUndoOperations(strokeGroup);
             Repaint();
 
             e.Use();
@@ -778,6 +1175,24 @@ public class TerrainPaintToolWindow : EditorWindow
         screenDirection = newScreen - screenPosition;
         screenPosition = newScreen;
 
+        // only wind layers ticked : on the lowest of them , from over it or under it
+        if (!PaintsGround && windPicked.Count > 0)
+        {
+            float lowest = float.MaxValue;
+            foreach (var l in windPicked)
+            {
+                lowest = Mathf.Min(lowest, l.Height);
+            }
+
+            var at = island.transform.position;
+            var size = island.terrain.terrainData.size;
+            hasHit = new Plane(Vector3.up, new Vector3(0, lowest, 0)).Raycast(ray, out float far);
+            hitPoint = ray.GetPoint(far);
+            hitNormal = Vector3.up;
+            hasHit &= hitPoint.x >= at.x && hitPoint.z >= at.z && hitPoint.x <= at.x + size.x && hitPoint.z <= at.z + size.z;
+            return;
+        }
+
         // only the island's terrain, so trees / props / water don't catch the brush
         var col = island.terrain.GetComponent<TerrainCollider>();
         RaycastHit hit;
@@ -798,10 +1213,22 @@ public class TerrainPaintToolWindow : EditorWindow
         ------------------------------------------------------------
     */
 
-    void Dispatch(Layer layer, float reset)
+    void Dispatch(Layer layer, float reset, int thing = 0)
     {
         var terrainData = island.terrain.terrainData;
-        int kernel = layer.kernel;
+        int kernel = thing > 0 ? compute.FindKernel("PaintBiomeThing") : layer.kernel;
+
+        if (thing > 0)
+        {
+            // one thing in a biome : it has to know how much the biome itself has there
+            var b = BiomesHere;
+            int whole = Mathf.Max(0, b.Find(b.brushes[brush].biome));
+            var from = layers[Mathf.Min(whole / 4, layers.Length - 1)];
+            compute.SetInt("_Mode", thing);
+            compute.SetInt("_WholeBrush", whole % 4);
+            compute.SetInt("_WholeHere", from == layer ? 1 : 0);
+            compute.SetBuffer(kernel, "_WholeBuffer", (from == layer ? System.Array.Find(layers, l => l != layer) : from).buffer);
+        }
 
         compute.SetBuffer(kernel, "_VectorBuffer", layer.buffer);
         compute.SetInt("_VectorBuffer_COUNT", Count);
@@ -813,8 +1240,8 @@ public class TerrainPaintToolWindow : EditorWindow
         compute.SetVector("_PaintScreenDirection", screenDirection);
         compute.SetFloat("_PaintSize", paintSize);
         compute.SetFloat("_PaintOpacity", paintOpacity);
-        compute.SetFloat("_PaintStrength", paintStrength);
-        compute.SetFloat("_PaintDensity", layer.def.islandDataField.StartsWith("plant") ? plantDensity : 1);
+        compute.SetFloat("_PaintStrength", paintStrength * strength);
+        compute.SetFloat("_PaintDensity", thing > 0 ? thingAmount : layer.def.islandDataField.StartsWith("plant") ? plantDensity : 1);
         compute.SetFloat("_Shift", 1);
         compute.SetFloat("_FN", 1);
         compute.SetInt("_WhichBrush", BrushChannel);
@@ -825,12 +1252,244 @@ public class TerrainPaintToolWindow : EditorWindow
         compute.SetTexture(kernel, "_TextureReset", Texture2D.blackTexture);
         compute.SetTexture(kernel, "_UndoTexture", Texture2D.blackTexture);
         compute.SetVector("_MapSize", terrainData.size);
-        compute.SetVector("_MapOffset", island.transform.position);
+        // the brush is round in height too , so it has to know how high the terrain really is
+        compute.SetVector("_MapOffset", new Vector3(island.transform.position.x, island.terrain.transform.position.y, island.transform.position.z));
 
         compute.GetKernelThreadGroupSizes(kernel, out uint threads, out _, out _);
         compute.Dispatch(kernel, (Count + (int)threads - 1) / (int)threads, 1, 1);
 
         SceneView.RepaintAll();
+    }
+
+    // maps besides the brush's own that this stroke has changed
+    readonly HashSet<int> worn = new();
+
+    // All of a biome : every thing in it comes along , and the other biomes make room. Or just one thing out of it , and then
+    // nothing else changes. Every thing has one value , the biome's paint + its own ( see PaintedBiomes )
+    void PaintBiome()
+    {
+        var b = BiomesHere;
+        int was = brush;
+        float how = paintStrength;
+
+        void One(int which, float strong, int thing)
+        {
+            if (which / 4 >= layers.Length)
+            {
+                return;
+            }
+
+            brush = which;
+            paintStrength = strong;
+            Dispatch(BrushLayer, 0, thing);
+
+            if (which / 4 != was / 4)
+            {
+                worn.Add(which / 4);
+            }
+        }
+
+        if (!Whole(b, was))
+        {
+            One(was, how, 3);
+        }
+        else
+        {
+            for (int i = 0; i < b.brushes.Count; i++)
+            {
+                var q = b.brushes[i];
+
+                if (q.biome == null)
+                {
+                    continue;
+                }
+
+                bool whole = q.what == Biomes.PaintedBiomes.What.Whole;
+
+                if (q.biome == b.brushes[was].biome)
+                {
+                    One(i, how, whole ? 0 : how > 0 ? 2 : 1);
+                }
+                else if (replaces && how > 0)
+                {
+                    One(i, -1, whole ? 0 : 1);
+                }
+            }
+        }
+
+        brush = was;
+        paintStrength = how;
+    }
+
+    // a biome : gone , with every thing in it. One thing : back to what the biome has
+    void FlattenBiome()
+    {
+        if (NothingPicked)
+        {
+            return;
+        }
+
+        var b = BiomesHere;
+        int was = brush;
+        var changed = new HashSet<int>();
+
+        for (int i = 0; i < b.brushes.Count; i++)
+        {
+            if (i / 4 < layers.Length && (i == was || Whole(b, was) && b.brushes[i].biome == b.brushes[was].biome))
+            {
+                brush = i;
+                Dispatch(BrushLayer, 1);
+                changed.Add(i / 4);
+            }
+        }
+
+        brush = was;
+
+        foreach (int l in changed)
+        {
+            PushUndo(l);
+        }
+    }
+
+    Material biomeValues;
+    readonly List<MaterialPropertyBlock> biomeBlocks = new();
+
+    // how much there is of every thing in the biome you're painting , next to each other. With one thing picked : only that one
+    void BiomeValues(Camera cam)
+    {
+        if (NothingPicked)
+        {
+            return;
+        }
+
+        if (biomeValues == null)
+        {
+            var shader = Shader.Find("Debug/BiomeValues");
+
+            if (shader == null)
+            {
+                return;
+            }
+
+            biomeValues = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        }
+
+        var b = BiomesHere;
+        var now = b.brushes[brush];
+        var data = island.terrain.terrainData;
+        var p = island.transform.position;
+        int drawn = 0;
+
+        void Draw(int whole, int own, Color color, int nth, int many)
+        {
+            if (whole < 0 || whole / 4 >= layers.Length)
+            {
+                return;
+            }
+
+            if (own / 4 >= layers.Length)
+            {
+                own = -1;
+            }
+
+            const int step = 2;
+
+            if (drawn == biomeBlocks.Count)
+            {
+                biomeBlocks.Add(new MaterialPropertyBlock());
+            }
+
+            var block = biomeBlocks[drawn++];
+            block.SetBuffer("_Whole", layers[whole / 4].buffer);
+            block.SetBuffer("_Own", layers[own < 0 ? whole / 4 : own / 4].buffer);
+            block.SetInt("_WholeChannel", whole % 4);
+            block.SetInt("_OwnChannel", own < 0 ? -1 : own % 4);
+            block.SetInt("_Width", Width);
+            block.SetInt("_Step", step);
+            block.SetInt("_Nth", nth);
+            block.SetInt("_Many", many);
+            block.SetColor("_Color", color);
+            block.SetFloat("_High", 11);
+            block.SetTexture("_HeightMap", data.heightmapTexture);
+            block.SetVector("_MapSize", data.size);
+            block.SetVector("_MapOffset", new Vector3(p.x, island.terrain.transform.position.y, p.z));
+            Graphics.DrawProcedural(biomeValues, new Bounds(p, Vector3.one * 100000), MeshTopology.Triangles, Count / (step * step) * 3, 1, cam, block, ShadowCastingMode.Off, false, LayerMask.NameToLayer("Debug"));
+        }
+
+        var things = Biomes.BiomesGUI.Things(now.biome);
+
+        if (now.what != Biomes.PaintedBiomes.What.Whole)
+        {
+            things.RemoveAll(t => !now.Is(now.biome, t.what, t.thing, t.type));
+        }
+
+        for (int i = 0; i < things.Count; i++)
+        {
+            Draw(b.Find(now.biome), b.Find(now.biome, things[i].what, things[i].thing, things[i].type), things[i].color, i, things.Count);
+        }
+
+        if (things.Count == 0)
+        {
+            Draw(b.Find(now.biome), -1, now.biome.color, 0, 1);
+        }
+
+        for (int i = 0; showAllValues && i < b.brushes.Count; i++)
+        {
+            if (Whole(b, i) && b.brushes[i].biome != now.biome)
+            {
+                Draw(i, -1, b.brushes[i].biome.color, 0, 1);
+            }
+        }
+    }
+
+    // ( one of the old eight without a preset is left alone : the ground's colors come from those )
+    static bool Whole(Biomes.PaintedBiomes b, int i) => i < b.brushes.Count && b.brushes[i].biome != null && b.brushes[i].what == Biomes.PaintedBiomes.What.Whole;
+
+    // all of one brush's paint gone
+    void Clear(int which)
+    {
+        if (which / 4 >= layers.Length)
+        {
+            return;
+        }
+
+        int was = brush;
+        brush = which;
+        Dispatch(BrushLayer, 1);
+        PushUndo(which / 4);
+        brush = was;
+    }
+
+    // there's a biome more than there were maps for : the ones that are open stay as they are , painted or not
+    void AddLayers()
+    {
+        var maps = MapsOf(painterIndex);
+
+        if (maps.Length < layers.Length)
+        {
+            return; // one was taken back : what's painted stays , it's just not used
+        }
+
+        int had = layers.Length;
+        System.Array.Resize(ref layers, maps.Length);
+
+        for (int i = had; i < maps.Length; i++)
+        {
+            layers[i] = NewLayer(maps[i]);
+            layers[i].buffer.SetData(Saved(maps[i]));
+        }
+
+        // the history begins again from here , now with these in it
+        undoStack.Clear();
+
+        for (int i = 0; i < layers.Length; i++)
+        {
+            undoStack.Add(new UndoEntry { layer = i, data = ReadBack(layers[i]) });
+        }
+
+        undoPos = undoStack.Count - 1;
+        Undo.ClearUndo(tracker);
+        tracker.pos = undoPos;
     }
 
     void DrawPreview(Camera cam)
@@ -842,13 +1501,43 @@ public class TerrainPaintToolWindow : EditorWindow
 
         var terrainData = island.terrain.terrainData;
 
-        // all of the painter's maps, so Biome shows all 8 biomes at once
+        // wind layers : the ticked ones , the rest faint with Every Brush
+        var windLayers = PaintingWind ? WindLayersWindow.LayersOf(island) : null;
+
+        if (windLayers != null && windLayers.isActiveAndEnabled)
+        {
+            windLayers.Refresh();
+
+            if (windLayers.Count > 0)
+            {
+                if (windArrows == null)
+                {
+                    windArrows = WindLayersWindow.ArrowMaterial();
+                }
+                WindLayersWindow.DrawLayers(cam, island, l => windPicked.Contains(l) ? 1 : showAllValues ? .3f : 0, windArrows, windBlocks);
+            }
+        }
+
+        if (PaintsBiomes)
+        {
+            BiomeValues(cam);
+            return;
+        }
+
+        if (!PaintsGround && !showAllValues)
+        {
+            return; // the ground isn't ticked
+        }
+
+        // just the brush you're painting , or all of the painter's maps ( Every Brush ) so Biome shows all 8 biomes at once
         foreach (var l in layers)
         {
-            if (l.preview == null)
+            if (l.preview == null || (!showAllValues && l != BrushLayer))
             {
                 continue;
             }
+
+            int shown = showAllValues ? l.def.shownBrushes : 1;
 
             var block = l.block ??= new MaterialPropertyBlock();
 
@@ -860,11 +1549,13 @@ public class TerrainPaintToolWindow : EditorWindow
             block.SetInt("_Width", Width);
             block.SetTexture("_HeightMap", terrainData.heightmapTexture);
             block.SetVector("_MapSize", terrainData.size);
-            block.SetVector("_MapOffset", island.transform.position);
-            block.SetInt("_ShownBrushes", l.def.shownBrushes);
+            // the height comes from the terrain , so it sits on the terrain wherever that is
+            var p = island.transform.position;
+            block.SetVector("_MapOffset", new Vector3(p.x, island.terrain.transform.position.y, p.z));
+            block.SetInt("_ShownBrushes", shown);
 
             Graphics.DrawProcedural(l.preview, new Bounds(island.transform.position, Vector3.one * 100000), MeshTopology.Triangles,
-                Count * l.def.shownBrushes * 3, 1, cam, block, ShadowCastingMode.Off, false, LayerMask.NameToLayer("Debug"));
+                Count * shown * 3,1, cam, block, ShadowCastingMode.Off, false, LayerMask.NameToLayer("Debug"));
         }
     }
 
@@ -883,7 +1574,7 @@ public class TerrainPaintToolWindow : EditorWindow
     int GrowsFrom(int which)
     {
         string f = layers[which].def.islandDataField;
-        return f.StartsWith("plant") ? which : f.StartsWith("biomeMap") ? which + 2 : -1;
+        return f.StartsWith("plant") ? which : f.StartsWith("biome") ? which + 2 : -1;
     }
 
     void GrowWhilePainting(int which)
@@ -916,6 +1607,28 @@ public class TerrainPaintToolWindow : EditorWindow
         }
     }
 
+    // somebody switched the plants off in this scene : then you can paint all day and see nothing grow
+    void PlantsAreOff()
+    {
+        var p = System.Array.Find(Object.FindObjectsOfType<Plants.PaintedPlants>(true), q => q.gameObject.scene == island.gameObject.scene);
+
+        if (p == null || p.isActiveAndEnabled)
+        {
+            return;
+        }
+
+        EditorGUILayout.HelpBox("The plants are switched off in this scene ( " + p.name + " ) , so nothing you paint grows.", MessageType.Warning);
+
+        if (GUILayout.Button("Switch them on"))
+        {
+            Undo.RecordObjects(new Object[] { p, p.gameObject }, "Plants on");
+            p.gameObject.SetActive(true);
+            p.enabled = true;
+            EditorSceneManager.MarkSceneDirty(p.gameObject.scene);
+            Grow(); // with what you've painted and not saved yet
+        }
+    }
+
     void Grow()
     {
         for (int i = 0; i < layers.Length; i++)
@@ -940,8 +1653,18 @@ public class TerrainPaintToolWindow : EditorWindow
         ------------------------------------------------------------
     */
 
-    void PushUndo(int layer)
+    void PushUndo(int layer, bool onlyIfChanged = false)
     {
+        if (onlyIfChanged)
+        {
+            int last = undoStack.FindLastIndex(undoPos, u => u.layer == layer);
+
+            if (last >= 0 && System.MemoryExtensions.SequenceEqual(new System.ReadOnlySpan<float>(undoStack[last].data), new System.ReadOnlySpan<float>(ReadBack(layers[layer]))))
+            {
+                return;
+            }
+        }
+
         if (undoPos < undoStack.Count - 1)
         {
             undoStack.RemoveRange(undoPos + 1, undoStack.Count - undoPos - 1);
@@ -986,6 +1709,11 @@ public class TerrainPaintToolWindow : EditorWindow
     // Ctrl+Z / Ctrl+Y put tracker.pos back : step our history to match
     void OnUndoRedo()
     {
+        if (PaintingWind && island != null)
+        {
+            RefreshWindLayers();
+        }
+
         if (layers == null || tracker.pos == undoPos)
         {
             return;
@@ -1089,7 +1817,7 @@ public class TerrainPaintToolWindow : EditorWindow
             compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(ComputePath);
         }
 
-        var maps = Painters[which].maps;
+        var maps = MapsOf(which);
 
         if (layers == null || layers.Length != maps.Length)
         {
@@ -1098,33 +1826,19 @@ public class TerrainPaintToolWindow : EditorWindow
         }
 
         undoStack.Clear();
+        loadedPainter = -1; // until all of it is there , so if something goes wrong it's tried again
+
+        for (int i = 0; i < maps.Length; i++)
+        {
+            layers[i] ??= NewLayer(maps[i]);
+            layers[i].def = maps[i];
+        }
 
         for (int i = 0; i < maps.Length; i++)
         {
             var def = maps[i];
 
-            layers[i] ??= new Layer();
-            layers[i].def = def;
-            layers[i].kernel = compute.FindKernel(def.kernel);
-            layers[i].preview = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(def.previewMaterialGUID));
-            layers[i].buffer ??= new ComputeBuffer(Count, 4 * sizeof(float));
-
-            float[] data = null;
-            string path = DnaPath(def);
-
-            if (File.Exists(path))
-            {
-                using var stream = File.OpenRead(path);
-                data = new BinaryFormatter().Deserialize(stream) as float[];
-
-                if (data != null && data.Length != Count * 4)
-                {
-                    Debug.LogError("[TerrainPainter] " + path + " is the wrong size ( " + data.Length + " ), starting flat.");
-                    data = null;
-                }
-            }
-
-            data ??= new float[Count * 4];
+            float[] data = Saved(def);
             layers[i].buffer.SetData(data);
             layers[i].dirty = false;
 
@@ -1143,6 +1857,60 @@ public class TerrainPaintToolWindow : EditorWindow
         SceneView.RepaintAll();
     }
 
+    Layer NewLayer(MapDef def) => new()
+    {
+        def = def,
+        kernel = compute.FindKernel(def.kernel),
+        preview = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(def.previewMaterialGUID)),
+        buffer = new ComputeBuffer(Count, 4 * sizeof(float)),
+    };
+
+    // what's in its file , or flat
+    float[] Saved(MapDef def)
+    {
+            float[] data = null;
+            string path = DnaPath(def);
+
+            if (OnlyMap(def, out int nth))
+            {
+                var map = nth < BiomesHere.maps.Count ? BiomesHere.maps[nth] : null;
+
+                if (map != null && map.isReadable && map.width == Width && map.height == Width)
+                {
+                    var c = map.GetPixels();
+                    data = new float[Count * 4];
+
+                    for (int k = 0; k < Count; k++)
+                    {
+                        data[k * 4] = c[k].r;
+                        data[k * 4 + 1] = c[k].g;
+                        data[k * 4 + 2] = c[k].b;
+                        data[k * 4 + 3] = c[k].a;
+                    }
+                }
+            }
+            else if (File.Exists(path))
+            {
+                using var stream = File.OpenRead(path);
+                data = new BinaryFormatter().Deserialize(stream) as float[];
+
+                if (data != null && data.Length != Count * 4)
+                {
+                    Debug.LogError("[TerrainPainter] " + path + " is the wrong size ( " + data.Length + " ), starting flat.");
+                    data = null;
+                }
+            }
+
+            return data ?? new float[Count * 4];
+    }
+
+    // one of the biome maps after the first two
+    static bool OnlyMap(MapDef def, out int nth)
+    {
+        nth = moreBiomes.IndexOf(def);
+        return nth >= 0;
+    }
+
     // "Set To Current" : write the .dna ( editable data ) and the .exr ( what the game reads ) for every map
     void Save()
     {
@@ -1153,7 +1921,26 @@ public class TerrainPaintToolWindow : EditorWindow
 
         foreach (var l in layers)
         {
-            SaveLayer(l);
+            if (l.dirty || !PaintsBiomes)
+            {
+                SaveLayer(l);
+            }
+        }
+
+        if (layers[0].def == BiomeMap1 && BiomesHere is Biomes.PaintedBiomes b)
+        {
+            Biomes.BiomesGUI.Saved(b);
+        }
+
+        // whoever lives in the paint looks at it again
+        if (layers[0].def != WindMap)
+        {
+            if (Object.FindObjectOfType<LivingBirds.PaintedBirds>() is LivingBirds.PaintedBirds p)
+            {
+                p.Changed();
+            }
+
+            CrystalBirds.CrystalBirdGarden.Again();
         }
     }
 
@@ -1164,6 +1951,13 @@ public class TerrainPaintToolWindow : EditorWindow
 
         string dna = DnaPath(def);
         Directory.CreateDirectory(Path.GetDirectoryName(dna));
+
+        if (OnlyMap(def, out int nth))
+        {
+            Biomes.BiomesGUI.Write(BiomesHere, nth, ExrAssetPath(def), data);
+            layer.dirty = false;
+            return;
+        }
 
         using (var stream = new FileStream(dna, FileMode.Create))
         {
@@ -1190,18 +1984,20 @@ public class TerrainPaintToolWindow : EditorWindow
         // the game reads the paint on the CPU , and a new map's import settings don't allow that yet
         bool plantMap = def.islandDataField.StartsWith("plant");
 
-        if ((plantMap || def.islandDataField.StartsWith("bird")) && AssetImporter.GetAtPath(exr) is TextureImporter importer && !importer.isReadable)
+        // plant paint can go over 1 ( thicker ) , so those keep half floats
+        if ((plantMap || def.islandDataField.StartsWith("bird") || def.islandDataField.StartsWith("biome")) && AssetImporter.GetAtPath(exr) is TextureImporter importer &&
+            (!importer.isReadable || plantMap && importer.GetDefaultPlatformTextureSettings().format != TextureImporterFormat.RGBAHalf))
         {
             importer.isReadable = true;
             importer.sRGBTexture = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
 
-            // 256 steps of paint are plenty for these , and it's a quarter of the memory
+            // 256 steps of paint are plenty for bird food , and it's a quarter of the memory
             if (plantMap || def == BirdFoodMap)
             {
                 importer.wrapMode = TextureWrapMode.Clamp;
                 var format = importer.GetDefaultPlatformTextureSettings();
-                format.format = TextureImporterFormat.RGBA32;
+                format.format = plantMap ? TextureImporterFormat.RGBAHalf : TextureImporterFormat.RGBA32;
                 importer.SetPlatformTextureSettings(format);
             }
 

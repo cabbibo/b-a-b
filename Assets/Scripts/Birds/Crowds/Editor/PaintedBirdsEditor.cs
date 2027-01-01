@@ -69,7 +69,7 @@ public class PaintedBirdsEditor : Editor
     {
         for ( int i = 0; i < p.crystals.Count; i++ ) {
             PaintedBirds.Crystals r = p.crystals[i];
-            if ( of != null && r.paintedOn != of ) continue;
+            if ( r.made || of != null && r.paintedOn != of ) continue;      // ( a biome's own are changed in the Biome creator )
             using ( new EditorGUILayout.HorizontalScope() ) {
                 EditorGUI.BeginChangeCheck();
                 var bird = (CrystalBirdSO)EditorGUILayout.ObjectField( r.bird , typeof( CrystalBirdSO ) , false );

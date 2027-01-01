@@ -4,7 +4,7 @@ using UnityEngine;
 
 /*
 
-    F12 ( Bird Island > Bird Capture ) : BirdCapture's settings , any time.
+    F12 ( Bird Island > Capture > Bird Capture ) : BirdCapture's settings , any time.
 
     Playing : F12 opens the menu in the game ( and this window , if it's open , has the same buttons ).
     Edit mode : this window , to set things up before playing , and the controller's PS button takes a
@@ -17,7 +17,7 @@ public class BirdCaptureWindow : EditorWindow
     Vector2             scroll;
 
 
-    [MenuItem( "Bird Island/Bird Capture _F12" )]
+    [MenuItem( "Bird Island/Capture/Bird Capture _F12" )]
     static void Open()
     {
         if ( Application.isPlaying && BirdCapture.instance != null ) {

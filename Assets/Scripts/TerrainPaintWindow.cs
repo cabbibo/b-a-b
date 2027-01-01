@@ -11,7 +11,7 @@ public class CustomEditorWindow : EditorWindow
     public TerrainPainter painter;
 
     // Add menu item named "My Window" to the Window menu
-    // [MenuItem("Window/TerrainPaint")]  ( replaced by Bird Island > Terrain Painter )
+    // [MenuItem("Window/TerrainPaint")]  ( replaced by Bird Island > Terrain > Terrain Painter )
     public static void ShowWindow()
     {
         //Show existing window instance or create one if none exists

@@ -188,7 +188,7 @@ MonoBehaviour:
         turn: {x: -0.16603, y: -0.00008, z: -0.51141}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
-        turn: {x: 0.05113, y: -0.000010, z: 0.15771}
+        turn: {x: 0.05113, y: -0.00001, z: 0.15771}
         shift: {x: 0, y: 0, z: 0}
       hangsFrom: -1
       hangsAt: {x: 0, y: 0, z: 0}
@@ -215,7 +215,7 @@ MonoBehaviour:
       wayTop: {x: -0.40794, y: -0.09022, z: -0.1553}
       moves:
       - when: 0
-        turn: {x: 0.28456, y: -0.000010, z: 0.39192}
+        turn: {x: 0.28456, y: -0.00001, z: 0.39192}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
         turn: {x: -0.2864, y: -0.00007, z: -0.394}
@@ -350,7 +350,7 @@ MonoBehaviour:
         turn: {x: -0.07722, y: -0.00037, z: 0.46256}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
-        turn: {x: 0.07746, y: 0.000010, z: -0.46447}
+        turn: {x: 0.07746, y: 0.00001, z: -0.46447}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
         turn: {x: -0.02718, y: -0.00009, z: 0.1628}
@@ -683,7 +683,7 @@ MonoBehaviour:
         turn: {x: 0.41288, y: 0.00012, z: 0.56802}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
-        turn: {x: -0.0986, y: 0.000010, z: -0.13552}
+        turn: {x: -0.0986, y: 0.00001, z: -0.13552}
         shift: {x: 0, y: 0, z: 0}
       hangsFrom: -1
       hangsAt: {x: 0, y: 0, z: 0}
@@ -743,7 +743,7 @@ MonoBehaviour:
       wayTop: {x: 0.00261, y: -0.00576, z: -0.0009}
       moves:
       - when: 0
-        turn: {x: 0.000010, y: -0.00008, z: -0.59496}
+        turn: {x: 0.00001, y: -0.00008, z: -0.59496}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
         turn: {x: -0.00051, y: 0, z: 0.60009}
@@ -941,7 +941,7 @@ MonoBehaviour:
       wayTop: {x: 0.34752, y: -0.29826, z: 0.09238}
       moves:
       - when: 0
-        turn: {x: -0.07799, y: 0.000010, z: -0.4703}
+        turn: {x: -0.07799, y: 0.00001, z: -0.4703}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
         turn: {x: 0.07827, y: 0.00007, z: 0.4737}
@@ -1338,6 +1338,7 @@ MonoBehaviour:
     length: 0
     links: 2
     color: {r: 0, g: 0, b: 0, a: 0}
+  shape: 1
   drawn: 0
   lines: {r: 0.10588, g: 0.05882, b: 0.33725, a: 1}
   halfWide: 2.11531
@@ -1484,3 +1485,30 @@ MonoBehaviour:
     stopsOnTheWay: 0.25
     holdsToPath: 0.7
     pathEnds: 0
+  wakes: 0
+  waking:
+    within: 30
+    others: 0.5
+    pops: 10
+    bounce: 0.46
+  upWhen: 0
+  caught:
+    canBe: 1
+    within: 1.6
+    crystals: 50
+    crystalType: 0.5
+    fullness: 0
+    backAfter: 20
+    backWithin: 120
+  hunts: 0
+  hunting:
+    every: 24
+    from: 8
+    hangs: 1
+  chase:
+    runs: 1
+    within: 11
+    breath: 8
+    pace: 0.95
+    jinks: 0.45
+    crystalsAtHome: 150

@@ -36,7 +36,7 @@ public class CrystalCrowdShape
             if ( i == 1 ) levels[2] = Make( q , bits , Enumerable.Range( 0 , n ).OrderByDescending( j => bits[j].Big ).Take( 14 ) , true );
         }
     }
-    public void Destroy() { foreach ( ComputeBuffer b in poses ) if ( b != null ) b.Release(); foreach ( Mesh m in levels ) if ( m != null ) Object.Destroy( m ); }
+    public void Destroy() { foreach ( ComputeBuffer b in poses ) if ( b != null ) b.Release(); foreach ( Mesh m in levels ) if ( m != null ) CrowdDrawer.Away( m ); }
 
     static Put[][] Fly( CrystalBirdSO q , int level , out List<Bit> bits )
     {

@@ -329,12 +329,15 @@ MonoBehaviour:
   playOnce: 0
   transitionInSpeed: 1
   transitionOutSpeed: 1
+  relockSpeed: 0.1
   director: {fileID: 765258990186232864}
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   pauseBirdInPlace: 0
   playing: 0
+  reverseAudio: 1
+  rewindVolume: 0.6
   playNextFrame: 0
 --- !u!320 &765258990186232864
 PlayableDirector:
@@ -2070,12 +2073,15 @@ MonoBehaviour:
   playOnce: 0
   transitionInSpeed: 1
   transitionOutSpeed: 1
+  relockSpeed: 0.1
   director: {fileID: 2481374520125145819}
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   pauseBirdInPlace: 0
   playing: 0
+  reverseAudio: 1
+  rewindVolume: 0.6
   playNextFrame: 0
 --- !u!320 &2481374520125145819
 PlayableDirector:
@@ -2340,12 +2346,15 @@ MonoBehaviour:
   playOnce: 0
   transitionInSpeed: 1
   transitionOutSpeed: 1
+  relockSpeed: 0.1
   director: {fileID: 9080477931542213712}
   birdType: 0
   FOV: 60
   wrenCrashPosition: {fileID: 0}
   pauseBirdInPlace: 0
   playing: 0
+  reverseAudio: 1
+  rewindVolume: 0.6
   playNextFrame: 0
 --- !u!320 &9080477931542213712
 PlayableDirector:

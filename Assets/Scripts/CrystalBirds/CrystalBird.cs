@@ -95,6 +95,14 @@ public partial class CrystalBird : ISeen
     // the land under it is another one now
     public void Elsewhere() { tree = null; floor = air = top = 0; }
 
+    // The bird manager stopped it. If you come closer the small stones still have to grow on it , and hang quietly
+    public bool paused;
+    public void HoldStill()
+    {
+        before = p; floorWas = floor;
+        if ( kind.figure == null && level > 1 && ( hang == null || hang.level != level ) ) for ( int i = 0; i < 60; i++ ) Swing();
+    }
+
     // one sixtieth of a second
     public void Tick()
     {

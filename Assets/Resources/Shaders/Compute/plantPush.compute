@@ -1,0 +1,56 @@
+// The air a bird leaves behind it , as a square of little springs lying over the ground round you ( PlantPush.cs ).
+// Every spring gets shoved aside and along by whoever flies over it , swings back past the middle a few times , and drags its
+// neighbours with it , so a pass runs outward through the grass. Plants read the spring at their foot ( Chunks/PlantBend.cginc ).
+
+#pragma kernel Push
+
+RWTexture2D<float4> _To;        // xy : how far it leans , zw : how fast that changes
+RWTexture2D<float>  _ToHigh;    // how high over the ground the one was that did it
+Texture2D<float4>   _From;
+Texture2D<float>    _FromHigh;
+
+int    _Size;
+int2   _Shift;                  // the square moved along with you by this many texels
+float2 _Corner;
+float  _Texel , _DT , _Stiff , _Slow , _Spread , _Most;
+
+int    _Many;
+float4 _Was[ 16 ];              // xyz : where it was a frame ago , w : how far round it reaches
+float4 _Now[ 16 ];              // xyz : where it is , w : how hard it pushes
+float4 _Way[ 16 ];              // xy : which way it goes ( 0 to 1 long ) , z : how high over the ground
+
+float4 Old( int2 p ) { return any( p < 0 ) || any( p >= _Size ) ? 0 : _From[ p ]; }
+
+[numthreads( 8 , 8 , 1 )]
+void Push( uint3 id : SV_DispatchThreadID )
+{
+    int2   p    = int2( id.xy ) + _Shift;
+    bool   gone = any( p < 0 ) || any( p >= _Size );
+    float4 s    = Old( p );
+    float  high = gone ? 0 : _FromHigh[ p ];
+    float2 at   = _Corner + ( id.xy + .5 ) * _Texel;
+
+    float2 pull = ( Old( p + int2( 1 , 0 ) ).xy + Old( p - int2( 1 , 0 ) ).xy + Old( p + int2( 0 , 1 ) ).xy + Old( p - int2( 0 , 1 ) ).xy ) - s.xy * 4;
+    float2 a    = -_Stiff * s.xy - _Slow * s.zw + _Spread * pull;
+
+    for ( int i = 0; i < _Many; i++ )
+    {
+        // the nearest point of the way it came since the last frame , so a fast one leaves no gaps
+        float2 from = _Was[ i ].xz , way = _Now[ i ].xz - from;
+        float  t    = saturate( dot( at - from , way ) / max( dot( way , way ) , 1e-6 ) );
+        float2 off  = at - from - way * t;
+        float  d    = length( off );
+        float  f    = saturate( 1 - d / _Was[ i ].w );
+        f           = f * f * ( 3 - 2 * f );
+        a          += ( off / max( d , .3 ) * .8 + _Way[ i ].xy * .7 ) * f * _Now[ i ].w;
+        high        = lerp( high , _Way[ i ].z , saturate( f * 2 ) );
+    }
+
+    s.zw += a * _DT;
+    s.xy += s.zw * _DT;
+    float l = length( s.xy );
+    if ( l > _Most ) { s.xy *= _Most / l; s.zw *= .5; }
+
+    _To[ id.xy ]     = s;
+    _ToHigh[ id.xy ] = high;
+}

@@ -684,6 +684,7 @@ MonoBehaviour:
     length: 0
     links: 2
     color: {r: 0, g: 0, b: 0, a: 0}
+  shape: 1
   drawn: 0
   lines: {r: 0.0549, g: 0.10196, b: 0.21176, a: 1}
   halfWide: 1.80847
@@ -857,3 +858,15 @@ MonoBehaviour:
     fullness: 0
     backAfter: 20
     backWithin: 120
+  hunts: 0
+  hunting:
+    every: 24
+    from: 8
+    hangs: 1
+  chase:
+    runs: 1
+    within: 11
+    breath: 8
+    pace: 0.95
+    jinks: 0.45
+    crystalsAtHome: 150

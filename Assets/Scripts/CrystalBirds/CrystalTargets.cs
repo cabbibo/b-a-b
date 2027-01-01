@@ -54,7 +54,7 @@ public class CrystalTargets : MonoBehaviour
         foreach ( CrystalSky s in CrystalSky.flying ) if ( s != null ) s.Near( you , reach , seen );
         foreach ( CrystalBirdGarden g in CrystalBirdGarden.living ) if ( g != null ) foreach ( CrystalBirdGarden.Home h in g.homes ) {
             if ( !h.awake || ( h.Now( g.size ) - you ).sqrMagnitude > ( reach + 120f ) * ( reach + 120f ) ) continue;
-            foreach ( CrystalBird b in h.flock.birds ) { if ( b.gone || b.grown < 1 ) continue; Vector3 p = g.Where( h , b ); float d = ( p - you ).magnitude; if ( d < reach ) seen.Add( new Seen { garden = g , home = h , bird = b , at = p , far = d , wide = (float)h.kind.halfWide * 2f * g.size , kind = h.kind } ); }
+            foreach ( CrystalBird b in h.flock.birds ) { if ( b.gone || b.grown < 1 ) continue; Vector3 p = g.Where( h , b ); float d = ( p - you ).magnitude; if ( d < reach ) seen.Add( new Seen { garden = g , home = h , bird = b , at = p , far = d , wide = (float)h.kind.halfWide * 2f * g.Size( h ) , kind = h.kind } ); }
         }
         // the ones that have a mark already count as a little closer , so they don't swap all the time
         for ( int i = 0; i < seen.Count; i++ ) { Seen s = seen[i]; if ( Of( s.Who ) != null ) { s.far *= .8f; seen[i] = s; } }

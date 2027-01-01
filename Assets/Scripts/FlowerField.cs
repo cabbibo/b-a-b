@@ -41,6 +41,9 @@ public class FlowerField : MonoBehaviour
     public float fieldEnds = 1500;
     public float shadowsTo = 200;
 
+    [Header( "A bird flying by" )]
+    [Range( 0 , 2 )] public float bends = 1;            // how far they lean , while you play. 0 : they don't
+
     [Header( "Compare" )]
     public bool  everyFlower = false;                    // all of them, as meshes, no trick
 
@@ -66,6 +69,7 @@ public class FlowerField : MonoBehaviour
     static readonly int Grow   = Shader.PropertyToID( "_FieldGrow" );
     static readonly int Switch = Shader.PropertyToID( "_FieldSwitch" );
     static readonly int Eye    = Shader.PropertyToID( "_FieldEye" );
+    static readonly int Bend   = Shader.PropertyToID( "_FieldBend" );
 
     void OnEnable()
     {
@@ -174,6 +178,10 @@ public class FlowerField : MonoBehaviour
             return;
         }
 
+        if ( bends > 0 ) {
+            Plants.PlantPush.Wanted();
+        }
+
         var   eye  = cam.transform.position;
         float band = Mathf.Max( 6 , swapAt * .25f );
         bool  far  = !everyFlower && imposterQuad != null && imposterMaterial != null;
@@ -209,6 +217,7 @@ public class FlowerField : MonoBehaviour
             c.props.SetVector( Grow , g );
             c.props.SetVector( Switch , s );
             c.props.SetVector( Eye , eye );
+            c.props.SetFloat( Bend , bends );
             var shadows = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
 
             if ( near < s.x + band * .5f ) {

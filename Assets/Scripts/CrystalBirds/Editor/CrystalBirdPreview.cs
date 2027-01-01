@@ -71,7 +71,7 @@ public class CrystalBirdPreview
     }
 
     // flat facets , the sun over one shoulder
-    static Mesh Lit( Mesh m )
+    internal static Mesh Lit( Mesh m )
     {
         Vector3[] n = m.normals;
         Color[]   c = m.colors;

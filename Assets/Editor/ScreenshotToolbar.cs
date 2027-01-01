@@ -101,7 +101,7 @@ public static class ScreenshotToolbar
     }
 
 
-    [MenuItem( "Bird Island/Take Screenshot" )]
+    [MenuItem( "Bird Island/Capture/Take Screenshot" )]
     public static void Take()
     {
         Camera cam = PickCamera();

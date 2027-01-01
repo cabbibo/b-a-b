@@ -266,7 +266,7 @@ MonoBehaviour:
         turn: {x: 0.25973, y: -0.00012, z: 0.58398}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
-        turn: {x: -0.26086, y: -0.000010, z: -0.58584}
+        turn: {x: -0.26086, y: -0.00001, z: -0.58584}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
         turn: {x: 0.11303, y: -0.00002, z: 0.25408}
@@ -296,13 +296,13 @@ MonoBehaviour:
       wayTop: {x: 0.09599, y: 0.03916, z: -0.08624}
       moves:
       - when: 0
-        turn: {x: 0.38557, y: -0.000010, z: 0.45959}
+        turn: {x: 0.38557, y: -0.00001, z: 0.45959}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
-        turn: {x: -0.38707, y: 0.000010, z: -0.46093}
+        turn: {x: -0.38707, y: 0.00001, z: -0.46093}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
-        turn: {x: 0.17898, y: 0.000010, z: 0.21328}
+        turn: {x: 0.17898, y: 0.00001, z: 0.21328}
         shift: {x: 0, y: 0, z: 0}
       hangsFrom: -1
       hangsAt: {x: 0, y: 0, z: 0}
@@ -563,10 +563,10 @@ MonoBehaviour:
         turn: {x: -0.31011, y: 0.00014, z: -0.69589}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
-        turn: {x: 0.31118, y: -0.000010, z: 0.69928}
+        turn: {x: 0.31118, y: -0.00001, z: 0.69928}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
-        turn: {x: -0.11368, y: 0.000010, z: -0.25519}
+        turn: {x: -0.11368, y: 0.00001, z: -0.25519}
         shift: {x: 0, y: 0, z: 0}
       hangsFrom: -1
       hangsAt: {x: 0, y: 0, z: 0}
@@ -593,7 +593,7 @@ MonoBehaviour:
       wayTop: {x: -0.12675, y: 0.04223, z: -0.05958}
       moves:
       - when: 0
-        turn: {x: -0.1006, y: 0.000010, z: -0.71548}
+        turn: {x: -0.1006, y: 0.00001, z: -0.71548}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
         turn: {x: 0.10063, y: -0.00006, z: 0.7188}
@@ -754,7 +754,7 @@ MonoBehaviour:
         points: {x: -0.33455, y: -0.16852, z: -0.92719}
         top: {x: 0.86293, y: 0.34063, z: -0.37327}
       wayAt: {x: 0, y: 0, z: 0}
-      wayPoints: {x: 0.00002, y: 0.00019, z: -0.000010}
+      wayPoints: {x: 0.00002, y: 0.00019, z: -0.00001}
       wayTop: {x: -0.03529, y: 0.01968, z: -0.03919}
       moves:
       - when: 0
@@ -824,10 +824,10 @@ MonoBehaviour:
       wayTop: {x: 0.00788, y: -0.00296, z: 0.00812}
       moves:
       - when: 0
-        turn: {x: 0.02473, y: -0.000010, z: -0.70846}
+        turn: {x: 0.02473, y: -0.00001, z: -0.70846}
         shift: {x: 0, y: 0, z: 0}
       - when: 1
-        turn: {x: -0.02533, y: -0.000010, z: 0.71181}
+        turn: {x: -0.02533, y: -0.00001, z: 0.71181}
         shift: {x: 0, y: 0, z: 0}
       - when: 3
         turn: {x: 0.00981, y: -0.00003, z: -0.2794}
@@ -853,7 +853,7 @@ MonoBehaviour:
         points: {x: -0.16842, y: 0.14557, z: -0.97491}
         top: {x: 0.51393, y: 0.85694, z: 0.03917}
       wayAt: {x: 0, y: 0, z: 0}
-      wayPoints: {x: 0.00004, y: -0.000010, z: -0.00003}
+      wayPoints: {x: 0.00004, y: -0.00001, z: -0.00003}
       wayTop: {x: -0.01245, y: 0.00585, z: -0.01792}
       moves:
       - when: 0
@@ -886,7 +886,7 @@ MonoBehaviour:
         points: {x: -0.16842, y: 0.14557, z: -0.97491}
         top: {x: 0.51393, y: 0.85694, z: 0.03917}
       wayAt: {x: 0, y: 0, z: 0}
-      wayPoints: {x: -0.000010, y: 0, z: 0}
+      wayPoints: {x: -0.00001, y: 0, z: 0}
       wayTop: {x: -0.00784, y: 0.00549, z: -0.02088}
       moves:
       - when: 0
@@ -1116,6 +1116,7 @@ MonoBehaviour:
     length: 0
     links: 2
     color: {r: 0, g: 0, b: 0, a: 0}
+  shape: 1
   drawn: 0
   lines: {r: 0.07059, g: 0.22745, b: 0.2902, a: 1}
   halfWide: 2.12067
@@ -1262,3 +1263,30 @@ MonoBehaviour:
     stopsOnTheWay: 0.25
     holdsToPath: 0.7
     pathEnds: 0
+  wakes: 0
+  waking:
+    within: 30
+    others: 0.5
+    pops: 10
+    bounce: 0.46
+  upWhen: 0
+  caught:
+    canBe: 1
+    within: 1.6
+    crystals: 50
+    crystalType: 0.5
+    fullness: 0
+    backAfter: 20
+    backWithin: 120
+  hunts: 0
+  hunting:
+    every: 24
+    from: 8
+    hangs: 1
+  chase:
+    runs: 1
+    within: 11
+    breath: 8
+    pace: 0.95
+    jinks: 0.45
+    crystalsAtHome: 150

@@ -3,7 +3,7 @@ using UnityEngine;
 /*
 
     One flat sheet of wind over the whole island , at whatever height you put it. Lives under a WindLayers .
-    Bird Island > Wind Layers adds them and paints on them. Turn the object off to take it out of the mix.
+    Bird Island > Terrain > Wind Layers adds them and paints on them. Turn the object off to take it out of the mix.
 
 */
 [ExecuteAlways]

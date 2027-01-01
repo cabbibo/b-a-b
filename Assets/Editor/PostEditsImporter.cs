@@ -24,7 +24,7 @@ public static class PostEditsImporter
     }
 
 
-    [MenuItem( "Bird Island/Apply Post Edits From Builds" )]
+    [MenuItem( "Bird Island/Build/Apply Post Edits From Builds" )]
     public static void Apply()
     {
         string folder = PostEditMenu.EditsFolder( Path.GetDirectoryName( Application.dataPath ) );

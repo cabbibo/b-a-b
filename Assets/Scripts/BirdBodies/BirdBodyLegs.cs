@@ -37,8 +37,8 @@ public partial class BirdBody
     private void Carried( out float ang , out float bend )
     {
         BirdLegs c = species.standing.legsInFlight;
-        ang  = c == BirdLegs.Folded ? -.2f : c == BirdLegs.Trailing ? 1.33f : 1.48f;
-        bend = c == BirdLegs.Folded ? 2.85f : c == BirdLegs.Trailing ? .12f : .45f;
+        ang  = c == BirdLegs.Folded ? -.2f : c == BirdLegs.Trailing ? 1.52f : 1.48f;
+        bend = c == BirdLegs.Folded ? 2.85f : c == BirdLegs.Trailing ? .04f : .45f;
     }
 
     // In the air. way: 0 = carried , 1 = let right out , pointing that way , that long , toes that open.

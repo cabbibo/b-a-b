@@ -369,6 +369,7 @@ public class Birdscape : MonoBehaviour
         for ( int i = all.Count - 1; i >= 0; i-- ) {
             LivingBird b = all[i];
             if ( crystal && !b.painted ) continue;
+            if ( BirdManager.Pausing && BirdManager.Paused( b.bird.kind.name , b ) ) { b.waited = 0f; continue; }
             b.waited += dt;
             b.grown   = Mathf.Min( 1f , b.grown + dt * 1.5f );
             // near birds move every frame , far ones about 12 times a second. They cover the same ground either way

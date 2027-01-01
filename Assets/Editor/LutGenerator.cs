@@ -7,14 +7,14 @@ using UnityEngine;
     Resources/postProcessing/LUTs/<preset>.png , which is where PostParameters loads them from.
 
     Each look is just a function of the colour ( in display / gamma space , 0 - 1 ) below. To add one : add it
-    to the enum , give it a case here , run Bird Island/Generate LUTs.
+    to the enum , give it a case here , run Bird Island/Misc/Generate LUTs.
 */
 public static class LutGenerator
 {
     const int    Size   = 32;
     const string Folder = "Assets/Resources/postProcessing/LUTs";
 
-    [MenuItem( "Bird Island/Generate LUTs" )]
+    [MenuItem( "Bird Island/Misc/Generate LUTs" )]
     public static void Generate()
     {
         Directory.CreateDirectory( Folder );

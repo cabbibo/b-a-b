@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 
 /*
  *
- * LIVE CAPTURE. The capture build's video recorder ( Bird Island > Capture Build + Run ).
+ * LIVE CAPTURE. The capture build's video recorder ( Bird Island > Build > Capture Build + Run ).
  *
  * F1 - F10 each record a different shot, straight to an MP4 while you fly. Press the key
  * once to start and again to stop. Pressing a different F key stops this one and starts that one.
@@ -44,7 +44,7 @@ using Debug = UnityEngine.Debug;
  * repeated, so it stutters rather than speeding up. No sound.
  *
  * Only exists in the capture build ( BUILD_CAPTURE ), or in the editor with
- * Bird Island > Live Capture In Play Mode ticked.
+ * Bird Island > Capture > Live Capture In Play Mode ticked.
  *
  */
 [DefaultExecutionOrder( 32001 )] // after CaptureRigLate, so the bird and feathers are posed

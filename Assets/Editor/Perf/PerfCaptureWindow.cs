@@ -20,7 +20,7 @@ using UnityEngine;
 
 public class PerfCaptureWindow : EditorWindow
 {
-    [MenuItem( "Bird Island/Perf Captures" )]
+    [MenuItem( "Bird Island/Perf/Captures" )]
     public static void Open()
     {
         GetWindow<PerfCaptureWindow>( "Perf Captures" ).Show();

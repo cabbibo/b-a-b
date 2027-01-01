@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Plants
 {
-// Bird Island > Flowers and grass > Open the painting test
+// Bird Island > Terrain > Flowers and grass > Open the painting test
 // The first time it makes the scene: a copy of "new birds test" with flowers , grass and bird food already painted , and a few
 // birds that eat it. Your other scenes aren't touched. Delete the scene and open it again to start over.
 public static class PlantsTest
@@ -17,7 +17,7 @@ public static class PlantsTest
     const string TO   = "Assets/Scenes/USEFUL_SCENES/flowers grass and food test.unity";
     const int    N    = PaintedBirdsTest.N;
 
-    [MenuItem( "Bird Island/Flowers and grass/Open the painting test" )]
+    [MenuItem( "Bird Island/Terrain/Flowers and grass/Open the painting test" )]
     static void Open()
     {
         if ( Application.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() ) return;

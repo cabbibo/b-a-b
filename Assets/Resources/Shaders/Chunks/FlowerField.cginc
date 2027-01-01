@@ -13,6 +13,7 @@
 
 float4 _FieldGrow;    // x : where it starts growing , y : power ( 0 never , 1 keeps its size on screen ) , z : biggest , w : thin out by size ^ this ( 2 )
 float4 _FieldSwitch;  // x : mesh -> imposter distance , y : over how many metres , z : cutoff far away , w : where the field ends
+float4 _FieldFrom;    // x : where a middle mesh takes over from the near one , y : over how many metres. 0 : it isn't one
 float3 _FieldEye;     // the camera that culled it ( so shadows + reflections agree )
 
 // rank : 0 to 1 , random per plant. The low ones stay the longest. FlowerField.cs sorts by it , and only sends the ones that can show
@@ -31,7 +32,9 @@ float FieldSize( float3 pivot , float rank , float cutoff , out float2 fade )
     #ifdef _IMPOSTER
         return fade.x <= 0 ? 0 : size;
     #else
-        return fade.x >= 1 ? 0 : size;
+        // a middle mesh coming in : -1 not yet , 0 all of it
+        if ( _FieldFrom.x > 0 && fade.x <= 0 ) fade.x = saturate( ( d - _FieldFrom.x ) / _FieldFrom.y + .5 ) - 1;
+        return fade.x >= 1 || fade.x <= -1 ? 0 : size;
     #endif
 }
 
@@ -44,7 +47,7 @@ void FieldDither( float2 pixel , float fade )
     #ifdef _IMPOSTER
         clip( fade - t );
     #else
-        clip( t - fade - 1e-4 );
+        clip( fade < 0 ? fade + 1 - t : t - fade - 1e-4 );     // ( less than 0 : exactly the pixels the near mesh has let go )
     #endif
 }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 public enum WeatherKind { Clear , Cloudy , Rain , Snow , Sandstorm , Fog }
 
 // How each kind of weather looks , and which each island has before and after its main task .
-// Bird Island > Weather opens it ( and makes the asset the first time ) : tune it while playing and it stays .
+// Bird Island > Terrain > Weather opens it ( and makes the asset the first time ) : tune it while playing and it stays .
 public class WeatherBook : ScriptableObject
 {
     [Serializable]

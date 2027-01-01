@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 /*
 
-    The weather . Each island has one before its main task and one after ( Bird Island > Weather ) , and that's what you get
+    The weather . Each island has one before its main task and one after ( Bird Island > Terrain > Weather ) , and that's what you get
     without doing anything . Finishing the task changes one into the other from where you finished it , spreading out ( MainTask ) .
 
     To set it by hand , from a quest or a button or anything :

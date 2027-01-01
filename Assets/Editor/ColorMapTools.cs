@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
     and GlobalColorMap.png with all of them, a 16px band each ( scene i at v = ( i + .5 ) / 16 ), which shaders read
     through SampleColorMap ( Shaders/Chunks/ColorMap.cginc ).
 
-      Bird Island > Color Maps > Rebuild Global Color Map : after painting any of the scene ones
+      Bird Island > Misc > Color Maps > Rebuild Global Color Map : after painting any of the scene ones
       import settings for them : no mips, clamped, bilinear, uncompressed ( clean gradients )
       edit mode : sets the global map + the open scene's row, so shaders show the right colours without playing
                   ( playing, God does it )
@@ -45,7 +45,7 @@ public class ColorMapTools : AssetPostprocessor
         importer.npotScale = TextureImporterNPOTScale.None;
     }
 
-    [MenuItem( "Bird Island/Color Maps/Rebuild Global Color Map" )]
+    [MenuItem( "Bird Island/Misc/Color Maps/Rebuild Global Color Map" )]
     public static void RebuildGlobal()
     {
         var scenes = Scenes();

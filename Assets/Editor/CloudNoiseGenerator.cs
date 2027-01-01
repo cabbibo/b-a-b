@@ -11,13 +11,13 @@ using UnityEngine;
                                  gba = worley fbm at 3 rising frequencies . The cloud's base shape
         CloudDetail  32^3 RGB  : worley fbm at 3 rising frequencies . Eats the base shape's edges
 
-    Everything wraps , so the textures tile. Run Bird Island/Generate Cloud Noise once ( takes a few seconds ).
+    Everything wraps , so the textures tile. Run Bird Island/Misc/Generate Cloud Noise once ( takes a few seconds ).
 */
 public static class CloudNoiseGenerator
 {
     const string Folder = "Assets/Resources/postProcessing/Clouds";
 
-    [MenuItem( "Bird Island/Generate Cloud Noise" )]
+    [MenuItem( "Bird Island/Misc/Generate Cloud Noise" )]
     public static void Generate()
     {
         Directory.CreateDirectory( Folder );

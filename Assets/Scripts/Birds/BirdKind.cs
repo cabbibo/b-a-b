@@ -103,5 +103,14 @@ public class BirdKind
     public float dodge = .3f;
     [Tooltip( "How close counts as catching it." )]
     public float catchRadius = 2f;
+
+    // The same bird , bigger or smaller. 1 = this very one , so tuning it while playing works
+    public BirdKind Sized( float by )
+    {
+        if ( by == 1f ) return this;
+        var k = (BirdKind)MemberwiseClone();
+        k.wingspan *= by; k.catchRadius *= Mathf.Max( 1f , by );
+        return k;
+    }
 }
 }

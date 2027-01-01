@@ -64,6 +64,7 @@ public class CrystalFlock
     // ── what they hold on to
     public readonly List<CrystalTree> trees = new List<CrystalTree>();
     public readonly List<CrystalTree> real = new List<CrystalTree>();           // places in trees that stand there already. They like those better than growing one
+    public bool onlyReal;                                                       // there are painted ones to land in round here: it grows none of its own
     public System.Action<CrystalTree> planted;                  // whoever knows the land says how high it is there
     public System.Func<V3 , double> digs;                       // and how deep it has to go , so nothing stands on air where it is steep
     public CrystalTree Plant( CrystalBirdSO q , Perch k , V3 c , double yaw ) { CrystalTree t = new CrystalTree( q , k , c , yaw , digs != null ? digs( c ) : .2 ); if ( planted != null ) planted( t ); trees.Add( t ); return t; }
@@ -74,7 +75,7 @@ public class CrystalFlock
         bool many = trees.Count >= System.Math.Max( 7 , birds.Count + 3 );
         for ( int i = trees.Count - 1; i >= 0; i-- ) {
             CrystalTree t = trees[i]; bool used = false; foreach ( CrystalBird b in birds ) used |= b.tree == t;
-            if ( used ) t.gone = 0; else if ( t.gone > 0 || many || birds.Count > 0 && ( t.c - birds[0].p ).Flat >= 30 || birds.Count > 0 && !birds[0].Perched ) t.gone += H / 1.2;
+            if ( used ) t.gone = 0; else if ( t.gone > 0 || many || onlyReal || birds.Count > 0 && ( t.c - birds[0].p ).Flat >= 30 || birds.Count > 0 && !birds[0].Perched ) t.gone += H / 1.2;
             t.Grow( clock ); if ( t.gone >= 1 ) trees.RemoveAt( i );
         }
     }
@@ -113,7 +114,7 @@ public class CrystalFlock
         foreach ( Crumbs f in food ) if ( f.left <= 0 ) { if ( f.wait == 0 ) f.wait = 6 + 8 * chance.Next(); f.wait -= H; if ( f.wait < 0 ) { f.p = somewhere(); f.left = 1.2; f.wait = 0; Sinks( f ); } }
         if ( bright != null ) { bright.seen += birds.Count > 0 && birds[0].mind.look == Gaze.Bright ? H : H * .15; if ( ( bright.t += H ) > 34 ) bright = null; }
         else if ( brightIn > 0 && ( brightIn -= H ) <= 0 ) { brightIn = 14 + 22 * chance.Next(); bright = new Bright { p = somewhere() }; Ring( bright.p , 1 , 1 ); }
-        for ( int i = 0; i < birds.Count; i++ ) { if ( under != null ) under( birds[i] ); birds[i].Tick(); }
+        for ( int i = 0; i < birds.Count; i++ ) { if ( birds[i].paused ) { birds[i].HoldStill(); continue; } if ( under != null ) under( birds[i] ); birds[i].Tick(); }
         Tend();
     }
 

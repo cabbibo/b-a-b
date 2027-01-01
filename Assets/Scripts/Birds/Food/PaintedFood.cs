@@ -102,7 +102,7 @@ public class PaintedFood
     // The part of the island that's always lived in.
     public void Always( float x0 , float z0 , float x1 , float z1 )
     {
-        if ( !Any() ) return;
+        if ( !Any() && !Sits() ) return;
         for ( int z = CellZ( z0 ); z <= CellZ( z1 ); z++ ) for ( int x = CellX( x0 ); x <= CellX( x1 ); x++ ) { Wake( x , z ); if ( awake.TryGetValue( z * nx + x , out Cell c ) ) c.stays = true; }
     }
 
@@ -118,7 +118,7 @@ public class PaintedFood
     // Once a frame. Food wakes up ahead of you , a few squares at a time , and goes back to sleep behind you.
     public void Step( Vector3 around )
     {
-        if ( nx == 0 || !Any() ) return;
+        if ( nx == 0 || !Any() && !Sits() ) return;
         look -= 1f;
         if ( look > 0f ) return;
         look = 10f;     // every ten frames
@@ -158,11 +158,27 @@ public class PaintedFood
         var c = new Cell();
         awake[key] = c;
         for ( int f = 0; f < 4; f++ ) Fill( c , x , z , (BirdFood)f );
+        Sit( c , x , z );
         if ( eaten.TryGetValue( key , out Eaten e ) ) {
             for ( int i = 0; i < c.places.Count && i < e.food.Length; i++ ) c.places[i].food = Mathf.Min( 1f , e.food[i] + ( land.time - e.at ) / c.places[i].refill );
             eaten.Remove( key );
         }
     }
+
+    // The painted plants that birds can sit on or hold on to ( ticked on the plant ). A few in each square
+    static bool Sits() { PaintedPlants p = PaintedPlants.It; return p != null && ( p.Offers( HoldKind.Sit ) || p.Offers( HoldKind.Trunk ) ); }
+    void Sit( Cell c , int x , int z )
+    {
+        if ( !Sits() ) return;
+        List<PlantHold> on = PaintedPlants.It.Holds( x , z , HoldKind.Sit ) , up = PaintedPlants.It.Holds( x , z , HoldKind.Trunk );
+        for ( int i = 0; i < on.Count && i < 8; i++ ) Put( c , new BirdPlace { offer = Offer.Branch , pos = on[i].at } );
+        for ( int i = 0; i < up.Count && i < 4; i++ ) {
+            float   a = i * 2.1f + x + z;
+            Vector3 o = new Vector3( Mathf.Sin( a ) , 0f , Mathf.Cos( a ) );
+            Put( c , new BirdPlace { offer = Offer.Trunk , pos = up[i].at + o * up[i].thick , face = -o , refill = 20f } );
+        }
+    }
+    void Put( Cell c , BirdPlace p ) { land.Add( p ); c.places.Add( p ); }
 
     float At( float x , float z , BirdFood f ) => PlantMath.Paint( paint , texels , (int)f , ( x - origin.x ) / size.x , ( z - origin.z ) / size.z );
 

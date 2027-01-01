@@ -435,9 +435,10 @@ public partial class CrystalBird
         for ( int i = 0; i < 2; i++ ) {
             Foot k = feet[i]; k.on = false; k.wait = 0; int s = i == 0 ? 1 : -1;
             V3 t = At3( s * f.apart * .8 , Mix( f.hipUp - .16 , -lift , near ) , Mix( f.hipForward - .42 , f.hipForward + .10 , near ) );
-            if ( f.longLegs ) { V3 h = At3( s * f.apart , f.hipUp , f.hipForward ) , b = At3( s * ( f.apart + .015 ) , f.hipUp - f.trailLow , f.hipForward - f.length ) , c = At3( s * f.apart , f.hipUp - f.length , f.hipForward + .12 ); t = Add( h , Nrm( Mix( b - h , c - h , near ) ) , f.length ); }
-            k.p = Mix( k.p , t , Ease( f.longLegs ? 11 : 18 ) );
-            if ( ( k.p - t ).Length > 1 ) k.p = t;
+            // long ones lie side by side , straight out behind. They go along with it , or they would come off at the hip
+            if ( f.Trail ) { k.p = k.p + ( p - before ); V3 h = At3( s * f.apart , f.hipUp , f.hipForward ) , b = At3( s * f.apart * .5 , f.hipUp - f.trailLow , f.hipForward - f.length ) , c = At3( s * f.apart , f.hipUp - f.length , f.hipForward + .12 ); t = Add( h , Nrm( Mix( b - h , c - h , near ) ) , f.length ); }
+            k.p = Mix( k.p , t , Ease( f.Trail ? 11 : 18 ) );
+            if ( ( k.p - t ).Length > Max( 1 , f.length * 1.5 ) ) k.p = t;
         }
     }
 }

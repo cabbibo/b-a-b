@@ -5,7 +5,7 @@ using UnityEngine.Rendering.PostProcessing;
 /*
 
     A strip lookup texture ( 1024 x 32 , 256 x 16 ... width = height * height ). Pass 2 of ColorFinish.shader.
-    PostParameters picks it : one of its presets ( Bird Island/Generate LUTs makes them ) or Custom.
+    PostParameters picks it : one of its presets ( Bird Island/Misc/Generate LUTs makes them ) or Custom.
     For your own , start from LUTs/Neutral.png : grade a screenshot with it pasted in , save the LUT back out.
     Import it with sRGB off , no compression , no mipmaps , clamp , bilinear.
 

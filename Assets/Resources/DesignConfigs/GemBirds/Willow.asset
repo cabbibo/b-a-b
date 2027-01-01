@@ -226,7 +226,7 @@ MonoBehaviour:
         points: {x: 0.0928, y: -0.99568, z: 0}
         top: {x: 0.28497, y: 0.02656, z: 0.95817}
       wayAt: {x: 0.03838, y: -0.22841, z: -0.26267}
-      wayPoints: {x: 0.000010, y: 0.00153, z: -0.00138}
+      wayPoints: {x: 0.00001, y: 0.00153, z: -0.00138}
       wayTop: {x: 0.5944, y: -0.35842, z: -0.52409}
       moves:
       - when: 0
@@ -325,7 +325,7 @@ MonoBehaviour:
         points: {x: 0.09035, y: -0.99366, z: 0.06689}
         top: {x: 0.28035, y: 0.08983, z: 0.95569}
       wayAt: {x: 0.06198, y: -0.24369, z: -0.26219}
-      wayPoints: {x: 0.000010, y: 0.00097, z: -0.00094}
+      wayPoints: {x: 0.00001, y: 0.00097, z: -0.00094}
       wayTop: {x: 0.62396, y: -0.43711, z: -0.47334}
       moves:
       - when: 0
@@ -1278,6 +1278,7 @@ MonoBehaviour:
     length: 0
     links: 2
     color: {r: 0, g: 0, b: 0, a: 0}
+  shape: 1
   drawn: 0
   lines: {r: 0.04706, g: 0.18824, b: 0.25098, a: 1}
   halfWide: 2.49527
@@ -1421,3 +1422,30 @@ MonoBehaviour:
     stopsOnTheWay: 0.25
     holdsToPath: 0.7
     pathEnds: 0
+  wakes: 0
+  waking:
+    within: 30
+    others: 0.5
+    pops: 10
+    bounce: 0.46
+  upWhen: 0
+  caught:
+    canBe: 1
+    within: 1.6
+    crystals: 50
+    crystalType: 0.5
+    fullness: 0
+    backAfter: 20
+    backWithin: 120
+  hunts: 0
+  hunting:
+    every: 24
+    from: 8
+    hangs: 1
+  chase:
+    runs: 1
+    within: 11
+    breath: 8
+    pace: 0.95
+    jinks: 0.45
+    crystalsAtHome: 150

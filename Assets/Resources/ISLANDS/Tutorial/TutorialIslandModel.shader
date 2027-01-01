@@ -343,6 +343,7 @@ Shader "Islands/Tutorial/TutorialIslandModel" {
     
 
     #include "Assets/Resources/Shaders/Chunks/DoWrenDiscard.cginc"
+    #include "Assets/Resources/Shaders/Chunks/BiomeColors.cginc"
     
     half3 ObjectScale() {
         return half3(
@@ -638,6 +639,9 @@ Shader "Islands/Tutorial/TutorialIslandModel" {
                 if( minBary > .01 ){
                     col =0;// col *= .03;//discard;
                 }
+
+                // the colors of the biome that's painted here
+                col = BiomeColors( col , v.worldPos , v.nor , shadow * saturate( .4 + floor( lightMatch * 5 ) / 5 ) , lerp( 1 , painterlyColor.rgb , _PainterlyLightImportance ) , minBary > .01 ? 0 : 1 );
 
                 return float4(col,1);
             }

@@ -6,8 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Builds the Windows game that gets uploaded to Steam, as a debug, demo or release build.
-// Pick the type in Bird Island > Build Helper (BuildHelperWindow), or
-// Menu: Bird Island > Build Steam Demo (Windows) for the demo straight away.
+// Pick the type in Bird Island > Build > Build Helper (BuildHelperWindow), or
+// Menu: Bird Island > Build > Steam Demo (Windows) for the demo straight away.
 // Uses the scenes ticked in Build Settings ( the demo only BaseScene , TutorialIsland , TheEther ) , writes to Builds/Steam<Type>/,
 // and removes the Burst debug folder so it never ships to Steam.
 //
@@ -65,7 +65,7 @@ public static class SteamDemoBuild
     public static string OutputDir( BuildType type ) => "Builds/Steam" + type;
     public static string ExePath( BuildType type ) => Path.Combine( OutputDir( type ) , ExeName );
 
-    [MenuItem( "Bird Island/Build Steam Demo (Windows)" )]
+    [MenuItem( "Bird Island/Build/Steam Demo (Windows)" )]
     public static void BuildDemo()
     {
         if ( Build( BuildType.Demo ) ) {
@@ -73,7 +73,7 @@ public static class SteamDemoBuild
         }
     }
 
-    [MenuItem( "Bird Island/Build Steam Demo Development (Windows)" )]
+    [MenuItem( "Bird Island/Build/Steam Demo Development (Windows)" )]
     public static void BuildDemoDevelopment()
     {
         if ( Build( BuildType.DemoDevelopment ) ) {
@@ -81,7 +81,7 @@ public static class SteamDemoBuild
         }
     }
 
-    [MenuItem( "Bird Island/Build Steam Release Development (Windows)" )]
+    [MenuItem( "Bird Island/Build/Steam Release Development (Windows)" )]
     public static void BuildReleaseDevelopment()
     {
         if ( Build( BuildType.ReleaseDevelopment ) ) {

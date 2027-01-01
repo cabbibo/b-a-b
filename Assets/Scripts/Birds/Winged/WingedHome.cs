@@ -88,7 +88,7 @@ public class WingedHome : MonoBehaviour
         if ( hive  != null ) hive.Step( dt );
         if ( swarm != null ) swarm.Step( dt );
         if ( pod   != null ) { pod.leapsAMinute = leapsAMinute; pod.Step( dt ); }
-        for ( int i = 0; i < mine.Count; i++ ) mine[i].Step( dt );
+        for ( int i = 0; i < mine.Count; i++ ) if ( !BirdManager.IsPaused( mine[i] ) ) mine[i].Step( dt );
     }
 
     // Right-click the component while playing. It goes down for its run-up first, so give it three seconds

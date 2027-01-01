@@ -33,13 +33,13 @@ public class CrowdLiving
         LivingBirdSO wears = Copy( bird );
         flock = null;
         if ( f.ways.shape != CrowdShape.Loose ) {
-            flock = new BirdFlock( bird.kind , f.home , f.seed );
+            flock = new BirdFlock( f.mind , f.home , f.seed );
             flock.lead = flock.middle = f.frame.head;
             s.Land.flocks.Add( flock );
         }
         for ( int i = 0; i < f.count; i++ ) {
             CrowdNear.One b = f.near.birds[i];
-            BirdMind m = new BirdMind( bird.kind , s.Land , b.pos , unchecked( (uint)( f.seed * 1e6f ) + (uint)i * 13u ) );
+            BirdMind m = new BirdMind( f.mind , s.Land , b.pos , unchecked( (uint)( f.seed * 1e6f ) + (uint)i * 13u ) );
             m.vel    = b.vel;
             m.facing = b.facing;
             m.home   = f.home;

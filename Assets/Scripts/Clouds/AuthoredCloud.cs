@@ -268,7 +268,7 @@ public class AuthoredCloud : MonoBehaviour
             clearKernel = compute.FindKernel( "Clear" );
         }
 
-        // the heaven clouds' ( Bird Island/Generate Cloud Noise )
+        // the heaven clouds' ( Bird Island/Misc/Generate Cloud Noise )
         if ( shapeTex == null ) shapeTex = Resources.Load<Texture3D>( "postProcessing/Clouds/CloudShape" );
         if ( detailTex == null ) detailTex = Resources.Load<Texture3D>( "postProcessing/Clouds/CloudDetail" );
         if ( noAir == null ) noAir = new ComputeBuffer( 1 , sizeof(float) * 6 );

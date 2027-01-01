@@ -37,7 +37,7 @@ public static class FullscreenGameView
         return window;
     }
 
-    [MenuItem( "Bird Island/Full Screen Game View _F1" )]
+    [MenuItem( "Bird Island/Perf/Full Screen Game View _F1" )]
     public static void Toggle()
     {
         if ( Find() != null ) {

@@ -8,7 +8,7 @@ using RenderTargetIdentifier = UnityEngine.Rendering.RenderTargetIdentifier;
     Volumetric clouds you can fly through : a layer of them between Bottom and Top ( + an optional low fog layer ) ,
     marched from the camera every frame into a smaller buffer and laid over the scene. Clouds.shader says how.
 
-    The noise it marches through is baked by Bird Island/Generate Cloud Noise ( Resources/postProcessing/Clouds ).
+    The noise it marches through is baked by Bird Island/Misc/Generate Cloud Noise ( Resources/postProcessing/Clouds ).
     Lit by the scene's sun ( RenderSettings.sun , or the first directional light ).
 
     Set from PostParameters like the other effects. Runs before the stack , so bloom and the tonemapper see it.

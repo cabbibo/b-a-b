@@ -301,7 +301,7 @@ MonoBehaviour:
     length: 1.76
     wide: 0.036
     longLegs: 1
-    trailLow: 0.46
+    trailLow: 0.106
     dips: 0
     color: {r: 0.94902, g: 0.64706, b: 0.22745, a: 1}
   ornaments:
@@ -338,6 +338,7 @@ MonoBehaviour:
     length: 0.15
     links: 3
     color: {r: 0.91373, g: 0.54118, b: 0.23529, a: 1}
+  shape: 1
   drawn: 0
   lines: {r: 0.13333, g: 0.19608, b: 0.2902, a: 1}
   halfWide: 4.18337
@@ -481,3 +482,30 @@ MonoBehaviour:
     stopsOnTheWay: 0.25
     holdsToPath: 0.7
     pathEnds: 0
+  wakes: 0
+  waking:
+    within: 30
+    others: 0.5
+    pops: 10
+    bounce: 0.46
+  upWhen: 0
+  caught:
+    canBe: 1
+    within: 1.6
+    crystals: 50
+    crystalType: 0.5
+    fullness: 0
+    backAfter: 20
+    backWithin: 120
+  hunts: 0
+  hunting:
+    every: 24
+    from: 8
+    hangs: 1
+  chase:
+    runs: 1
+    within: 11
+    breath: 8
+    pace: 0.95
+    jinks: 0.45
+    crystalsAtHome: 150

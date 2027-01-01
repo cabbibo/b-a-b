@@ -12,23 +12,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1214909470f1bb46a6cccd21ef2d34b6, type: 3}
   m_Name: Cypress
   m_EditorClassIdentifier: 
-  mesh: {fileID: 4300000, guid: 85fad30dd53fc6f428723d49e2dcb945, type: 2}
+  mesh: {fileID: 4300000, guid: d6c50356287f70d488aebf781f446d1a, type: 2}
   meshScale: 1
+  middleMesh: {fileID: 4300000, guid: 19f6919f964add747b7f773c37b89c4a, type: 2}
   imposterQuad: {fileID: 4300000, guid: a04b1d015f6efc6e3cd3dcc0fbe90fb9, type: 2}
   meshMaterial: {fileID: 2100000, guid: aca509bf456aa550412361f2b959403e, type: 2}
   imposterMaterial: {fileID: 2100000, guid: f67ad8071e70e24499ada329dc2c0106, type: 2}
   perHundred: 20
   size: {x: 2.2554324, y: 4.5108647}
-  drifts: 0.6
-  driftSize: 50
-  lean: 0.1
+  selfClumpiness: 0.136
+  clumpSize: 6
+  noiseDensity: 0.6
+  noiseSize: 50
   steepest: 55
+  wantsFlat: 0
+  matchNormal: 0.1
+  upNoise: 0
+  verticalOffset: 0
+  sizeNoise: 0
   aboveSea: 1.6
+  takesRoom: 1
+  bends: 0.677
+  middleAt: 25
   swapAt: 80
   endsAt: 2500
   growFrom: 400
-  grow: 0.1
-  biggest: 1.5
+  grow: 0.088
+  biggest: 1
   thinOut: 1
   farCutoff: 0.25
   shadowsTo: 220

@@ -40,7 +40,7 @@ public class IslandData : MonoBehaviour
 
     public Texture2D foodMap;
 
-    // where birds live ( Bird Island > Terrain Painter > Birds ) , read by PaintedBirds
+    // where birds live ( Bird Island > Terrain > Terrain Painter > Birds ) , read by PaintedBirds
     public Texture2D birdMap1;
     public Texture2D birdMap2;
     // areas of birds that switch on and off ( Terrain Painter > Bird Areas , BirdManager )

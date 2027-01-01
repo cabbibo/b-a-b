@@ -23,6 +23,8 @@ public static class CrystalCuts
         Table( .55f , .5f , Round( 8 , .39f , false ) ) ,                                                          // gem
         Ridge( .34f , .34f , 0 , .5f , 1 , 0 , 0 , -.5f ) };                                                       // head
 
+    public static Vector2[] Rim( Cutting cut ) { return ALL[(int)cut].rim; }
+
     static float[] Round( int n , float turned , bool petal )
     {
         var l = new float[n * 2];

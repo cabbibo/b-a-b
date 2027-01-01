@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 /*
 
-    Bird Island > Wind Layers
+    Bird Island > Terrain > Wind Layers
 
     Flat sheets of wind up in the air , painted like the ground wind.
 
@@ -34,6 +34,7 @@ public class WindLayersWindow : EditorWindow
     WindLayer  picked;
 
     bool  painting;
+    public static bool Brushing => System.Array.Exists( Resources.FindObjectsOfTypeAll<WindLayersWindow>() , w => w.painting );
     int   brush;
     float size    = 400;
     float opacity = 1;
@@ -55,7 +56,7 @@ public class WindLayersWindow : EditorWindow
     Vector2                     scroll;
 
 
-    [MenuItem( "Bird Island/Wind Layers" )]
+    [MenuItem( "Bird Island/Terrain/Wind Layers" )]
     public static void Open() => GetWindow<WindLayersWindow>( "Wind Layers" ).Show();
 
     public static void Open( WindLayer layer )
@@ -96,16 +97,20 @@ public class WindLayersWindow : EditorWindow
     }
 
 
-    WindLayers Layers => island != null ? island.GetComponentInChildren<WindLayers>( true ) : null;
+    WindLayers Layers => LayersOf( island );
+    public static WindLayers LayersOf( IslandData island ) => island != null ? island.GetComponentInChildren<WindLayers>( true ) : null;
 
     Vector3 MapAt   => island.transform.position;
     Vector3 MapSize => island.terrain.terrainData.size;
 
+    List<WindLayer> All() => All( island );
+
     // lowest first , the ones that are off too
-    List<WindLayer> All()
+    public static List<WindLayer> All( IslandData island )
     {
-        var all = new List<WindLayer>();
-        if ( Layers != null ) all.AddRange( Layers.GetComponentsInChildren<WindLayer>( true ) );
+        var all    = new List<WindLayer>();
+        var layers = LayersOf( island );
+        if ( layers != null ) all.AddRange( layers.GetComponentsInChildren<WindLayer>( true ) );
         all.Sort( ( a , b ) => a.Height.CompareTo( b.Height ) );
         return all;
     }
@@ -185,7 +190,7 @@ public class WindLayersWindow : EditorWindow
 
             EditorGUI.BeginChangeCheck();
             float height = EditorGUILayout.DelayedFloatField( layer.Height , GUILayout.Width( 60 ) );
-            if ( EditorGUI.EndChangeCheck() ) MoveTo( layer , height );
+            if ( EditorGUI.EndChangeCheck() ) { MoveTo( layer , height ); Repaint(); }
             GUILayout.Label( "m" , GUILayout.Width( 16 ) );
 
             using ( new EditorGUI.DisabledScope( Application.isPlaying ) ) {
@@ -298,7 +303,7 @@ public class WindLayersWindow : EditorWindow
         if ( EditorGUI.EndChangeCheck() ) SceneView.RepaintAll();
     }
 
-    static void Changed( Object o )
+    public static void Changed( Object o )
     {
         EditorUtility.SetDirty( o );
         var go = o as GameObject ?? ( o as Component )?.gameObject;
@@ -320,13 +325,19 @@ public class WindLayersWindow : EditorWindow
 
     void Add()
     {
-        var all = All();
-        // over the last one , or a bit over the ground in the middle of what you're looking at
-        float height = all.Count > 0 ? all[all.Count - 1].Height + 200 : GroundAt( LookingAt() ) + 150;
-
-        picked = AddLayer( island , "Wind Layer " + ( all.Count + 1 ) , height , 64 );
-        Undo.RegisterCreatedObjectUndo( picked.gameObject , "Add wind layer" );
+        picked = Add( island );
         Refresh();
+    }
+
+    // over the last one , or a bit over the ground in the middle of what you're looking at
+    public static WindLayer Add( IslandData island )
+    {
+        var   all    = All( island );
+        float height = all.Count > 0 ? all[all.Count - 1].Height + 200 : GroundAt( island , LookingAt( island ) ) + 150;
+
+        var layer = AddLayer( island , "Wind Layer " + ( all.Count + 1 ) , height , 64 );
+        Undo.RegisterCreatedObjectUndo( layer.gameObject , "Add wind layer" );
+        return layer;
     }
 
     public static WindLayer AddLayer( IslandData island , string name , float height , int resolution )
@@ -360,14 +371,14 @@ public class WindLayersWindow : EditorWindow
         Save( map );
     }
 
-    static void Save( WindLayerMap map )
+    public static void Save( WindLayerMap map )
     {
         EditorUtility.SetDirty( map );
         AssetDatabase.SaveAssetIfDirty( map );
     }
 
     // a copy of a layer ( Ctrl+D ) , or of a whole island , starts out sharing its paint : gives it its own before it changes
-    static void OwnMap( WindLayer layer )
+    public static void OwnMap( WindLayer layer )
     {
         var  data   = layer.GetComponentInParent<IslandData>( true );
         bool shared = layer.map == null;
@@ -386,25 +397,27 @@ public class WindLayersWindow : EditorWindow
         Changed( layer );
     }
 
-    void MoveTo( WindLayer layer , float height )
+    public static void MoveTo( WindLayer layer , float height )
     {
         Undo.RecordObject( layer.transform , "Move wind layer" );
         var p = layer.transform.position;
         p.y = height;
         layer.transform.position = p;
         Changed( layer );
-        Repaint();
     }
 
-    float GroundAt( Vector3 p ) => Mathf.Max( island.terrain.SampleHeight( p ) + island.terrain.transform.position.y , WindLayers.Sea );
+    float GroundAt( Vector3 p ) => GroundAt( island , p );
+    public static float GroundAt( IslandData island , Vector3 p ) => Mathf.Max( island.terrain.SampleHeight( p ) + island.terrain.transform.position.y , WindLayers.Sea );
 
     // what the Scene view's looking at , kept on the island
-    Vector3 LookingAt()
+    Vector3 LookingAt() => LookingAt( island );
+    static Vector3 LookingAt( IslandData island )
     {
+        Vector3 at   = island.transform.position , size = island.terrain.terrainData.size;
         var     view = SceneView.lastActiveSceneView;
-        Vector3 p    = view != null ? view.pivot : MapAt + MapSize / 2;
-        p.x = Mathf.Clamp( p.x , MapAt.x , MapAt.x + MapSize.x );
-        p.z = Mathf.Clamp( p.z , MapAt.z , MapAt.z + MapSize.z );
+        Vector3 p    = view != null ? view.pivot : at + size / 2;
+        p.x = Mathf.Clamp( p.x , at.x , at.x + size.x );
+        p.z = Mathf.Clamp( p.z , at.z , at.z + size.z );
         return p;
     }
 
@@ -420,21 +433,25 @@ public class WindLayersWindow : EditorWindow
         if ( !FindIsland() || Layers == null ) return;
 
         if ( painting && picked != null ) {
-            Outline( picked , .9f );
+            Outline( island , picked , .9f );
             Paint( view );
         } else {
             stroking = false;
             hasHit   = false;
-            foreach ( var layer in All() ) Handle( layer );
+            if ( HasOpenInstances<TerrainPaintToolWindow>() ) return; // the Terrain Painter's Wind tab shows them , with its Show Values
+            foreach ( var layer in All() ) {
+                if ( Handle( island , layer , layer == picked ) ) { picked = layer; Repaint(); }
+            }
         }
     }
 
-    void Outline( WindLayer layer , float alpha )
+    public static void Outline( IslandData island , WindLayer layer , float alpha )
     {
-        float   y = layer.Height;
-        Vector3 a = new Vector3( MapAt.x , y , MapAt.z );
-        Vector3 x = Vector3.right * MapSize.x;
-        Vector3 z = Vector3.forward * MapSize.z;
+        Vector3 at   = island.transform.position , size = island.terrain.terrainData.size;
+        float   y    = layer.Height;
+        Vector3 a    = new Vector3( at.x , y , at.z );
+        Vector3 x    = Vector3.right * size.x;
+        Vector3 z    = Vector3.forward * size.z;
 
         Handles.zTest = CompareFunction.LessEqual;
         Handles.DrawSolidRectangleWithOutline( new[] { a , a + x , a + x + z , a + z } ,
@@ -442,32 +459,31 @@ public class WindLayersWindow : EditorWindow
         Handles.zTest = CompareFunction.Always;
     }
 
-    // an arrow to drag it up and down with , wherever you're looking
-    void Handle( WindLayer layer )
+    // an arrow to drag it up and down with , wherever you're looking. true = it was moved or clicked
+    public static bool Handle( IslandData island , WindLayer layer , bool bright )
     {
         bool on = layer.isActiveAndEnabled;
-        Outline( layer , layer == picked ? .9f : on ? .4f : .15f );
+        bool used = false;
+        Outline( island , layer , bright ? .9f : on ? .4f : .15f );
 
-        Vector3 p = LookingAt();
+        Vector3 p = LookingAt( island );
         p.y = layer.Height;
 
         float big = HandleUtility.GetHandleSize( p );
-        Handles.color = layer == picked ? new Color( .55f , .8f , 1f ) : new Color( 1 , 1 , 1 , on ? .8f : .3f );
+        Handles.color = bright ? new Color( .55f , .8f , 1f ) : new Color( 1 , 1 , 1 , on ? .8f : .3f );
 
         EditorGUI.BeginChangeCheck();
         Vector3 to = Handles.Slider( p , Vector3.up , big , Handles.ArrowHandleCap , 0 );
         if ( EditorGUI.EndChangeCheck() ) {
-            picked = layer;
+            used = true;
             MoveTo( layer , to.y );
         }
 
-        if ( Handles.Button( p , Quaternion.identity , big * .08f , big * .12f , Handles.DotHandleCap ) ) {
-            picked = layer;
-            Repaint();
-        }
+        if ( Handles.Button( p , Quaternion.identity , big * .08f , big * .12f , Handles.DotHandleCap ) ) used = true;
 
         Handles.Label( p + Vector3.up * big * .1f , "      " + layer.name + "  " + Mathf.RoundToInt( layer.Height ) + " m ( " +
-            Mathf.RoundToInt( layer.Height - GroundAt( p ) ) + " over the ground here )" );
+            Mathf.RoundToInt( layer.Height - GroundAt( island , p ) ) + " over the ground here )" );
+        return used;
     }
 
     void Paint( SceneView view )
@@ -562,22 +578,13 @@ public class WindLayersWindow : EditorWindow
         l.Refresh();
         if ( l.Count == 0 ) return;
 
-        if ( arrows == null ) arrows = new Material( Shader.Find( "Hidden/WindLayerArrows" ) ) { hideFlags = HideFlags.HideAndDontSave };
+        if ( arrows == null ) arrows = ArrowMaterial();
 
         int   used   = 0;
         int   on     = LayerMask.NameToLayer( "Debug" );
         var   bounds = new Bounds( island.transform.position , Vector3.one * 100000 );
 
-        if ( showLayers ) {
-            for ( int i = 0; i < l.Count; i++ ) {
-                var layer = l.InMix( i );
-                var block = Block( used++ , l );
-                block.SetInt( "_Mode" , 0 );
-                block.SetInt( "_Layer" , i );
-                block.SetFloat( "_Fade" , layer == picked ? 1 : .3f );
-                Graphics.DrawProcedural( arrows , bounds , MeshTopology.Triangles , layer.map.Width * layer.map.Width * 3 , 1 , cam , block , ShadowCastingMode.Off , false , on );
-            }
-        }
+        if ( showLayers && !HasOpenInstances<TerrainPaintToolWindow>() ) used = DrawLayers( cam , island , layer => layer == picked ? 1 : .3f , arrows , blocks );
 
         if ( showMix ) {
             const int wide = 25 , tall = 13;
@@ -585,7 +592,7 @@ public class WindLayersWindow : EditorWindow
             float     low  = Mathf.Floor( GroundAt( at ) / mixSpacing ) * mixSpacing;
             var       box  = new Vector3( ( Mathf.Round( at.x / mixSpacing ) - wide / 2 ) * mixSpacing , low , ( Mathf.Round( at.z / mixSpacing ) - wide / 2 ) * mixSpacing );
 
-            var block = Block( used++ , l );
+            var block = Block( blocks , used++ , island , l );
             block.SetInt( "_Mode" , 1 );
             block.SetFloat( "_Fade" , 1 );
             block.SetVector( "_BoxCorner" , box );
@@ -595,7 +602,29 @@ public class WindLayersWindow : EditorWindow
         }
     }
 
-    MaterialPropertyBlock Block( int i , WindLayers l )
+    // every layer that's on , as arrows. fade : how bright each one is , 0 = not drawn. Gives back how many blocks it used
+    public static int DrawLayers( Camera cam , IslandData island , System.Func<WindLayer , float> fade , Material arrows , List<MaterialPropertyBlock> blocks )
+    {
+        var l    = LayersOf( island );
+        int used = 0;
+        for ( int i = 0; i < l.Count; i++ ) {
+            var   layer  = l.InMix( i );
+            float bright = fade( layer );
+            if ( bright <= 0 ) continue;
+            var block = Block( blocks , used++ , island , l );
+            block.SetInt( "_Mode" , 0 );
+            block.SetInt( "_Layer" , i );
+            block.SetFloat( "_Fade" , bright );
+            Graphics.DrawProcedural( arrows , new Bounds( island.transform.position , Vector3.one * 100000 ) , MeshTopology.Triangles , layer.map.Width * layer.map.Width * 3 , 1 , cam , block ,
+                ShadowCastingMode.Off , false , LayerMask.NameToLayer( "Debug" ) );
+        }
+
+        return used;
+    }
+
+    public static Material ArrowMaterial() => new Material( Shader.Find( "Hidden/WindLayerArrows" ) ) { hideFlags = HideFlags.HideAndDontSave };
+
+    static MaterialPropertyBlock Block( List<MaterialPropertyBlock> blocks , int i , IslandData island , WindLayers l )
     {
         while ( blocks.Count <= i ) blocks.Add( new MaterialPropertyBlock() );
         var block = blocks[i];
@@ -603,8 +632,8 @@ public class WindLayersWindow : EditorWindow
         WindLayers.Bind( block , l );
         block.SetTexture( "_HeightMap" , island.terrain.terrainData.heightmapTexture );
         block.SetTexture( "_WindMap" , island.windMap != null ? island.windMap : Texture2D.blackTexture );
-        block.SetVector( "_MapSize" , MapSize );
-        block.SetVector( "_MapOffset" , MapAt );
+        block.SetVector( "_MapSize" , island.terrain.terrainData.size );
+        block.SetVector( "_MapOffset" , island.transform.position );
         return block;
     }
 }

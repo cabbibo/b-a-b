@@ -9,7 +9,7 @@ public class LevelLooksEditor : Editor
 
     static readonly string[] LevelNames = { "Heaven" , "Temple" , "Desert" , "Tree" , "Lighthouse" , "Cave" , "City" };
 
-    [MenuItem( "Bird Island/Level Looks" )]
+    [MenuItem( "Bird Island/Terrain/Level Looks" )]
     static void Open()
     {
         var asset = AssetDatabase.LoadAssetAtPath<LevelLooks>( AssetPath );
