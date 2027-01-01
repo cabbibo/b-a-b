@@ -43,7 +43,7 @@ public static class GameProgress
     static readonly WrenCanDo.Ability[] IslandAbilities =
     {
         WrenCanDo.Ability.Disintegrate , WrenCanDo.Ability.Rewind , WrenCanDo.Ability.Boost , WrenCanDo.Ability.Hover ,
-        WrenCanDo.Ability.Magnetize , WrenCanDo.Ability.PlaceBeacon , WrenCanDo.Ability.Call
+        WrenCanDo.Ability.Magnetize , WrenCanDo.Ability.PlaceBeacon , WrenCanDo.Ability.Targeting
     };
 
     static List<Row> rows;

@@ -334,7 +334,13 @@ public class InterfaceTutorial : MonoBehaviour
         Rewind ,
         Hover ,
         Call ,
-        Beacon
+        Beacon ,
+
+        // targeting's four moments ( AbilityTutorial.Targeting )
+        Target ,
+        TargetAim ,
+        TargetRelease ,
+        TargetLetGo
     }
 
     [Header( "FeedbackGroups" )]
@@ -380,6 +386,11 @@ public class InterfaceTutorial : MonoBehaviour
     public ControllerUIFeedbackGroup groupHover;
     public ControllerUIFeedbackGroup groupCall;
     public ControllerUIFeedbackGroup groupBeacon;
+
+    public ControllerUIFeedbackGroup groupTarget;
+    public ControllerUIFeedbackGroup groupTargetAim;
+    public ControllerUIFeedbackGroup groupTargetRelease;
+    public ControllerUIFeedbackGroup groupTargetLetGo;
 
     [Header( "Controller" )]
     public GameObject button1;
@@ -719,6 +730,40 @@ public class InterfaceTutorial : MonoBehaviour
 
         if ( hint == ControllerHint.Beacon ) {
             SetFeedbackGroup( GroupFor( ref groupBeacon , "Beacon" , g => g.dDown = true ) );
+        }
+
+        if ( hint == ControllerHint.Target ) {
+            SetFeedbackGroup( GroupFor( ref groupTarget , "Target" , g =>
+            {
+                g.dUp = true;
+                g.hold = true;
+                g.tap = false;
+            } ) );
+        }
+
+        // ( still holding , now the other thumb )
+        if ( hint == ControllerHint.TargetAim ) {
+            SetFeedbackGroup( GroupFor( ref groupTargetAim , "Target Aim" , g =>
+            {
+                g.dUp = true;
+                g.rightStick = true;
+                g.allDirectionsRightStick = true;
+                g.hold = true;
+                g.tap = false;
+            } ) );
+        }
+
+        if ( hint == ControllerHint.TargetRelease ) {
+            SetFeedbackGroup( GroupFor( ref groupTargetRelease , "Target Release" , g =>
+            {
+                g.dUp = true;
+                g.release = true;
+                g.tap = false;
+            } ) );
+        }
+
+        if ( hint == ControllerHint.TargetLetGo ) {
+            SetFeedbackGroup( GroupFor( ref groupTargetLetGo , "Target Let Go" , g => g.dUp = true ) );
         }
 
 

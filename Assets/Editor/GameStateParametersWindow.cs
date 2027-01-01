@@ -480,7 +480,7 @@ public class GameStateParametersWindow : EditorWindow
 
         EditorGUILayout.Space();
 
-        DrawWrenBool(wrenSO, "call");
+        DrawWrenBool(wrenSO, "targeting");
         DrawWrenBool(wrenSO, "magnetize");
         DrawWrenBool(wrenSO, "placeBeacon");
         DrawWrenBool(wrenSO, "rewind");
@@ -497,7 +497,7 @@ public class GameStateParametersWindow : EditorWindow
 
         EditorGUILayout.Space();
 
-        DrawWrenBool(wrenSO, "hasLearnedCall");
+        DrawWrenBool(wrenSO, "hasLearnedTargeting");
         DrawWrenBool(wrenSO, "hasLearnedMagnetize");
         DrawWrenBool(wrenSO, "hasLearnedPlaceBeacon");
         DrawWrenBool(wrenSO, "hasLearnedRewind");
@@ -506,7 +506,7 @@ public class GameStateParametersWindow : EditorWindow
 
         EditorGUILayout.Space(); // ( it has its own header )
 
-        DrawWrenBool(wrenSO, "targeting");
+        DrawWrenBool(wrenSO, "oldCall");
         DrawWrenBool(wrenSO, "wake");
         DrawWrenBool(wrenSO, "flip");
         DrawWrenBool(wrenSO, "slowTime");

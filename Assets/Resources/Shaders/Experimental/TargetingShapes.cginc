@@ -60,12 +60,12 @@ float overshoot( float t )
 }
 
 
-// the circle you have to leave : a ring of little leaves lying along it. They part where the pointer goes through ------
+// the circle , only what's in it can be picked : a ring of little leaves lying along it. They swell where the pointer leans ---
 
 float4 aimCircle( float2 p , float2 pointer , float open , float radius , float clock , float px )
 {
     float R = radius * overshoot( open );
-    float n = 28.;
+    float n = floor( radius * 187. + .5 );                              // the same gap however big it is
 
     float2 q  = turn( p , -( 1. - open ) * 1.2 );
     float  a  = atan2( q.y , q.x );
@@ -73,7 +73,6 @@ float4 aimCircle( float2 p , float2 pointer , float open , float radius , float 
     float  at = id * TAU / n;
 
     float push = length( pointer );
-    float gone = saturate( ( push - radius * .75 ) / ( radius * .35 ) );
     float2 to  = push > .0001 ? turn( pointer / push , -( 1. - open ) * 1.2 ) : float2( 1. , 0. );
 
     // how near this leaf is to where the pointer's heading
@@ -81,13 +80,10 @@ float4 aimCircle( float2 p , float2 pointer , float open , float radius , float 
     float lean = saturate( push / radius );
 
     float2 l = turn( q , -at ) - float2( R , 0. );                      // x out , y round
-    float  side = sign( to.x * sin( at ) - to.y * cos( at ) + .0001 );
-    float  open2 = near * gone;                                          // parted
-    l = turn( l , side * open2 * -1.15 );
     float  len = .021 * ( 1. + .35 * near * lean );
-    float  d = sdLeaf( float2( l.x - open2 * .006 , l.y + len * .5 ) , len , .0032 + .0016 * near * lean );
+    float  d = sdLeaf( float2( l.x , l.y + len * .5 ) , len , .0032 + .0022 * near * lean );
 
-    return cutout( d , float3( 1. , 1. , 1. ) , saturate( open * 1.4 ) * ( 1. - .85 * open2 * near ) , px );
+    return cutout( d , float3( 1. , 1. , 1. ) , saturate( open * 1.4 ) , px );
 }
 
 
@@ -137,24 +133,29 @@ float4 aimPointer( float2 p , float2 pointer , float4 picked , float3 color , fl
 }
 
 
-// something you could target : ping's diamond , hollow. Picked it fills in , grows , and four leaves shut round it --------
+// something you could target : ping's diamond , hollow. Hold the pointer on it and it fills up from the bottom while four
+// leaves come in. Full they shut round it and it jumps a size : let go now. fill : 0 to 1 filling , on to 2 as it's yours ---
 
-float4 aimMark( float2 p , float3 color , float grown , float picked , float clock , float px )
+float4 aimMark( float2 p , float3 color , float grown , float fill , float clock , float px )
 {
-    float s = overshoot( grown ) * ( 1. + .3 * picked );
+    float held = saturate( fill );
+    float mine = saturate( fill - 1. );
+    float s = overshoot( grown ) * ( 1. + .2 * held + .3 * overshoot( mine ) * mine );
     if ( s < .02 ) return float4( 0. , 0. , 0. , 0. );
 
     float2 size = float2( .0135 , .0205 ) * s;
     float  d = sdDiamond( p , size );
-    float  hollow = max( d , -( d + lerp( .0042 , .03 , picked ) ) );
-    float4 c = cutout( hollow , color , grown , px );
+    float  hollow = max( d , -( d + .0042 ) );
+    float  level = p.y - lerp( -size.y , size.y , held );                // under this it's full
+    float  shape = min( hollow , max( d , level ) );
+    float4 c = cutout( lerp( shape , d , step( .999 , held ) ) , color , grown , px );
 
-    if ( picked > .01 ) {
+    if ( held > .01 ) {
         float2 q = abs( p );
         q = turn( q , -TAU / 8. );                                       // x straight out along the diagonal
-        float out2 = lerp( .055 , .026 , overshoot( picked ) );
-        float e = sdLeaf( float2( q.y , q.x - out2 ) , .017 , .0032 );
-        c = over( c , cutout( e , color , picked * grown , px ) );
+        float out2 = lerp( lerp( .05 , .034 , held ) , .027 , mine );
+        float e = sdLeaf( float2( q.y , q.x - out2 ) , .017 , .0022 + .0014 * mine );
+        c = over( c , cutout( e , color , saturate( held * 4. ) * lerp( .75 , 1. , mine ) * grown , px ) );
     }
 
     return c;

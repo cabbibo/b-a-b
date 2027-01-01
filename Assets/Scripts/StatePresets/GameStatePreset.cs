@@ -66,7 +66,7 @@ public class GameStatePreset : ScriptableObject
         public bool boost;
         public bool ping;
         public bool disintegrate;
-        public bool call;
+        [UnityEngine.Serialization.FormerlySerializedAs( "call" )] public bool targeting;
         public bool magnetize;
         public bool placeBeacon;
         public bool rewind;
@@ -79,7 +79,7 @@ public class GameStatePreset : ScriptableObject
         public bool hasLearnedBoost;
         public bool hasLearnedPing;
         public bool hasLearnedDisintegrate;
-        public bool hasLearnedCall;
+        [UnityEngine.Serialization.FormerlySerializedAs( "hasLearnedCall" )] public bool hasLearnedTargeting;
         public bool hasLearnedMagnetize;
         public bool hasLearnedPlaceBeacon;
         public bool hasLearnedRewind;
@@ -94,7 +94,7 @@ public class GameStatePreset : ScriptableObject
             f( "boost" , () => boost , v => boost = v );
             f( "ping" , () => ping , v => ping = v );
             f( "disintegrate" , () => disintegrate , v => disintegrate = v );
-            f( "call" , () => call , v => call = v );
+            f( "targeting" , () => targeting , v => targeting = v );
             f( "magnetize" , () => magnetize , v => magnetize = v );
             f( "placeBeacon" , () => placeBeacon , v => placeBeacon = v );
             f( "rewind" , () => rewind , v => rewind = v );
@@ -106,7 +106,7 @@ public class GameStatePreset : ScriptableObject
             f( "hasLearnedBoost" , () => hasLearnedBoost , v => hasLearnedBoost = v );
             f( "hasLearnedPing" , () => hasLearnedPing , v => hasLearnedPing = v );
             f( "hasLearnedDisintegrate" , () => hasLearnedDisintegrate , v => hasLearnedDisintegrate = v );
-            f( "hasLearnedCall" , () => hasLearnedCall , v => hasLearnedCall = v );
+            f( "hasLearnedTargeting" , () => hasLearnedTargeting , v => hasLearnedTargeting = v );
             f( "hasLearnedMagnetize" , () => hasLearnedMagnetize , v => hasLearnedMagnetize = v );
             f( "hasLearnedPlaceBeacon" , () => hasLearnedPlaceBeacon , v => hasLearnedPlaceBeacon = v );
             f( "hasLearnedRewind" , () => hasLearnedRewind , v => hasLearnedRewind = v );

@@ -3,21 +3,21 @@ using WrenUtils;
 
 /*
 
-    The experimental abilities : targeting , wake , flip , slow time.
+    Targeting , and the experimental abilities : wake , flip , slow time.
 
-    Switch them on in WrenCanDo > Experimental ( also in the Game State window ). All off , this does nothing at all and
-    the bird is exactly as it was. They aren't saved and no tutorial knows about them.
+    Targeting's a real ability now ( WrenCanDo > Targeting ) : City Ruins gives it to you and teaches it , and it's saved.
+    Switch the others on in WrenCanDo > Experimental ( also in the Game State window ). They aren't saved and no tutorial
+    knows about them. All off , this does nothing at all.
 
     This part reads the buttons and keeps the four in order. Each one's own settings are on its own component :
     WrenTargetingSystem , WrenWake , WrenFlip , WrenSlowTime.
 
     Both thumbs live on the sticks and the shoulders + stick clicks are taken. So targeting is the only one you hold ( aim with
     the other stick , let go to lock on ). The rest you just press : your thumb goes back and they carry on by themselves.
-    Out of the box they only use call's and magnetize's buttons :
+    Out of the box :
 
         D-Up      hold       : targeting
-                  tap        : let go of what you've targeted , or flip if there's nothing
-                  ( call is what D-Up does , it comes back when flip's off )
+                  tap        : let go of what you've targeted. With nothing targeted : flip , or the old call if only that's on
         D-Right   tap        : magnetize , like always
                   double tap : slow time             press a beat longer : start / stop a wake
 
@@ -245,6 +245,7 @@ public class WrenExperiments : MonoBehaviour
     public bool BeforePhysics()
     {
         if ( slowTime != null ) slowTime.GiveBackSpeed();
+        if ( TargetingOn && !( flip != null && flip.flipping ) ) targeting.Help( Time.fixedDeltaTime );
         if ( God.wrenCanDo.wake && wake != null && !wren.physics.onGround ) WrenWake.CarryInWakes( wren , wake );
 
         if ( flip != null && flip.flipping ) {

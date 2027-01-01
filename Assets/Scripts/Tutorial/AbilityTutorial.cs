@@ -17,10 +17,12 @@ using WrenUtils;
 
     Islands :  Mountain = Disintegrate   Shipwreck = Boost      Temple = Rewind
                Forest   = Hover          Lighthouse = Magnetize Cave   = PlaceBeacon
-               Valley   = Call           (Tutorial Island teaches Take Off with TakeOffTutorial)
+               Valley   = Targeting      (Tutorial Island teaches Take Off with TakeOffTutorial)
+
+    Targeting is more than a tap , so its goes work differently : AbilityTutorial.Targeting.cs
 
 */
-public class AbilityTutorial : TutorialCoroutine
+public partial class AbilityTutorial : TutorialCoroutine
 {
     public WrenCanDo.Ability ability;
 
@@ -71,7 +73,11 @@ public class AbilityTutorial : TutorialCoroutine
 
         yield return God.interfaceTutorial.WaitWithCheat( startWait );
 
-        yield return CheckForUses();
+        if ( ability == WrenCanDo.Ability.Targeting ) {
+            yield return TargetingGoes();
+        } else {
+            yield return CheckForUses();
+        }
 
         OnComplete();
     }
@@ -196,6 +202,7 @@ public class AbilityTutorial : TutorialCoroutine
             case WrenCanDo.Ability.TakeOff: return wren.physics.onGround;
             case WrenCanDo.Ability.Hover:   return !wren.physics.onGround;
             case WrenCanDo.Ability.Boost:   return !wren.physics.onGround && wren.shards.numShards > 0;
+            case WrenCanDo.Ability.Targeting: return !wren.physics.onGround && !God.instance.inCutScene;
             // only pops up when you're close to something you can magnetize
             case WrenCanDo.Ability.Magnetize: return Shard.AnyCanMagnetize( nearGrace );
             default:                        return true;
@@ -211,7 +218,7 @@ public class AbilityTutorial : TutorialCoroutine
             case WrenCanDo.Ability.Boost:        return InterfaceTutorial.ControllerHint.Boost;
             case WrenCanDo.Ability.Ping:         return InterfaceTutorial.ControllerHint.Ping;
             case WrenCanDo.Ability.Disintegrate: return InterfaceTutorial.ControllerHint.Disintegrate;
-            case WrenCanDo.Ability.Call:         return InterfaceTutorial.ControllerHint.Call;
+            case WrenCanDo.Ability.Targeting:    return InterfaceTutorial.ControllerHint.Target;
             case WrenCanDo.Ability.Magnetize:    return InterfaceTutorial.ControllerHint.Magnetize;
             case WrenCanDo.Ability.PlaceBeacon:  return InterfaceTutorial.ControllerHint.Beacon;
             case WrenCanDo.Ability.Rewind:       return InterfaceTutorial.ControllerHint.Rewind;

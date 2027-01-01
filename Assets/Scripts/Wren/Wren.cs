@@ -115,7 +115,8 @@ public class Wren : MonoBehaviour
 
     public int UsesOf( WrenCanDo.Ability a ) => playerAbilityUses[(int)a];
 
-    void Used( WrenCanDo.Ability a ) => playerAbilityUses[(int)a]++;
+    // ( targeting counts its own , each time you lock on )
+    public void Used( WrenCanDo.Ability a ) => playerAbilityUses[(int)a]++;
 
     public WrenGrowthManager growth;
 
@@ -461,13 +462,13 @@ public class Wren : MonoBehaviour
                 }
 
 
-                // The rest of the D-pad : Call, Place Beacon, Rewind. Not while the map interface
-                // is up, it has its own D-pad uses
+                // The rest of the D-pad : Place Beacon, Rewind ( and the old Call , see WrenCanDo >
+                // Experimental ). D-Up is targeting's , WrenExperiments reads it. Not while the map
+                // interface is up, it has its own D-pad uses
                 bool dPadFree = state.inInterface == false && !( doInterface && !inEther );
 
-                if ( dPadFree && DPad( WrenExperiments.Button.DUp , input.o_dUp < .5 && input.dUp > .5 ) && God.wrenCanDo.call && !CaptureRig.ClaimsDUp ) {
+                if ( dPadFree && DPad( WrenExperiments.Button.DUp , input.o_dUp < .5 && input.dUp > .5 ) && God.wrenCanDo.oldCall && !CaptureRig.ClaimsDUp ) {
                     caller.Call();
-                    Used( WrenCanDo.Ability.Call );
                 }
 
                 // drops the beacon (nest) right where the bird is

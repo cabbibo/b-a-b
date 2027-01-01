@@ -7,11 +7,12 @@ using WrenUtils;
 
 /*
 
-    TARGETING ( experimental , WrenCanDo > Experimental )
+    TARGETING ( WrenCanDo > Targeting. City Ruins teaches it )
 
-    From the sketch : hold the button and a circle comes up with everything you could target around it. Aim with the stick on
-    the other side. Push out of the circle and the closest thing to the pointer lights up , let go of the button and you've got
-    it. Let go inside the circle and nothing changes.
+    Hold the button and a circle comes up , with a mark on every bird inside it. Aim with the stick on the other side : the
+    bird the pointer's on fills up , and when it's full , let go of the button and you've got it. In the middle of the circle
+    that's quick , near the edge you really have to hold it there ( TargetingAim ). Let go before anything's full and nothing
+    changes.
 
     It stays targeted , however far you go or wherever you look , until you tap the button. Hold and aim at something else to
     swap. The only other way it goes is if the thing itself does.
@@ -20,10 +21,14 @@ using WrenUtils;
 
         God.wren.experiments.targeting.Current           the thing ( null = nothing )
         God.wren.experiments.targeting.CurrentPosition   where to go / pull toward / look
+        God.wren.experiments.targeting.CurrentVelocity   how fast it's going , and which way
         WrenTargetingSystem.OnLock / OnLetGo             the moment it changes
 
-    What can be targeted : whatever ping points at right now , every other player , God.targetableObjects , anything with a
-    Targetable on it , and the crystal birds closest to you ( CrystalTargets ).
+    What can be targeted : birds. The crystal birds closest to you ( CrystalTargets ) , every other player , and anything whose
+    Targetable says it's a bird. With Birds Only off also what ping points at , God.targetableObjects and every Targetable.
+
+    Once you've got one : Always Look keeps the view on it while you go past , and Help bends your flight toward it when
+    you're close ( TargetingHelp ).
 
 */
 public class WrenTargetingSystem : MonoBehaviour
@@ -32,6 +37,12 @@ public class WrenTargetingSystem : MonoBehaviour
     public WrenCameraWork cameraWork;
 
     public TargetingAim aim = new();
+
+    public TargetingHelp help = new();
+
+    [Header( "What you can pick" )]
+    [Tooltip( "Only birds : crystal birds , other players , and a Targetable that says it's one. Off : everything ping points at too" )]
+    public bool birdsOnly = true;
 
     [Tooltip( "Turn on if up on the stick should move the pointer down" )]
     public bool flipUpDown;
@@ -66,6 +77,12 @@ public class WrenTargetingSystem : MonoBehaviour
     public enum CameraHold { No , WhileItsAhead , Always }
 
     [Header( "Once you've got one" )]
+    [Tooltip( "The view never leaves it : not when you go past , not when it's behind you. Off : Camera Hold and Free View Within decide" )]
+    public bool alwaysLook = true;
+
+    [Tooltip( "Always Look : the view never swings round faster than this , so going past isn't a whip ( degrees a second )" )]
+    public float lookRoundSpeed = 220;
+
     [Tooltip( "Keep it in the middle of the view. WhileItsAhead lets go of the camera when you turn away from it , or you'd be flying blind" )]
     public CameraHold cameraHold = CameraHold.WhileItsAhead;
 
@@ -95,6 +112,13 @@ public class WrenTargetingSystem : MonoBehaviour
 
     public Transform Current         => current;
     public Vector3   CurrentPosition => current != null ? current.TransformPoint( currentOffset ) : Vector3.zero;
+    public Vector3   CurrentVelocity { get; private set; }
+
+    // one's full : let go of the button now and you've got it
+    public bool Ready => aiming && aim.pick != 0;
+
+    // the pointer's on this one , or has been
+    public bool Holding( Transform thing ) => aiming && thing != null && aim.Held( thing.GetInstanceID() ) > 0;
 
     [NonSerialized] public bool aiming;
 
@@ -108,8 +132,11 @@ public class WrenTargetingSystem : MonoBehaviour
         public Vector2   at;      // on screen
         public bool      onScreen;
         public bool      seen;    // still there this frame
+        public bool      inside;  // in the circle
         public float     grown;
-        public float     picked;
+        public float     on;      // the pointer's on it
+        public float     held;    // how full it is
+        public float     picked;  // full : it's the one you'd get
         public float     distance;
     }
 
@@ -130,6 +157,8 @@ public class WrenTargetingSystem : MonoBehaviour
     int     lastPick;
     float   open;         // 0 closed , 1 open , eased
     float   lockAge;
+    Vector3 wasAt;        // where what you've got was last frame
+    bool    wasThere;
     float   opened;       // when the circle came up
 
     // what the last tap let go of , in case that tap was the first of a double one
@@ -294,15 +323,22 @@ public class WrenTargetingSystem : MonoBehaviour
     {
         spots.Clear();
         foreach ( var m in marks ) {
-            if ( m.seen && m.onScreen ) spots.Add( new TargetingAim.Spot { id = m.thing.GetInstanceID() , at = m.at } );
+            // ( not the one you've already got , it'd sit in the middle and stick )
+            if ( m.seen && m.inside && m.thing != current ) spots.Add( new TargetingAim.Spot { id = m.thing.GetInstanceID() , at = m.at } );
         }
 
         // ( the frame it opens the circle's only just up , so a button let go already waits one )
         bool letGo = buttonLetGo && !justOpened;
         justOpened = false;
 
-        var result = aim.Step( Stick , letGo , spots , cam.aspect , Time.unscaledDeltaTime );
-        drawnPointer = Vector2.Lerp( drawnPointer , aim.pointer , 1 - Mathf.Exp( -30 * Time.unscaledDeltaTime ) );
+        var result = aim.Step( Stick , letGo , spots , Time.unscaledDeltaTime );
+
+        // drawn leaning onto the bird it's on
+        Vector2 at = aim.pointer;
+        foreach ( var s in spots ) {
+            if ( s.id == aim.on ) at = Vector2.Lerp( at , s.at , .6f );
+        }
+        drawnPointer = Vector2.Lerp( drawnPointer , at , 1 - Mathf.Exp( -18 * Time.unscaledDeltaTime ) );
 
         if ( aim.pick != lastPick && aim.pick != 0 ) {
             God.audio.Play( hoverClip != null ? hoverClip : God.sounds.menuSelectClip , 1.3f , .25f );
@@ -316,7 +352,7 @@ public class WrenTargetingSystem : MonoBehaviour
         if ( result == TargetingAim.Result.LockOn ) {
             var m = marks.Find( x => x.thing != null && x.thing.GetInstanceID() == aim.pick );
             if ( m != null ) Lock( m.thing , m.offset , m.color );
-        } else if ( current != null && !aim.everOut && Time.unscaledTime - opened < slowTap ) {
+        } else if ( current != null && !aim.everAimed && Time.unscaledTime - opened < slowTap ) {
             Release();
             LetGoSound();
         }
@@ -329,7 +365,7 @@ public class WrenTargetingSystem : MonoBehaviour
     {
         foreach ( var m in marks ) m.seen = false;
 
-        var pointers = wren.interfaceUtils != null ? wren.interfaceUtils.interfacePointer : null;
+        var pointers = !birdsOnly && wren.interfaceUtils != null ? wren.interfaceUtils.interfacePointer : null;
         if ( pointers != null ) {
             for ( int i = 0; i < pointers.pointerList.Count; i++ ) {
                 float   type = i < pointers.pointerTypes.Count ? pointers.pointerTypes[i] : 0;
@@ -342,8 +378,13 @@ public class WrenTargetingSystem : MonoBehaviour
             if ( w != null && w != wren ) Found( w.transform , Vector3.zero , Color.HSVToRGB( Mathf.Repeat( w.state.hue1 , 1 ) , .6f , 1 ) );
         }
 
-        foreach ( var t in God.targetableObjects ) Found( t , Vector3.zero , Color.white );
-        foreach ( var t in Targetable.all ) Found( t.transform , t.offset , t.color , t.nearest );
+        if ( !birdsOnly ) {
+            foreach ( var t in God.targetableObjects ) Found( t , Vector3.zero , Color.white );
+        }
+
+        foreach ( var t in Targetable.all ) {
+            if ( t.isBird || !birdsOnly ) Found( t.transform , t.offset , t.color , t.nearest );
+        }
     }
 
     // portals and custom points carry their own colour , the rest go by what kind they are ( like the sky columns )
@@ -386,9 +427,14 @@ public class WrenTargetingSystem : MonoBehaviour
 
             m.onScreen = OnScreen( cam , m.thing.TransformPoint( m.offset ) , out m.at );
 
-            bool show = aiming && m.seen && m.onScreen;
+            int id = m.thing.GetInstanceID();
+            m.inside = m.onScreen && aim.Inside( id , m.at );
+
+            bool show = aiming && m.seen && m.inside && m.thing != current;
             m.grown = Mathf.Lerp( m.grown , show ? 1 : 0 , 1 - Mathf.Exp( -12 * dt ) );
-            m.picked = Mathf.Lerp( m.picked , show && aim.pick == m.thing.GetInstanceID() ? 1 : 0 , 1 - Mathf.Exp( -20 * dt ) );
+            m.on = Mathf.Lerp( m.on , show && aim.on == id ? 1 : 0 , 1 - Mathf.Exp( -14 * dt ) );
+            m.picked = Mathf.Lerp( m.picked , show && aim.pick == id ? 1 : 0 , 1 - Mathf.Exp( -20 * dt ) );
+            if ( aiming ) m.held = aim.Held( id );
 
             if ( !show && !m.seen && m.grown < .01f ) marks.RemoveAt( i );
         }
@@ -421,6 +467,11 @@ public class WrenTargetingSystem : MonoBehaviour
         currentOffset = offset;
         currentColor = color;
         lockAge = 0;
+        wasThere = false;
+        CurrentVelocity = Vector3.zero;
+
+        // ( taking one back after a double tap isn't a new one )
+        if ( sound ) wren.Used( WrenCanDo.Ability.Targeting );
 
         if ( sound ) God.audio.Play( lockClip != null ? lockClip : God.sounds.interfacePingClip , 1.2f , .7f );
         ShowFriends();
@@ -453,7 +504,14 @@ public class WrenTargetingSystem : MonoBehaviour
             return;
         }
 
+        FollowVelocity();
+
         if ( friendsMark != null ) friendsMark.transform.position = CurrentPosition;
+
+        if ( alwaysLook ) {
+            HoldCamera( true , current );
+            return;
+        }
 
         bool hold = cameraHold == CameraHold.Always;
         if ( cameraHold == CameraHold.WhileItsAhead ) {
@@ -469,6 +527,44 @@ public class WrenTargetingSystem : MonoBehaviour
 
         HoldCamera( hold , current );
     }
+
+    // crystal birds have no rigidbody , so go by how far it moved
+    void FollowVelocity()
+    {
+        float   dt = Time.deltaTime;
+        Vector3 now = CurrentPosition;
+        if ( dt <= 0 ) return;
+
+        Vector3 v = ( now - wasAt ) / dt;
+        if ( wasThere && v.magnitude < 150 ) { // ( more than that and it's been put somewhere else )
+            CurrentVelocity = CurrentVelocity == Vector3.zero ? v : Vector3.Lerp( CurrentVelocity , v , 1 - Mathf.Exp( -8 * dt ) );
+        }
+
+        wasAt = now;
+        wasThere = true;
+    }
+
+
+    // from WrenExperiments , each physics step before the flight forces : a hand with getting to what you've got
+    public void Help( float dt )
+    {
+        var rb = wren.physics.rb;
+        if ( current == null || aiming || rb.isKinematic || wren.physics.onGround || wren.physics.hovering ) return;
+
+        Vector3 was = rb.velocity;
+        Vector3 now = help.Steer( wren.transform.position , was , CurrentPosition , CurrentVelocity , dt );
+        if ( now == was ) return;
+
+        // the bird turns with its velocity , so the wings meet the air just as they did and don't fight it
+        Quaternion turn = Quaternion.FromToRotation( was , now );
+        rb.velocity = now;
+        rb.angularVelocity = turn * rb.angularVelocity;
+
+        Quaternion rotation = turn * rb.rotation;
+        rb.rotation = rotation;
+        wren.transform.rotation = rotation;
+    }
+
 
     // the camera already knows how to look at something ( WrenCameraWork.objectTargeted ). Places and tutorials use it too , so
     // leave it alone when it's theirs
@@ -494,6 +590,7 @@ public class WrenTargetingSystem : MonoBehaviour
         // ours only while we hold it : places and tutorials that look at things keep the usual
         c.targetingLooseness = holdingCamera ? cameraLooseness : -1;
         c.targetingDistance  = holdingCamera ? distanceToBird : -1;
+        c.targetingSwing     = holdingCamera && alwaysLook ? lookRoundSpeed : -1;
     }
 
     // the old mark , only for the others : we've got our own drawn over the screen
@@ -515,6 +612,14 @@ public class WrenTargetingSystem : MonoBehaviour
 
     // ------------------------------------------------------------------ drawing it
 
+    // an oval just inside the screen
+    static Vector2 EdgeOfScreen( Vector2 dir , float aspect )
+    {
+        float high = .46f;
+        float wide = high * aspect;
+        return dir / Mathf.Sqrt( dir.x * dir.x / ( wide * wide ) + dir.y * dir.y / ( high * high ) );
+    }
+
     void Draw( Camera cam )
     {
         if ( material == null ) {
@@ -531,12 +636,13 @@ public class WrenTargetingSystem : MonoBehaviour
 
         for ( int i = 0; i < count; i++ ) {
             var m = marks[i];
-            markData[i] = new Vector4( m.at.x , m.at.y , m.grown , m.picked );
+            // w : how full it is , 0 to 1 , and on to 2 as it becomes the one you'd get
+            markData[i] = new Vector4( m.at.x , m.at.y , m.grown , Mathf.Max( m.held , m.picked ) + m.picked );
             markColor[i] = m.color;
 
-            if ( m.picked > picked.w ) {
-                picked = new Vector4( m.at.x , m.at.y , 0 , m.picked );
-                pickedColor = m.color;
+            if ( m.on > picked.w ) {
+                picked = new Vector4( m.at.x , m.at.y , 0 , m.on );
+                pickedColor = Color.Lerp( Color.white , m.color , m.held );
             }
         }
 
@@ -549,7 +655,7 @@ public class WrenTargetingSystem : MonoBehaviour
             if ( !on ) {
                 Vector2 dir = new Vector2( v.x , v.y );
                 dir = dir.sqrMagnitude > .0001f ? dir.normalized : Vector2.up;
-                at = aim.PointerAt( dir , cam.aspect ) * ( .92f / Mathf.Max( .01f , aim.reach ) );
+                at = EdgeOfScreen( dir , cam.aspect );
             }
 
             lockData = new Vector4( at.x , at.y , 1 , on ? 0 : 1 );

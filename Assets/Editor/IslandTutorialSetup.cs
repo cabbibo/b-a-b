@@ -25,7 +25,7 @@ public static class IslandTutorialSetup
         { "TreeIsland" , WrenCanDo.Ability.Hover } , // forest / treehouse
         { "IslandIsland" , WrenCanDo.Ability.Magnetize } , // lighthouse
         { "CaveIsland" , WrenCanDo.Ability.PlaceBeacon } ,
-        { "ValleyIsland" , WrenCanDo.Ability.Call } ,
+        { "ValleyIsland" , WrenCanDo.Ability.Targeting } ,
     };
 
 

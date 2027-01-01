@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using WrenUtils;
 
 public class SceneWrenCanDo : MonoBehaviour
@@ -10,7 +11,7 @@ public class SceneWrenCanDo : MonoBehaviour
     public bool ping;
     public bool disintegrate;
 
-    public bool call;
+    [FormerlySerializedAs( "call" )] public bool targeting; // ( scenes that gave you call give you this )
     public bool magnetize;
     public bool placeBeacon;
     public bool rewind;
@@ -34,7 +35,7 @@ public class SceneWrenCanDo : MonoBehaviour
             God.wrenCanDo.ping = ping;
             God.wrenCanDo.disintegrate = disintegrate;
 
-            God.wrenCanDo.call = call;
+            God.wrenCanDo.targeting = targeting;
             God.wrenCanDo.magnetize = magnetize;
             God.wrenCanDo.placeBeacon = placeBeacon;
             God.wrenCanDo.rewind = rewind;
@@ -58,8 +59,8 @@ public class SceneWrenCanDo : MonoBehaviour
                 God.wrenCanDo.disintegrate = true;
             }
 
-            if ( call ) {
-                God.wrenCanDo.call = true;
+            if ( targeting ) {
+                God.wrenCanDo.targeting = true;
             }
 
             if ( magnetize ) {

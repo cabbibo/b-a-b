@@ -22,6 +22,52 @@ public class WrenCameraWork : MonoBehaviour
     // set by targeting ( WrenTargetingSystem ) while it holds the camera , below 0 = the usual
     [System.NonSerialized] public float targetingLooseness = -1; // 0 snaps onto it , 1 drifts round to it
     [System.NonSerialized] public float targetingDistance  = -1; // times the usual distance behind the bird
+    [System.NonSerialized] public float targetingSwing     = -1; // never swings round faster than this ( degrees a second )
+
+    Vector3 swingWay;
+    bool    swinging;
+
+    // Always look : the view stays on it as you go past , so it comes round at a speed you can follow instead of whipping
+    // ( right beside something , the way to it turns hundreds of degrees a second ). Off : exactly where it was
+    Vector3 Swing( Vector3 to )
+    {
+        if ( targetingSwing <= 0 ) {
+            swinging = false;
+            return to;
+        }
+
+        if ( !swinging ) {
+            swinging = true;
+            swingWay = camTarget.forward;
+        }
+
+        // ( on top of it there's no way to look , so keep the one you had )
+        if ( to.magnitude > .5f ) {
+            swingWay = Vector3.RotateTowards( swingWay , to.normalized , targetingSwing * Mathf.Deg2Rad * Time.deltaTime , 0 );
+        }
+
+        return swingWay * Mathf.Max( 1 , to.magnitude );
+    }
+
+    void LookAlong( Vector3 upVal )
+    {
+        if ( !swinging ) {
+            camTarget.LookAt( fLookTarget , upVal );
+            return;
+        }
+
+        // straight up and down there's no up to go by , and the view would spin on the spot. So carry the one we had through
+        // there , and come back to the real one after
+        float   steep = Mathf.Abs( Vector3.Dot( swingWay , upVal ) );
+        float   rate = 12 * ( 1 - Mathf.SmoothStep( 0 , 1 , Mathf.InverseLerp( .85f , .98f , steep ) ) );
+        Vector3 up = Vector3.ProjectOnPlane( camTarget.up , swingWay ).normalized;
+        Vector3 level = Vector3.ProjectOnPlane( upVal , swingWay ).normalized;
+
+        if ( up == Vector3.zero ) up = level;
+        if ( level != Vector3.zero ) up = Vector3.Slerp( up , level , 1 - Mathf.Exp( -rate * Time.deltaTime ) );
+
+        camTarget.rotation = Quaternion.LookRotation( swingWay , up );
+    }
 
     // how far toward what we're looking at , this frame
     float LookAtTargetLerp( float usual )
@@ -215,6 +261,10 @@ public class WrenCameraWork : MonoBehaviour
         tmpForward = Vector3.Lerp( tmpForward , transform.forward , .1f );
         wrenTmpUp = Vector3.Lerp( wrenTmpUp , wren.transform.up , .1f );
 
+        if ( objectTargeted == null ) {
+            swinging = false;
+        }
+
         if ( wren.physics.onGround ) {
 
             tmpFOV = groundFOV;
@@ -244,14 +294,14 @@ public class WrenCameraWork : MonoBehaviour
                 lookTarget = objectTargeted.TransformPoint( objectTargetedPosition );
                 fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , LookAtTargetLerp( lookAtTargetLookSpeedGround ) );
                 var p = transform.position;
-                var dir = fLookTarget - p;
+                var dir = Swing( fLookTarget - p );
 
 
                 float fBackAmount = backAmount + backAmountShardMultiplier * wren.shards.numExtraShards;
                 camTarget.transform.position = p - ( dir.normalized * wren._ScaleMultiplier * fBackAmount +
                                                dir.normalized * wren.physics.vel.magnitude * forwardLookVal *
                                                wren._ScaleMultiplier ) * TargetingDistance; // +  upVal * upAmount;
-                camTarget.LookAt( fLookTarget , upVal );
+                LookAlong( upVal );
 
             }
 
@@ -309,12 +359,12 @@ public class WrenCameraWork : MonoBehaviour
                 lookTarget = objectTargeted.TransformPoint( objectTargetedPosition );
                 fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , LookAtTargetLerp( lookAtTargetLookSpeedAir ) );
                 var p = transform.position;
-                var dir = fLookTarget - p;
+                var dir = Swing( fLookTarget - p );
                 float fBackAmount = backAmount + backAmountShardMultiplier * wren.shards.numExtraShards;
                 camTarget.transform.position = p - ( dir.normalized * wren._ScaleMultiplier * fBackAmount +
                                                dir.normalized * wren.physics.vel.magnitude * forwardLookVal *
                                                wren._ScaleMultiplier ) * TargetingDistance; // +  upVal * upAmount;
-                camTarget.LookAt( fLookTarget , upVal );
+                LookAlong( upVal );
 
             }
 
