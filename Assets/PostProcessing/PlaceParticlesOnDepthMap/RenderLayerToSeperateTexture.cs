@@ -8,6 +8,7 @@ using UnityEngine.Experimental.Rendering;
 
 
 [ExecuteAlways]
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 )
 public class RenderLayerToSeperateTexture : MonoBehaviour
 {
 

@@ -150,6 +150,7 @@ public class CameraShotManager : MonoBehaviour
 
 
         
+        OverallCameraManager.LeaveCameraThisFrame();
         God.camera.transform.position = currentLocation.position;
         God.camera.transform.rotation = currentLocation.rotation;
 

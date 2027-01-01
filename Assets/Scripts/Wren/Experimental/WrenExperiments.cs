@@ -241,14 +241,17 @@ public class WrenExperiments : MonoBehaviour
     }
 
 
+    bool flippedThisStep;
+
     // Local bird only , around WrenPhysics.UpdatePhysics. False = something here is flying the bird this step.
     public bool BeforePhysics()
     {
         if ( slowTime != null ) slowTime.GiveBackSpeed();
-        if ( TargetingOn && !( flip != null && flip.flipping ) ) targeting.Help( Time.fixedDeltaTime );
         if ( God.wrenCanDo.wake && wake != null && !wren.physics.onGround ) WrenWake.CarryInWakes( wren , wake );
 
-        if ( flip != null && flip.flipping ) {
+        flippedThisStep = flip != null && flip.flipping;
+
+        if ( flippedThisStep ) {
             flip.Step( Time.fixedDeltaTime );
             return false;
         }
@@ -258,6 +261,7 @@ public class WrenExperiments : MonoBehaviour
 
     public void AfterPhysics()
     {
+        if ( TargetingOn && !flippedThisStep ) targeting.Help( Time.fixedDeltaTime );
         if ( slowTime != null ) slowTime.TakeSpeed( Time.fixedDeltaTime );
     }
 

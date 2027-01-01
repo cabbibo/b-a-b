@@ -326,7 +326,7 @@ public class PathSafeZone : MonoBehaviour
         float t = 0;
         while (t < 1) {
             t += Time.deltaTime / Mathf.Max( turnTime , .0001f );
-            wren.transform.rotation = Quaternion.Euler( 0 , startYaw + turn * Mathf.SmoothStep( 0 , 1 , t ) , 0 );
+            rb.MoveRotation( Quaternion.Euler( 0 , startYaw + turn * Mathf.SmoothStep( 0 , 1 , t ) , 0 ) );
             rb.angularVelocity = Vector3.zero;
 
             // still outside : back in , side to side ( up and down left as it is )

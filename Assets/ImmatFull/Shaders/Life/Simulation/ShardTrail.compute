@@ -5,7 +5,7 @@ struct Vert
     float3 pos;
     float3 vel;
     float3 nor;
-    float3 ogPos;
+    float3 ogPos; // where it was a step ago. Drawn between there and pos ( Birds/CrystalTrail )
     float  life;
     float  type;
     float2 debug;
@@ -204,6 +204,7 @@ void Flow( uint3 id : SV_DispatchThreadID )
     if ( _Reset > 1.5 && _Reset < 2.5 )
     {
         vert.pos += _PhaseShiftDelta;
+        vert.ogPos += _PhaseShiftDelta;
         _VertBuffer[ pID ] = vert;
         return;
     }
@@ -254,6 +255,7 @@ void Flow( uint3 id : SV_DispatchThreadID )
         vert.vel *= lerp( .95 , _CrownDamping , pull );
 
         vert.vel += tangent * 1e-5; // never quite still, so it keeps lying along the ring ( drawn facing its velocity )
+        vert.ogPos = vert.pos;
         vert.pos += vert.vel;
 
         // grown up quick so you can see them coming ( drawn at size x sqrt( life ) )
@@ -399,6 +401,7 @@ void Flow( uint3 id : SV_DispatchThreadID )
 
 
     vert.vel += force * .001;
+    vert.ogPos = vert.pos; // ( just put here : starts here too )
     vert.pos += vert.vel;
     vert.vel *= .95;
 

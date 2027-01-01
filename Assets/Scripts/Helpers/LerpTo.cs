@@ -52,6 +52,38 @@ public class LerpTo : BaseCameraManager
         }
     }
 
+    Transform chasing;
+    Vector3   chasingWas;
+    Vector3   leftAt;
+    float     lastTime = -1;
+
+    // Follows the target , lerpSpeed of the way each 50th of a second ( what it was tuned at ). The target flies on while a
+    // frame goes by , so this is where a follow at that speed really ends up : just as far behind the bird at any frame rate
+    void Follow()
+    {
+        Vector3 to   = target.position;
+        Vector3 from = transform.position;
+        Vector3 move = to - chasingWas;
+        float   dt   = Time.deltaTime;
+
+        // just started , or something's been put somewhere else : nothing to carry on from
+        if ( chasing != target || from != leftAt || Time.time - lastTime > dt * 1.5f || move.magnitude > 5 + 500 * dt ) {
+            move = Vector3.zero;
+        }
+
+        if ( lerpSpeed >= 1 ) {
+            transform.position = to;
+        } else if ( lerpSpeed > 0 ) {
+            float rate = lerpSpeed * 50;
+            float left = Mathf.Exp( -rate * dt );
+            transform.position = to + ( from - ( to - move ) ) * left - move * ( 1 - left ) / ( rate * dt );
+        }
+
+        chasing = target;
+        chasingWas = to;
+        lastTime = Time.time;
+    }
+
     public override void WhileInUse()
     {
 
@@ -73,7 +105,7 @@ public class LerpTo : BaseCameraManager
         if ( target != null ) {
 
 
-            transform.position = Vector3.Lerp( transform.position , target.position , lerpSpeed );
+            Follow();
 
             // do camera offset
 
@@ -84,15 +116,19 @@ public class LerpTo : BaseCameraManager
                 localVelocity = transform.TransformDirection( localVelocity );
 
 
-                transform.position += localVelocity * wrenVelocityOffseter;
+                transform.position += localVelocity * wrenVelocityOffseter * StepsWorth( lerpSpeed );
             }
+
+            leftAt = transform.position;
+
+            float turn = OverallCameraManager.PerStep( slerpSpeed );
 
             if ( lookTarget != null ) {
 
                 transform.rotation = Quaternion.Slerp( transform.rotation ,
-                    Quaternion.LookRotation( lookTarget.position - transform.position , Vector3.up ) , slerpSpeed );
+                    Quaternion.LookRotation( lookTarget.position - transform.position , Vector3.up ) , turn );
             } else {
-                transform.rotation = Quaternion.Slerp( transform.rotation , target.rotation , slerpSpeed );
+                transform.rotation = Quaternion.Slerp( transform.rotation , target.rotation , turn );
             }
         } else {
             // gives us a target if we dont have one!
@@ -150,6 +186,13 @@ public class LerpTo : BaseCameraManager
         }
     }*/
 
+
+    // something added each step while following at this speed : how many steps of it this frame's worth
+    static float StepsWorth( float speed )
+    {
+        speed = Mathf.Clamp01( speed );
+        return speed < .001f ? Time.deltaTime * 50 : OverallCameraManager.PerStep( speed ) / speed;
+    }
 
     public void OnDisable()
     {

@@ -711,6 +711,13 @@ public class Wren : MonoBehaviour
 
         state.isLocal = true;
 
+        // the physics goes 50 times a second and the screen more , so draw our bird between two steps , not jumping from one to the
+        // next. Goes together with the camera being in LateUpdate ( OverallCameraManager ) and the trail doing the same ( ShardTrail )
+        var body = physics.rb != null ? physics.rb : GetComponent<Rigidbody>();
+        if ( body != null ) {
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
         if ( connected ) {
             input.leftStickNetworkData.GetComponent<RealtimeTransform>().RequestOwnership();
             input.rightStickNetworkData.GetComponent<RealtimeTransform>().RequestOwnership();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 )
 public class WrenUIText : MonoBehaviour
 {
 

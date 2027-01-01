@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using WrenUtils;
 
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 )
 public class WrenStatsInterface : WrenInterface
 {
 
@@ -30,7 +31,7 @@ public class WrenStatsInterface : WrenInterface
     }
 
 
-    public void Update()
+    public void LateUpdate()
     {
         transform.position = God.camera.transform.position;
         transform.position += God.camera.transform.forward * forwardAmount;

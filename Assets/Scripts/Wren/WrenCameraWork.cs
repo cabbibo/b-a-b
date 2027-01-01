@@ -69,10 +69,17 @@ public class WrenCameraWork : MonoBehaviour
         camTarget.rotation = Quaternion.LookRotation( swingWay , up );
     }
 
+    // The smoothing in here was tuned as "this much each frame" , at about 80 frames a second. The same over however long
+    // this frame was , so the view feels the same at any frame rate
+    static float Smooth( float amount )
+    {
+        return 1 - Mathf.Pow( 1 - Mathf.Clamp01( amount ) , Time.deltaTime * 80 );
+    }
+
     // how far toward what we're looking at , this frame
     float LookAtTargetLerp( float usual )
     {
-        if ( targetingLooseness < 0 ) return usual;
+        if ( targetingLooseness < 0 ) return Smooth( usual );
         // seconds-ish to get most of the way there : 0 = at once , 1 = about a second and a half
         float rate = Mathf.Lerp( 60 , 1.5f , Mathf.Sqrt( Mathf.Clamp01( targetingLooseness ) ) );
         return 1 - Mathf.Exp( -rate * Time.deltaTime );
@@ -256,10 +263,10 @@ public class WrenCameraWork : MonoBehaviour
             upVal = deadZoneUp;
         }
 
-        tmpUp = Vector3.Lerp( tmpUp , transform.up , .1f );
-        tmpRight = Vector3.Lerp( tmpRight , transform.right , .1f );
-        tmpForward = Vector3.Lerp( tmpForward , transform.forward , .1f );
-        wrenTmpUp = Vector3.Lerp( wrenTmpUp , wren.transform.up , .1f );
+        tmpUp = Vector3.Lerp( tmpUp , transform.up , Smooth( .1f ) );
+        tmpRight = Vector3.Lerp( tmpRight , transform.right , Smooth( .1f ) );
+        tmpForward = Vector3.Lerp( tmpForward , transform.forward , Smooth( .1f ) );
+        wrenTmpUp = Vector3.Lerp( wrenTmpUp , wren.transform.up , Smooth( .1f ) );
 
         if ( objectTargeted == null ) {
             swinging = false;
@@ -283,7 +290,7 @@ public class WrenCameraWork : MonoBehaviour
                 // lookTarget += wren.physics.vel * forwardLookVal * wren._ScaleMultiplier;
 
 
-                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , .1f );
+                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , Smooth( .1f ) );
                 // puts our final look target in front of wren based on head transform 
                 camTarget.LookAt( lookTarget , upVal );
 
@@ -325,7 +332,7 @@ public class WrenCameraWork : MonoBehaviour
                 }
 
 
-                oLook = Mathf.Lerp( oLook , lookEulers , .04f );
+                oLook = Mathf.Lerp( oLook , lookEulers , Smooth( .04f ) );
                 //        print(oLook);
 
                 float fBackAmount = backAmount + backAmountShardMultiplier * wren.shards.numExtraShards;
@@ -349,7 +356,7 @@ public class WrenCameraWork : MonoBehaviour
                 lookTarget += wrenTmpUp * lookUpAmount;
 
 
-                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , .1f );
+                fLookTarget = Vector3.Lerp( fLookTarget , lookTarget , Smooth( .1f ) );
                 // puts our final look target in front of wren based on head transform 
                 camTarget.LookAt( lookTarget , upVal );
 
@@ -373,7 +380,7 @@ public class WrenCameraWork : MonoBehaviour
 
 
         // Makes any change of FOV faster
-        FOV = Mathf.Lerp( FOV , tmpFOV , .1f );
+        FOV = Mathf.Lerp( FOV , tmpFOV , Smooth( .1f ) );
 
 
     }

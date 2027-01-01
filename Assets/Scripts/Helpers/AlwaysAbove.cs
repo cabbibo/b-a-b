@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using WrenUtils;
 
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 )
 public class AlwaysAbove : MonoBehaviour
 {
 

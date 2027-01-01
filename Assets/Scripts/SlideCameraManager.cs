@@ -170,7 +170,7 @@ public class SlideCameraManager : BaseCameraManager
         }
         else
         {
-            weight = Mathf.Lerp(weight, 0, .01f);
+            weight = Mathf.Lerp(weight, 0, OverallCameraManager.PerStep(.01f));
         }
 
         // OverallCameraManager.REqustpriotut(this);
@@ -208,7 +208,7 @@ public class SlideCameraManager : BaseCameraManager
         {
             var input = God.wren.input;
             var stick = new Vector2(input.leftX + input.rightX, input.leftY + input.rightY);
-            wiggle = Vector2.Lerp(wiggle, Vector2.ClampMagnitude(stick, 1), currentSlide.wiggleFollow);
+            wiggle = Vector2.Lerp(wiggle, Vector2.ClampMagnitude(stick, 1), OverallCameraManager.PerStep(currentSlide.wiggleFollow));
         }
 
         pos += rot * new Vector3(wiggle.x, wiggle.y, 0) * currentSlide.controllerWiggle;

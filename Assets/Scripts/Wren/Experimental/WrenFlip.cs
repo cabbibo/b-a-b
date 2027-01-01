@@ -89,8 +89,7 @@ public class WrenFlip : MonoBehaviour
 
         rb.velocity = velocity;
         rb.angularVelocity = Vector3.zero;
-        rb.rotation = rotation;
-        wren.transform.rotation = rotation;
+        rb.MoveRotation( rotation ); // ( smooth between steps , setting it outright isn't )
         wren.physics.vel = velocity;
         wren.physics.forceThisStep = Vector3.zero;
 

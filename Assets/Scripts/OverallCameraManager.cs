@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using WrenUtils;
 
+// Once a frame , after the bird ( Wren.LateUpdate , 0 ) and before the ocean reads the camera ( Crest , 100 ). It used to go with
+// the physics , 50 times a second , so the whole view moved in steps
+[DefaultExecutionOrder( 50 )]
 public class OverallCameraManager : MonoBehaviour
 {
     public LerpTo                 lerpManager;
@@ -38,11 +41,26 @@ public class OverallCameraManager : MonoBehaviour
     [Tooltip( "While on, this leaves the camera alone (the loading area / menu has it)." )]
     public bool holdForTransition;
 
+    static int leftAlone = -1;
+
+    // for whatever's moving the camera itself ( sliding into a portal ) : call it each frame you place it , and we don't
+    public static void LeaveCameraThisFrame()
+    {
+        leftAlone = Time.frameCount;
+    }
+
+    // The smoothing here was tuned as "this much each physics step" , 50 a second. The same over however long this frame was
+    public static float PerStep( float amount )
+    {
+        return 1 - Mathf.Pow( 1 - Mathf.Clamp01( amount ) , Time.deltaTime * 50 );
+    }
+
     // Use the weights of each value to decide where our camera goes!
-    public void FixedUpdate()
+    public void LateUpdate()
     {
 
-        if ( holdForTransition ) {
+        // ( time stopped : the menu or a capture may have the camera , physics never ran then either )
+        if ( holdForTransition || Time.deltaTime <= 0 ) {
             return;
         }
 
@@ -95,6 +113,11 @@ public class OverallCameraManager : MonoBehaviour
         }
 
 
+        // ( everything above still kept up , so there's no jump when it's ours again )
+        if ( leftAlone == Time.frameCount ) {
+            return;
+        }
+
         cameraTransform.position = totalPos;
         cameraTransform.rotation = Quaternion.LookRotation( totalForward , totalUp );
 
@@ -121,11 +144,13 @@ public class OverallCameraManager : MonoBehaviour
     public void FadeWeights()
     {
 
+        float fade = PerStep( priorityRequestSpeed );
+
         for ( int i = 0; i < cameraManagers.Length; i++ ) {
             if ( cameraManagers[i] != currentPriority ) {
-                cameraManagers[i].weight = Mathf.Lerp( cameraManagers[i].weight , 0 , priorityRequestSpeed );
+                cameraManagers[i].weight = Mathf.Lerp( cameraManagers[i].weight , 0 , fade );
             } else {
-                cameraManagers[i].weight = Mathf.Lerp( cameraManagers[i].weight , 1 , priorityRequestSpeed );
+                cameraManagers[i].weight = Mathf.Lerp( cameraManagers[i].weight , 1 , fade );
             }
         }
 

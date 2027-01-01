@@ -32,6 +32,7 @@ Shader "Birds/CrystalTrail"
             StructuredBuffer<Corner1> _CutBuffer;       // _CutCorners for each cut , the feather first
             int   _Count , _CutCorners;
             float _Shine , _Sky , _Glow , _Long;
+            float _Between;                             // how far this frame is from the step before ( ogPos ) to the last one ( pos )
 
             struct v2f
             {
@@ -78,7 +79,7 @@ Shader "Birds/CrystalTrail"
                 float3 side = abs( fwd.y ) > .95 ? float3( 1 , 0 , 0 ) : float3( 0 , 1 , 0 ) , x = normalize( cross( side , fwd ) ) , y = cross( fwd , x );
                 float  a = r * 6.2832 + _Time.y * ( r - .5 ) * 3; float2 sc; sincos( a , sc.x , sc.y );
                 float3 X = x * sc.y + y * sc.x , Y = y * sc.y - x * sc.x;
-                o.wpos  = s.pos + ( X * v.x + Y * v.y + fwd * v.z ) * l;
+                o.wpos  = lerp( s.ogPos , s.pos , _Between ) + ( X * v.x + Y * v.y + fwd * v.z ) * l;
                 o.pos   = s.life > 0 && which < (uint)_Count ? UnityWorldToClipPos( o.wpos ) : float4( 0 , 0 , 0 , 1 );
                 o.bary  = c.where; o.paint = paint.rgb; o.ink = ink.rgb;
                 UNITY_TRANSFER_FOG( o , o.pos );

@@ -29,6 +29,7 @@ public class PushableCloudsEditor : Editor
 
 
 [ExecuteAlways]
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 )
 public class PushableClouds : MonoBehaviour
 {
     [Header("Grid Settings")]
@@ -281,7 +282,7 @@ public class PushableClouds : MonoBehaviour
 
 
     private static readonly PerfSampler s_perfUpdate = Perf.Sampler( "PushableClouds.Update" , "Rendering" );
-    private void Update()
+    private void LateUpdate()
     {
         using var _perf = s_perfUpdate.Auto();
         if (particleBuffer == null)

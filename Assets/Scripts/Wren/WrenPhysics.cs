@@ -1773,17 +1773,20 @@ public class WrenPhysics : MonoBehaviour
 
             var forward = new Vector3( transform.forward.x , 0 , transform.forward.z ).normalized;
 
-            transform.LookAt( transform.position + forward , new Vector3( 0 , 1 , 0 ) );
+            if ( forward == Vector3.zero ) {
+                forward = Vector3.ProjectOnPlane( -Mathf.Sign( transform.forward.y ) * transform.up , Vector3.up ).normalized; // nose straight down ( or up )
+            }
+
+            // ( MoveRotation : setting the transform itself would stop it being smooth between steps )
+            rb.MoveRotation( Quaternion.LookRotation( forward , Vector3.up ) );
+
+            var right = Vector3.Cross( Vector3.up , forward );
 
             if ( wren.state.inInterface == false ) {
-                AddForce( transform.forward * input.rightY * groundPower ,
-                    transform.position + transform.right * groundOut );
-                AddForce( transform.right * input.rightX * groundPower ,
-                    transform.position + transform.right * groundOut );
-                AddForce( transform.forward * input.leftY * groundPower ,
-                    transform.position - transform.right * groundOut );
-                AddForce( transform.right * input.leftX * groundPower ,
-                    transform.position - transform.right * groundOut );
+                AddForce( forward * input.rightY * groundPower , transform.position + right * groundOut );
+                AddForce( right * input.rightX * groundPower , transform.position + right * groundOut );
+                AddForce( forward * input.leftY * groundPower , transform.position - right * groundOut );
+                AddForce( right * input.leftX * groundPower , transform.position - right * groundOut );
             }
 
 
@@ -1798,7 +1801,7 @@ public class WrenPhysics : MonoBehaviour
 
             if ( wren.cameraWork.objectTargeted != null ) {
                 v1 = Vector3.Cross( (transform.position - wren.cameraWork.objectTargeted.position).normalized ,
-                    transform.forward );
+                    forward );
                 rb.AddTorque( v1 * rotateTowardsTargetOnGround );
             }
 
@@ -1987,7 +1990,9 @@ public class WrenPhysics : MonoBehaviour
 
     public void AddForce( Vector3 force , Vector3 position )
     {
-        allForces.Add( new Force( force , position ) );
+        // between steps the bird's drawn a little behind where the physics has it ( interpolated ). Pushes from an Update go by the
+        // drawn one , so move them onto the real one , or they'd twist the bird. ( in a physics step they're the same )
+        allForces.Add( new Force( force , position + ( rb.position - rb.transform.position ) ) );
         // rb.AddForceAtPosition(force, position);
     }
 
@@ -2000,7 +2005,7 @@ public class WrenPhysics : MonoBehaviour
     public void AddForce( Vector3 force )
     {
 
-        allForces.Add( new Force( force , rb.transform.position ) );
+        allForces.Add( new Force( force , rb.position ) );
         //  rb.AddForce(force);
 
     }

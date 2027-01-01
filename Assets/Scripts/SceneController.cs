@@ -229,6 +229,7 @@ public class SceneController : MonoBehaviour
             while (!wIn)
             {
                 float k = post.wormholeAmount * post.wormholeAmount * area.slideIntoPortal;
+                OverallCameraManager.LeaveCameraThisFrame();
                 cam.position = Vector3.Lerp(startPos, portalPos, k);
                 cam.rotation = Quaternion.Slerp(startRot, portalRot, k);
                 yield return null;
@@ -1014,6 +1015,7 @@ public class SceneController : MonoBehaviour
             float val = (Time.time - StartTime) / portalAnimationOutLength;
             //God.fade
             God.postController.SetFade(val * val);
+            OverallCameraManager.LeaveCameraThisFrame();
             God.camera.transform.position = Vector3.Lerp(startPoint, endPoint, val); ///.Lerp()
             God.camera.transform.rotation = Quaternion.Slerp(startRot, endRot, val); ///.Lerp()
 
@@ -1064,6 +1066,7 @@ public class SceneController : MonoBehaviour
             float val = (Time.time - StartTime) / fadeInLength;
             //God.fade
             God.postController.SetFade(1 - val);
+            OverallCameraManager.LeaveCameraThisFrame();
             God.camera.transform.position = Vector3.Lerp(endPoint, startPoint, val); ///.Lerp()
             God.camera.transform.rotation = Quaternion.Slerp(endRot, startRot, val); ///.Lerp()
 
@@ -1170,6 +1173,7 @@ public class SceneController : MonoBehaviour
             float val = (Time.time - StartTime) / portalAnimationOutLength;
             //God.fade
             //  God.postController._Fade = val * val;
+            OverallCameraManager.LeaveCameraThisFrame();
             God.camera.transform.position = Vector3.Lerp(startPoint, endPoint, val); ///.Lerp()
             God.camera.transform.rotation = Quaternion.Slerp(startRot, endRot, val); ///.Lerp()
 
@@ -1281,6 +1285,7 @@ public class SceneController : MonoBehaviour
             float v = t / demoFadeTime;
             float k = v * (2 - v); // eases out
 
+            OverallCameraManager.LeaveCameraThisFrame();
             cam.position = Vector3.Lerp(startPos, endPos, k);
             cam.rotation = Quaternion.Slerp(startRot, endRot, k);
             black.color = new Color(0, 0, 0, Mathf.SmoothStep(0, 1, v));

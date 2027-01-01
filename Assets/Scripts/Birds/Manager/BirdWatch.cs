@@ -209,6 +209,7 @@ public class BirdWatch : MonoBehaviour
         facing = to.sqrMagnitude > 1e-6f ? Quaternion.LookRotation( to , Vector3.up ) : q;
         posed  = true;
         cam.transform.SetPositionAndRotation( place , facing );
+        OverallCameraManager.LeaveCameraThisFrame();
     }
 
     void Pose()

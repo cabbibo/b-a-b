@@ -31,6 +31,7 @@ using WrenUtils;
     you're close ( TargetingHelp ).
 
 */
+[DefaultExecutionOrder( 60 )] // after the camera ( OverallCameraManager , 50 ) , the marks are drawn by where it is
 public class WrenTargetingSystem : MonoBehaviour
 {
     public Wren           wren;
@@ -545,7 +546,7 @@ public class WrenTargetingSystem : MonoBehaviour
     }
 
 
-    // from WrenExperiments , each physics step before the flight forces : a hand with getting to what you've got
+    // from WrenExperiments , each physics step after the flight forces : a hand with getting to what you've got
     public void Help( float dt )
     {
         var rb = wren.physics.rb;
@@ -555,14 +556,13 @@ public class WrenTargetingSystem : MonoBehaviour
         Vector3 now = help.Steer( wren.transform.position , was , CurrentPosition , CurrentVelocity , dt );
         if ( now == was ) return;
 
-        // the bird turns with its velocity , so the wings meet the air just as they did and don't fight it
+        // the bird turns with its velocity , so the wings meet the air just as they did and don't fight it. ( MoveRotation shows up
+        // when this step's done , along with the new velocity , and keeps the bird smooth between steps )
         Quaternion turn = Quaternion.FromToRotation( was , now );
         rb.velocity = now;
         rb.angularVelocity = turn * rb.angularVelocity;
 
-        Quaternion rotation = turn * rb.rotation;
-        rb.rotation = rotation;
-        wren.transform.rotation = rotation;
+        rb.MoveRotation( turn * rb.rotation );
     }
 
 
