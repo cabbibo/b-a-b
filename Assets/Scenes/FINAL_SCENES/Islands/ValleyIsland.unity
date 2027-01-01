@@ -424809,7 +424809,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   OnLoadEvent:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1940202813}
+        m_TargetAssemblyTypeName: IslandTutorialStateManager, Assembly-CSharp
+        m_MethodName: Initialize
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   name: mainIsland
   physicsParams: {fileID: 11400000, guid: c25c265d98685de4db0abb14ac24f6aa, type: 2}
   portals:
@@ -424839,6 +424851,7 @@ Transform:
   - {fileID: 931393785}
   - {fileID: 2001924324}
   - {fileID: 271035647}
+  - {fileID: 1940202811}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &927812020
@@ -751080,6 +751093,103 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!4 &1940202811
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940202812}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 927812018}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1940202812
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1940202811}
+  - component: {fileID: 1940202814}
+  - component: {fileID: 1940202813}
+  m_Layer: 0
+  m_Name: Ability Tutorial (Targeting)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1940202813
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940202812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a229388d1e35de4aa33acb0fb53202c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  tutorial: {fileID: 1940202814}
+  jumpToStartPosition: 0
+--- !u!114 &1940202814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1940202812}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7520cbabc9d4f084283b9d7853b7f4de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  debug: 0
+  hasStarted: 0
+  hasFinished: 0
+  targetManager: {fileID: 0}
+  shardsPerTargetHit: 10
+  startPosition: {fileID: 0}
+  stateManager: {fileID: 1940202813}
+  onlyPreObjects: []
+  preObjects: []
+  postObjects: []
+  duringObjects: []
+  preEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  duringEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  postEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  finishEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  ability: 5
+  usesToComplete: 3
+  waitBetween: 5
+  hintText: 
+  secondHintText: 
+  startWait: 1
+  nearGrace: 0
+  uses: 0
+  targetText: TARGET
+  aimText: AIM
+  releaseText: RELEASE
+  letGoText: LET GO
+  flyAtIt: 5
+  practiceBirds: 6
+  practiceKind: {fileID: 11400000, guid: 8f9475068c2dc7b17d58d737c8a544fe, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
